@@ -131,7 +131,7 @@
     "build-storybook": "storybook build",
     "build:components": "babel stories/** -d dist",
     "build:tokens": "node scripts/build-tokens.js",
-    "check:eslint": "eslint '*/**/*.{js,jsx,tsx}' --fix --max-warnings=0 --no-error-on-unmatched-pattern",
+    "check:eslint": "eslint '*/**/*.{js,jsx,tsx}' --max-warnings=0 --no-error-on-unmatched-pattern",
     "check:te": "npm run check:types && npm run check:eslint",
     "check:types": "tsc --noemit",
     "chromatic": "npx chromatic --project-token=$CHROMATIC_PROJECT_TOKEN",
@@ -144,5 +144,5 @@
     "test:generate-output": "jest --json --outputFile=.jest-test-results.json",
     "update:version": "node increment-version.js && git add package.json"
   },
-  "version": "2.4.26"
+  "version": "2.4.27"
 }
