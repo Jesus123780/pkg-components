@@ -9,7 +9,7 @@
 
   max-width: calc(100vw - 24px);
 
-  font-size: 14px;
+  font-size: 0.875rem;
 
   pointer-events: none;
 
@@ -685,7 +685,7 @@
   height: auto;
   min-height: 76px;
 
-  padding: 15px 46px 17px 16px;
+  padding: 0.9375rem 2.875rem 1.0625rem 1rem;
 
   box-sizing: border-box;
 
@@ -747,7 +747,7 @@
 
   min-width: 0;
 
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .toast-title-wrapper {
@@ -758,7 +758,7 @@
 
   flex: 1 1 auto;
 
-  gap: 10px;
+  gap: 0.625rem;
 }
 
 .toast-icon {
@@ -788,7 +788,7 @@
 
   color: var(--toast-foreground, var(--color-base-white, #fff));
 
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 800;
 
   line-height: 19px;
@@ -807,7 +807,7 @@
 .notification-message {
   width: 100%;
 
-  margin: 8px 0 0;
+  margin: 0.5rem 0 0;
 
   color: var(--toast-foreground, var(--color-base-white, #fff));
 
@@ -987,7 +987,7 @@
 
   min-width: 0;
 
-  margin: 10px;
+  margin: 0.625rem;
 
   pointer-events: none;
 
@@ -1189,7 +1189,7 @@
   min-width: 30px;
   height: 24px;
 
-  padding: 0 9px;
+  padding: 0 0.5625rem;
 
   border-radius: 999px;
 
@@ -1197,7 +1197,7 @@
 
   color: var(--color-base-white);
 
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 
   line-height: 1;
@@ -1256,8 +1256,8 @@
 
     max-width: calc(100vw - 16px);
 
-    margin-left: 8px;
-    margin-right: 8px;
+    margin-left: 0.5rem;
+    margin-right: 0.5rem;
   }
 
   .toast-card {
@@ -1291,13 +1291,13 @@
   .notification {
     min-height: 72px;
 
-    padding: 14px 44px 16px 14px;
+    padding: 0.875rem 2.75rem 1rem 0.875rem;
 
     border-radius: 9px;
   }
 
   .notification-title {
-    font-size: 14px;
+    font-size: 0.875rem;
 
     line-height: 18px;
   }

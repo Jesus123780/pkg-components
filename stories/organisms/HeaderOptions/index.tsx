@@ -1,15 +1,13 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import Link from 'next/link'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  Button,
-  Column,
   Icon,
   Overline,
-  Row,
   Text
 } from '../../atoms'
-import { ThemeToggle } from '../../molecules'
+import { FinancialActivityList, type FinancialActivityEntry, ThemeToggle } from '../../molecules'
 import { getGlobalStyle } from '../../../helpers'
 import styles from './styles.module.css'
 
@@ -32,6 +30,31 @@ interface OptionsProps {
   loadingPush?: boolean
   errorPush?: Error | null
   setIsOpenOrder: (state: boolean) => void
+  /** Refunds and cancellations (getFinancialActivity). */
+  financialActivity?: readonly FinancialActivityEntry[]
+  financialActivityLoading?: boolean
+  onOpenSale?: (saleReference: string) => void
+  /** Scopes the "seen" mark per store and user on this device. */
+  activitySeenKey?: string
+  /** Destination of the "Configuración" shortcut. */
+  settingsHref?: string
+}
+
+type PushState = 'unsupported' | 'blocked' | 'active' | 'pending' | 'inactive'
+
+const PUSH_STATE_LABEL: Record<PushState, string> = {
+  unsupported: 'No disponible',
+  blocked: 'Bloqueadas',
+  active: 'Activas',
+  pending: 'Incompletas',
+  inactive: 'Desactivadas'
+}
+
+const readSeen = (key: string): number => {
+  try { return Number(window.localStorage.getItem(key) ?? 0) || 0 } catch { return 0 }
+}
+const writeSeen = (key: string, value: number): void => {
+  try { window.localStorage.setItem(key, String(value)) } catch { /* private mode: the mark lives in memory only */ }
 }
 
 export const Options = ({
@@ -51,15 +74,36 @@ export const Options = ({
   onClickEnablePushNotifications,
   loadingPush = false,
   errorPush,
-  setIsOpenOrder
+  setIsOpenOrder,
+  financialActivity = [],
+  financialActivityLoading = false,
+  onOpenSale,
+  activitySeenKey = 'venty:financial-activity:seen',
+  settingsHref = '/configuration'
 }: OptionsProps) => {
   const [openIndex, setOpenIndex] = useState<number | false>(false)
+  const [seenUntil, setSeenUntil] = useState(0)
+  useEffect(() => { setSeenUntil(readSeen(activitySeenKey)) }, [activitySeenKey])
+  const unseenIds = useMemo(() => new Set(financialActivity
+    .filter(item => Date.parse(item.occurredAt) > seenUntil).map(item => item.id)), [financialActivity, seenUntil])
+  // Opening the panel marks everything shown as seen (the "Nuevo" marks stay visible until it closes).
+  useEffect(() => {
+    if (openIndex !== 2 || financialActivity.length === 0) return
+    const newest = Math.max(...financialActivity.map(item => Date.parse(item.occurredAt) || 0))
+    if (newest > readSeen(activitySeenKey)) writeSeen(activitySeenKey, newest)
+  }, [openIndex, financialActivity, activitySeenKey])
+  useEffect(() => { if (openIndex !== 2) setSeenUntil(readSeen(activitySeenKey)) }, [openIndex, activitySeenKey])
   const toggleIndex = (current: number | false, next: number): number | false =>
     current === next ? false : next
   const isConsentGranted = userConsent === 'granted'
   const hasBrowserSubscription = Boolean(userSubscription)
   const hasServerSubscription = Boolean(pushServerSubscriptionId)
   const canSendTest = hasBrowserSubscription && hasServerSubscription && isConsentGranted
+  const pushState: PushState = !pushNotificationSupported
+    ? 'unsupported'
+    : userConsent === 'denied'
+      ? 'blocked'
+      : canSendTest ? 'active' : isConsentGranted ? 'pending' : 'inactive'
 
   const handleToggle = useCallback(
     (index: number) => setOpenIndex(previous => toggleIndex(previous, index)),
@@ -143,7 +187,7 @@ export const Options = ({
         type='button'
         className={styles.buttonOption}
         onClick={() => handleToggle(2)}
-        aria-label='Abrir opciones y notificaciones'
+        aria-label={`Abrir notificaciones${unseenIds.size ? ` (${unseenIds.size} nuevas)` : ''}`}
         aria-expanded={openIndex === 2}
       >
         <Icon
@@ -151,6 +195,9 @@ export const Options = ({
           size={20}
           color={getGlobalStyle('--color-icons-primary')}
         />
+        {unseenIds.size > 0 && (
+          <span className={styles.notificationCount} aria-hidden='true'>{unseenIds.size}</span>
+        )}
       </button>
 
       {/* Use a div instead of nesting a button if ThemeToggle renders its own button. */}
@@ -159,60 +206,91 @@ export const Options = ({
       </div>
 
       <div
-        className={`${styles.floatingBox} ${styles.floatingBoxTwo} ${openIndex === 2 ? styles.show : styles.hidden}`}
+        className={`${styles.panel} ${openIndex === 2 ? styles.show : styles.hidden}`}
         role='dialog'
-        aria-label='Configuración de notificaciones'
+        aria-label='Centro de actividad'
         aria-hidden={openIndex !== 2}
+        onKeyDown={(event) => { if (event.key === 'Escape') setOpenIndex(false) }}
       >
-        <Row alignItems='center'>
-          <Column>
-            <Icon icon='IconNotification' size={20} color={getGlobalStyle('--color-icons-primary')} />
-          </Column>
-          <Column>
-            <Text as='h3' weight='semibold'>Notificaciones push</Text>
-            <Text>{permissionDescription}</Text>
-            {userConsent && <Text size='sm'>Permiso: {userConsent}</Text>}
-            {hasBrowserSubscription && <Text size='sm'>Dispositivo: suscrito</Text>}
-            {hasServerSubscription && <Text size='sm'>Servidor: sincronizado</Text>}
+        <header className={styles.panelHeader}>
+          <Text as='h2' weight='semibold' size='lg'>Centro de actividad</Text>
+          <button
+            type='button'
+            className={styles.iconButton}
+            onClick={() => setOpenIndex(false)}
+            aria-label='Cerrar'
+          >
+            <Icon icon='IconCancel' size={14} color={getGlobalStyle('--color-icons-gray')} />
+          </button>
+        </header>
 
-            {errorPush && (
-              <Text color='primary' size='sm' role='alert'>
-                {errorPush.message}
-              </Text>
-            )}
+        <section className={styles.card} aria-labelledby='push-title'>
+          <div className={styles.cardHead}>
+            <span className={styles.iconBubble} aria-hidden='true'>
+              <Icon icon='IconNotification' size={18} color={getGlobalStyle('--color-icons-primary')} />
+            </span>
+            <div className={styles.cardText}>
+              <div className={styles.cardTitleRow}>
+                <h3 id='push-title' className={styles.cardTitle}>Notificaciones push</h3>
+                <span className={styles.pill} data-state={pushState} role='status'>{PUSH_STATE_LABEL[pushState]}</span>
+              </div>
+              <p className={styles.cardDescription}>{permissionDescription}</p>
+            </div>
+          </div>
 
-            <Button
-              padding='0'
-              width='fit-content'
-              disabled={!pushNotificationSupported || userConsent === 'denied' || loadingPush || canSendTest}
-              onClick={() => { void handleEnableNotifications() }}
-            >
-              {loadingPush
-                ? 'Procesando...'
-                : canSendTest
-                  ? 'Notificaciones activas'
-                  : isConsentGranted
-                    ? 'Completar configuración'
-                    : 'Activar notificaciones'}
-            </Button>
+          {isConsentGranted && (hasBrowserSubscription || hasServerSubscription) && (
+            <ul className={styles.chips} aria-label='Estado de la suscripción'>
+              <li data-ok={hasBrowserSubscription}>Dispositivo {hasBrowserSubscription ? 'suscrito' : 'pendiente'}</li>
+              <li data-ok={hasServerSubscription}>Servidor {hasServerSubscription ? 'sincronizado' : 'pendiente'}</li>
+            </ul>
+          )}
 
-            {canSendTest && (
-              <Button
-                padding='0'
-                width='fit-content'
-                disabled={loadingPush || !onClickSendNotification}
-                onClick={() => { void handleSendTest() }}
-              >
-                {loadingPush ? 'Enviando...' : 'Enviar notificación de prueba'}
-              </Button>
-            )}
-          </Column>
-        </Row>
+          {errorPush && <p className={styles.error} role='alert'>{errorPush.message}</p>}
 
-        <div className={styles.option}>
-          <Text>Configuración</Text>
-          <Icon icon='IconConfig' size={20} color={getGlobalStyle('--color-icons-primary')} />
-        </div>
+          {pushState !== 'unsupported' && pushState !== 'blocked' && (
+            <div className={styles.actions}>
+              {!canSendTest && (
+                <button
+                  type='button'
+                  className={styles.primaryAction}
+                  disabled={loadingPush}
+                  onClick={() => { void handleEnableNotifications() }}
+                >
+                  {loadingPush ? 'Procesando…' : isConsentGranted ? 'Completar configuración' : 'Activar notificaciones'}
+                </button>
+              )}
+              {canSendTest && (
+                <button
+                  type='button'
+                  className={styles.secondaryAction}
+                  disabled={loadingPush || !onClickSendNotification}
+                  onClick={() => { void handleSendTest() }}
+                >
+                  {loadingPush ? 'Enviando…' : 'Enviar prueba'}
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+
+        <section className={styles.activity} aria-labelledby='activity-title'>
+          <div className={styles.sectionHeader}>
+            <h3 id='activity-title' className={styles.cardTitle}>Actividad financiera</h3>
+            {unseenIds.size > 0 && <span className={styles.pill} data-state='new'>{unseenIds.size} nuevas</span>}
+          </div>
+          <FinancialActivityList
+            items={financialActivity}
+            loading={financialActivityLoading}
+            onOpenSale={onOpenSale === undefined ? undefined : (reference) => { setOpenIndex(false); onOpenSale(reference) }}
+            unseenIds={unseenIds}
+          />
+        </section>
+
+        <Link className={styles.footerLink} href={settingsHref} onClick={() => setOpenIndex(false)}>
+          <Icon icon='IconConfig' size={18} color={getGlobalStyle('--color-icons-primary')} />
+          <span>Configuración</span>
+          <span className={styles.chevron} aria-hidden='true'>›</span>
+        </Link>
       </div>
     </div>
   )

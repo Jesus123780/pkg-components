@@ -1,5 +1,5 @@
 .searchIcon {
-  margin-left: 8px;
+  margin-left: 0.5rem;
   fill: #555;
 }
 
@@ -11,10 +11,10 @@
   align-items: center;
   display: flex;
   height: 110px;
-  margin-bottom: 20px;
+  margin-bottom: 1.25rem;
   max-width: 100%;
   overflow-x: auto;
-  padding: 0 0 20px 34px;
+  padding: 0 0 1.25rem 2.125rem;
   width: 100%;
 }
 
@@ -25,17 +25,17 @@
   border: 1px solid var(--color-neutral-gray);
   display: flex;
   height: 50px;
-  padding: 3px 8px;
+  padding: 0.1875rem 0.5rem;
   width: 100%;
 }
 
 .searchInput {
   border: none;
   flex: 1;
-  font-size: 16px;
+  font-size: 1rem;
   height: 40px;
   outline: 0;
-  padding: 8px 12px;
+  padding: 0.5rem 0.75rem;
   color: var();
   background-color: var(--color-base-white);
 }

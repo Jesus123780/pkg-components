@@ -50,7 +50,7 @@
   justify-content: center;
   background: var(--color-background-gray);
   color: var(--color-neutral-gray-dark);
-  font-size: 12px;
+  font-size: 0.75rem;
   gap: var(--spacing-xs);
 }
 
@@ -136,7 +136,7 @@
   justify-content: center;
   width: 87%;
   min-height: 32px;
-  padding: 3px 8px;
+  padding: 0.1875rem 0.5rem;
   width: 89%;
   left: 49%;
   background: var(--color-base-white);
@@ -167,13 +167,13 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 4px 7px;
+  gap: 0.25rem;
+  padding: 0.25rem 0.4375rem;
   border: 1px solid var(--color-neutral-gray);
   border-radius: var(--border-radius-xs);
   background: var(--color-background-gray);
   color: var(--color-text-gray-light);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 600;
   line-height: 1;
   text-decoration: none;

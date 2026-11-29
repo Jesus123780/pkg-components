@@ -14,15 +14,15 @@
   height: 36px; 
   display: flex; 
   align-items: center; 
-  padding: 6px 10px; 
+  padding: 0.375rem 0.625rem; 
   cursor: grab; 
   user-select: none;
   background: linear-gradient(180deg, rgba(0,0,0,0.02), transparent);
 }
 .header:active { cursor: grabbing; }
-.title { flex: 1; font-weight: 600; font-size: 14px; }
+.title { flex: 1; font-weight: 600; font-size: 0.875rem; }
 .handle { width: 24px; height: 24px; border-radius: 6px; opacity: 0.6; }
-.content { padding: 12px; }
+.content { padding: 0.75rem; }
 .resizeHandle {
   position: absolute;
   width: 14px;

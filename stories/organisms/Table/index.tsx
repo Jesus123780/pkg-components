@@ -13,9 +13,9 @@ import { createPortal } from 'react-dom'
 import {
   compareValues,
   resolvePath,
-  stableSort,
   type SortDirection
 } from './orderColumn'
+import { calculateWidths, canMove, clamp, collisionIndex, columnCenters, edgeVelocity, moveItem, reconcileOrder, resizePair, sameOrder, pageOffset, paginateRows } from './tableLayout'
 import { Icon } from '../../atoms'
 import { getGlobalStyle } from '../../../helpers'
 import styles from './styles.module.css'
@@ -108,6 +108,8 @@ export interface TableProps {
     currentPage: number
     totalPages: number
     pageSize?: number
+    /** server: data already contains the requested page. Default: client. */
+    mode?: 'client' | 'server'
   }
 
   renderBody: (
@@ -153,28 +155,59 @@ export interface TableProps {
    * reordena automáticamente al cambiar el orden de columnas.
    */
   reorderBodyChildren?: boolean
+
+  /** Se dispara cuando un arrastre de columna supera el umbral y empieza. */
+  onColumnDragStart?: (change: TableColumnDragStart) => void
+
+  /** Se dispara al soltar o cancelar un arrastre de columna. */
+  onColumnDragEnd?: (change: TableColumnDragEnd) => void
+}
+
+export interface TableColumnDragStart {
+  columnId: string
+  index: number
+}
+
+export interface TableColumnDragEnd extends TableColumnDragStart {
+  /** Índice visual final (igual a index si no hubo movimiento o se canceló). */
+  to: number
+  cancelled: boolean
 }
 
 interface RuntimeColumn extends TableTitleColumn {
   id: string
 }
 
-interface DragState {
-  pointerId: number
-  columnId: string
-  startIndex: number
-  currentIndex: number
-  startX: number
-  startY: number
-  pointerX: number
-  pointerY: number
-  grabOffsetX: number
-  grabOffsetY: number
-  started: boolean
-  originalColumns: RuntimeColumn[]
-  originalWidths: number[]
-  dropSide: 'before' | 'after'
+interface LayoutState {
+  order: string[]
+  widths: Map<string, number>
+  formats: Map<string, TableDateFormat>
 }
+const EMPTY_LAYOUT: LayoutState = { order: [], widths: new Map(), formats: new Map() }
+interface LatestLayout {
+  columns: RuntimeColumn[]
+  widths: number[]
+  layout: LayoutState
+  committedOrder: string[]
+  min: number
+  max: number
+  storageKey?: string
+  onColumnsChange?: TableProps['onColumnsChange']
+  onColumnDragStart?: TableProps['onColumnDragStart']
+  onColumnDragEnd?: TableProps['onColumnDragEnd']
+}
+interface GestureBase {
+  pointerId: number
+  index: number
+  columns: RuntimeColumn[]
+  widths: number[]
+  startX: number
+  x: number
+  y: number
+  startScroll: number
+  cleanup: () => void
+}
+type Gesture = GestureBase & ({ kind: 'drag', id: string, target: number, center: number, grabX: number, grabY: number, height: number, started: boolean, timestamp: number | null, scrollRemainder: number } | { kind: 'resize', nextWidths: number[], min: number, max: number })
 
 interface DragOverlayState {
   columnId: string
@@ -192,17 +225,6 @@ interface FormatMenuState {
 
 const DEFAULT_MIN_WIDTH = 72
 const DEFAULT_MAX_WIDTH = 1000
-const DRAG_THRESHOLD = 5
-const DRAG_HYSTERESIS_PX = 9
-const EDGE_SCROLL_ZONE = 76
-const EDGE_SCROLL_MAX_SPEED = 26
-const EDGE_SCROLL_FRICTION = 0.78
-const DRAG_ANIMATION_MS = 250
-const DROP_ANIMATION_MS = 300
-const DRAG_LIFT_SCALE = 1.025
-const DRAG_MAX_ROTATION = 2.25
-const DRAG_ROTATION_SMOOTHING = 0.18
-const DRAG_SCALE_SPEED_FACTOR = 0.0012
 const TYPE_SAMPLE_SIZE = 40
 
 const DATE_ONLY_RE =
@@ -282,63 +304,26 @@ const getColumnId = (
   return `__column_${index}`
 }
 
-const clamp = (
-  value: number,
-  min: number,
-  max: number
-): number => Math.min(max, Math.max(min, value))
-
+// MediaQueryList.matches is live: query once instead of on every animation frame.
+let reducedMotionQuery: MediaQueryList | null | undefined
 const shouldReduceMotion = (): boolean => {
   if (typeof window === 'undefined') return false
-
-  return window.matchMedia?.(
-    '(prefers-reduced-motion: reduce)'
-  ).matches ?? false
+  if (reducedMotionQuery === undefined) {
+    reducedMotionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null
+  }
+  return reducedMotionQuery?.matches ?? false
 }
 
-const parseWidth = (
-  width: string | undefined,
-  containerWidth: number
-): {
-  type: 'px' | 'percent' | 'fr' | 'invalid'
-  value: number
-} => {
-  const raw = (width ?? '1fr').trim().toLowerCase()
-
-  if (raw.endsWith('px')) {
-    return {
-      type: 'px',
-      value: Number.parseFloat(raw) || 0
-    }
+/** Swallows the synthetic click the browser emits right after a drag/resize ends. */
+const suppressNextClick = (): void => {
+  if (typeof window === 'undefined') return
+  const handler = (event: MouseEvent): void => {
+    event.preventDefault()
+    event.stopPropagation()
+    window.removeEventListener('click', handler, true)
   }
-
-  if (raw.endsWith('%')) {
-    return {
-      type: 'percent',
-      value: Number.parseFloat(raw) || 0
-    }
-  }
-
-  if (raw.endsWith('fr')) {
-    return {
-      type: 'fr',
-      value: Number.parseFloat(raw) || 1
-    }
-  }
-
-  const numberValue = Number.parseFloat(raw)
-
-  if (Number.isFinite(numberValue) && numberValue > 0) {
-    return {
-      type: 'px',
-      value: numberValue
-    }
-  }
-
-  return {
-    type: 'invalid',
-    value: 1
-  }
+  window.addEventListener('click', handler, true)
+  window.setTimeout(() => window.removeEventListener('click', handler, true), 0)
 }
 
 const cellKey = (row: number, col: number): string => {
@@ -539,18 +524,17 @@ const parseTemporalValue = (
       day
     )
 
-    return Number.isNaN(localDate.getTime())
-      ? null
-      : localDate
+    return Number.isNaN(localDate.getTime()) || localDate.getFullYear() !== year || localDate.getMonth() !== month - 1 || localDate.getDate() !== day ? null : localDate
   }
 
   if (TIME_ONLY_RE.test(trimmed)) {
-    const localDate = new Date()
+    const localDate = new Date(2000, 0, 1)
     const [hour, minute, secondsPart] = trimmed.split(':')
     const [second, millisecondsPart] = (
       secondsPart ?? '0'
     ).split('.')
 
+    if (Number(hour) > 23 || Number(minute) > 59 || Number(second) > 59) return null
     localDate.setHours(
       Number(hour),
       Number(minute),
@@ -565,6 +549,7 @@ const parseTemporalValue = (
       : localDate
   }
 
+  if (!DATETIME_RE.test(trimmed)) return null
   const date = new Date(trimmed)
 
   return Number.isNaN(date.getTime())
@@ -639,10 +624,7 @@ const formatTemporalValue = (
     timeMilliseconds
   }
 
-  return new Intl.DateTimeFormat(
-    locale,
-    optionsByFormat[format]
-  ).format(date)
+  try { return new Intl.DateTimeFormat(locale, optionsByFormat[format]).format(date) } catch { return value }
 }
 
 const setPathValue = (
@@ -652,7 +634,7 @@ const setPathValue = (
 ): any => {
   const parts = path.split('.').filter(Boolean)
 
-  if (parts.length === 0) return source
+  if (parts.length === 0 || parts.some(part => ['__proto__', 'constructor', 'prototype'].includes(part))) return source
 
   const root = Array.isArray(source)
     ? source.slice()
@@ -676,44 +658,6 @@ const setPathValue = (
   })
 
   return root
-}
-
-const useIntersectionVisibility = (
-  ref: React.RefObject<HTMLElement | null>
-): boolean => {
-  const [visible, setVisible] = useState(true)
-
-  useEffect(() => {
-    const element = ref.current
-
-    if (!element) return
-
-    if (typeof IntersectionObserver === 'undefined') {
-      setVisible(true)
-      return
-    }
-
-    const observer = new IntersectionObserver(
-      entries => {
-        const entry = entries[0]
-        setVisible(
-          Boolean(entry?.isIntersecting) ||
-          Boolean(entry?.intersectionRatio)
-        )
-      },
-      {
-        root: null,
-        rootMargin: '240px 0px',
-        threshold: [0, 0.01]
-      }
-    )
-
-    observer.observe(element)
-
-    return () => observer.disconnect()
-  }, [ref])
-
-  return visible
 }
 
 export const TableCell: React.FC<{
@@ -745,11 +689,16 @@ export const TableCell: React.FC<{
   )
 }
 
+const EMPTY_DATA: any[] = []
+
 export const Table: React.FC<TableProps> = ({
   titles,
   bgRow,
-  data = [],
   pointer = false,
+  loading = false,
+  checkbox = false,
+  handleCheckedAll,
+  data = EMPTY_DATA,
   renderBody,
   header = true,
   enableColumnDrag = true,
@@ -766,1409 +715,410 @@ export const Table: React.FC<TableProps> = ({
   minColumnWidth = DEFAULT_MIN_WIDTH,
   maxColumnWidth = DEFAULT_MAX_WIDTH,
   reorderBodyChildren = true,
-  pagination
+  pagination,
+  onColumnDragStart,
+  onColumnDragEnd
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
-  const headerRefs = useRef<Map<string, HTMLDivElement>>(new Map())
+  const headerRefs = useRef(new Map<string, HTMLDivElement>())
   const formatMenuRef = useRef<HTMLDivElement | null>(null)
   const dragOverlayRef = useRef<HTMLDivElement | null>(null)
-
-  const isResizingRef = useRef(false)
-  const resizeRafRef = useRef<number | null>(null)
-  const dragRafRef = useRef<number | null>(null)
-  const autoScrollRafRef = useRef<number | null>(null)
-
-  const [columns, setColumns] = useState<RuntimeColumn[]>(() => {
-    return titles.map((column, index) => ({
-      ...column,
-      id: getColumnId(column, index)
-    }))
-  })
-
-  const [columnWidthsPx, setColumnWidthsPx] = useState<number[]>([])
-  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null)
-  const [dragDropSide, setDragDropSide] = useState<'before' | 'after'>('after')
-  const [isColumnDragging, setIsColumnDragging] = useState(false)
-  const [isColumnResizing, setIsColumnResizing] = useState(false)
-
-  const [sortState, setSortState] = useState<TableSortChange[]>([])
+  const [layout, setLayout] = useState<LayoutState>(() => ({ order: [], widths: new Map(), formats: new Map() }))
+  const [viewportWidth, setViewportWidth] = useState(960)
+  const [preview, setPreview] = useState<string[] | null>(null)
+  const [resizeActive, setResizeActive] = useState(false)
   const [dragOverlay, setDragOverlay] = useState<DragOverlayState | null>(null)
   const [formatMenu, setFormatMenu] = useState<FormatMenuState | null>(null)
-
-  const dragStateRef = useRef<DragState | null>(null)
-  const columnsRef = useRef<RuntimeColumn[]>(columns)
-  const widthsRef = useRef<number[]>(columnWidthsPx)
-
-  const pointerXRef = useRef(0)
-  const pointerYRef = useRef(0)
-  const autoScrollVelocityRef = useRef(0)
-  const lastAutoScrollTimestampRef = useRef<number | null>(null)
-
-  const initialisedWidthSignatureRef = useRef('')
-  const hydratedStorageRef = useRef(false)
-  const userResizedRef = useRef(false)
-  const previousHeaderRectsRef = useRef<Map<string, DOMRect>>(new Map())
-  const pendingFlipRef = useRef(false)
-  const dropAnimationTimerRef = useRef<number | null>(null)
-  const overlayRotationRef = useRef(0)
-  const previousOverlayXRef = useRef<number | null>(null)
+  const [sortState, setSortState] = useState<TableSortChange[]>([])
   const [isColumnDropSettling, setIsColumnDropSettling] = useState(false)
+  const [announcement, setAnnouncement] = useState('')
+  const gestureRef = useRef<Gesture | null>(null)
+  const restoreFocusRef = useRef<string | null>(null)
+  const animationRef = useRef(new Map<HTMLElement, Animation>())
+  const flipRef = useRef<Map<HTMLElement, DOMRect> | null>(null)
+  const landingRef = useRef<{ id: string, x: number, y: number } | null>(null)
+  const landingAnimationRef = useRef<Animation | null>(null)
+  const resizeFrameRef = useRef<number | null>(null)
+  const latestRef = useRef<LatestLayout | null>(null)
+  const formatTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const [readyStorageKey, setReadyStorageKey] = useState<string | undefined>()
 
-  useEffect(() => {
-    columnsRef.current = columns
-  }, [columns])
-
-  useEffect(() => {
-    widthsRef.current = columnWidthsPx
-  }, [columnWidthsPx])
-
-  const columnsSignature = useMemo(() => {
-    return columns
-      .map(column => column.id)
-      .slice()
-      .sort()
-      .join('|')
-  }, [columns])
-
-  const currentColumnIds = useMemo(() => {
-    return columns.map(column => column.id)
-  }, [columns])
-
-  /**
-   * Sincroniza títulos externos sin destruir:
-   * - orden actual
-   * - widths actuales
-   * - formato seleccionado
-   */
-  useEffect(() => {
-    setColumns(previous => {
-      const previousById = new Map(
-        previous.map(column => [column.id, column])
-      )
-
-      const incoming = titles.map((title, index) => {
-        const id = getColumnId(title, index)
-        const previousColumn = previousById.get(id)
-
-        return {
-          ...(previousColumn ?? {}),
-          ...title,
-          id,
-          width:
-            previousColumn?.width ??
-            title.width,
-          displayFormat:
-            title.displayFormat ??
-            previousColumn?.displayFormat
-        } satisfies RuntimeColumn
-      })
-
-      const incomingById = new Map(
-        incoming.map(column => [column.id, column])
-      )
-
-      const incomingIds = new Set(
-        incoming.map(column => column.id)
-      )
-
-      const preservedOrder = previous
-        .map(column => incomingById.get(column.id))
-        .filter(
-          (column): column is RuntimeColumn =>
-            Boolean(column) && incomingIds.has(column.id)
-        )
-
-      const newColumns = incoming.filter(
-        column =>
-          !previous.some(previousColumn => {
-            return previousColumn.id === column.id
-          })
-      )
-
-      const next = [...preservedOrder, ...newColumns]
-      columnsRef.current = next
-      return next
+  const originalColumns = useMemo(() => {
+    const used = new Set<string>()
+    return titles.map((title, index): RuntimeColumn => {
+      const base = getColumnId(title, index)
+      let id = base
+      let suffix = 1
+      while (used.has(id)) id = `${base}__${suffix++}`
+      used.add(id)
+      return { ...title, id }
     })
   }, [titles])
-
-  /**
-   * IntersectionObserver:
-   * evita medir constantemente una tabla que está muy lejos del viewport.
-   */
-  const tableVisible = useIntersectionVisibility(containerRef)
-
-  const calculateInitialWidths = useCallback((): number[] => {
-    const containerWidth =
-      containerRef.current?.getBoundingClientRect().width ??
-      960
-
-    const fixed: number[] = new Array(columns.length).fill(0)
-    const frWeights: number[] = new Array(columns.length).fill(0)
-
-    let totalNonFr = 0
-    let totalFr = 0
-
-    columns.forEach((column, index) => {
-      const parsed = parseWidth(
-        column.width,
-        containerWidth
-      )
-
-      if (parsed.type === 'fr') {
-        frWeights[index] = parsed.value
-        totalFr += parsed.value
-        return
-      }
-
-      let width = parsed.value
-
-      if (parsed.type === 'percent') {
-        width = (parsed.value / 100) * containerWidth
-      }
-
-      width = clamp(
-        width,
-        Math.max(
-          minColumnWidth,
-          column.minWidth ?? minColumnWidth
-        ),
-        Math.min(
-          maxColumnWidth,
-          column.maxWidth ?? maxColumnWidth
-        )
-      )
-
-      fixed[index] = width
-      totalNonFr += width
+  const originalIds = useMemo(() => originalColumns.map(column => column.id), [originalColumns])
+  const schemaSignature = JSON.stringify(originalColumns.map(column => [column.id, column.key, column.width, column.minWidth, column.maxWidth, column.draggable, column.resizable]))
+  const storedLayout = readyStorageKey === columnStorageKey ? layout : EMPTY_LAYOUT
+  const committedOrder = useMemo(() => reconcileOrder(originalIds, storedLayout.order), [originalIds, storedLayout])
+  const currentColumnIds = useMemo(() => preview ? reconcileOrder(originalIds, preview) : committedOrder, [preview, committedOrder, originalIds])
+  const columns = useMemo(() => {
+    const byId = new Map(originalColumns.map(column => [column.id, column]))
+    return currentColumnIds.map(id => {
+      const column = byId.get(id)!
+      return { ...column, displayFormat: storedLayout.formats.get(id) ?? column.displayFormat }
     })
+  }, [currentColumnIds, originalColumns, storedLayout])
+  const columnWidthsPx = useMemo(() => calculateWidths(columns, viewportWidth, storedLayout.widths, minColumnWidth, maxColumnWidth), [columns, viewportWidth, storedLayout, minColumnWidth, maxColumnWidth])
+  const isColumnDragging = dragOverlay !== null && !isColumnDropSettling
+  const isColumnResizing = resizeActive
 
-    const availableForFr = Math.max(
-      0,
-      containerWidth - totalNonFr
-    )
-
-    columns.forEach((column, index) => {
-      if (frWeights[index] <= 0) return
-
-      const allocated =
-        totalFr > 0
-          ? (frWeights[index] / totalFr) *
-            availableForFr
-          : availableForFr / Math.max(1, columns.length)
-
-      fixed[index] = clamp(
-        allocated,
-        Math.max(
-          minColumnWidth,
-          column.minWidth ?? minColumnWidth
-        ),
-        Math.min(
-          maxColumnWidth,
-          column.maxWidth ?? maxColumnWidth
-        )
-      )
-    })
-
-    return fixed.map(value =>
-      Math.max(minColumnWidth, Math.round(value))
-    )
-  }, [
-    columns,
-    maxColumnWidth,
-    minColumnWidth
-  ])
-
-  /**
-   * Inicialización/actualización de widths:
-   * - primera medición => calcula px reales
-   * - reorder => NO recalcula
-   * - resize manual => NO pisa el ancho del usuario
-   * - add/remove de columnas => vuelve a calcular
-   */
-  useEffect(() => {
-    if (!tableVisible) return
-
-    if (
-      initialisedWidthSignatureRef.current === columnsSignature &&
-      columnWidthsPx.length === columns.length
-    ) {
-      return
-    }
-
-    if (
-      userResizedRef.current &&
-      columnWidthsPx.length === columns.length
-    ) {
-      initialisedWidthSignatureRef.current = columnsSignature
-      return
-    }
-
-    const nextWidths = calculateInitialWidths()
-
-    widthsRef.current = nextWidths
-    setColumnWidthsPx(nextWidths)
-    initialisedWidthSignatureRef.current = columnsSignature
-  }, [
-    calculateInitialWidths,
-    columnWidthsPx.length,
-    columns.length,
-    columnsSignature,
-    tableVisible
-  ])
-
-  /**
-   * FLIP dedicado a los reorders.
-   * Capturamos la geometría antes del cambio de orden en `applyColumnMove`
-   * y aquí solo hacemos la lectura posterior + la animación.
-   * Esto evita depender de un rect anterior capturado en un render intermedio.
-   */
   useLayoutEffect(() => {
-    const nextRects = new Map<string, DOMRect>()
+    latestRef.current = { columns, widths: columnWidthsPx, layout: storedLayout, committedOrder, min: minColumnWidth, max: maxColumnWidth, storageKey: columnStorageKey, onColumnsChange, onColumnDragStart, onColumnDragEnd }
+  }, [columns, columnWidthsPx, storedLayout, committedOrder, minColumnWidth, maxColumnWidth, columnStorageKey, onColumnsChange, onColumnDragStart, onColumnDragEnd])
 
-    headerRefs.current.forEach((element, id) => {
-      nextRects.set(id, element.getBoundingClientRect())
-    })
-
-    const previousRects = previousHeaderRectsRef.current
-
-    if (isColumnResizing) {
-      previousHeaderRectsRef.current = nextRects
-      pendingFlipRef.current = false
-      return
+  useLayoutEffect(() => {
+    const viewport = scrollRef.current
+    if (!viewport) return
+    const measure = () => {
+      // Use the viewport, not the potentially overflowing table canvas.
+      const width = Math.max(0, viewport.clientWidth - 2)
+      if (width > 0) setViewportWidth(previous => previous === width ? previous : width)
     }
+    measure()
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    observer?.observe(viewport)
+    window.addEventListener('resize', measure)
+    return () => { observer?.disconnect(); window.removeEventListener('resize', measure) }
+  }, [])
 
-    if (!pendingFlipRef.current) {
-      previousHeaderRectsRef.current = nextRects
-      return
-    }
-
-    pendingFlipRef.current = false
-
-    nextRects.forEach((nextRect, id) => {
-      const previousRect = previousRects.get(id)
-      const element = headerRefs.current.get(id)
-
-      if (!previousRect || !element) return
-
-      if (
-        isColumnDragging &&
-        dragStateRef.current?.columnId === id
-      ) {
-        return
-      }
-
-      const deltaX = previousRect.left - nextRect.left
-      const deltaY = previousRect.top - nextRect.top
-
-      if (
-        Math.abs(deltaX) < 0.5 &&
-        Math.abs(deltaY) < 0.5
-      ) {
-        return
-      }
-
-      element.style.transition = 'none'
-      element.style.transform =
-        `translate3d(${deltaX}px, ${deltaY}px, 0)`
-
-      requestAnimationFrame(() => {
-        if (!element.isConnected) return
-
-        element.style.transition = shouldReduceMotion()
-          ? 'none'
-          : `transform ${DRAG_ANIMATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
-        element.style.transform = ''
-
-        window.setTimeout(() => {
-          if (!element.isConnected) return
-          element.style.transition = ''
-        }, DRAG_ANIMATION_MS)
-      })
-    })
-
-    previousHeaderRectsRef.current = nextRects
-  }, [
-    columns,
-    isColumnDragging,
-    isColumnResizing
-  ])
-
-  /** ResizeObserver moderno. */
-  useEffect(() => {
-    const element = containerRef.current
-
-    if (!element) return
-    if (typeof ResizeObserver === 'undefined') return
-
-    const observer = new ResizeObserver(() => {
-      if (!tableVisible) return
-
-      if (
-        !userResizedRef.current &&
-        columnWidthsPx.length === columns.length
-      ) {
-        const next = calculateInitialWidths()
-        widthsRef.current = next
-        setColumnWidthsPx(next)
-      }
-    })
-
-    observer.observe(element)
-
-    return () => observer.disconnect()
-  }, [
-    calculateInitialWidths,
-    columnWidthsPx.length,
-    columns.length,
-    tableVisible
-  ])
-
-  /**
-   * Restaura layout persistido.
-   * Formato:
-   * {
-   *   order: string[],
-   *   widths: Record<string, number>,
-   *   formats?: Record<string, TableDateFormat>
-   * }
-   */
-  useEffect(() => {
-    if (!columnStorageKey || hydratedStorageRef.current) {
-      return
-    }
-
-    hydratedStorageRef.current = true
-
-    try {
-      const raw = window.localStorage.getItem(
-        columnStorageKey
-      )
-
-      if (!raw) return
-
-      const saved = JSON.parse(raw) as {
-        order?: string[]
-        widths?: Record<string, number>
-        formats?: Record<string, TableDateFormat>
-      }
-
-      if (!Array.isArray(saved.order) || !saved.widths) {
-        return
-      }
-
-      const byId = new Map(
-        columns.map(column => [column.id, column])
-      )
-
-      const restored = [
-        ...saved.order
-          .map(id => byId.get(id))
-          .filter(
-            (column): column is RuntimeColumn =>
-              Boolean(column)
-          ),
-        ...columns.filter(
-          column => !saved.order?.includes(column.id)
-        )
-      ]
-
-      const restoredWithFormats = restored.map(column => {
-        const savedFormat = saved.formats?.[column.id]
-
-        return {
-          ...column,
-          displayFormat:
-            isValidDateFormat(savedFormat)
-              ? savedFormat
-              : column.displayFormat
-        }
-      })
-
-      const restoredWidths = restoredWithFormats.map(
-        (column, index) => {
-          const savedWidth = saved.widths?.[column.id]
-
-          if (
-            typeof savedWidth === 'number' &&
-            Number.isFinite(savedWidth)
-          ) {
-            return clamp(
-              savedWidth,
-              Math.max(
-                minColumnWidth,
-                column.minWidth ?? minColumnWidth
-              ),
-              Math.min(
-                maxColumnWidth,
-                column.maxWidth ?? maxColumnWidth
-              )
-            )
+  useLayoutEffect(() => {
+    let next: LayoutState = { order: [], widths: new Map(), formats: new Map() }
+    if (columnStorageKey) {
+      try {
+        const saved = JSON.parse(window.localStorage.getItem(columnStorageKey) ?? 'null')
+        if (saved && typeof saved === 'object') {
+          next = {
+            order: Array.isArray(saved.order) ? saved.order.filter((id: unknown): id is string => typeof id === 'string') : [],
+            widths: new Map(Object.entries(saved.widths ?? {}).filter((entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1]) && entry[1] > 0)),
+            formats: new Map(Object.entries(saved.formats ?? {}).filter((entry): entry is [string, TableDateFormat] => isValidDateFormat(entry[1])))
           }
-
-          return columnWidthsPx[index] ?? minColumnWidth
         }
-      )
-
-      columnsRef.current = restoredWithFormats
-      widthsRef.current = restoredWidths
-      setColumns(restoredWithFormats)
-      setColumnWidthsPx(restoredWidths)
-      userResizedRef.current = true
-      initialisedWidthSignatureRef.current =
-        restoredWithFormats
-          .map(column => column.id)
-          .slice()
-          .sort()
-          .join('|')
-    } catch {
-      // localStorage corrupto: no interrumpimos la tabla.
+      } catch { /* corrupted or inaccessible storage */ }
     }
-  }, [
-    columnStorageKey,
-    columns,
-    columnWidthsPx,
-    maxColumnWidth,
-    minColumnWidth
-  ])
+    setLayout(next)
+    setReadyStorageKey(columnStorageKey)
+  }, [columnStorageKey])
 
-  const persistLayout = useCallback(
-    (
-      nextColumns: RuntimeColumn[],
-      nextWidths: number[]
-    ) => {
-      const cleanWidths: Record<string, number> = {}
-      const formats: Record<string, TableDateFormat> = {}
-
-      nextColumns.forEach((column, index) => {
-        cleanWidths[column.id] = Math.round(
-          nextWidths[index] ?? 0
-        )
-
-        if (
-          column.displayFormat &&
-          column.displayFormat !== 'auto'
-        ) {
-          formats[column.id] = column.displayFormat
-        }
-      })
-
-      const payload = {
-        order: nextColumns.map(column => column.id),
-        widths: cleanWidths,
-        formats
-      }
-
-      if (columnStorageKey) {
-        try {
-          window.localStorage.setItem(
-            columnStorageKey,
-            JSON.stringify(payload)
-          )
-        } catch {
-          // private mode/quota bloqueado: ignoramos.
-        }
-      }
-
-      onColumnsChange?.(
-        nextColumns.map(column => ({
-          ...column,
-          width:
-            `${Math.round(
-              cleanWidths[column.id] ?? 0
-            )}px`
+  const persist = (next: LayoutState, ordered: RuntimeColumn[], widths: number[]) => {
+    setLayout(next)
+    const current = latestRef.current
+    if (!current) return
+    const allowed = new Set(ordered.map(column => column.id))
+    if (current.storageKey) {
+      try {
+        window.localStorage.setItem(current.storageKey, JSON.stringify({
+          order: next.order,
+          widths: Object.fromEntries(Array.from(next.widths).filter(([id]) => allowed.has(id))),
+          formats: Object.fromEntries(Array.from(next.formats).filter(([id]) => allowed.has(id)))
         }))
-      )
-    },
-    [columnStorageKey, onColumnsChange]
-  )
+      } catch { /* storage quota / private mode */ }
+    }
+    current.onColumnsChange?.(ordered.map((column, index) => ({ ...column, width: `${widths[index]}px`, displayFormat: next.formats.get(column.id) ?? column.displayFormat })))
+  }
 
-  const captureHeaderRects = useCallback(() => {
-    const snapshot = new Map<string, DOMRect>()
+  const captureFlip = () => {
+    if (shouldReduceMotion()) return
+    const elements: HTMLElement[] = Array.from(headerRefs.current.values())
+    const viewport = scrollRef.current?.getBoundingClientRect()
+    const rows = containerRef.current?.querySelectorAll<HTMLElement>('[data-table-body] > [role="row"]')
+    if (viewport && rows) {
+      for (const row of Array.from(rows)) {
+        if (elements.length >= 240) break
+        const rect = row.getBoundingClientRect()
+        if (rect.bottom < Math.max(0, viewport.top) || rect.top > Math.min(window.innerHeight, viewport.bottom)) continue
+        for (const child of Array.from(row.children)) {
+          if (child instanceof HTMLElement && elements.length < 240) elements.push(child)
+        }
+      }
+    }
+    flipRef.current = new Map(elements.map(element => [element, element.getBoundingClientRect()]))
+    animationRef.current.forEach(animation => animation.cancel())
+    animationRef.current.clear()
+  }
 
-    headerRefs.current.forEach((element, id) => {
-      snapshot.set(id, element.getBoundingClientRect())
+  useLayoutEffect(() => {
+    if (restoreFocusRef.current) { headerRefs.current.get(restoreFocusRef.current)?.focus({ preventScroll: true }); restoreFocusRef.current = null }
+    const previous = flipRef.current
+    flipRef.current = null
+    if (!previous || shouldReduceMotion()) return
+    const source = gestureRef.current?.kind === 'drag' ? gestureRef.current.id : landingRef.current?.id
+    previous.forEach((old, element) => {
+      if (!element.isConnected || element.dataset.columnId === source || typeof element.animate !== 'function') return
+      const next = element.getBoundingClientRect()
+      const x = old.left - next.left
+      if (Math.abs(x) < 0.5) return
+      const animation = element.animate([{ transform: `translate3d(${x}px,0,0)` }, { transform: 'translate3d(0,0,0)' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' })
+      animationRef.current.set(element, animation)
+      animation.onfinish = () => { if (animationRef.current.get(element) === animation) animationRef.current.delete(element) }
     })
-
-    return snapshot
-  }, [])
-
-  /**
-   * Movimiento genérico de columnas.
-   * `persist=true` se usa para keyboard/drop final; durante hover no se
-   * persiste para no llenar localStorage ni disparar callbacks decenas de
-   * veces por segundo.
-   */
-  const applyColumnMove = useCallback(
-    (
-      fromIndex: number,
-      toIndex: number,
-      persist = false
-    ): boolean => {
-      const currentColumns = columnsRef.current
-      const currentWidths = widthsRef.current
-
-      if (
-        fromIndex === toIndex ||
-        fromIndex < 0 ||
-        toIndex < 0 ||
-        fromIndex >= currentColumns.length ||
-        toIndex >= currentColumns.length
-      ) {
-        return false
-      }
-
-      const fromColumn = currentColumns[fromIndex]
-      const targetColumn = currentColumns[toIndex]
-
-      if (fromColumn?.draggable === false) return false
-      if (targetColumn?.draggable === false) return false
-
-      previousHeaderRectsRef.current = captureHeaderRects()
-      pendingFlipRef.current = true
-
-      const nextColumns = currentColumns.slice()
-      const [movedColumn] = nextColumns.splice(fromIndex, 1)
-
-      nextColumns.splice(toIndex, 0, movedColumn)
-
-      const nextWidths = currentWidths.slice()
-      const [movedWidth] = nextWidths.splice(fromIndex, 1)
-
-      nextWidths.splice(toIndex, 0, movedWidth)
-
-      columnsRef.current = nextColumns
-      widthsRef.current = nextWidths
-
-      setColumns(nextColumns)
-      setColumnWidthsPx(nextWidths)
-
-      if (dragStateRef.current?.started) {
-        setDragOverIndex(toIndex)
-      } else {
-        setDragOverIndex(null)
-      }
-
-      if (persist) {
-        persistLayout(nextColumns, nextWidths)
-      }
-
-      return true
-    },
-    [captureHeaderRects, persistLayout]
-  )
-
-  const getWidthLimits = useCallback(
-    (index: number) => {
-      const column = columnsRef.current[index]
-
-      return {
-        min: Math.max(
-          minColumnWidth,
-          column?.minWidth ?? minColumnWidth
-        ),
-        max: Math.min(
-          maxColumnWidth,
-          column?.maxWidth ?? maxColumnWidth
-        )
-      }
-    },
-    [
-      maxColumnWidth,
-      minColumnWidth
-    ]
-  )
-
-  const commitResize = useCallback(
-    (
-      index: number,
-      requestedLeft: number
-    ) => {
-      const leftLimits = getWidthLimits(index)
-      const rightLimits = getWidthLimits(index + 1)
-
-      const leftStart =
-        widthsRef.current[index] ?? leftLimits.min
-      const rightStart =
-        widthsRef.current[index + 1] ?? rightLimits.min
-
-      /** dx positivo: izquierda crece, derecha decrece. */
-      const minDx = Math.max(
-        leftLimits.min - leftStart,
-        rightStart - rightLimits.max
-      )
-
-      const maxDx = Math.min(
-        leftLimits.max - leftStart,
-        rightStart - rightLimits.min
-      )
-
-      const rawDx = requestedLeft - leftStart
-
-      const dx = clamp(rawDx, minDx, maxDx)
-
-      const nextLeft = clamp(
-        leftStart + dx,
-        leftLimits.min,
-        leftLimits.max
-      )
-
-      const nextRight = clamp(
-        rightStart - dx,
-        rightLimits.min,
-        rightLimits.max
-      )
-
-      const next = widthsRef.current.slice()
-
-      while (next.length < columnsRef.current.length) {
-        next.push(minColumnWidth)
-      }
-
-      next[index] = Math.round(nextLeft)
-      next[index + 1] = Math.round(nextRight)
-
-      widthsRef.current = next
-      setColumnWidthsPx(next)
-
-      return {
-        nextLeft: Math.round(nextLeft),
-        nextRight: Math.round(nextRight)
-      }
-    },
-    [getWidthLimits, minColumnWidth]
-  )
-
-  const handleResizeStart = useCallback(
-    (
-      event: React.PointerEvent<HTMLDivElement>,
-      leftIndex: number
-    ) => {
-      if (!enableColumnResize) return
-      if (leftIndex >= columnsRef.current.length - 1) return
-
-      const leftColumn = columnsRef.current[leftIndex]
-      const rightColumn = columnsRef.current[leftIndex + 1]
-
-      if (leftColumn?.resizable === false) return
-      if (rightColumn?.resizable === false) return
-
-      event.preventDefault()
-      event.stopPropagation()
-
-      isResizingRef.current = true
-      setIsColumnResizing(true)
-      userResizedRef.current = true
-
-      const startX = event.clientX
-      const leftStart =
-        widthsRef.current[leftIndex] ??
-        getWidthLimits(leftIndex).min
-      const rightStart =
-        widthsRef.current[leftIndex + 1] ??
-        getWidthLimits(leftIndex + 1).min
-
-      const resizer = event.currentTarget
-      resizer.setPointerCapture?.(event.pointerId)
-
-      document.body.style.cursor = 'col-resize'
-      document.body.style.userSelect = 'none'
-
-      let latestX = startX
-
-      const apply = () => {
-        resizeRafRef.current = null
-
-        if (!isResizingRef.current) return
-
-        const currentDx = latestX - startX
-
-        commitResize(
-          leftIndex,
-          leftStart + currentDx
-        )
-      }
-
-      const onPointerMove = (moveEvent: PointerEvent) => {
-        latestX = moveEvent.clientX
-
-        if (resizeRafRef.current == null) {
-          resizeRafRef.current = window.requestAnimationFrame(apply)
-        }
-      }
-
-      const finish = () => {
-        if (resizeRafRef.current != null) {
-          window.cancelAnimationFrame(resizeRafRef.current)
-          resizeRafRef.current = null
-        }
-
-        isResizingRef.current = false
-        setIsColumnResizing(false)
-
-        document.body.style.cursor = ''
-        document.body.style.userSelect = ''
-
-        const finalDx = latestX - startX
-        const leftLimits = getWidthLimits(leftIndex)
-        const rightLimits = getWidthLimits(leftIndex + 1)
-
-        const leftFinal = clamp(
-          leftStart + finalDx,
-          leftLimits.min,
-          leftLimits.max
-        )
-
-        const rightFinal = clamp(
-          rightStart - finalDx,
-          rightLimits.min,
-          rightLimits.max
-        )
-
-        const finalWidths = widthsRef.current.slice()
-
-        finalWidths[leftIndex] = Math.round(leftFinal)
-        finalWidths[leftIndex + 1] = Math.round(rightFinal)
-
-        const committedColumns = columnsRef.current.map(
-          (column, index) => ({
-            ...column,
-            width:
-              `${Math.round(
-                finalWidths[index] ?? 0
-              )}px`
-          })
-        )
-
-        columnsRef.current = committedColumns
-        widthsRef.current = finalWidths
-        setColumnWidthsPx(finalWidths)
-        setColumns(committedColumns)
-
-        persistLayout(
-          committedColumns,
-          finalWidths
-        )
-      }
-
-      const onPointerUp = () => {
-        window.removeEventListener('pointermove', onPointerMove)
-        window.removeEventListener('pointerup', onPointerUp)
-        window.removeEventListener('pointercancel', onPointerUp)
-
-        finish()
-      }
-
-      window.addEventListener('pointermove', onPointerMove)
-      window.addEventListener('pointerup', onPointerUp)
-      window.addEventListener('pointercancel', onPointerUp)
-    },
-    [
-      commitResize,
-      enableColumnResize,
-      getWidthLimits,
-      persistLayout
-    ]
-  )
-
-  /**
-   * React DnD-like sortable rule, pero horizontal:
-   * solo reordenamos cuando el puntero cruza el 50% de la columna vecina.
-   * Al mover, la propia columna fuente desaparece visualmente del grid y
-   * se convierte en un placeholder mientras un overlay independiente sigue
-   * al puntero.
-   */
-  const getAdjacentDragIndex = useCallback(
-    (clientX: number): number | null => {
-      const dragState = dragStateRef.current
-      const currentColumns = columnsRef.current
-
-      if (!dragState?.started) return null
-
-      const currentIndex = currentColumns.findIndex(
-        column => column.id === dragState.columnId
-      )
-
-      if (currentIndex < 0) return null
-
-      dragState.currentIndex = currentIndex
-
-      if (currentIndex > 0) {
-        const previous = currentColumns[currentIndex - 1]
-        const previousElement = previous
-          ? headerRefs.current.get(previous.id)
-          : null
-
-        if (previousElement) {
-          const rect = previousElement.getBoundingClientRect()
-          const midpoint = rect.left + rect.width / 2
-
-          if (clientX < midpoint - DRAG_HYSTERESIS_PX) {
-            return currentIndex - 1
-          }
-        }
-      }
-
-      if (currentIndex < currentColumns.length - 1) {
-        const next = currentColumns[currentIndex + 1]
-        const nextElement = next
-          ? headerRefs.current.get(next.id)
-          : null
-
-        if (nextElement) {
-          const rect = nextElement.getBoundingClientRect()
-          const midpoint = rect.left + rect.width / 2
-
-          if (clientX > midpoint + DRAG_HYSTERESIS_PX) {
-            return currentIndex + 1
-          }
-        }
-      }
-
-      return currentIndex
-    },
-    []
-  )
-
-  const stopAutoScroll = useCallback(() => {
-    if (autoScrollRafRef.current != null) {
-      window.cancelAnimationFrame(autoScrollRafRef.current)
-      autoScrollRafRef.current = null
-    }
-
-    autoScrollVelocityRef.current = 0
-    lastAutoScrollTimestampRef.current = null
-  }, [])
-
-  /**
-   * Autoscroll horizontal. La dirección/velocidad se calcula según la zona
-   * del viewport donde se encuentre el puntero y se mantiene funcionando
-   * aunque el puntero deje de disparar eventos por frame.
-   */
-  const runAutoScroll = useCallback(
-    (timestamp: number) => {
-      const viewport = scrollRef.current
-      const dragState = dragStateRef.current
-
-      if (!viewport || !dragState?.started) {
-        stopAutoScroll()
-        return
-      }
-
-      const rect = viewport.getBoundingClientRect()
-      const x = pointerXRef.current
-
-      let targetVelocity = 0
-
-      if (x < rect.left + EDGE_SCROLL_ZONE) {
-        const distance = clamp(
-          rect.left + EDGE_SCROLL_ZONE - x,
-          0,
-          EDGE_SCROLL_ZONE
-        )
-
-        const normalized = distance / EDGE_SCROLL_ZONE
-
-        targetVelocity =
-          -EDGE_SCROLL_MAX_SPEED *
-          normalized *
-          normalized
-      } else if (x > rect.right - EDGE_SCROLL_ZONE) {
-        const distance = clamp(
-          x - (rect.right - EDGE_SCROLL_ZONE),
-          0,
-          EDGE_SCROLL_ZONE
-        )
-
-        const normalized = distance / EDGE_SCROLL_ZONE
-
-        targetVelocity =
-          EDGE_SCROLL_MAX_SPEED *
-          normalized *
-          normalized
-      }
-
-      autoScrollVelocityRef.current =
-        autoScrollVelocityRef.current * EDGE_SCROLL_FRICTION +
-        targetVelocity * (1 - EDGE_SCROLL_FRICTION)
-
-      const previous = lastAutoScrollTimestampRef.current
-      const deltaMs = previous
-        ? Math.min(32, timestamp - previous)
-        : 16
-
-      lastAutoScrollTimestampRef.current = timestamp
-
-      viewport.scrollLeft +=
-        autoScrollVelocityRef.current *
-        (deltaMs / 16)
-
-      const nextIndex = getAdjacentDragIndex(pointerXRef.current)
-      const currentIndex = dragState.currentIndex
-
-      if (
-        nextIndex != null &&
-        currentIndex >= 0 &&
-        nextIndex !== currentIndex
-      ) {
-        const moved = applyColumnMove(
-          currentIndex,
-          nextIndex,
-          false
-        )
-
-        if (moved) {
-          dragState.currentIndex = nextIndex
-          dragState.dropSide =
-            nextIndex < currentIndex
-              ? 'before'
-              : 'after'
-          setDragOverIndex(nextIndex)
-          setDragDropSide(dragState.dropSide)
-        }
-      }
-
-      autoScrollRafRef.current =
-        window.requestAnimationFrame(runAutoScroll)
-    },
-    [
-      applyColumnMove,
-      getAdjacentDragIndex,
-      stopAutoScroll
-    ]
-  )
-
-  const clearDragVisuals = useCallback(() => {
-    if (dragRafRef.current != null) {
-      window.cancelAnimationFrame(dragRafRef.current)
-      dragRafRef.current = null
-    }
-
-    if (dropAnimationTimerRef.current != null) {
-      window.clearTimeout(dropAnimationTimerRef.current)
-      dropAnimationTimerRef.current = null
-    }
-
-    setDragOverIndex(null)
-    setDragDropSide('after')
-    setIsColumnDragging(false)
+  })
+
+  const clearLanding = () => {
+    landingAnimationRef.current?.cancel()
+    landingAnimationRef.current = null
+    landingRef.current = null
     setIsColumnDropSettling(false)
     setDragOverlay(null)
+  }
 
-    dragStateRef.current = null
-    pointerXRef.current = 0
-    pointerYRef.current = 0
-    previousOverlayXRef.current = null
-    overlayRotationRef.current = 0
-
-    stopAutoScroll()
-  }, [stopAutoScroll])
-
-  const finishDrag = useCallback(
-    (cancel = false) => {
-      const dragState = dragStateRef.current
-
-      if (!dragState) {
-        clearDragVisuals()
-        return
-      }
-
-      const wasStarted = dragState.started
-      const moved =
-        dragState.currentIndex !== dragState.startIndex
-
-      if (!wasStarted) {
-        clearDragVisuals()
-        return
-      }
-
-      const overlay = dragOverlayRef.current
-
-      if (!overlay) {
-        clearDragVisuals()
-        requestAnimationFrame(() => {
-          headerRefs.current.get(dragState.columnId)?.focus()
-        })
-        return
-      }
-
-      stopAutoScroll()
-
-      const motionDuration = shouldReduceMotion()
-        ? 0
-        : DROP_ANIMATION_MS
-
-      if (cancel) {
-        /**
-         * Restauramos el layout lógico, pero mantenemos el overlay vivo.
-         * En el siguiente frame medimos su posición original y lo hacemos
-         * aterrizar allí; de esta forma Escape también tiene continuidad visual.
-         */
-        previousHeaderRectsRef.current = captureHeaderRects()
-        pendingFlipRef.current = true
-
-        columnsRef.current = dragState.originalColumns
-        widthsRef.current = dragState.originalWidths
-        setColumns(dragState.originalColumns)
-        setColumnWidthsPx(dragState.originalWidths)
-        setDragOverIndex(null)
-        setDragDropSide('after')
-
-        requestAnimationFrame(() => {
-          const target = headerRefs.current.get(dragState.columnId)
-          const currentOverlay = dragOverlayRef.current
-
-          if (!target || !currentOverlay) {
-            clearDragVisuals()
-            return
-          }
-
-          const targetRect = target.getBoundingClientRect()
-
-          currentOverlay.style.transition =
-            motionDuration === 0
-              ? 'none'
-              : `transform ${Math.max(0, motionDuration - 30)}ms cubic-bezier(0.22, 1, 0.36, 1), opacity ${Math.max(0, motionDuration - 30)}ms ease`
-          currentOverlay.style.transform =
-            `translate3d(${targetRect.left}px, ${targetRect.top}px, 0) rotate(0deg) scale(0.995)`
-          currentOverlay.style.opacity = '0.18'
-
-          const finishCancel = () => {
-            clearDragVisuals()
-
-            requestAnimationFrame(() => {
-              headerRefs.current.get(dragState.columnId)?.focus()
-            })
-          }
-
-          if (motionDuration === 0) {
-            finishCancel()
-          } else {
-            dropAnimationTimerRef.current = window.setTimeout(
-              finishCancel,
-              motionDuration
-            )
-          }
-        })
-
-        return
-      }
-
-      if (moved) {
-        persistLayout(
-          columnsRef.current,
-          widthsRef.current
-        )
-      }
-
-      /**
-       * Landing continuo: revelamos la cabecera real en el mismo punto donde
-       * llegará el overlay y cruzamos ambos visuales en lugar de “apagarlos”.
-       */
-      setIsColumnDropSettling(true)
-
-      requestAnimationFrame(() => {
-        const currentState = dragStateRef.current
-        const target = headerRefs.current.get(dragState.columnId)
-        const currentOverlay = dragOverlayRef.current
-
-        if (!currentState || !currentOverlay || !target) {
-          clearDragVisuals()
-          return
-        }
-
-        const targetRect = target.getBoundingClientRect()
-        const targetTransform =
-          `translate3d(${targetRect.left}px, ${targetRect.top}px, 0) rotate(0deg) scale(0.995)`
-
-        currentOverlay.style.transition =
-          motionDuration === 0
-            ? 'none'
-            : `transform ${motionDuration}ms cubic-bezier(0.22, 1, 0.36, 1), opacity ${motionDuration}ms ease, box-shadow ${motionDuration}ms ease`
-        currentOverlay.style.transform = targetTransform
-        currentOverlay.style.opacity = '0'
-        currentOverlay.style.boxShadow =
-          '0 8px 22px rgba(0, 0, 0, 0.08)'
-
-        const finishDrop = () => {
-          const focusedId = currentState.currentIndex >= 0
-            ? columnsRef.current[currentState.currentIndex]?.id ?? dragState.columnId
-            : dragState.columnId
-
-          clearDragVisuals()
-
-          requestAnimationFrame(() => {
-            headerRefs.current.get(focusedId)?.focus()
-          })
-        }
-
-        if (motionDuration === 0) {
-          finishDrop()
-        } else {
-          dropAnimationTimerRef.current = window.setTimeout(
-            finishDrop,
-            motionDuration + 28
-          )
-        }
-      })
-    },
-    [
-      captureHeaderRects,
-      clearDragVisuals,
-      persistLayout,
-      stopAutoScroll
-    ]
-  )
-
-  const handleHeaderPointerDown = useCallback(
-    (
-      event: React.PointerEvent<HTMLDivElement>,
-      index: number
-    ) => {
-      if (!enableColumnDrag) return
-
-      const target = event.target as HTMLElement | null
-
-      if (
-        target?.closest(
-          'button, input, textarea, select, option, a, [data-table-drag-ignore], [data-table-resize]'
-        )
-      ) {
-        return
-      }
-
-      const column = columnsRef.current[index]
-
-      if (!column || column.draggable === false) return
-
-      const source = headerRefs.current.get(column.id)
-
-      if (!source) return
-
-      event.preventDefault()
-
-      const rect = source.getBoundingClientRect()
-
-      dragStateRef.current = {
-        pointerId: event.pointerId,
-        columnId: column.id,
-        startIndex: index,
-        currentIndex: index,
-        startX: event.clientX,
-        startY: event.clientY,
-        pointerX: event.clientX,
-        pointerY: event.clientY,
-        grabOffsetX: event.clientX - rect.left,
-        grabOffsetY: event.clientY - rect.top,
-        started: false,
-        originalColumns: columnsRef.current.slice(),
-        originalWidths: widthsRef.current.slice(),
-        dropSide: 'after'
-      }
-
-      pointerXRef.current = event.clientX
-      pointerYRef.current = event.clientY
-      previousOverlayXRef.current = event.clientX
-      overlayRotationRef.current = 1.25
-      setDragDropSide('after')
-
-      event.currentTarget.setPointerCapture?.(event.pointerId)
-    },
-    [enableColumnDrag]
-  )
-
-  const startDragIfNeeded = useCallback(() => {
-    const dragState = dragStateRef.current
-
-    if (!dragState || dragState.started) return
-
-    dragState.started = true
-
-    setIsColumnDragging(true)
-    setDragOverIndex(dragState.currentIndex)
-    setDragDropSide('after')
-
-    const source = headerRefs.current.get(dragState.columnId)
-
-    if (source) {
-      const rect = source.getBoundingClientRect()
-
-      setDragOverlay({
-        columnId: dragState.columnId,
-        width: rect.width,
-        height: rect.height,
-        top: rect.top,
-        left: rect.left
-      })
-
-      source.style.setProperty('--drag-origin-width', `${rect.width}px`)
-    }
-
-    if (autoScrollRafRef.current == null) {
-      autoScrollRafRef.current =
-        window.requestAnimationFrame(runAutoScroll)
-    }
-  }, [runAutoScroll])
-
-  const updateDragOverlay = useCallback(() => {
-    const dragState = dragStateRef.current
+  useLayoutEffect(() => {
+    if (!isColumnDropSettling || !landingRef.current) return
+    const landing = landingRef.current
     const overlay = dragOverlayRef.current
+    const target = headerRefs.current.get(landing.id)
+    if (!overlay || !target || shouldReduceMotion() || typeof overlay.animate !== 'function') { clearLanding(); return }
+    const rect = target.getBoundingClientRect()
+    const animation = overlay.animate([
+      { transform: `translate3d(${landing.x}px,${landing.y}px,0) scale(1.025)`, opacity: 1 },
+      { transform: `translate3d(${rect.left}px,${rect.top}px,0) scale(1)`, opacity: 1, offset: 0.82 },
+      { transform: `translate3d(${rect.left}px,${rect.top}px,0) scale(1)`, opacity: 0 }
+    ], { duration: 230, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' })
+    landingAnimationRef.current = animation
+    animation.onfinish = () => { if (landingAnimationRef.current === animation) clearLanding() }
+    return () => { animation.onfinish = null; animation.cancel(); if (landingAnimationRef.current === animation) landingAnimationRef.current = null }
+  }, [isColumnDropSettling])
 
-    if (!dragState?.started || !overlay) return
+  const paintResize = (widths: number[]) => {
+    const canvas = containerRef.current
+    if (!canvas) return
+    canvas.style.setProperty('--table-grid-template', widths.map(width => `${width}px`).join(' '))
+    canvas.style.width = `${widths.reduce((sum, width) => sum + width, 0)}px`
+  }
 
-    const left =
-      pointerXRef.current - dragState.grabOffsetX
-    const top =
-      pointerYRef.current - dragState.grabOffsetY
+  const updateGesture = (gesture: Gesture, timestamp: number, autoScroll: boolean) => {
+    const viewport = scrollRef.current
+    if (!viewport || gestureRef.current !== gesture) return
+    if (gesture.kind === 'resize') {
+      const delta = gesture.x - gesture.startX + viewport.scrollLeft - gesture.startScroll
+      gesture.nextWidths = resizePair(gesture.columns, gesture.widths, gesture.index, delta, gesture.min, gesture.max)
+      paintResize(gesture.nextWidths)
+      return
+    }
+    if (!gesture.started) {
+      if (Math.abs(gesture.x - gesture.startX) < 5) return
+      gesture.started = true
+      setDragOverlay({ columnId: gesture.id, width: gesture.widths[gesture.index], height: gesture.height, left: gesture.x - gesture.grabX, top: gesture.y - gesture.grabY })
+      setAnnouncement(`Moviendo ${gesture.columns[gesture.index].name ?? ''}`)
+      latestRef.current?.onColumnDragStart?.({ columnId: gesture.id, index: gesture.index })
+    }
+    if (autoScroll) {
+      const rect = viewport.getBoundingClientRect()
+      const velocity = gesture.y >= rect.top - 48 && gesture.y <= rect.bottom + 48 ? edgeVelocity(gesture.x, rect.left, rect.right) : 0
+      const elapsed = gesture.timestamp === null ? 16 : clamp(timestamp - gesture.timestamp, 0, 32)
+      gesture.timestamp = timestamp
+      // Fractional accumulation avoids stalling at slow edge speeds.
+      const before = viewport.scrollLeft
+      const desired = gesture.scrollRemainder + velocity * elapsed / 16
+      const step = Math.trunc(desired)
+      if (step) viewport.scrollLeft += step
+      gesture.scrollRemainder = viewport.scrollLeft - before === step ? desired - step : 0
+    }
+    const x = gesture.x - gesture.grabX
+    const y = gesture.y - gesture.grabY
+    if (dragOverlayRef.current) dragOverlayRef.current.style.transform = `translate3d(${x}px,${y}px,0) scale(${shouldReduceMotion() ? 1 : 1.025})`
+    // Stable original content geometry. No getBoundingClientRect() of animated headers.
+    const center = gesture.center + gesture.x - gesture.startX + viewport.scrollLeft - gesture.startScroll
+    const target = collisionIndex(gesture.columns, gesture.widths, gesture.index, gesture.target, center)
+    if (target !== gesture.target) {
+      captureFlip()
+      gesture.target = target
+      setPreview(moveItem(gesture.columns.map(column => column.id), gesture.index, target))
+      setAnnouncement(`${gesture.columns[gesture.index].name}, posición ${target + 1} de ${gesture.columns.length}`)
+    }
+  }
 
-    const previousX = previousOverlayXRef.current
-    const deltaX = previousX == null
-      ? 0
-      : pointerXRef.current - previousX
+  const finishGesture = (gesture: Gesture, cancel: boolean, animate = true) => {
+    if (gestureRef.current !== gesture) return
+    if (!cancel) updateGesture(gesture, performance.now(), false) // flush the actual pointerup position
+    gestureRef.current = null
+    gesture.cleanup()
+    const current = latestRef.current
+    if (!current) return
+    if (gesture.kind === 'resize') {
+      setResizeActive(false)
+      if (!cancel && !sameOrder(gesture.widths, gesture.nextWidths)) {
+        const overrides = new Map(current.layout.widths)
+        for (const index of [gesture.index, gesture.index + 1]) overrides.set(gesture.columns[index].id, gesture.nextWidths[index])
+        // Commit the measured pair; other columns keep responsive units.
+        const next = { ...current.layout, order: current.committedOrder, widths: overrides }
+        paintResize(gesture.nextWidths)
+        persist(next, gesture.columns, gesture.nextWidths)
+        suppressNextClick()
+        setAnnouncement(`Ancho de ${gesture.columns[gesture.index].name}: ${gesture.nextWidths[gesture.index]} píxeles`)
+      } else paintResize(current.widths)
+      return
+    }
+    if (gesture.started && cancel && gesture.target !== gesture.index) captureFlip()
+    setPreview(null)
+    if (!cancel && gesture.started && gesture.target !== gesture.index) {
+      const ordered = moveItem(gesture.columns, gesture.index, gesture.target)
+      const widths = moveItem(gesture.widths, gesture.index, gesture.target)
+      persist({ ...current.layout, order: ordered.map(column => column.id) }, ordered, widths)
+    }
+    if (gesture.started) {
+      if (!cancel) suppressNextClick()
+      current.onColumnDragEnd?.({ columnId: gesture.id, index: gesture.index, to: cancel ? gesture.index : gesture.target, cancelled: cancel })
+      if (animate) restoreFocusRef.current = gesture.id
+      setAnnouncement(cancel ? 'Movimiento cancelado' : `${gesture.columns[gesture.index].name}, posición ${gesture.target + 1}`)
+      if (animate && dragOverlayRef.current && !shouldReduceMotion()) {
+        landingRef.current = { id: gesture.id, x: gesture.x - gesture.grabX, y: gesture.y - gesture.grabY }
+        setIsColumnDropSettling(true)
+      } else clearLanding()
+    }
+  }
 
-    previousOverlayXRef.current = pointerXRef.current
+  const bindGesture = (gesture: Gesture): boolean => {
+    const capture = containerRef.current
+    if (!capture) return false
+    gestureRef.current = gesture
+    const body = document.body
+    const previousCursor = body.style.cursor
+    const previousSelect = body.style.userSelect
+    // Safari still needs the prefixed property to block text selection while dragging.
+    const previousWebkitSelect = body.style.getPropertyValue('-webkit-user-select')
+    body.style.cursor = gesture.kind === 'resize' ? 'col-resize' : 'grabbing'
+    body.style.userSelect = 'none'
+    body.style.setProperty('-webkit-user-select', 'none')
+    try { window.getSelection()?.removeAllRanges() } catch { /* selection API unavailable */ }
+    const tick = (timestamp: number) => {
+      resizeFrameRef.current = null
+      if (gestureRef.current !== gesture) return
+      updateGesture(gesture, timestamp, true)
+      if (gesture.kind === 'drag' && gesture.started) resizeFrameRef.current = requestAnimationFrame(tick)
+    }
+    const move = (event: PointerEvent) => {
+      if (event.pointerId !== gesture.pointerId) return
+      gesture.x = event.clientX; gesture.y = event.clientY
+      if (resizeFrameRef.current === null) resizeFrameRef.current = requestAnimationFrame(tick)
+    }
+    const up = (event: PointerEvent) => {
+      if (event.pointerId !== gesture.pointerId) return
+      gesture.x = event.clientX; gesture.y = event.clientY
+      finishGesture(gesture, false)
+    }
+    const cancel = (event: PointerEvent) => { if (event.pointerId === gesture.pointerId) finishGesture(gesture, true) }
+    const blur = () => finishGesture(gesture, true, false)
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); finishGesture(gesture, true) } }
+    const visibility = () => { if (document.hidden) blur() }
+    // A context menu (right click / long press) steals the pointer without pointerup.
+    const contextMenu = (): void => finishGesture(gesture, true, false)
+    // Images/links inside headers would start a native HTML5 drag and fire pointercancel.
+    const nativeDrag = (event: DragEvent): void => event.preventDefault()
+    gesture.cleanup = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', cancel)
+      capture.removeEventListener('lostpointercapture', cancel)
+      window.removeEventListener('blur', blur)
+      window.removeEventListener('keydown', key)
+      window.removeEventListener('contextmenu', contextMenu)
+      window.removeEventListener('dragstart', nativeDrag, true)
+      document.removeEventListener('visibilitychange', visibility)
+      if (resizeFrameRef.current !== null) cancelAnimationFrame(resizeFrameRef.current)
+      resizeFrameRef.current = null
+      try { if (capture.hasPointerCapture?.(gesture.pointerId)) capture.releasePointerCapture(gesture.pointerId) } catch { /* capture already lost */ }
+      body.style.cursor = previousCursor
+      body.style.userSelect = previousSelect
+      if (previousWebkitSelect !== '') body.style.setProperty('-webkit-user-select', previousWebkitSelect)
+      else body.style.removeProperty('-webkit-user-select')
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', cancel)
+    capture.addEventListener('lostpointercapture', cancel)
+    window.addEventListener('blur', blur)
+    window.addEventListener('keydown', key)
+    window.addEventListener('contextmenu', contextMenu)
+    window.addEventListener('dragstart', nativeDrag, true)
+    document.addEventListener('visibilitychange', visibility)
+    try { capture.setPointerCapture?.(gesture.pointerId) } catch { /* window listeners still work */ }
+    return true
+  }
 
-    const targetRotation = clamp(
-      deltaX * 0.045,
-      -DRAG_MAX_ROTATION,
-      DRAG_MAX_ROTATION
-    )
+  const handleHeaderPointerDown = (event: React.PointerEvent<HTMLDivElement>, index: number) => {
+    if (!enableColumnDrag || gestureRef.current || !event.isPrimary || event.button !== 0) return
+    const target = event.target
+    if (!(target instanceof Element)) return
+    if (target.closest('button,input,textarea,select,option,a,[contenteditable]:not([contenteditable="false"]),[data-table-drag-ignore],[data-table-resize]')) return
+    if (event.pointerType === 'touch' && !target.closest('[data-table-drag-handle]')) return
+    if (columns[index]?.draggable === false || !columns[index] || !scrollRef.current) return
+    // A quick second drag must not be swallowed by the previous drop animation.
+    if (isColumnDropSettling || landingRef.current !== null) clearLanding()
+    animationRef.current.forEach(animation => animation.cancel())
+    animationRef.current.clear()
+    const rect = event.currentTarget.getBoundingClientRect()
+    event.preventDefault()
+    event.currentTarget.focus({ preventScroll: true })
+    setFormatMenu(null)
+    bindGesture({ kind: 'drag', pointerId: event.pointerId, id: columns[index].id, index, target: index, columns: [...columns], widths: [...columnWidthsPx], startX: event.clientX, x: event.clientX, y: event.clientY, startScroll: scrollRef.current.scrollLeft, center: columnCenters(columnWidthsPx)[index], grabX: event.clientX - rect.left, grabY: event.clientY - rect.top, height: rect.height, started: false, timestamp: null, scrollRemainder: 0, cleanup: () => {} })
+  }
 
-    overlayRotationRef.current +=
-      (targetRotation - overlayRotationRef.current) *
-      DRAG_ROTATION_SMOOTHING
+  const handleResizeStart = (event: React.PointerEvent<HTMLDivElement>, index: number) => {
+    if (!enableColumnResize || gestureRef.current || !event.isPrimary || event.button !== 0 || !scrollRef.current) return
+    if (!columns[index + 1] || columns[index].resizable === false || columns[index + 1].resizable === false) return
+    event.preventDefault(); event.stopPropagation()
+    if (isColumnDropSettling || landingRef.current !== null) clearLanding()
+    setFormatMenu(null)
+    // Only flag resizing once listeners are bound, otherwise the class could stay stuck.
+    if (bindGesture({ kind: 'resize', pointerId: event.pointerId, index, columns: [...columns], widths: [...columnWidthsPx], nextWidths: [...columnWidthsPx], startX: event.clientX, x: event.clientX, y: event.clientY, startScroll: scrollRef.current.scrollLeft, min: minColumnWidth, max: maxColumnWidth, cleanup: () => {} })) setResizeActive(true)
+  }
 
-    const speedBoost = clamp(
-      Math.abs(deltaX) * DRAG_SCALE_SPEED_FACTOR,
-      0,
-      0.008
-    )
+  /** Double click on a resizer: drop the pair's manual widths and return to the declared ones. */
+  const resetColumnPairWidth = (index: number): void => {
+    if (!enableColumnResize || gestureRef.current !== null || index + 1 >= columns.length) return
+    const ids = [columns[index].id, columns[index + 1].id]
+    if (!ids.some(id => storedLayout.widths.has(id))) return
+    const overrides = new Map(storedLayout.widths)
+    ids.forEach(id => overrides.delete(id))
+    const widths = calculateWidths(columns, viewportWidth, overrides, minColumnWidth, maxColumnWidth)
+    persist({ ...storedLayout, order: committedOrder, widths: overrides }, columns, widths)
+    setAnnouncement(`Ancho de ${columns[index].name ?? ''} restablecido`)
+  }
 
-    overlay.style.transform =
-      `translate3d(${left}px, ${top}px, 0) rotate(${overlayRotationRef.current}deg) scale(${DRAG_LIFT_SCALE + speedBoost})`
+  // Cancel transactions if their schema, viewport or permissions change during a gesture.
+  useLayoutEffect(() => {
+    const gesture = gestureRef.current
+    if (gesture) finishGesture(gesture, true, false)
+    if (landingRef.current) clearLanding()
+    // Only structural changes invalidate a gesture; rerenders do not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [schemaSignature, viewportWidth, columnStorageKey, minColumnWidth, maxColumnWidth, enableColumnDrag, enableColumnResize, header])
+
+  useLayoutEffect(() => () => {
+    gestureRef.current?.cleanup()
+    gestureRef.current = null
+    animationRef.current.forEach(animation => animation.cancel())
+    animationRef.current.clear()
+    landingAnimationRef.current?.cancel()
   }, [])
 
-  const processDragFrame = useCallback(() => {
-    dragRafRef.current = null
-
-    const dragState = dragStateRef.current
-
-    if (!dragState) return
-
-    if (!dragState.started) {
-      startDragIfNeeded()
-    }
-
-    if (!dragState.started) return
-
-    updateDragOverlay()
-
-    const currentIndex = dragState.currentIndex
-    const nextIndex = getAdjacentDragIndex(pointerXRef.current)
-
-    if (
-      nextIndex != null &&
-      nextIndex !== currentIndex
-    ) {
-      const moved = applyColumnMove(
-        currentIndex,
-        nextIndex,
-        false
-      )
-
-      if (moved) {
-        dragState.currentIndex = nextIndex
-        dragState.dropSide =
-          nextIndex < currentIndex
-            ? 'before'
-            : 'after'
-        setDragOverIndex(nextIndex)
-        setDragDropSide(dragState.dropSide)
-      }
-    }
-  }, [
-    applyColumnMove,
-    getAdjacentDragIndex,
-    startDragIfNeeded,
-    updateDragOverlay
-  ])
-
-  const handleHeaderPointerMove = useCallback(
-    (
-      event: React.PointerEvent<HTMLDivElement>
-    ) => {
-      const dragState = dragStateRef.current
-
-      if (
-        !dragState ||
-        dragState.pointerId !== event.pointerId
-      ) {
-        return
-      }
-
-      dragState.pointerX = event.clientX
-      dragState.pointerY = event.clientY
-      pointerXRef.current = event.clientX
-      pointerYRef.current = event.clientY
-
-      if (
-        !dragState.started &&
-        Math.hypot(
-          event.clientX - dragState.startX,
-          event.clientY - dragState.startY
-        ) < DRAG_THRESHOLD
-      ) {
-        return
-      }
-
-      if (dragRafRef.current == null) {
-        dragRafRef.current =
-          window.requestAnimationFrame(processDragFrame)
-      }
-    },
-    [processDragFrame]
-  )
-
-  const handleHeaderPointerUp = useCallback(() => {
-    finishDrag(false)
-  }, [finishDrag])
-
-  useEffect(() => {
-    if (!isColumnDragging) return
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        finishDrag(true)
-      }
-    }
-
-    window.addEventListener('keydown', onKeyDown)
-
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [finishDrag, isColumnDragging])
-
-  useEffect(() => {
-    return () => {
-      if (resizeRafRef.current != null) {
-        window.cancelAnimationFrame(resizeRafRef.current)
-      }
-
-      if (dragRafRef.current != null) {
-        window.cancelAnimationFrame(dragRafRef.current)
-      }
-
-      if (dropAnimationTimerRef.current != null) {
-        window.clearTimeout(dropAnimationTimerRef.current)
-      }
-
-      stopAutoScroll()
-      document.body.style.cursor = ''
-      document.body.style.userSelect = ''
-    }
-  }, [stopAutoScroll])
+  const applyColumnMove = (from: number, to: number) => {
+    if (!enableColumnDrag || gestureRef.current || isColumnDropSettling || !canMove(columns, from, to)) return false
+    captureFlip()
+    restoreFocusRef.current = columns[from].id
+    const ordered = moveItem(columns, from, to)
+    persist({ ...storedLayout, order: ordered.map(column => column.id) }, ordered, moveItem(columnWidthsPx, from, to))
+    setAnnouncement(`${columns[from].name}, posición ${to + 1}`)
+    return true
+  }
+  const keyboardResize = (index: number, delta: number) => {
+    if (!enableColumnResize || gestureRef.current || isColumnDropSettling) return
+    const widths = resizePair(columns, columnWidthsPx, index, delta, minColumnWidth, maxColumnWidth)
+    if (sameOrder(widths, columnWidthsPx)) return
+    const overrides = new Map(storedLayout.widths)
+    overrides.set(columns[index].id, widths[index]); overrides.set(columns[index + 1].id, widths[index + 1])
+    persist({ ...storedLayout, order: committedOrder, widths: overrides }, columns, widths)
+    setAnnouncement(`Ancho de ${columns[index].name}: ${widths[index]} píxeles`)
+  }
 
   const setSortDirection = useCallback(
     (
@@ -2178,10 +1128,8 @@ export const Table: React.FC<TableProps> = ({
     ) => {
       if (
         !column.key ||
-        (
-          column.sortable === false &&
-          column.arrow !== true
-        )
+        column.sortable === false ||
+        !(column.sortable === true || column.arrow === true)
       ) {
         return
       }
@@ -2197,11 +1145,8 @@ export const Table: React.FC<TableProps> = ({
           return [nextItem]
         }
 
-        const withoutCurrent = previous.filter(
-          item => item.id !== column.id
-        )
-
-        return [...withoutCurrent, nextItem]
+        const exists = previous.some(item => item.id === column.id)
+        return exists ? previous.map(item => item.id === column.id ? nextItem : item) : [...previous, nextItem]
       })
     },
     [multiColumnSort]
@@ -2212,7 +1157,7 @@ export const Table: React.FC<TableProps> = ({
       column: RuntimeColumn,
       shiftPressed = false
     ) => {
-      if (!column.key) return
+      if (!column.key || column.sortable === false || !(column.sortable === true || column.arrow === true)) return
 
       const current = sortState.find(
         item => item.id === column.id
@@ -2238,22 +1183,32 @@ export const Table: React.FC<TableProps> = ({
     ]
   )
 
+  const sortCallbackRef = useRef(onSortChange)
+  useLayoutEffect(() => { sortCallbackRef.current = onSortChange }, [onSortChange])
   useEffect(() => {
-    onSortChange?.(
-      sortState.map(item => ({
-        ...item
-      }))
-    )
-  }, [onSortChange, sortState])
+    setSortState(previous => {
+      const next = previous.filter(item => originalColumns.some(column => column.id === item.id && column.key === item.key && column.sortable !== false && (column.sortable === true || column.arrow === true)))
+      return next.length === previous.length ? previous : next
+    })
+  }, [originalColumns])
+  useEffect(() => { sortCallbackRef.current?.(sortState.map(item => ({ ...item }))) }, [sortState])
 
   const comparator = useMemo(() => {
     if (sortState.length === 0) return null
 
+    const temporal = new Set(sortState.filter(descriptor => {
+      const column = originalColumns.find(item => item.id === descriptor.id)
+      if (!column) return false
+      const type = autoDetectColumnTypes ? inferColumnDataType(column, data) : column.dataType
+      return type === 'date' || type === 'datetime' || type === 'time'
+    }).map(item => item.id))
     return (first: any, second: any): number => {
       for (const descriptor of sortState) {
+        const a = resolvePath(first, descriptor.key)
+        const b = resolvePath(second, descriptor.key)
         const result = compareValues(
-          resolvePath(first, descriptor.key),
-          resolvePath(second, descriptor.key),
+          temporal.has(descriptor.id) ? parseTemporalValue(a) : a,
+          temporal.has(descriptor.id) ? parseTemporalValue(b) : b,
           descriptor.direction
         )
 
@@ -2262,55 +1217,26 @@ export const Table: React.FC<TableProps> = ({
 
       return 0
     }
-  }, [sortState])
+  }, [sortState, originalColumns, data, autoDetectColumnTypes])
 
-  const currentPage = pagination?.currentPage ?? 1
-  const pageSize = pagination?.pageSize ?? 100
-
-  const indexFirstElem = Math.max(
-    0,
-    (currentPage - 1) * pageSize
-  )
-
-  const indexLastElem = Math.min(
-    data.length,
-    indexFirstElem + pageSize
-  )
-
-  const processed = useMemo(() => {
-    const source = Array.isArray(data)
-      ? data.slice()
-      : []
-
-    if (!comparator) {
-      return source.slice(
-        indexFirstElem,
-        indexLastElem
-      )
-    }
-
-    return stableSort(source, comparator).slice(
-      indexFirstElem,
-      indexLastElem
-    )
-  }, [
-    comparator,
-    data,
-    indexFirstElem,
-    indexLastElem
-  ])
+  const indexFirstElem = pageOffset(pagination)
+  const serverPagination = pagination?.mode === 'server'
+  const processed = useMemo(() => paginateRows(Array.isArray(data) ? data : EMPTY_DATA, pagination, comparator), [comparator, data, pagination])
 
   /**
    * El tipo se infiere sin almacenarlo en el estado, así cambia con nuevos
-   * datos aunque titles siga siendo el mismo array.
+   * datos aunque titles siga siendo el mismo array. Se calcula por id para que
+   * reordenar columnas (preview de arrastre) no vuelva a muestrear los datos.
    */
+  const dataTypeById = useMemo(() => new Map(originalColumns.map(column => [
+    column.id,
+    autoDetectColumnTypes ? inferColumnDataType(column, data) : column.dataType ?? 'unknown'
+  ])), [autoDetectColumnTypes, data, originalColumns])
+
   const effectiveColumns = useMemo(() => {
     return columns.map((column, index) => ({
       ...column,
-      dataType:
-        autoDetectColumnTypes
-          ? inferColumnDataType(column, data)
-          : column.dataType ?? 'unknown',
+      dataType: dataTypeById.get(column.id) ?? 'unknown',
       width:
         columnWidthsPx.length === columns.length
           ? `${Math.round(
@@ -2319,41 +1245,36 @@ export const Table: React.FC<TableProps> = ({
           : column.width ?? '1fr'
     }))
   }, [
-    autoDetectColumnTypes,
     columnWidthsPx,
     columns,
-    data,
+    dataTypeById,
     minColumnWidth
   ])
 
+  // Order-independent: a drag preview must not reformat every row.
+  const formatTargets = useMemo(() => {
+    if (!enableColumnFormatting) return []
+    return originalColumns.flatMap(column => {
+      const displayFormat = storedLayout.formats.get(column.id) ?? column.displayFormat
+      const dataType = dataTypeById.get(column.id)
+      const temporal = dataType === 'date' || dataType === 'datetime' || dataType === 'time'
+      return column.key != null && column.key !== '' && temporal && displayFormat != null && displayFormat !== 'auto'
+        ? [{ key: column.key, displayFormat }]
+        : []
+    })
+  }, [dataTypeById, enableColumnFormatting, originalColumns, storedLayout])
+
   const formattedProcessed = useMemo(() => {
-    if (!enableColumnFormatting) return processed
-
-    const columnsWithFormat = effectiveColumns.filter(
-      column =>
-        Boolean(column.key) &&
-        (
-          column.dataType === 'date' ||
-          column.dataType === 'datetime' ||
-          column.dataType === 'time'
-        ) &&
-        Boolean(column.displayFormat) &&
-        column.displayFormat !== 'auto'
-    )
-
-    if (columnsWithFormat.length === 0) {
-      return processed
-    }
+    if (formatTargets.length === 0) return processed
 
     return processed.map(row => {
       let nextRow = row
 
-      columnsWithFormat.forEach(column => {
-        const key = column.key!
+      formatTargets.forEach(({ key, displayFormat }) => {
         const rawValue = resolvePath(row, key)
         const formattedValue = formatTemporalValue(
           rawValue,
-          column.displayFormat!,
+          displayFormat,
           dateFormatLocale
         )
 
@@ -2370,350 +1291,97 @@ export const Table: React.FC<TableProps> = ({
     })
   }, [
     dateFormatLocale,
-    effectiveColumns,
-    enableColumnFormatting,
+    formatTargets,
     processed
   ])
 
-  const gridTemplateColumns = useMemo(() => {
-    if (columnWidthsPx.length !== columns.length) {
-      return columns
-        .map(column => column.width ?? '1fr')
-        .join(' ')
-    }
-
-    return columnWidthsPx
-      .map(width =>
-        `${Math.max(
-          minColumnWidth,
-          Math.round(width)
-        )}px`
-      )
-      .join(' ')
-  }, [
-    columnWidthsPx,
-    columns,
-    minColumnWidth
-  ])
-
-  const tableWidth = useMemo(() => {
-    if (columnWidthsPx.length !== columns.length) {
-      return undefined
-    }
-
-    return Math.max(
-      0,
-      columnWidthsPx.reduce(
-        (total, width) =>
-          total +
-          Math.max(
-            minColumnWidth,
-            width
-          ),
-        0
-      )
-    )
-  }, [
-    columnWidthsPx,
-    columns.length,
-    minColumnWidth
-  ])
+  const gridTemplateColumns = columnWidthsPx.map(width => `${width}px`).join(' ')
+  const tableWidth = columnWidthsPx.reduce((sum, width) => sum + width, 0)
 
   /**
-   * Reordena los hijos legacy del renderBody.
+   * Legacy renderers get original order; per-id widths do not depend on the
+   * visual order, so this signature stays stable while a drag preview moves.
    */
+  const originalOrderSignature = useMemo(() => {
+    const byId = new Map(effectiveColumns.map(column => [column.id, column]))
+    return JSON.stringify(originalIds.map(id => {
+      const column = byId.get(id)
+      return [id, column?.width, column?.dataType, column?.displayFormat]
+    }))
+  }, [effectiveColumns, originalIds])
+  const originalOrderTitles = useMemo(() => {
+    const byId = new Map(effectiveColumns.map(column => [column.id, column]))
+    return originalIds.map(id => byId.get(id)!)
+    // Recompute only when the per-id content changes, not on reorder.
+  }, [originalOrderSignature, originalColumns])
+
+  const bodyTitles = reorderBodyChildren ? originalOrderTitles : effectiveColumns
+  const rawBody = useMemo(
+    () => renderBody(formattedProcessed, bodyTitles, indexFirstElem),
+    [bodyTitles, formattedProcessed, indexFirstElem, renderBody]
+  )
+
   const renderedBody = useMemo(() => {
-    const result = renderBody(
-      formattedProcessed,
-      effectiveColumns,
-      indexFirstElem
-    )
-
-    if (
-      !reorderBodyChildren ||
-      result.length === 0
-    ) {
-      return result
-    }
-
-    const originalIds = titles.map(
-      (title, index) =>
-        getColumnId(title, index)
-    )
-
-    if (originalIds.length !== columns.length) {
-      return result
-    }
-
-    const originalIndexById = new Map(
-      originalIds.map((id, index) => [id, index])
-    )
-
-    return result.map(
-      (rowElement, rowIndex) => {
-        const childArray =
-          React.Children.toArray(
-            rowElement.props.children
-          )
-
-        if (childArray.length !== originalIds.length) {
-          return rowElement
-        }
-
-        const orderedChildren = currentColumnIds
-          .map(
-            id =>
-              childArray[
-                originalIndexById.get(id) ?? -1
-              ]
-          )
-          .filter(child => child !== undefined)
-
-        if (orderedChildren.length !== childArray.length) {
-          return rowElement
-        }
-
-        return React.cloneElement(
-          rowElement,
-          {
-            key:
-              rowElement.key ??
-              `table-row-${rowIndex}`
-          },
-          orderedChildren
-        )
-      }
-    )
-  }, [
-    columns.length,
-    currentColumnIds,
-    effectiveColumns,
-    formattedProcessed,
-    indexFirstElem,
-    renderBody,
-    reorderBodyChildren,
-    titles
-  ])
-
-  const focusHeader = useCallback(
-    (index: number) => {
-      if (
-        index < 0 ||
-        index >= columnsRef.current.length
-      ) {
-        return
-      }
-
-      const id = columnsRef.current[index]?.id
-
-      if (!id) return
-
-      requestAnimationFrame(() => {
-        headerRefs.current.get(id)?.focus()
+    const result = rawBody
+    if (!reorderBodyChildren || !Array.isArray(result)) return result
+    const originalIndexById = new Map(originalIds.map((id, index) => [id, index]))
+    return result.map(rowElement => {
+      if (!React.isValidElement(rowElement)) return rowElement
+      const props = rowElement.props as { children?: React.ReactNode }
+      // Children.forEach preserves null/boolean slots unlike Children.toArray.
+      const children: React.ReactNode[] = []
+      React.Children.forEach(props.children, child => children.push(child))
+      if (children.length !== originalIds.length) return rowElement
+      const ordered = currentColumnIds.map((id, visualIndex) => {
+        const child = children[originalIndexById.get(id)!]
+        if (!React.isValidElement(child)) return child
+        if (child.type === TableCell) return React.cloneElement(child as React.ReactElement<React.ComponentProps<typeof TableCell>>, { key: id, col: visualIndex })
+        return React.cloneElement(child, { key: id })
       })
-    },
-    []
-  )
+      return React.cloneElement(rowElement, undefined, ordered)
+    })
+  }, [rawBody, originalIds, currentColumnIds, reorderBodyChildren])
 
-  const handleHeaderKeyDown = useCallback(
-    (
-      event: React.KeyboardEvent<HTMLDivElement>,
-      index: number
-    ) => {
-      if (!enableKeyboardNav) return
-
-      const column = columnsRef.current[index]
-
-      if (!column) return
-
-      /** Alt/Cmd+Arrow: reordena columna. */
-      if (
-        (event.altKey || event.metaKey) &&
-        !event.shiftKey &&
-        event.key === 'ArrowLeft'
-      ) {
-        event.preventDefault()
-        applyColumnMove(index, index - 1, true)
-        focusHeader(Math.max(0, index - 1))
-        return
-      }
-
-      if (
-        (event.altKey || event.metaKey) &&
-        !event.shiftKey &&
-        event.key === 'ArrowRight'
-      ) {
-        event.preventDefault()
-        applyColumnMove(
-          index,
-          Math.min(
-            columnsRef.current.length - 1,
-            index + 1
-          ),
-          true
-        )
-        focusHeader(
-          Math.min(
-            columnsRef.current.length - 1,
-            index + 1
-          )
-        )
-        return
-      }
-
-      /** Shift+Alt/Cmd+Arrow: resize desde teclado. */
-      if (
-        (event.altKey || event.metaKey) &&
-        event.shiftKey &&
-        (
-          event.key === 'ArrowLeft' ||
-          event.key === 'ArrowRight'
-        )
-      ) {
-        event.preventDefault()
-
-        const delta =
-          event.key === 'ArrowLeft'
-            ? -12
-            : 12
-
-        const next = widthsRef.current.slice()
-        const current = next[index] ?? minColumnWidth
-        const limits = getWidthLimits(index)
-
-        next[index] = clamp(
-          current + delta,
-          limits.min,
-          limits.max
-        )
-
-        if (index < next.length - 1) {
-          const neighbor =
-            next[index + 1] ?? minColumnWidth
-          const neighborLimits = getWidthLimits(index + 1)
-          const actualDelta = next[index] - current
-
-          next[index + 1] = clamp(
-            neighbor - actualDelta,
-            neighborLimits.min,
-            neighborLimits.max
-          )
-        }
-
-        userResizedRef.current = true
-        widthsRef.current = next
-        setColumnWidthsPx(next)
-
-        const nextColumns = columnsRef.current.map(
-          (item, columnIndex) => ({
-            ...item,
-            width:
-              `${Math.round(
-                next[columnIndex] ?? minColumnWidth
-              )}px`
-          })
-        )
-
-        columnsRef.current = nextColumns
-        setColumns(nextColumns)
-        persistLayout(nextColumns, next)
-        return
-      }
-
-      /** Flechas normales: mover foco por cabeceras. */
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault()
-        focusHeader(Math.max(0, index - 1))
-        return
-      }
-
-      if (event.key === 'ArrowRight') {
-        event.preventDefault()
-        focusHeader(
-          Math.min(
-            columnsRef.current.length - 1,
-            index + 1
-          )
-        )
-        return
-      }
-
-      /** Enter/Space: ordena si hay key. */
-      if (
-        (event.key === 'Enter' || event.key === ' ') &&
-        column.key
-      ) {
-        event.preventDefault()
-        toggleSort(column, event.shiftKey)
-      }
-    },
-    [
-      applyColumnMove,
-      enableKeyboardNav,
-      focusHeader,
-      getWidthLimits,
-      minColumnWidth,
-      persistLayout,
-      toggleSort
-    ]
-  )
-
-  const handleTableKeyDown = useCallback(
-    (
-      event: React.KeyboardEvent<HTMLDivElement>
-    ) => {
-      if (!enableKeyboardNav) return
-
-      const target = event.target as HTMLElement | null
-      const cell = target?.closest('[data-table-cell]') as HTMLElement | null
-
-      if (!cell) return
-
-      const attr = cell.getAttribute('data-table-cell')
-      if (!attr) return
-
-      const [rowString, columnString] = attr.split(':')
-      const row = Number.parseInt(rowString, 10)
-      const column = Number.parseInt(columnString, 10)
-
-      if (!Number.isFinite(row) || !Number.isFinite(column)) {
-        return
-      }
-
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault()
-
-        const next =
-          containerRef.current?.querySelector(
-            `[data-table-cell='${cellKey(
-              row,
-              Math.max(0, column - 1)
-            )}']`
-          ) as HTMLElement | null
-
-        next?.focus()
-        return
-      }
-
-      if (event.key === 'ArrowRight') {
-        event.preventDefault()
-
-        const next =
-          containerRef.current?.querySelector(
-            `[data-table-cell='${cellKey(
-              row,
-              Math.min(
-                columnsRef.current.length - 1,
-                column + 1
-              )
-            )}']`
-          ) as HTMLElement | null
-
-        next?.focus()
-      }
-    },
-    [enableKeyboardNav]
-  )
+  const focusHeader = (index: number) => {
+    const id = columns[index]?.id
+    if (id) headerRefs.current.get(id)?.focus()
+  }
+  const handleHeaderKeyDown = (event: React.KeyboardEvent<HTMLDivElement>, index: number) => {
+    if (!enableKeyboardNav || event.target !== event.currentTarget || gestureRef.current) return
+    const column = columns[index]
+    if (!column) return
+    const arrow = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
+    if (arrow && (event.altKey || event.metaKey)) {
+      event.preventDefault()
+      if (event.shiftKey) keyboardResize(index, arrow * 12)
+      else applyColumnMove(index, index + arrow)
+      return
+    }
+    if (arrow) { event.preventDefault(); focusHeader(index + arrow); return }
+    if ((event.key === 'Enter' || event.key === ' ') && column.key && column.sortable !== false && (column.arrow || column.sortable)) {
+      event.preventDefault(); toggleSort(column, event.shiftKey)
+    }
+  }
+  const handleTableKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!enableKeyboardNav || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
+    const target = event.target
+    if (!(target instanceof HTMLElement) || !target.matches('[data-table-cell]')) return
+    const row = target.closest('[role="row"]')
+    if (!row) return
+    const rows = Array.from(containerRef.current?.querySelectorAll('[data-table-body] [role="row"]') ?? [])
+    const cells = Array.from(row.querySelectorAll<HTMLElement>('[data-table-cell]'))
+    const index = cells.indexOf(target)
+    if (index < 0) return
+    let next: HTMLElement | undefined
+    if (event.key === 'ArrowLeft') next = cells[index - 1]
+    else if (event.key === 'ArrowRight') next = cells[index + 1]
+    else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      const rowIndex = rows.indexOf(row)
+      const nextRow = rows[rowIndex + (event.key === 'ArrowUp' ? -1 : 1)]
+      next = nextRow?.querySelectorAll<HTMLElement>('[data-table-cell]')[index]
+    }
+    if (next) { event.preventDefault(); next.focus() }
+  }
 
   const openFormatMenu = useCallback(
     (
@@ -2723,6 +1391,7 @@ export const Table: React.FC<TableProps> = ({
       event.preventDefault()
       event.stopPropagation()
 
+      formatTriggerRef.current = event.currentTarget
       const rect = event.currentTarget.getBoundingClientRect()
       const menuWidth = 248
       const margin = 8
@@ -2730,61 +1399,38 @@ export const Table: React.FC<TableProps> = ({
       setFormatMenu({
         columnId,
         top: rect.bottom + 8,
-        left: Math.min(
+        left: Math.max(margin, Math.min(
           rect.left,
           Math.max(
             margin,
             window.innerWidth - menuWidth - margin
           )
-        )
+        ))
       })
     },
     []
   )
 
-  const setColumnFormat = useCallback(
-    (
-      column: RuntimeColumn,
-      format: TableDateFormat
-    ) => {
-      if (!column.key) return
+  const setColumnFormat = (column: RuntimeColumn, format: TableDateFormat) => {
+    if (!column.key || gestureRef.current || !isValidDateFormat(format)) return
+    const formats = new Map(storedLayout.formats)
+    formats.set(column.id, format)
+    persist({ ...storedLayout, order: committedOrder, formats }, columns, columnWidthsPx)
+    setFormatMenu(null)
+    formatTriggerRef.current?.focus({ preventScroll: true })
+    onColumnFormatChange?.({ id: column.id, key: column.key, dataType: column.dataType ?? inferColumnDataType(column, data), format })
+  }
 
-      const nextColumns = columnsRef.current.map(item =>
-        item.id === column.id
-          ? {
-              ...item,
-              displayFormat: format
-            }
-          : item
-      )
-
-      columnsRef.current = nextColumns
-      setColumns(nextColumns)
-      setFormatMenu(null)
-
-      const dataType =
-        column.dataType && column.dataType !== 'unknown'
-          ? column.dataType
-          : inferColumnDataType(column, data)
-
-      onColumnFormatChange?.({
-        id: column.id,
-        key: column.key,
-        dataType,
-        format
-      })
-
-      persistLayout(
-        nextColumns,
-        widthsRef.current
-      )
-    },
-    [
-      data,
-      onColumnFormatChange,
-      persistLayout
-    ]
-  )
+  useLayoutEffect(() => {
+    if (!formatMenu || !formatMenuRef.current) return
+    const menu = formatMenuRef.current
+    const trigger = formatTriggerRef.current?.getBoundingClientRect()
+    if (!trigger) return
+    const height = menu.getBoundingClientRect().height
+    const top = trigger.bottom + 8 + height <= window.innerHeight - 8 ? trigger.bottom + 8 : Math.max(8, trigger.top - height - 8)
+    menu.style.top = `${Math.min(top, Math.max(8, window.innerHeight - height - 8))}px`
+    menu.querySelector<HTMLElement>('[aria-checked="true"]')?.focus({ preventScroll: true })
+  }, [formatMenu])
 
   useEffect(() => {
     if (!formatMenu) return
@@ -2802,7 +1448,7 @@ export const Table: React.FC<TableProps> = ({
       setFormatMenu(null)
     }
 
-    const onScroll = () => setFormatMenu(null)
+    const onScroll = (event: Event) => { if (!(event.target instanceof Node) || !formatMenuRef.current?.contains(event.target)) setFormatMenu(null) }
     const onResize = () => setFormatMenu(null)
 
     document.addEventListener('pointerdown', onPointerDown)
@@ -2816,23 +1462,12 @@ export const Table: React.FC<TableProps> = ({
     }
   }, [formatMenu])
 
-  useEffect(() => {
-    if (!dragOverlay) return
-
-    requestAnimationFrame(() => {
-      const dragState = dragStateRef.current
-      const overlay = dragOverlayRef.current
-
-      if (!dragState || !overlay) return
-
-      const left =
-        pointerXRef.current - dragState.grabOffsetX
-      const top =
-        pointerYRef.current - dragState.grabOffsetY
-
-      overlay.style.transform =
-        `translate3d(${left}px, ${top}px, 0) rotate(0deg) scale(${DRAG_LIFT_SCALE})`
-    })
+  useLayoutEffect(() => {
+    const gesture = gestureRef.current
+    const overlay = dragOverlayRef.current
+    if (gesture?.kind === 'drag' && gesture.started && overlay) {
+      overlay.style.transform = `translate3d(${gesture.x - gesture.grabX}px,${gesture.y - gesture.grabY}px,0) scale(${shouldReduceMotion() ? 1 : 1.025})`
+    }
   }, [dragOverlay])
 
   const activeFormatColumn = formatMenu
@@ -2866,9 +1501,19 @@ export const Table: React.FC<TableProps> = ({
         style={{
           top: formatMenu.top,
           left: formatMenu.left,
-          zIndex: getGlobalStyle('--z-index-high')
+          zIndex: 10000
         }}
 
+        onKeyDown={event => {
+          const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]'))
+          const index = items.indexOf(document.activeElement as HTMLButtonElement)
+          if (event.key === 'Escape') { event.preventDefault(); setFormatMenu(null); formatTriggerRef.current?.focus(); return }
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
+            event.preventDefault()
+            const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
+            items[next]?.focus()
+          }
+        }}
         role='menu'
         aria-label={`Formato de ${activeFormatColumn.name}`}
         data-table-drag-ignore
@@ -2954,25 +1599,24 @@ export const Table: React.FC<TableProps> = ({
           onKeyDown={handleTableKeyDown}
           role='grid'
           aria-colcount={columns.length}
+          aria-busy={loading}
+          aria-rowcount={serverPagination ? undefined : (Array.isArray(data) ? data.length : 0) + (header ? 1 : 0)}
           style={{
             width:
               tableWidth != null
                 ? `${tableWidth}px`
                 : '100%',
-            minWidth: '100%',
+            minWidth: 'calc(100% - 2px)',
             '--table-grid-template':
               gridTemplateColumns
-          } satisfies React.CSSProperties & {
-            '--table-grid-template': string
-          }}
+          } as React.CSSProperties}
         >
           {header && (
             <div
               className={`${styles.headerRow} ${styles.gridRow}`}
               role='row'
-              style={{
-                gridTemplateColumns
-              }}
+              onDragStart={event => event.preventDefault()}
+
             >
               {effectiveColumns.map(
                 (column, index) => {
@@ -2988,19 +1632,8 @@ export const Table: React.FC<TableProps> = ({
                       column.sortable === true
                     )
 
-                  const isDropTarget =
-                    dragOverIndex === index &&
-                    isColumnDragging
-
-                  const isDragSource =
-                    isColumnDragging &&
-                    dragStateRef.current?.columnId ===
-                      column.id
-
-                  const isDropSettling =
-                    isColumnDropSettling &&
-                    dragStateRef.current?.columnId ===
-                      column.id
+                  const isDragSource = isColumnDragging && dragOverlay?.columnId === column.id
+                  const isDropSettling = isColumnDropSettling && dragOverlay?.columnId === column.id
 
                   const isTemporalColumn =
                     column.dataType === 'date' ||
@@ -3056,20 +1689,10 @@ export const Table: React.FC<TableProps> = ({
                           ? `${column.name} column`
                           : `Column ${index + 1}`
                       }
-                      aria-grabbed={
-                        isDragSource || undefined
-                      }
                       data-dragging={
                         isDragSource ? 'true' : undefined
                       }
-                      data-drop-target={
-                        isDropTarget ? 'true' : undefined
-                      }
-                      data-drop-side={
-                        isDropTarget
-                          ? dragDropSide
-                          : undefined
-                      }
+                      aria-sort={sort && sortState[0]?.id === column.id ? (sort.direction === 0 ? 'ascending' : 'descending') : undefined}
                       tabIndex={0}
                       onKeyDown={event =>
                         handleHeaderKeyDown(
@@ -3083,20 +1706,13 @@ export const Table: React.FC<TableProps> = ({
                           index
                         )
                       }
-                      onPointerMove={
-                        handleHeaderPointerMove
-                      }
-                      onPointerUp={
-                        handleHeaderPointerUp
-                      }
-                      onPointerCancel={() =>
-                        finishDrag(true)
-                      }
+
                     >
                       {enableColumnDrag &&
                         column.draggable !== false && (
                           <span
                             className={styles.dragHandle}
+                            data-table-drag-handle
                             aria-hidden='true'
                           >
                             <i />
@@ -3114,6 +1730,9 @@ export const Table: React.FC<TableProps> = ({
                             {column.name}
                           </span>
 
+                          {checkbox && index === 0 && handleCheckedAll && (
+                            <input type='checkbox' aria-label='Seleccionar todas las filas' data-table-drag-ignore onChange={event => handleCheckedAll(event.target.checked)} />
+                          )}
                           {column.render != null && (
                             <span
                               className={styles.customTitleContent}
@@ -3255,7 +1874,18 @@ export const Table: React.FC<TableProps> = ({
                                 index
                               )
                             }
-                            tabIndex={-1}
+                            onDoubleClick={event => {
+                              event.preventDefault(); event.stopPropagation(); resetColumnPairWidth(index)
+                            }}
+                            tabIndex={enableKeyboardNav ? 0 : -1}
+                            aria-valuemin={Math.max(minColumnWidth, column.minWidth ?? minColumnWidth)}
+                            aria-valuemax={Math.max(Math.max(minColumnWidth, column.minWidth ?? minColumnWidth), Math.min(maxColumnWidth, column.maxWidth ?? maxColumnWidth))}
+                            aria-valuenow={columnWidthsPx[index]}
+                            onKeyDown={event => {
+                              if (enableKeyboardNav && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+                                event.preventDefault(); event.stopPropagation(); keyboardResize(index, event.key === 'ArrowLeft' ? -12 : 12)
+                              }
+                            }}
                           />
                       )}
                     </div>
@@ -3265,7 +1895,7 @@ export const Table: React.FC<TableProps> = ({
             </div>
           )}
 
-          <div className={styles.body}>
+          <div className={styles.body} data-table-body role='rowgroup'>
             {renderedBody}
           </div>
         </div>
@@ -3283,7 +1913,7 @@ export const Table: React.FC<TableProps> = ({
               height: dragOverlay.height,
               left: 0,
               top: 0,
-              zIndex: getGlobalStyle('--z-index-high')
+              transform: `translate3d(${dragOverlay.left}px,${dragOverlay.top}px,0) scale(${shouldReduceMotion() ? 1 : 1.025})`
             }}
             aria-hidden='true'
           >
@@ -3303,13 +1933,6 @@ export const Table: React.FC<TableProps> = ({
                   {activeDragColumn.name}
                 </span>
 
-                {activeDragColumn.render != null && (
-                  <span
-                    className={styles.customTitleContent}
-                  >
-                    {activeDragColumn.render()}
-                  </span>
-                )}
               </div>
               </div>
 
@@ -3325,6 +1948,7 @@ export const Table: React.FC<TableProps> = ({
           document.body
         )}
 
+      <span className={styles.srOnly} role='status' aria-live='polite'>{announcement}</span>
       {renderFormatMenu()}
     </div>
   )

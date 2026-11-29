@@ -55,7 +55,7 @@ export const ContentQueryCard: FC<ContentQueryCardProps> = ({
             <div className={styles.cardTitle}>Total</div>
           </div>
           <div className={styles.cardTitle}>
-            <span style={{ fontSize: '30px' }}>{numberFormat(totalSales) || '0.00'}</span>
+            <span style={{ fontSize: '1.875rem' }}>{numberFormat(totalSales) || '0.00'}</span>
           </div>
         </div>
       </div>

@@ -28,7 +28,7 @@
 .dish-card__info {
     cursor: pointer;
     font-family: SulSans, Helvetica, sans-serif;
-    font-size: 16px;
+    font-size: 1rem;
     list-style: none;
     text-rendering: optimizeLegibility;
     width: 100%;
@@ -48,7 +48,7 @@
     grid-area: info;
     display: grid;
     grid-template-rows: 1fr;
-    padding: 10px 20px;
+    padding: 0.625rem 1.25rem;
     height: min-content;
     line-height: 1.15;
     margin: 0;
@@ -74,7 +74,7 @@
     cursor: pointer;
     display: -webkit-box;
     font-family: SulSans, Helvetica, sans-serif;
-    margin: 0 0 10px 0;
+    margin: 0 0 0.625rem 0;
     overflow: hidden;
     text-overflow: ellipsis;
     text-rendering: optimizeLegibility;
@@ -86,7 +86,7 @@
     cursor: pointer;
     display: -webkit-box;
     font-family: SulSans, Helvetica, sans-serif;
-    margin: 0 0 10px 0;
+    margin: 0 0 0.625rem 0;
     overflow: hidden;
     text-overflow: ellipsis;
     text-rendering: optimizeLegibility;
@@ -137,7 +137,7 @@
     background-color: var(--color-neutral-white);
     border: 1px solid var(--color-base-transparent);
     border-radius: 50%;
-    padding: 5px;
+    padding: 0.3125rem;
     height: 30px;
     width: 30px;
     cursor: pointer;

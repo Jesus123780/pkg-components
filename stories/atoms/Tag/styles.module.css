@@ -22,7 +22,7 @@
   height: 20px;
   line-height: 1;
 
-  margin: 0 3px 0 0;
+  margin: 0 0.1875rem 0 0;
   padding: var(--spacing-xs) var(--spacing-md);
 
   text-rendering: optimizeLegibility;

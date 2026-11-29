@@ -1,7 +1,7 @@
 .container {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
 }
 
 .dot {
@@ -14,5 +14,5 @@
 
 .invalid {
   color: #ef4444;
-  font-size: 12px;
+  font-size: 0.75rem;
 }

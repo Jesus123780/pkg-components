@@ -4,7 +4,7 @@
   bottom: 0;
   cursor: default;
   display: flex;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 24px;
   position: fixed;
   z-index: var(--z-index-9999);

@@ -18,8 +18,8 @@
 
 .tagsContainer {
   display: flex;
-  padding: var(--spacing-md, 8px);
-  gap: var(--spacing-sm, 4px);
+  padding: var(--spacing-md, 0.5rem);
+  gap: var(--spacing-sm, 0.25rem);
   flex-wrap: wrap;
   line-height: var(--line-height-md, 1.192rem);
   flex-direction: row;
@@ -34,7 +34,7 @@
   background-color: var(--color-neutral-gray-light);
   display: flex;
   gap: var(--spacing-xs, 2px);
-  padding: var(--spacing-xs, 2px) var(--spacing-md, 8px);
+  padding: var(--spacing-xs, 2px) var(--spacing-md, 0.5rem);
   place-content: center;
   vertical-align: middle;
   width: fit-content;

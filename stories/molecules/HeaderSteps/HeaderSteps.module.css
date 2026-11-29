@@ -1,7 +1,7 @@
 .header_step {
     border-bottom: 0.5px solid var(--color-neutral-gray);
     display: flex;
-    padding: 5px;
+    padding: 0.3125rem;
     position: relative;
 }
 
@@ -35,7 +35,7 @@
     -webkit-line-clamp: 2;
     justify-content: center;
     line-height: 1.5rem;
-    margin-bottom: 9px;
+    margin-bottom: 0.5625rem;
     overflow: hidden;
     text-overflow: ellipsis;
 }

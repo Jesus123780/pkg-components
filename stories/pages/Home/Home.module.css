@@ -33,7 +33,7 @@
 .col-2 img {
   height: 71%;
   object-fit: contain;
-  padding-top: -3px;
+  padding-top: -0.1875rem;
   position: absolute;
   z-index: 1;
   right: 0;
@@ -47,21 +47,21 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 30px 50px;
+  padding: 1.875rem 3.125rem;
   text-align: start;
   width: 70%;
 }
 
 .start-title {
   color: #ffffff !important;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: bold;
-  margin-bottom: 10px;
+  margin-bottom: 0.625rem;
 }
 
 .description {
   color: #FFFFFF;
-  font-size: 35px;
+  font-size: 2.1875rem;
   line-height: 35px;
   margin-left: 1.25rem;
 }

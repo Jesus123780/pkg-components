@@ -7,7 +7,7 @@
   border: none;
   cursor: pointer;
   overflow: hidden;
-  padding: 8px;
+  padding: 0.5rem;
   background: linear-gradient(180deg, #111 0%, #0b0b0b 100%);
   transition:
     background-color 260ms ease,

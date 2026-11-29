@@ -180,7 +180,7 @@
   height: 40px;
   display: flex;
   align-items: center;
-  padding: var(--spacing-sm, 8px) var(--spacing-lg, 12px);
+  padding: var(--spacing-sm, 0.5rem) var(--spacing-lg, 0.75rem);
 
   cursor: grab;
   user-select: none;
@@ -200,7 +200,7 @@
   flex: 1;
   font-family: var(--font-family-sans, system-ui, -apple-system, "Segoe UI", Roboto);
   font-weight: var(--font-weight-semibold, 600);
-  font-size: var(--font-size-md, 14px);
+  font-size: var(--font-size-md, 0.875rem);
   color: var(--color-text-black, #0f172a);
 }
 

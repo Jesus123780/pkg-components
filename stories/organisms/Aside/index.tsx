@@ -63,6 +63,11 @@ interface MemoAsideProps {
   handleCollapsedMenu?: () => void
   pathname: DashboardPath | string
   setIsDragDisabled?: Dispatch<SetStateAction<boolean>>
+  /**
+   * Quick actions allowed for the active role (RBAC). Defaults to all, so
+   * existing consumers keep their behaviour.
+   */
+  can?: Partial<AsideActions>
 }
 
 const MemoAside: React.FC<MemoAsideProps> = ({
@@ -89,8 +94,11 @@ const MemoAside: React.FC<MemoAsideProps> = ({
   handleCollapsedMenu = () => null,
   setShowComponentModal = () => {},
   setIsDragDisabled,
-  onDragEnd = () => {}
+  onDragEnd = () => {},
+  can: canProp
 }) => {
+  const can: AsideActions = { ...ALL_ACTIONS, ...canProp }
+  const hasQuickActions = can.createProduct || can.createCategory || can.createSale
   const [show, setShow] = useState(false)
   const quickId = useId()
   const quickRef = useRef<HTMLDivElement>(null)
@@ -174,8 +182,8 @@ const MemoAside: React.FC<MemoAsideProps> = ({
 
   const handleClickAction = (path: string): void => {
     const action: Record<string, () => void> = {
-      '?time=true': handleOpenDeliveryTime,
-      '?goals=true': handleOpenGoal
+      '?time=true': can.editDeliveryTime ? handleOpenDeliveryTime : () => {},
+      '?goals=true': can.editGoals ? handleOpenGoal : () => {}
     }
 
     action[path]?.()
@@ -255,7 +263,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                     [styles['quick_options--colapsed']]: isCollapsedMenu
                   })}
                 >
-                  {!hidden && (
+                  {!hidden && can.createProduct && (
                     <Button
                       border='gray'
                       color='black'
@@ -267,7 +275,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                     </Button>
                   )}
 
-                  {!hidden && (
+                  {!hidden && can.createCategory && (
                     <Button
                       border='gray'
                       color='black'
@@ -283,15 +291,17 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                     </Button>
                   )}
 
-                  <Button
-                    border='gray'
-                    color='black'
-                    iconName='IconSales'
-                    iconPosition='right'
-                    onClick={() => setSalesOpen((prevState: boolean) => !prevState)}
-                  >
-                    Ventas
-                  </Button>
+                  {can.createSale && (
+                    <Button
+                      border='gray'
+                      color='black'
+                      iconName='IconSales'
+                      iconPosition='right'
+                      onClick={() => setSalesOpen((prevState: boolean) => !prevState)}
+                    >
+                      Ventas
+                    </Button>
+                  )}
                 </div>
               </Portal>
 
@@ -321,7 +331,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                 </Column>
               )}
 
-              {!isCollapsedMenu && (
+              {!isCollapsedMenu && hasQuickActions && (
                 <div ref={triggerRef}>
                 <Button
                   onClick={() => setShow(previous => !previous)}
@@ -452,13 +462,15 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                 </Droppable>
               </DragDropContext>
 
-              <ToggleSwitch
-                checked={isEditingModules}
-                id='edit_modules'
-                label={isCollapsedMenu ? '' : 'Editar módulos'}
-                onChange={() => setIsEditingModules((previous) => !previous)}
-                successColor='green'
-              />
+              {can.editModules && (
+                <ToggleSwitch
+                  checked={isEditingModules}
+                  id='edit_modules'
+                  label={isCollapsedMenu ? '' : 'Editar módulos'}
+                  onChange={() => setIsEditingModules((previous) => !previous)}
+                  successColor='green'
+                />
+              )}
             </Column>
           </div>
 
@@ -478,6 +490,26 @@ const MemoAside: React.FC<MemoAsideProps> = ({
       </div>
     </>
   )
+}
+
+export interface AsideActions {
+  createProduct: boolean
+  createCategory: boolean
+  createSale: boolean
+  editModules: boolean
+  /** "?time=true" entry (store delivery time). */
+  editDeliveryTime: boolean
+  /** "?goals=true" entry (daily goals). */
+  editGoals: boolean
+}
+
+const ALL_ACTIONS: AsideActions = {
+  createProduct: true,
+  createCategory: true,
+  createSale: true,
+  editModules: true,
+  editDeliveryTime: true,
+  editGoals: true
 }
 
 export const Aside = memo(MemoAside)

@@ -11,5 +11,5 @@
 .contentTotal {
     display: flex;
     justify-content: space-between;
-    margin: 10px 0;
+    margin: 0.625rem 0;
 }

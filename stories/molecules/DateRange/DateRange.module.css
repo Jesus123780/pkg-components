@@ -2,10 +2,10 @@
     color: var(--color-neutral-gray-dark);
     display: flex;
     font-family: PFont-Regular;
-    font-size: 16px;
+    font-size: 1rem;
     line-height: 1.5;
-    margin-left: 10px;
-    margin-top: 10px;
+    margin-left: 0.625rem;
+    margin-top: 0.625rem;
 }
 
 .label {
@@ -30,5 +30,5 @@
 }
 
 .separator {
-    margin: auto 5px;
+    margin: auto 0.3125rem;
 }

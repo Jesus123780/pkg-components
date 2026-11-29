@@ -1,7 +1,7 @@
 .container {
   width: 100%;
   font-family: 'PFont-Regular', 'Courier New', monospace;
-  font-size: 10px;
+  font-size: 0.625rem;
   background-color: #ffffff;
 }
 
@@ -29,8 +29,8 @@
 }
 
 .columnSeparator {
-  margin-left: 4px;
-  padding-left: 4px;
+  margin-left: 0.25rem;
+  padding-left: 0.25rem;
   margin-bottom: 0em;
 }
 
@@ -47,8 +47,8 @@
   display: flex;
   display: inline-block;
   justify-content: center;
-  margin-left: 4px;
-  padding-left: 4px;
+  margin-left: 0.25rem;
+  padding-left: 0.25rem;
   text-align: center;
   width: calc(100% / 3);
   word-wrap: break-word;
@@ -74,5 +74,5 @@
 }
 
 .label {
-  margin: 5px 0;
+  margin: 0.3125rem 0;
 }

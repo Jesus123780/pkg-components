@@ -6,7 +6,7 @@
 
   width: 100%;
   min-width: 0;
-  gap: 8px;
+  gap: 0.5rem;
 
   box-sizing: border-box;
 }
@@ -22,7 +22,7 @@
   min-width: 0;
   height: 44px;
 
-  padding: 0 12px;
+  padding: 0 0.75rem;
 
   border: 1px solid #d1d5db;
   border-radius: 8px;
@@ -31,7 +31,7 @@
   color: #111827;
 
   font-family: inherit;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 400;
   line-height: 1.5;
 
@@ -85,7 +85,7 @@
   width: 100%;
   max-height: 200px;
 
-  padding: 4px;
+  padding: 0.25rem;
   margin: 0;
 
   overflow-x: hidden;
@@ -114,13 +114,13 @@
 
   min-height: 36px;
 
-  padding: 8px 12px;
+  padding: 0.5rem 0.75rem;
 
   border-radius: 6px;
 
   color: #374151;
 
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.4;
 
   cursor: pointer;
@@ -170,8 +170,8 @@
 @media (max-width: 480px) {
   .input {
     height: 42px;
-    padding: 0 10px;
-    font-size: 14px;
+    padding: 0 0.625rem;
+    font-size: 0.875rem;
   }
 
   .suggestions {

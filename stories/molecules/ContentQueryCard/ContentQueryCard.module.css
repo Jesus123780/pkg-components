@@ -1,6 +1,6 @@
 .ContentQuery {
   height: 200px;
-  padding: 10px;
+  padding: 0.625rem;
 }
 
 .containerCard {
@@ -21,7 +21,7 @@
 
 
 .cardnumber {
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .card {
@@ -31,9 +31,9 @@
   flex-direction: column;
   justify-content: space-between;
   font-family: 'PFont-Light';
-  padding: 20px;
+  padding: 1.25rem;
   color: #272323;
-  margin-bottom: 10px;
+  margin-bottom: 0.625rem;
 }
 
 .cardContentPrice {
@@ -42,7 +42,7 @@
 
 .cardTitle,
 .cardPrice {
-  font-size: 16px;
+  font-size: 1rem;
   justify-content: space-between;
   align-items: center;
   display: flex;
@@ -50,6 +50,6 @@
 }
 
 .cardTitle span {
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 700;
 }

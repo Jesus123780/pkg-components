@@ -1,18 +1,18 @@
 .content_list {
     display: flex;
-    padding: 10px;
+    padding: 0.625rem;
     border-bottom: 1px solid rgb(237, 237, 237);
     width: 80%;
 }
 
 .footer {
-    gap: 16px;
+    gap: 1rem;
     left: 0;
     right: 0;
     width: 100%;
     bottom: 0;
     position: fixed;
-    padding: 12px 50px;
+    padding: 0.75rem 3.125rem;
     border-top:  1px solid var(--color-text-inactive);
     background-color: var(--color-base-white);
     z-index: var(--z-index-99999);

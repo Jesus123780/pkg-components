@@ -564,7 +564,7 @@ export const Table: React.FC<TableProps> = ({
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <div aria-hidden style={{ fontSize: 12 }}>{sortLabel}</div>
+                      <div aria-hidden style={{ fontSize: '0.75rem' }}>{sortLabel}</div>
 
                       {/* resize handle: small area at the right edge of the header */}
                       <div

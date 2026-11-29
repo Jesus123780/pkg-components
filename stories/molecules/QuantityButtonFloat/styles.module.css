@@ -55,7 +55,7 @@
     line-height: 34px;
     text-align: center;
     font-weight: 500;
-    margin: 3px 0;
+    margin: 0.1875rem 0;
     min-width: 24px;
     font-size: var(--font-size-xs);
     cursor: pointer;
@@ -65,7 +65,7 @@
   /* EditableInput animation */
   .editableInput {
     width: 100%;
-    padding: 5px;
+    padding: 0.3125rem;
     border: none;
     border-radius: 4px;
     font-size: var(--font-size-xs);

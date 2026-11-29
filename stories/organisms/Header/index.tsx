@@ -11,6 +11,7 @@ import {
   Text
 } from '../../atoms'
 import { AwesomeModal } from '../../organisms'
+import type { FinancialActivityEntry } from '../../molecules'
 import { Options } from '../../organisms/HeaderOptions'
 import { Burger } from './Burger'
 import { getGlobalStyle } from '../../../helpers'
@@ -31,6 +32,8 @@ export interface HeaderProps {
   onClickSendNotification?: (notification?: any) => Promise<void> | void
   onClickEnablePushNotifications?: () => Promise<void> | void
   salesOpen?: boolean
+  /** Hides the "Crear una venta" action when the user lacks orders:create. */
+  canCreateSale?: boolean
   location?: unknown
   style?: React.CSSProperties
   count?: number
@@ -43,6 +46,12 @@ export interface HeaderProps {
   setSalesOpen?: (open: boolean) => void
   toggleTheme?: () => void
   theme?: 'light' | 'dark'
+  financialActivity?: readonly FinancialActivityEntry[]
+  financialActivityLoading?: boolean
+  onOpenSale?: (saleReference: string) => void
+  activitySeenKey?: string
+  /** Destination of the "Configuración" shortcut in the activity panel. */
+  settingsHref?: string
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -60,6 +69,7 @@ export const Header: React.FC<HeaderProps> = ({
   onClickEnablePushNotifications,
   salesOpen = false,
   location: _location,
+  canCreateSale = true,
   style = {},
   count = 0,
   countOrders = 0,
@@ -70,7 +80,12 @@ export const Header: React.FC<HeaderProps> = ({
   handleOpenMenu = () => undefined,
   setSalesOpen = () => undefined,
   toggleTheme = () => undefined,
-  theme = 'light'
+  theme = 'light',
+  financialActivity,
+  financialActivityLoading,
+  onOpenSale,
+  activitySeenKey,
+  settingsHref
 }) => {
   return (
     <div className={styles.header_container} style={style}>
@@ -140,10 +155,15 @@ export const Header: React.FC<HeaderProps> = ({
             onClickSendSubscriptionToPushServer={onClickSendSubscriptionToPushServer}
             onClickSendNotification={onClickSendNotification}
             onClickEnablePushNotifications={onClickEnablePushNotifications}
+            financialActivity={financialActivity}
+            financialActivityLoading={financialActivityLoading}
+            onOpenSale={onOpenSale}
+            activitySeenKey={activitySeenKey}
+            settingsHref={settingsHref}
           />
         )}
 
-        <div
+        {canCreateSale && <div
           className={styles.button_action_sale}
           onClick={() => setSalesOpen(!salesOpen)}
           role='button'
@@ -171,7 +191,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </Text>
                 )}
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   )

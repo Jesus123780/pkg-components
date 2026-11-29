@@ -2,8 +2,8 @@
 .container {
     display: grid;
     grid-template-rows: max-content max-content 1fr;
-    padding: 32px 24px;
-    gap: 16px;
+    padding: 2rem 1.5rem;
+    gap: 1rem;
     border-radius: 16px;
     background-color: rgb(247, 248, 249);
     box-shadow: none;
@@ -21,7 +21,7 @@
   }
   
   .description {
-    font-size: 14px;
+    font-size: 0.875rem;
     line-height: 24px;
     font-weight: 400;
     color: var(--color-text-gray-light);

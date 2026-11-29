@@ -3,7 +3,7 @@
     outline: none;
     border: none;
     position: relative;
-    padding: 20px;
+    padding: 1.25rem;
     color: var(--color-text-black);
     font-family: PFont-Light;
 }

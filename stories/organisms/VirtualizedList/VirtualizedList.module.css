@@ -26,11 +26,11 @@
   /* Aquí convertimos cada "page" en una grid real */
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  column-gap: 15px;
-  row-gap: 60px;
+  column-gap: 0.9375rem;
+  row-gap: 3.75rem;
   justify-content: center;
   align-items: start;
-  padding-left: 20px; /* coincide con tu estilo previo */
+  padding-left: 1.25rem; /* coincide con tu estilo previo */
   will-change: transform;
 }
 

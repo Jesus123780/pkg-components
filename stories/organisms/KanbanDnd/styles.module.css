@@ -6,7 +6,7 @@
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
-  padding: 2px 2px var(--spacing-xl, 16px);
+  padding: 2px 2px var(--spacing-xl, 1rem);
   scrollbar-width: thin;
   scrollbar-color: var(--color-neutral-gray-silver, #c4c4c4) transparent;
 }
@@ -18,7 +18,7 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(285px, 320px);
-  gap: var(--spacing-xl, 16px);
+  gap: var(--spacing-xl, 1rem);
   width: max-content;
   min-width: 100%;
   align-items: stretch;
@@ -36,9 +36,9 @@
 .header {
   display: flex;
   align-items: flex-start;
-  gap: var(--spacing-md, 8px);
+  gap: var(--spacing-md, 0.5rem);
   min-height: 74px;
-  padding: var(--spacing-xl, 16px);
+  padding: var(--spacing-xl, 1rem);
   border-bottom: 1px solid var(--color-neutral-gray, #e5e5e5);
 }
 .indicator {
@@ -49,10 +49,10 @@
   background: var(--kanban-background, #c4c4c4);
   box-shadow: inset 0 0 0 1px #00000011;
 }
-.heading { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.heading { display: grid; gap: 0.1875rem; flex: 1; min-width: 0; }
 .heading h2 {
   margin: 0;
-  font-size: var(--font-size-sm, 12px);
+  font-size: var(--font-size-sm, 0.75rem);
   font-weight: 700;
   letter-spacing: .025em;
   color: var(--color-text-black, #282828);
@@ -62,7 +62,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: var(--font-size-xs, 11px);
+  font-size: var(--font-size-xs, 0.6875rem);
   color: var(--color-text-gray-light, #666);
 }
 .count {
@@ -70,11 +70,11 @@
   place-items: center;
   height: 25px;
   min-width: 26px;
-  padding: 0 7px;
+  padding: 0 0.4375rem;
   border: 1px solid var(--color-neutral-gray, #e5e5e5);
   border-radius: var(--border-radius-xs, 6px);
   background: var(--color-base-white, #fff);
-  font-size: var(--font-size-sm, 12px);
+  font-size: var(--font-size-sm, 0.75rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -89,7 +89,7 @@
   flex-direction: column;
   flex: 1;
   min-height: 190px;
-  padding: var(--spacing-md, 8px);
+  padding: var(--spacing-md, 0.5rem);
   border: 2px solid transparent;
   border-radius: var(--border-radius-sm, 10px);
   overflow: visible;
@@ -105,7 +105,7 @@
   width: 100%;
   min-width: 0;
   flex: none;
-  margin: 0 0 var(--spacing-md, 8px);
+  margin: 0 0 var(--spacing-md, 0.5rem);
   border-radius: var(--border-radius-sm, 10px);
   /* No CSS transform, animation or transform-transition on RBD's root node. */
 }
@@ -124,7 +124,7 @@
   align-items: center;
   justify-content: space-between;
   height: 26px;
-  padding: 0 5px 0 8px;
+  padding: 0 0.3125rem 0 0.5rem;
   border: 1px solid var(--color-neutral-gray, #e5e5e5);
   border-bottom: 0;
   border-radius: var(--border-radius-xs, 6px) var(--border-radius-xs, 6px) 0 0;
@@ -132,7 +132,7 @@
 }
 .itemLabel {
   color: var(--color-text-gray-light, #666);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 600;
   letter-spacing: .04em;
 }
@@ -143,7 +143,7 @@
   height: 25px;
   border-radius: 6px;
   color: var(--color-icons-gray, #666);
-  font-size: 18px;
+  font-size: 1.125rem;
   touch-action: none;
   cursor: grab;
   user-select: none;
@@ -161,20 +161,27 @@
   right: var(--spacing-md, 8px);
   transform: translateY(-50%);
   margin: 0;
-  padding: 28px 12px;
+  padding: 1.75rem 0.75rem;
   pointer-events: none;
   border: 1px dashed var(--color-neutral-gray, #e5e5e5);
   border-radius: var(--border-radius-sm, 10px);
   background: var(--color-base-white, #fff);
   color: var(--color-text-gray-light, #666);
   text-align: center;
-  font-size: var(--font-size-sm, 12px);
+  font-size: var(--font-size-sm, 0.75rem);
 }
 .empty[data-over='true'] { opacity: 0; }
-.footer { padding: 4px 8px 8px; }
+.footer { padding: 0.25rem 0.5rem 0.5rem; }
 @media (max-width: 700px) {
   .columns { grid-auto-columns: minmax(260px, calc(100vw - 68px)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .list { transition: none; }
+}
+
+.badge { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 2px; min-width: 0; }
+.column[data-variant='highlight'] {
+  border-style: dashed;
+  border-color: var(--kanban-background, #c4c4c4);
+  background: color-mix(in srgb, var(--kanban-background, #c4c4c4) 6%, var(--color-base-white, #fff));
 }

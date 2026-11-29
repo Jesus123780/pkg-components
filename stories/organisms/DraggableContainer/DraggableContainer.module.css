@@ -17,7 +17,7 @@
     left: 0;
     min-height: 90%;
     overflow: auto;
-    padding-top: 10px;
+    padding-top: 0.625rem;
     position: fixed;
     right: 0;
     z-index: 5;
@@ -38,6 +38,6 @@
     display: flex;
     height: 6px;
     justify-content: center;
-    margin: 10px;
+    margin: 0.625rem;
     width: 45px;
 }

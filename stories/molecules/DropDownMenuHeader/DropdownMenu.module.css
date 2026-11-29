@@ -6,7 +6,7 @@
 }
 
 .menuHeader {
-  padding: 10px;
+  padding: 0.625rem;
   background-color: var(--color-base-white);
   cursor: pointer;
   display: flex;
@@ -28,7 +28,7 @@
 
 .item {
   font-family: PFont-Light;
-  padding: 10px;
+  padding: 0.625rem;
   font-weight: 400;
   border-top: 1px solid #eee;
   cursor: pointer;

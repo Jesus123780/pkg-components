@@ -130,10 +130,10 @@
 .meta {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.25rem;
   width: 100%;
   max-width: 100%;
-  padding-top: 8px;
+  padding-top: 0.5rem;
   text-align: inherit;
 }
 .label {
@@ -161,7 +161,7 @@
   letter-spacing: .005em;
   color: var(--counter-muted);
   border-radius: 999px;
-  padding: 3px 7px;
+  padding: 0.1875rem 0.4375rem;
   background: color-mix(in srgb, currentColor 7%, transparent);
 }
 .trend[data-trend='up'] { color: var(--counter-up, #18864b); }
@@ -256,7 +256,7 @@
 @media (max-width: 480px) {
   .card { --counter-padding: 12px 14px; }
   .glass { --counter-padding: 10px 12px; }
-  .meta { gap: 3px; }
+  .meta { gap: 0.1875rem; }
   .label { font-size: .78rem; }
   .description { font-size: .72rem; }
 }

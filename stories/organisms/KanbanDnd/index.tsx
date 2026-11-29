@@ -35,6 +35,10 @@ export interface KanbanColumn<T extends KanbanItem> {
   dropDisabled?: boolean
   emptyLabel?: string
   footer?: ReactNode
+  /** Small content under the title (e.g. a category chip or a lock). */
+  badge?: ReactNode
+  /** Visual emphasis of the whole column; 'highlight' frames columns with special consequences. */
+  variant?: 'default' | 'highlight'
 }
 
 export interface KanbanMove {
@@ -159,6 +163,7 @@ export function KanbanDnd<T extends KanbanItem> ({
         <section
           key={column.id}
           className={styles.column}
+          data-variant={column.variant ?? 'default'}
           aria-label={`${column.title}, ${column.totalCount ?? column.items.length} elementos`}
           style={{
             '--kanban-color': column.color || 'var(--color-text-black)',
@@ -170,6 +175,7 @@ export function KanbanDnd<T extends KanbanItem> ({
             <div className={styles.heading}>
               <h2>{column.title}</h2>
               {column.description && <p title={column.description}>{column.description}</p>}
+              {column.badge != null && <div className={styles.badge}>{column.badge}</div>}
             </div>
             <span className={styles.count} aria-label={`${column.totalCount ?? column.items.length} elementos`}>
               {column.totalCount ?? column.items.length}
@@ -182,6 +188,9 @@ export function KanbanDnd<T extends KanbanItem> ({
               direction="vertical"
               type="kanban-card"
               isDropDisabled={Boolean(disabled || column.dropDisabled)}
+              // React 19 ignores RBD's defaultProps on function components: pass them explicitly.
+              isCombineEnabled={false}
+              ignoreContainerClipping={false}
               // RBD's Cloning API re-parents the drag preview OUT of .content.
               getContainerForClone={() => document.body}
               renderClone={(provided, snapshot, rubric) => {

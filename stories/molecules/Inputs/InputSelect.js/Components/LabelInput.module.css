@@ -14,7 +14,7 @@
   }
   
   .fontSizeSmall {
-    font-size: 16px;
+    font-size: 1rem;
   }
   
   .topNegative {
@@ -54,7 +54,7 @@
   }
   
   .paddingLeft {
-    padding-left: 16px;
+    padding-left: 1rem;
   }
   
   .paddingNone {
@@ -73,7 +73,7 @@
   
   .noLabel {
     top: 13px;
-    font-size: 15px;
+    font-size: 0.9375rem;
     color: var(--BColor);
     font-family: PFont-Regular;
     background-color: transparent;

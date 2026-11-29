@@ -6,8 +6,8 @@
 .screen {
   width: 230px;
   height: 50px;
-  font-size: 40px;
-  margin-bottom: 50px;
+  font-size: 2.5rem;
+  margin-bottom: 3.125rem;
   padding: 0;
   text-align: right;
   overflow: hidden;
@@ -39,7 +39,7 @@
   height: 50px;
   border-radius: 50%;
   text-align: center;
-  font-size: 24px;
+  font-size: 1.5rem;
   border: none;
 }
 
@@ -61,7 +61,7 @@
   height: 50px;
   border-radius: 50%;
   text-align: center;
-  font-size: 24px;
+  font-size: 1.5rem;
   border: none;
 }
 
@@ -84,7 +84,7 @@
   height: 50px;
   border-radius: 50%;
   text-align: center;
-  font-size: 24px;
+  font-size: 1.5rem;
   border: none;
 }
 
@@ -92,7 +92,7 @@
   position: relative;
   overflow: hidden;
   border: none;
-  padding: 5px 20px;
+  padding: 0.3125rem 1.25rem;
   text-transform: uppercase;
   transition: background-color 0.3s;
   cursor: pointer;
@@ -278,12 +278,12 @@ code {
 }
 
 .box-items>.marmita-minitag {
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 
 .box-items {
-  margin: 5px;
-  padding: 5px;
+  margin: 0.3125rem;
+  padding: 0.3125rem;
   justify-content: center;
   align-items: center;
   min-height: 150px;
@@ -297,7 +297,7 @@ code {
 
 .ghx-summary {
   font-family: PFont-Light, Helvetica, Arial, sans-serif;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.42857143px;
   max-height: 4.28571429em;
 }

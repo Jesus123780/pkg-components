@@ -38,7 +38,7 @@
 .columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, 4px);
-  gap: 4px;
+  gap: 0.25rem;
 }
 
 .columns span {

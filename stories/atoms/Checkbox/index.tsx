@@ -41,7 +41,7 @@ const zoomIn = keyframes`
   }
 `
 
-const CheckboxLabel = styled.label<{ checked: boolean }>`
+const CheckboxLabel = styled.label<{ checked: boolean, $hasLabel: boolean }>`
   align-items: center;
   color: var(--color-base-black);
   display: flex;
@@ -58,7 +58,9 @@ const CheckboxLabel = styled.label<{ checked: boolean }>`
     display: flex;
     height: 1.5em;
     justify-content: center;
-    margin-right: 1em;
+    /* Only separate the box from its text when there is text: an empty
+       margin pushed the box off-center inside table cells. */
+    margin-right: ${(props) => (props.$hasLabel ? '1em' : '0')};
     min-width: 1.5em;
     transition: all 250ms cubic-bezier(0.4, 0, 0.23, 1);
     width: 1.5em;
@@ -73,6 +75,28 @@ const CheckboxLabel = styled.label<{ checked: boolean }>`
         animation: ${checkboxCheck} 200ms cubic-bezier(0.4, 0, 0.23, 1);
       `}
   }
+`
+
+/**
+ * Check mark overlay. Defined at module level: declaring a styled component
+ * inside render creates a new component type on every render, remounting the
+ * mark and replaying the zoom animation on every checkbox of the screen.
+ * Centered over the 1.5em box (label margin 0.6em) and transparent to clicks
+ * so clicking the mark toggles the input.
+ */
+const CheckboxSvg = styled.div<{ $animate: boolean }>`
+  align-items: center;
+  animation: ${({ $animate }) => ($animate ? css`${zoomIn} 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)` : 'none')};
+  display: flex;
+  height: 1.5em;
+  justify-content: center;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0.6em;
+  transform-origin: center;
+  width: 1.5em;
+  z-index: var(--z-index-5);
 `
 
 const CheckboxAtom = styled.input`
@@ -113,24 +137,6 @@ export const CheckboxCubeToMemo: React.FC<CheckboxProps> = ({
   }
 
   const disabledStyles = { color: '#CCC' }
-  const CheckboxSvg = styled.div<{ checked: boolean }>`
-    animation: ${({ checked }: { checked: boolean }) =>
-      checked &&
-      css`
-        ${zoomIn} 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)
-      `};
-    height: 1em;
-    left: 4px;
-    position: absolute;
-    right: 0;
-    stroke-width: 2;
-    transform-origin: center;
-    transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-    width: 1em;
-    top: 12px;
-    z-index: var(--z-index-5);
-    cursor: pointer;
-  `
   return (
     <Span
       className={className ?? ''}
@@ -139,7 +145,7 @@ export const CheckboxCubeToMemo: React.FC<CheckboxProps> = ({
       {...restProps}
     >
       {checked && (
-        <CheckboxSvg checked={checked}>
+        <CheckboxSvg $animate={checked}>
           <Icon
             color={getGlobalStyle('--color-icons-white')}
             icon='IconMiniCheck'
@@ -157,6 +163,7 @@ export const CheckboxCubeToMemo: React.FC<CheckboxProps> = ({
         type="checkbox"
       />
       <CheckboxLabel
+        $hasLabel={label !== undefined && label !== null && label !== ''}
         className={className ?? ''}
         checked={checked}
         htmlFor={`checkbox-${id}`}

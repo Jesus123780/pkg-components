@@ -97,7 +97,7 @@ export const DisabledProducts: React.FC<DisabledProductsProps> = ({
   handleSearch = () => { },
   onApplyFilters = () => { },
   onClearFilters = () => { },
-  handleRestore = () => { },
+  handleRestore,
   sendNotification = () => { }
 }) => {
   const [layout, setLayout] = useState<LAYOUT_TYPES>(LAYOUT_TYPES.LIST)
@@ -131,7 +131,8 @@ export const DisabledProducts: React.FC<DisabledProductsProps> = ({
   const totalPages = pagination?.totalPages ?? 0
   const currentPage = pagination?.currentPage ?? 1
 
-  const renderRestoreButton = (product: ProductFood) => (
+  // Only rendered when the consumer allows restoring (RBAC: products:update).
+  const renderRestoreButton = (product: ProductFood) => handleRestore && (
     <Button
       type='button'
       primary={false}

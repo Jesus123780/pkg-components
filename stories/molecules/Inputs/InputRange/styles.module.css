@@ -60,7 +60,7 @@
   border: 2px solid var(--color-neutral-gray-silver);
   box-shadow: 0 0 4px var(--box-shadow-2xs);
   height: 20px;
-  margin-top: -5px;
+  margin-top: -0.3125rem;
   transition: background-color 150ms ease;
   width: 20px;
 }

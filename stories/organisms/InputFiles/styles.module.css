@@ -24,7 +24,7 @@
 .container_image {
     position: relative;
     z-index: 10;
-    margin: 10px 12px;
+    margin: 0.625rem 0.75rem;
     display: flex;
     align-items: center;
     text-align: center;
@@ -72,7 +72,7 @@
     border-radius: 5px;
     border: 1px solid var(--PColor);
     cursor: pointer;
-    padding: 5px;
+    padding: 0.3125rem;
     width: 300px;
 }
 

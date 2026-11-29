@@ -8,7 +8,7 @@
   justify-content: center;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 0.25rem;
 }
 
 /* =========================================================
@@ -68,19 +68,19 @@
 .size-sm .active {
   width: 28px;
   height: 28px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .size-sm .pageInput {
   width: 76px;
   height: 28px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .size-sm .goButton {
   height: 28px;
-  padding: 0 10px;
-  font-size: 12px;
+  padding: 0 0.625rem;
+  font-size: 0.75rem;
 }
 
 /* Medium: 36px */
@@ -89,19 +89,19 @@
 .size-md .active {
   width: 36px;
   height: 36px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .size-md .pageInput {
   width: 100px;
   height: 36px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .size-md .goButton {
   height: 36px;
-  padding: 0 12px;
-  font-size: 14px;
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
 }
 
 /* Large: 44px */
@@ -110,19 +110,19 @@
 .size-lg .active {
   width: 44px;
   height: 44px;
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .size-lg .pageInput {
   width: 120px;
   height: 44px;
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .size-lg .goButton {
   height: 44px;
-  padding: 0 16px;
-  font-size: 16px;
+  padding: 0 1rem;
+  font-size: 1rem;
 }
 
 /* Extra large: 52px */
@@ -131,19 +131,19 @@
 .size-xl .active {
   width: 52px;
   height: 52px;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 
 .size-xl .pageInput {
   width: 140px;
   height: 52px;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 
 .size-xl .goButton {
   height: 52px;
-  padding: 0 20px;
-  font-size: 18px;
+  padding: 0 1.25rem;
+  font-size: 1.125rem;
 }
 
 /* =========================================================
@@ -153,13 +153,13 @@
 .pageInputContainer {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
   width: fit-content;
 }
 
 .pageInput {
   box-sizing: border-box;
-  padding: 0 8px;
+  padding: 0 0.5rem;
   border: 1px solid var(--color-neutral-gray);
   border-radius: 4px;
   text-align: center;
@@ -215,7 +215,7 @@
 .inputError,
 .validationMessage {
   color: var(--color-text-error);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 
