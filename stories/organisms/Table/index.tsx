@@ -19,6 +19,7 @@ import { calculateWidths, canMove, clamp, collisionIndex, columnCenters, edgeVel
 import { Icon } from '../../atoms'
 import { getGlobalStyle } from '../../../helpers'
 import styles from './styles.module.css'
+import { useDateFormatter, type DateFormatter } from '../../../hooks/useDateFormatter'
 
 export { Section } from './Section'
 
@@ -142,7 +143,7 @@ export interface TableProps {
     change: TableColumnFormatChange
   ) => void
 
-  /** Locale usado por Intl.DateTimeFormat al formatear fechas. */
+  /** @deprecated el locale y el formato salen de la configuración regional del comercio (useDateFormatter). */
   dateFormatLocale?: string
 
   /** Ancho global mínimo/máximo. */
@@ -557,10 +558,20 @@ const parseTemporalValue = (
     : date
 }
 
+const TIME_OPTIONS: Record<'minutes' | 'seconds' | 'milliseconds', Intl.DateTimeFormatOptions> = {
+  minutes: { hour: '2-digit', minute: '2-digit', hour12: false },
+  seconds: { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false },
+  milliseconds: { hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3, hour12: false }
+}
+
+/**
+ * Dates follow the store pattern (DD/MM/YYYY, MM/DD/YYYY or YYYY-MM-DD) and
+ * timezone through `formatter`; times are always rendered as 24h.
+ */
 const formatTemporalValue = (
   value: unknown,
   format: TableDateFormat,
-  locale?: string
+  formatter: DateFormatter
 ): unknown => {
   if (format === 'auto') return value
 
@@ -572,59 +583,22 @@ const formatTemporalValue = (
     return date.toISOString()
   }
 
-  const baseDate: Intl.DateTimeFormatOptions = {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }
+  const time = (precision: keyof typeof TIME_OPTIONS): string => formatter.formatDateIntl(date, TIME_OPTIONS[precision])
 
-  const dateTimeMinutes: Intl.DateTimeFormatOptions = {
-    ...baseDate,
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false
+  try {
+    switch (format) {
+      case 'date': return formatter.formatDate(date)
+      case 'dateTimeMinutes': return `${formatter.formatDate(date)} ${time('minutes')}`
+      case 'dateTimeSeconds': return `${formatter.formatDate(date)} ${time('seconds')}`
+      case 'dateTimeMilliseconds': return `${formatter.formatDate(date)} ${time('milliseconds')}`
+      case 'timeMinutes': return time('minutes')
+      case 'timeSeconds': return time('seconds')
+      case 'timeMilliseconds': return time('milliseconds')
+      default: return value
+    }
+  } catch {
+    return value
   }
-
-  const dateTimeSeconds: Intl.DateTimeFormatOptions = {
-    ...dateTimeMinutes,
-    second: '2-digit'
-  }
-
-  const dateTimeMilliseconds: Intl.DateTimeFormatOptions = {
-    ...dateTimeSeconds,
-    fractionalSecondDigits: 3
-  }
-
-  const timeMinutes: Intl.DateTimeFormatOptions = {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false
-  }
-
-  const timeSeconds: Intl.DateTimeFormatOptions = {
-    ...timeMinutes,
-    second: '2-digit'
-  }
-
-  const timeMilliseconds: Intl.DateTimeFormatOptions = {
-    ...timeSeconds,
-    fractionalSecondDigits: 3
-  }
-
-  const optionsByFormat: Record<
-  Exclude<TableDateFormat, 'auto' | 'iso'>,
-  Intl.DateTimeFormatOptions
-  > = {
-    date: baseDate,
-    dateTimeMinutes,
-    dateTimeSeconds,
-    dateTimeMilliseconds,
-    timeMinutes,
-    timeSeconds,
-    timeMilliseconds
-  }
-
-  try { return new Intl.DateTimeFormat(locale, optionsByFormat[format]).format(date) } catch { return value }
 }
 
 const setPathValue = (
@@ -711,7 +685,6 @@ export const Table: React.FC<TableProps> = ({
   onColumnsChange,
   onSortChange,
   onColumnFormatChange,
-  dateFormatLocale,
   minColumnWidth = DEFAULT_MIN_WIDTH,
   maxColumnWidth = DEFAULT_MAX_WIDTH,
   reorderBodyChildren = true,
@@ -729,6 +702,7 @@ export const Table: React.FC<TableProps> = ({
   const [preview, setPreview] = useState<string[] | null>(null)
   const [resizeActive, setResizeActive] = useState(false)
   const [dragOverlay, setDragOverlay] = useState<DragOverlayState | null>(null)
+  const dateFormatter = useDateFormatter()
   const [formatMenu, setFormatMenu] = useState<FormatMenuState | null>(null)
   const [sortState, setSortState] = useState<TableSortChange[]>([])
   const [isColumnDropSettling, setIsColumnDropSettling] = useState(false)
@@ -1275,7 +1249,7 @@ export const Table: React.FC<TableProps> = ({
         const formattedValue = formatTemporalValue(
           rawValue,
           displayFormat,
-          dateFormatLocale
+          dateFormatter
         )
 
         if (formattedValue !== rawValue) {
@@ -1290,7 +1264,7 @@ export const Table: React.FC<TableProps> = ({
       return nextRow
     })
   }, [
-    dateFormatLocale,
+    dateFormatter,
     formatTargets,
     processed
   ])

@@ -8,6 +8,7 @@ import { DateRange, type Range } from 'react-date-range'
 import { getGlobalStyle } from '../../../helpers'
 import { Icon, Text } from '../../atoms'
 import styles from './styles.module.css'
+import { useDateFormatter } from '../../../hooks/useDateFormatter'
 
 /** Identifier for a date-range preset. */
 export type ReportDatePresetKey =
@@ -262,17 +263,19 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
     [draftValue.startDate, draftValue.endDate]
   )
 
+  // Calendar days picked locally: format the local YYYY-MM-DD with the store pattern.
+  const { formatDate } = useDateFormatter()
   const rangeLabel = useMemo(() => {
-    const start = format(normalizedValue.startDate, 'dd MMM yyyy', { locale: es })
-    const end = format(normalizedValue.endDate, 'dd MMM yyyy', { locale: es })
+    const start = formatDate(format(normalizedValue.startDate, 'yyyy-MM-dd'))
+    const end = formatDate(format(normalizedValue.endDate, 'yyyy-MM-dd'))
     return `${start} — ${end}`
-  }, [normalizedValue.startDate, normalizedValue.endDate])
+  }, [formatDate, normalizedValue.startDate, normalizedValue.endDate])
 
   const draftRangeLabel = useMemo(() => {
-    const start = format(draftValue.startDate, 'dd MMM yyyy', { locale: es })
-    const end = format(draftValue.endDate, 'dd MMM yyyy', { locale: es })
+    const start = formatDate(format(draftValue.startDate, 'yyyy-MM-dd'))
+    const end = formatDate(format(draftValue.endDate, 'yyyy-MM-dd'))
     return `${start} — ${end}`
-  }, [draftValue.startDate, draftValue.endDate])
+  }, [formatDate, draftValue.startDate, draftValue.endDate])
 
   const closePicker = useCallback((restoreFocus = false): void => {
     setOpen(false)

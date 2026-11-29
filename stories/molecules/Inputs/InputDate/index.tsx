@@ -8,9 +8,9 @@ import {
 import { DateRange, type Range, Calendar } from 'react-date-range'
 import { Icon } from '../../../atoms'
 import { format } from 'date-fns'
-import { es } from 'date-fns/locale'
 import { getGlobalStyle } from '../../../../helpers'
 import styles from './styles.module.css'
+import { useDateFormatter } from '../../../../hooks/useDateFormatter'
 
 interface InputDateProps {
   date: Date
@@ -46,6 +46,7 @@ export const InputDate: React.FC<InputDateProps> = ({
   onChange = () => { },
   onCleanValue = () => { }
 }) => {
+  const { formatDate } = useDateFormatter()
   const [open, setOpen] = useState<boolean>(false)
   const componentRef = useRef<HTMLDivElement>(null)
 
@@ -81,7 +82,7 @@ export const InputDate: React.FC<InputDateProps> = ({
     }
   }, [])
 
-  const formattedDate = format(new Date(date ?? new Date()), 'dd MMMM yyyy', { locale: es })
+  const formattedDate = formatDate(format(new Date(date ?? new Date()), 'yyyy-MM-dd'))
 
   return (
     <div

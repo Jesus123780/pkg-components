@@ -3,15 +3,10 @@ import React from 'react'
 import { IconArrowRight } from '../../../assets/icons'
 import { getGlobalStyle } from '../../../utils'
 import styles from './DateRange.module.css'
-
-const formatDate = (dateString) => {
-  const date = new Date(dateString)
-  const day = date.getUTCDate().toString().padStart(2, '0')
-  const month = date.toLocaleString('default', { month: 'short' })
-  return `${day} de ${month}`
-}
+import { useDateFormatter } from '../../../hooks/useDateFormatter'
 
 export const DateRange = ({ startDate, endDate }) => {
+  const { formatDate } = useDateFormatter()
   const formattedStartDate = formatDate(startDate)
   const formattedEndDate = formatDate(endDate)
 

@@ -13,6 +13,7 @@ import { IconClose } from '../../../assets'
 import style from './Orders.module.css'
 import { getGlobalStyle } from '../../../helpers'
 import { Text } from '../../atoms'
+import { useDateFormatter } from '../../../hooks/useDateFormatter'
 
 export interface OrderStatusMetadata {
   idStatus?: string
@@ -52,33 +53,6 @@ export interface OrdersProps {
 const EMPTY_ORDERS: readonly OrderInboxItem[] = []
 
 const ALL_STATUSES = '__all__'
-
-const dateFormatter = new Intl.DateTimeFormat(
-  'es-CO',
-  {
-    dateStyle: 'medium',
-    timeStyle: 'short'
-  }
-)
-
-function formatOrderDate (value?: string): string {
-  if (!value) return 'Fecha no disponible'
-
-  // Support backend timestamps such as:
-  // 2026-11-16 00:19:09.292 -0500
-  const normalized = value.replace(
-    /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}(?:\.\d+)?) ([+-]\d{2})(\d{2})$/,
-    '$1T$2$3:$4'
-  )
-
-  const date = new Date(normalized)
-
-  if (!Number.isFinite(date.getTime())) {
-    return 'Fecha no disponible'
-  }
-
-  return dateFormatter.format(date)
-}
 
 function safeColor (
   value: string | undefined,
@@ -148,6 +122,7 @@ const OrderCard = React.memo(({
   onView,
   onRetry
 }: OrderCardProps) => {
+  const { formatDateTime } = useDateFormatter()
   const status = order.statusOrder
 
   const loading = order.syncState === 'loading'
@@ -229,10 +204,11 @@ const OrderCard = React.memo(({
           className={style.order_date}
           dateTime={order.receivedAt}
         >
-          {formatOrderDate(
+          {formatDateTime(
             order.createdAt ??
             order.pDatCre ??
-            order.receivedAt
+            order.receivedAt,
+            { fallback: 'Fecha no disponible' }
           )}
         </time>
 

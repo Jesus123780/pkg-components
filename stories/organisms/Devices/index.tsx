@@ -4,6 +4,7 @@ import { getPlatformIcon, prioritizeCurrentDevice } from './helpers'
 import { Divider, Text } from '../../atoms'
 import { getGlobalStyle } from '../../../utils'
 import styles from './styles.module.css'
+import { useDateFormatter } from '../../../hooks/useDateFormatter'
 
 /**
  * Device interface aligned with backend GraphQL schema
@@ -34,28 +35,14 @@ interface IDevicesProps {
 }
 
 /**
- * Format date into a human-readable string
- * @param {string} date - ISO date string
- * @returns {string} Formatted date
- */
-const formatDate = (date: string): string => {
-  try {
-    return new Intl.DateTimeFormat('es-ES', {
-      dateStyle: 'short',
-      timeStyle: 'short'
-    }).format(new Date(date))
-  } catch {
-    return date
-  }
-}
-
-/**
  * DeviceCard component to display a single device
  * @param {Device} device - Device object
  * @param {string | null} currentDeviceId - ID of current device
  * @returns {JSX.Element} Rendered device card
  */
-const DeviceCard: React.FC<{ device: Device, currentDeviceId: string | null }> = ({ device, currentDeviceId }) => (
+const DeviceCard: React.FC<{ device: Device, currentDeviceId: string | null }> = ({ device, currentDeviceId }) => {
+  const { formatDateTime } = useDateFormatter()
+  return (
   <li className={styles.cardDevice}>
     <span className={styles.device__icon}>
       {getPlatformIcon(device.platform as 'win32' | 'Tablet' | 'Mobile' | 'Unknown')}
@@ -96,10 +83,11 @@ const DeviceCard: React.FC<{ device: Device, currentDeviceId: string | null }> =
       {device.isBot === true && <Text as='h2' className={styles.device__localization}>🤖 Bot detectado</Text>}
 
       <Divider marginTop={getGlobalStyle('--spacing-sm')} />
-      <Text as='h2' className={styles.device__localization}>{formatDate(device.createdAt)}</Text>
+      <Text as='h2' className={styles.device__localization}>{formatDateTime(device.createdAt, { fallback: device.createdAt })}</Text>
     </div>
   </li>
-)
+  )
+}
 
 /**
  * Devices component to display a list of devices.

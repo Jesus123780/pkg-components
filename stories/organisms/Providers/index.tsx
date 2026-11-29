@@ -6,6 +6,7 @@ import {
 } from '../../atoms'
 import { Section, Table } from '../Table'
 import { CreateProvider } from './Create'
+import { useDateFormatter } from '../../../hooks/useDateFormatter'
 
 export const Providers = ({
   data = [],
@@ -21,6 +22,7 @@ export const Providers = ({
   setDataValue = () => { return },
   setShow = () => { return }
 }) => {
+  const { formatDate } = useDateFormatter()
   if (error) return <>Error</>
   return (
     <div style={{ padding: '20px' }}>
@@ -47,8 +49,7 @@ export const Providers = ({
               PrNumberIdentity,
               DatCre
             } = client
-            const dateToFormat = new Date(DatCre ?? Date.now())
-            const fullDate = dateToFormat.toLocaleDateString('ES', { year: 'numeric', month: '2-digit', day: '2-digit' })
+            const fullDate = formatDate(DatCre ?? Date.now())
             return <Section
               columnWidth={titles}
               key={idProvider}

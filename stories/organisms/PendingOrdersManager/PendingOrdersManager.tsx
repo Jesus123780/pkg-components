@@ -7,6 +7,7 @@ import { MODAL_SIZES } from '../../molecules/Modal/helpers'
 import { AwesomeModal } from '../../organisms/AwesomeModal'
 
 import styles from './pending-orders.module.css'
+import { useDateFormatter } from '../../../hooks/useDateFormatter'
 
 export type PendingOrderStatus =
   | 'PENDING'
@@ -66,18 +67,6 @@ const formatCurrency = (amount: number): string => {
   }).format(Number.isFinite(amount) ? amount : 0)
 }
 
-const formatTime = (date: string): string => {
-  const parsedDate = new Date(date)
-  if (Number.isNaN(parsedDate.getTime())) return 'Fecha no disponible'
-
-  return parsedDate.toLocaleString('es-CO', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit'
-  })
-}
-
 const statusLabels: Record<PendingOrderStatus, string> = {
   PENDING: 'En espera',
   IN_PROGRESS: 'En curso',
@@ -102,6 +91,9 @@ export const PendingOrdersManager: React.FC<PendingOrdersManagerProps> = ({
   onPersistPendingOrder = async () => false,
   searchPendingOrders
 }) => {
+  const { formatDateIntl } = useDateFormatter()
+  const formatTime = (date: string): string =>
+    formatDateIntl(date, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }, { fallback: 'Fecha no disponible' })
   const [search, setSearch] = useState('')
   const [confirmResumeId, setConfirmResumeId] = useState<string | null>(null)
   const [referenceDrafts, setReferenceDrafts] = useState<Record<string, string>>({})

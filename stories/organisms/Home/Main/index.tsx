@@ -1,16 +1,13 @@
 'use client'
 import React from 'react'
 import styles from './Main.module.css'
+import { useDateFormatter } from '../../../../hooks/useDateFormatter'
 
 export const Main: React.FC = () => {
   const BUSINESS_TITLE = (process.env.NEXT_PUBLIC_BUSINESS_TITLE != null) || ''
 
-  function getFormattedSpanishDate (date: Date): string {
-    const options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long', day: '2-digit' }
-    return date.toLocaleDateString('es-ES', options).replace(/ de /g, ' • ')
-  }
-
-  const formattedDate = getFormattedSpanishDate(new Date())
+  const { formatLongDate } = useDateFormatter()
+  const formattedDate = formatLongDate(new Date()).replace(/ de /g, ' • ')
 
   return (
     <div className={styles.header}>

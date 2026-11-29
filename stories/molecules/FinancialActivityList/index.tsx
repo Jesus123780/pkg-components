@@ -2,6 +2,7 @@ import React from 'react'
 
 import { formatCashMinor } from '../../organisms/CashManagement'
 import styles from './styles.module.css'
+import { useDateFormatter } from '../../../hooks/useDateFormatter'
 
 export type FinancialActivityKind = 'REFUND_PENDING' | 'REFUND_COMPLETED' | 'REFUND_REJECTED' | 'ORDER_CANCELLED_UNPAID'
 
@@ -45,12 +46,6 @@ export function describeFinancialActivity (item: FinancialActivityEntry): { titl
   }
 }
 
-const formatWhen = (iso: string, timeZone?: string): string => {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(date)
-}
-
 /**
  * Refunds and cancellations as a readable feed. Presentation only: data comes
  * from getFinancialActivity, so the header panel and the order history match.
@@ -61,8 +56,13 @@ export const FinancialActivityList: React.FC<FinancialActivityListProps> = ({
   unseenIds,
   loading = false,
   emptyText = 'Sin devoluciones ni cancelaciones recientes.',
-  timeZone = 'America/Bogota'
+  timeZone
 }) => {
+  const { formatDateTime, formatDateIntl } = useDateFormatter()
+  // An explicit timeZone prop still wins over the store setting.
+  const formatWhen = (iso: string): string => timeZone !== undefined && timeZone !== ''
+    ? formatDateIntl(iso, { timeZone, dateStyle: 'medium', timeStyle: 'short' }, { fallback: '—' })
+    : formatDateTime(iso, { fallback: '—' })
   if (loading && items.length === 0) return <p className={styles.state} role='status'>Consultando actividad…</p>
   if (items.length === 0) return <p className={styles.state}>{emptyText}</p>
 
@@ -83,7 +83,7 @@ export const FinancialActivityList: React.FC<FinancialActivityListProps> = ({
               <div><dt>Venta</dt><dd>{item.saleReference}</dd></div>
               {amount && <div><dt>{item.kind === 'REFUND_COMPLETED' ? 'Devuelto' : 'Importe'}</dt><dd>{amount}</dd></div>}
               {item.methodName && <div><dt>Método</dt><dd>{item.methodName}</dd></div>}
-              <div><dt>Fecha</dt><dd><time dateTime={item.occurredAt}>{formatWhen(item.occurredAt, timeZone)}</time></dd></div>
+              <div><dt>Fecha</dt><dd><time dateTime={item.occurredAt}>{formatWhen(item.occurredAt)}</time></dd></div>
               {(item.actorName ?? item.actorId) && <div><dt>Responsable</dt><dd>{item.actorName ?? item.actorId}</dd></div>}
             </dl>
             {item.reason && <p className={styles.reason}>{item.reason}</p>}
