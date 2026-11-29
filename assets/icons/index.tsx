@@ -1220,95 +1220,54 @@ export const IconDelete: React.FC<IconProps> = ({ size, color }: IconProps) => {
   )
 }
 
-export const IconInvoice: React.FC<IconProps> = ({ style = {}, size }) => {
-  return <svg
-    fill='none'
-    height={size}
-    stroke='#000'
-    strokeWidth='5px'
-    style={style}
-    viewBox='0 0 210.91 261.78'
-    width={size}
-    xmlns='http://www.w3.org/2000/svg'
-  ><path
-      d='M357,211.55V264a11.74,11.74,0,0,1-11.74,11.74H166.78A11.74,11.74,0,0,1,155,264V34.68a11.74,11.74,0,0,1,11.74-11.74h37.57'
-      stroke='#000'
-      strokeLinecap='round'
-      transform='translate(-150.54 -18.44)'
-    /><path d='M218.43,22.94H346.3a10.8,10.8,0,0,1,10.66,11V198.81' transform='translate(-150.54 -18.44)' /><text
+/**
+ * IconAccounting component
+ * @param {IconProps} props - Component props
+ * @param {number} props.size - Size of the SVG
+ * @param {string} props.color - Color of the SVG
+ * @returns {JSX.Element} Accounting icon
+ */
+
+export const IconInvoice: React.FC<IconProps> = ({
+  size = 24,
+  color = 'var(--color-icons-black)'
+}) => {
+  return (
+    <svg
+      xmlns='http://www.w3.org/2000/svg'
+      width={size}
+      height={size}
+      viewBox='0 0 24 24'
       fill='none'
-      fontSize='32.32px'
-      stroke='#000'
+      stroke={color}
+      strokeWidth={1.7}
       strokeLinecap='round'
       strokeLinejoin='round'
-      strokeMiterlimit='10'
-      strokeWidth='5px'
-      transform='translate(27.2 51.1)'
-    >INVOICE</text><line
-      fill='none'
-      stroke='#000'
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      strokeMiterlimit='10'
-      strokeWidth='5px'
-      x1='132.85'
-      x2='173.67'
-      y1='76.11'
-      y2='76.11'
-    /><line
-      fill='none'
-      stroke='#000'
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      strokeMiterlimit='10'
-      strokeWidth='5px'
-      x1='110.54'
-      x2='171.71'
-      y1='89.41'
-      y2='89.41'
-    /><line
-      fill='none'
-      stroke='#000'
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      strokeMiterlimit='10'
-      strokeWidth='5px'
-      x1='33.31'
-      x2='170.8'
-      y1='135.89'
-      y2='135.89'
-    /><line
-      fill='none'
-      stroke='#000'
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      strokeMiterlimit='10'
-      strokeWidth='5px'
-      x1='33.25'
-      x2='170.74'
-      y1='166.15'
-      y2='166.15'
-    /><line
-      fill='none'
-      stroke='#000'
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      strokeMiterlimit='10'
-      strokeWidth='5px'
-      x1='138.26'
-      x2='138.26'
-      y1='193.62'
-      y2='111.98'
-    /><path
-      d='M257.11,251.47c4-9.66,7.55-12.06,10.24-12.13,5.87-.17,7.79,10.72,15.26,11.54,6.72.73,9.49-7.63,17.61-8.61,6.79-.82,13.17,4,18.06,9.2'
-      fill='none'
-      stroke='#000'
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      strokeMiterlimit='10'
-      strokeWidth='5px'
-      transform='translate(-150.54 -18.44)'
-    /><path d='M237.44,212.07h86.77v-84H180.87v84h22.77' transform='translate(-150.54 -18.44)' /></svg>
+      aria-hidden='true'
+      focusable='false'
+    >
+      <rect
+        x='4'
+        y='3'
+        width='16'
+        height='18'
+        rx='2'
+      />
+
+      {/* Accounting book spine */}
+      <path d='M8 3v18' />
+
+      {/* Header */}
+      <path d='M11 7h6' />
+
+      {/* Income */}
+      <path d='M11 12h2' />
+      <path d='M15 11v2M14 12h2' />
+
+      {/* Expenses */}
+      <path d='M11 17h2M15 17h2' />
+    </svg>
+  )
 }
 
 export const IconInventory: React.FC<IconProps> = ({ size, color }) => {

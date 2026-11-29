@@ -181,6 +181,10 @@ const MemoAside: React.FC<MemoAsideProps> = ({
     action[path]?.()
   }
 
+  /** Menu paths may carry a query (`products/products?all=true`); the pathname never does. */
+  const isCurrent = (path?: string | null): boolean =>
+    Boolean(path) && !String(path).startsWith('?') && `/${String(path).split('?')[0]}` === pathname
+
   const isDashboardRoute = (currentPathname: DashboardPath | string): boolean => {
     return currentPathname.startsWith('/dashboard')
   }
@@ -349,8 +353,8 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                         const existSubModules = subModules.length > 0
                         const action = module?.mPath?.startsWith('?')
                         const mPath = action === true ? '' : (module?.mPath as string)
-                        const isActive = !action && `/${mPath}` === pathname
-                        const hasActiveChild = subModules.some((item: any) => `/${item?.smPath}` === pathname)
+                        const isActive = !action && isCurrent(mPath)
+                        const hasActiveChild = subModules.some((item: { smPath?: string | null }) => isCurrent(item?.smPath))
                         const draggableId = String(module?.mId ?? `module-${index}`)
 
                         return (
@@ -421,11 +425,14 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                                           key={item?.smId ?? `${draggableId}-sub-${subIndex}`}
                                           className={styles.submodule}
                                         >
+                                          {/* Submodules may also be panel actions (`?time=true`). */}
                                           <CustomLinkAside
-                                            mPath={item?.smPath}
+                                            mPath={String(item?.smPath ?? '').startsWith('?') ? '' : item?.smPath}
+                                            action={String(item?.smPath ?? '').startsWith('?')}
+                                            onClick={String(item?.smPath ?? '').startsWith('?') ? () => handleClickAction(String(item.smPath)) : undefined}
                                             mIcon={item?.smIcon}
                                             mName={item?.smName}
-                                            isActive={`/${item?.smPath}` === pathname}
+                                            isActive={isCurrent(String(item?.smPath ?? ''))}
                                             motion={!isEditingModules}
                                           />
                                         </div>

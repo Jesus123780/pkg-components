@@ -15,6 +15,12 @@ interface CarouselProps {
     slidesPerView: number
     spaceBetween: number
   }>
+  /** 'auto' keeps each slide at its natural width; swiping only activates when they overflow. */
+  slidesPerView?: number | 'auto'
+  spaceBetween?: number
+  className?: string
+  /** Accessible name for the carousel region. */
+  ariaLabel?: string
 }
 
 export const Carousel: React.FC<CarouselProps> = ({
@@ -22,13 +28,20 @@ export const Carousel: React.FC<CarouselProps> = ({
   navigation = true,
   pagination = true,
   scrollbar = false,
-  breakpoints
+  breakpoints,
+  slidesPerView,
+  spaceBetween = 30,
+  className,
+  ariaLabel
 }) => {
   return (
-    <div className={styles.swiper_container}>
+    <div className={[styles.swiper_container, className].filter(Boolean).join(' ')} aria-label={ariaLabel} role={ariaLabel !== undefined && ariaLabel !== '' ? 'region' : undefined}>
       <Swiper
         breakpoints={breakpoints}
-        spaceBetween={30}
+        slidesPerView={slidesPerView}
+        spaceBetween={spaceBetween}
+        // Navigation and swiping stay disabled while every slide fits.
+        watchOverflow
         className={styles.carousel}
         navigation={navigation}
         pagination={pagination ? { clickable: true } : false}

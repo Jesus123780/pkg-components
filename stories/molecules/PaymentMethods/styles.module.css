@@ -13,8 +13,50 @@
 }
 
 .methods {
-    display: flex;
-    gap: 1rem;
+    min-width: 0;
+    width: 100%;
+}
+
+/* Swiper sizes 'auto' slides from their content: keep the label from widening them. */
+.methods :global(.swiper-slide) {
+    width: auto;
+}
+
+.slide {
+    align-items: center;
+    gap: 0.35rem;
+    width: 88px;
+    padding: 4px 2px;
+}
+
+.label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Arrows only appear when Swiper detects overflow (watchOverflow). */
+.methods :global(.swiper-button-prev),
+.methods :global(.swiper-button-next) {
+    width: 28px;
+    height: 28px;
+    margin-top: -26px;
+    border-radius: 50%;
+    background: var(--color-background-white, #fff);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 20%);
+    color: var(--color-text-black, #282828);
+}
+
+.methods :global(.swiper-button-prev)::after,
+.methods :global(.swiper-button-next)::after {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.methods :global(.swiper-button-disabled) {
+    opacity: 0;
+    pointer-events: none;
 }
 
 .method {
@@ -31,8 +73,18 @@
     transition: border-color 0.3s, transform 0.3s;
 }
 
+.method {
+    width: 76px;
+    height: 76px;
+}
+
 .method:hover {
     transform: scale(1.05);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .method { transition: none; }
+    .method:hover { transform: none; }
 }
 
 .selected {

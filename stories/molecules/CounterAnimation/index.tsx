@@ -221,9 +221,9 @@ const CounterAnimationImpl = forwardRef<HTMLOutputElement, CounterAnimationProps
 
     const delta = snapshot.to - snapshot.from
     const trend = delta > 0 ? 'up' : delta < 0 ? 'down' : 'neutral'
-    const trendText = useMemo(async () => {
+    const trendText = useMemo(() => {
       if (!showTrend) return null
-      if (trendFormatter) return await trendFormatter(delta)
+      if (trendFormatter) return trendFormatter(delta)
       try {
         return `${delta > 0 ? '+' : ''}${new Intl.NumberFormat(locale, {
           maximumFractionDigits: 2, numberingSystem: 'latn'

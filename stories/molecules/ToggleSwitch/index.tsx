@@ -43,7 +43,7 @@ const createSizeVariables = (
     trackWidth - thumbSize - padding * 2
   )
 
-  return {
+  const sizeVariables: React.CSSProperties = {
     '--ts-track-width': `${trackWidth}px`,
     '--ts-track-height': `${trackHeight}px`,
     '--ts-thumb-size': `${thumbSize}px`,
@@ -51,6 +51,8 @@ const createSizeVariables = (
     '--ts-icon-size': `${iconSize}px`,
     '--ts-padding': `${padding}px`
   } as React.CSSProperties
+
+  return sizeVariables
 }
 
 /**
@@ -60,8 +62,8 @@ const computeSizeVariables = (
   size: SizeProp = 'medium'
 ): React.CSSProperties => {
   const presets: Record<
-    PredefinedSize,
-    React.CSSProperties
+  PredefinedSize,
+  React.CSSProperties
   > = {
     small: createSizeVariables(
       40,

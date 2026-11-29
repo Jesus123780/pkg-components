@@ -26,6 +26,9 @@ module.exports = {
         "react"
     ],
     "rules": {
+        // Its autofix adds `async` to callbacks such as useMemo or render helpers, turning
+        // JSX into a Promise ("Unexpected Fiber popped" in Toast and CounterAnimation).
+        "@typescript-eslint/promise-function-async": "off",
         'storybook/hierarchy-separator': 'off',
         "react/prop-types": "off",
         "react/no-unknown-property": "error",
