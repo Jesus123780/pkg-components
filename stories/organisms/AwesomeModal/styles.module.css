@@ -436,3 +436,91 @@
     transition-duration: 1ms;
   }
 }
+
+/* =========================================================
+   LATERAL (panel contextual / Aside)
+   ========================================================= */
+
+/*
+  openLateral convierte el modal en un panel anclado a la derecha:
+  - entra y sale en horizontal (solo transform, sin recalcular layout);
+  - ocupa el alto visible real (dvh), también con teclado virtual;
+  - cabecera y pie fijos, cuerpo con scroll propio, para que la acción
+    principal nunca quede fuera de la pantalla.
+*/
+.lateral .wrapper {
+  justify-content: flex-end;
+  align-items: stretch;
+}
+
+.lateral .modal {
+  --lateral-width: min(600px, 100vw);
+  width: var(--lateral-width);
+  min-width: 0;
+  height: 100vh;
+  max-height: none;
+  border-radius: 0;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+.lateral .small {
+  --lateral-width: min(420px, 100vw);
+}
+
+.lateral .medium {
+  --lateral-width: min(600px, 100vw);
+}
+
+.lateral .large {
+  --lateral-width: min(880px, 100vw);
+}
+
+.lateral .modal_header,
+.lateral .footer_modal {
+  flex-shrink: 0;
+}
+
+.lateral .modal_body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.lateral.preparing .modal,
+.lateral.closing .modal {
+  transform: translate3d(100%, 0, 0);
+}
+
+.lateral.preparing .backdrop,
+.lateral.closing .backdrop {
+  clip-path: inset(0 0 0 100%);
+}
+
+@supports (height: 100dvh) {
+  .lateral .modal {
+    height: 100dvh;
+  }
+}
+
+@media (max-width: 640px) {
+  .lateral .modal,
+  .lateral .small,
+  .lateral .medium,
+  .lateral .large {
+    --lateral-width: 100vw;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lateral.preparing .modal,
+  .lateral.closing .modal {
+    transform: translate3d(0, 0, 0);
+  }
+
+  .lateral.preparing .backdrop,
+  .lateral.closing .backdrop {
+    clip-path: inset(0);
+  }
+}

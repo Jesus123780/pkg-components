@@ -64,6 +64,17 @@ interface IPropsAwesomeModal {
   onHide?: () => void
   onCancel?: () => void
   onConfirm?: () => void
+  /**
+   * Ignores every user-initiated close (Escape, backdrop, close button,
+   * cancel) while true, e.g. while a financial operation is being submitted.
+   * A programmatic close (show=false) still works.
+   */
+  preventClose?: boolean
+  /**
+   * Called before a user-initiated close. Resolve false to keep the modal open
+   * (e.g. to confirm discarding unsaved changes).
+   */
+  onBeforeClose?: () => boolean | Promise<boolean>
 }
 
 const DEFAULT_MODAL_ENTER_DURATION = 400
@@ -170,6 +181,7 @@ export const AwesomeModal = ({
   iconConfirm = null,
   useScroll = false,
   keyboard = true,
+  openLateral = false,
   footer = true,
   btnCancel = true,
   btnConfirm = true,
@@ -186,7 +198,9 @@ export const AwesomeModal = ({
   borderRadius = '.3rem',
   onHide = () => {},
   onCancel = () => {},
-  onConfirm = () => {}
+  onConfirm = () => {},
+  preventClose = false,
+  onBeforeClose
 }: IPropsAwesomeModal) => {
   const initiallyVisible = Boolean(show)
 
@@ -708,7 +722,7 @@ export const AwesomeModal = ({
         return
       }
 
-      startClose(true, true)
+      void requestClose()
     }
 
     window.addEventListener('keyup', handleKeyUp)
@@ -771,13 +785,32 @@ export const AwesomeModal = ({
    * =========================================================
    */
 
-  const hide = useCallback((): void => {
+  const preventCloseRef = useRef(preventClose)
+  preventCloseRef.current = preventClose
+  const onBeforeCloseRef = useRef(onBeforeClose)
+  onBeforeCloseRef.current = onBeforeClose
+
+  /** Every user-initiated close goes through the guards. */
+  const requestClose = useCallback(async (): Promise<void> => {
+    if (preventCloseRef.current) return
+    const guard = onBeforeCloseRef.current
+    if (guard) {
+      try {
+        if (!(await guard())) return
+      } catch {
+        return
+      }
+    }
     startClose(true, true)
   }, [startClose])
 
+  const hide = useCallback((): void => {
+    void requestClose()
+  }, [requestClose])
+
   const clickCancel = useCallback((): void => {
-    startClose(true, true)
-  }, [startClose])
+    void requestClose()
+  }, [requestClose])
 
   const clickConfirm = useCallback((): void => {
     if (closingRef.current || !mountedRef.current) {
@@ -872,9 +905,12 @@ export const AwesomeModal = ({
     closed: ''
   }
 
+  const lateral = Boolean(openLateral)
+
   const containerClassName = [
     styles.container,
-    phaseClasses[phase]
+    phaseClasses[phase],
+    lateral ? styles.lateral : ''
   ].filter(Boolean).join(' ')
 
   const modalClassName = [
@@ -927,7 +963,8 @@ export const AwesomeModal = ({
   }
 
   const modalStyle: CSSProperties = {
-    height: height ?? 'auto',
+    // In lateral mode the panel takes the full visible height from CSS.
+    height: lateral ? undefined : (height ?? 'auto'),
     borderRadius: borderRadius ?? undefined
   }
 
@@ -938,7 +975,7 @@ export const AwesomeModal = ({
     padding,
     height: customHeight !== ''
       ? customHeight
-      : 'calc(100vh - 80px)'
+      : lateral ? undefined : 'calc(100vh - 80px)'
   }
 
   return (
