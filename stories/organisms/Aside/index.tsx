@@ -6,9 +6,11 @@ import React, {
   memo,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState
 } from 'react'
+import { useRouter } from 'next/navigation'
 import {
   Button,
   Column,
@@ -35,6 +37,11 @@ import {
 import Link from 'next/link'
 import clsx from 'clsx'
 import styles from './styles.module.css'
+import { AsideRecents } from './AsideRecents'
+import { StoreAvatar } from './StoreAvatar'
+import { UserMenu, type AsideUser, type UserMenuAccountGroup } from './UserMenu'
+import { AsideSearch, type AsideSearchItem } from './AsideSearch'
+import { AppRail, type AppRailItem } from './AppRail'
 
 type DashboardPath =
   | `/dashboard/${string}/${string}` // para /dashboard/[business]/[id]
@@ -42,6 +49,8 @@ type DashboardPath =
   | '/dashboard'
 
 interface MemoAsideProps {
+  /** Store logo URL, shown in a circle above the store name. */
+  storeLogoUrl?: string | null
   collapsed?: boolean
   isCollapsedMenu?: boolean
   dataStore?: any
@@ -70,6 +79,18 @@ interface MemoAsideProps {
    * existing consumers keep their behaviour.
    */
   can?: Partial<AsideActions>
+  /** Usuario actual: muestra el acceso a la cuenta en el pie del menú. */
+  user?: AsideUser | null
+  /** Destino de "Configuración" en el menú de la cuenta. */
+  settingsHref?: string
+  /** Destino opcional de "Mi perfil". */
+  profileHref?: string
+  onLogout?: () => void | Promise<void>
+  /** Comercios para el submenú "cambiar de comercio" del menú de cuenta. */
+  accountGroups?: UserMenuAccountGroup[]
+  onSelectAccount?: (value: string) => void
+  /** Acción "Agregar comercio". */
+  onAddAccount?: () => void
 }
 
 const MemoAside: React.FC<MemoAsideProps> = ({
@@ -98,7 +119,15 @@ const MemoAside: React.FC<MemoAsideProps> = ({
   setShowComponentModal = () => {},
   setIsDragDisabled,
   onDragEnd = () => {},
-  can: canProp
+  can: canProp,
+  user,
+  settingsHref,
+  profileHref,
+  onLogout,
+  storeLogoUrl,
+  accountGroups,
+  onSelectAccount,
+  onAddAccount
 }) => {
   const can: AsideActions = { ...ALL_ACTIONS, ...canProp }
   const hasQuickActions = can.createProduct || can.createCategory || can.createSale
@@ -165,6 +194,11 @@ const MemoAside: React.FC<MemoAsideProps> = ({
   }
 
   const modulesArray = modules ?? []
+  // Flat list of real pages in the menu (panel actions like `?time=true` excluded), for "Recientes".
+  const navEntries = useMemo(() => (modules ?? []).flatMap((module: any) => [
+    { path: String(module?.mPath ?? ''), name: String(module?.mName ?? ''), icon: module?.mIcon },
+    ...(module?.subModules ?? []).map((item: any) => ({ path: String(item?.smPath ?? ''), name: String(item?.smName ?? ''), icon: item?.smIcon }))
+  ]).filter(entry => entry.path !== '' && !entry.path.startsWith('?') && entry.name !== ''), [modules])
   const hasStore = typeof dataStore?.storeName === 'string' && dataStore.storeName.trim() !== '' &&
     typeof dataStore?.idStore === 'string' && dataStore.idStore.trim() !== ''
 
@@ -187,6 +221,89 @@ const MemoAside: React.FC<MemoAsideProps> = ({
     setActive((prev: boolean | number) => {
       return index === prev ? false : index
     })
+  }
+
+  // ---------- Búsqueda en el menú (⌘K / Ctrl K) ----------
+  const router = useRouter()
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [isMac, setIsMac] = useState(true)
+  // Posición fija del tooltip: el Aside recorta (overflow hidden) cualquier cosa absoluta.
+  const [tipStyle, setTipStyle] = useState<React.CSSProperties>({})
+  const placeTip = (event: React.SyntheticEvent<HTMLButtonElement>): void => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    setTipStyle(isCollapsedMenu
+      ? { left: rect.right + 8, top: rect.top + rect.height / 2 }
+      : { right: window.innerWidth - rect.right, top: rect.bottom + 8 })
+  }
+
+  useEffect(() => {
+    const nav = navigator as Navigator & { userAgentData?: { platform?: string } }
+    const platform = nav.userAgentData?.platform ?? nav.platform ?? nav.userAgent
+    setIsMac(/mac|iphone|ipad|ipod/i.test(platform))
+  }, [])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setSearchOpen(previous => !previous)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  const shortcutKeys = isMac ? ['⌘', 'K'] : ['Ctrl', 'K']
+  const shortcutLabel = shortcutKeys.join(isMac ? '' : ' ')
+
+  const searchItems = useMemo<AsideSearchItem[]>(() => {
+    const allowedAction = (path: string): boolean =>
+      path === '?time=true' ? can.editDeliveryTime : path === '?goals=true' ? can.editGoals : true
+    return (modules ?? []).flatMap((module: any, index: number) => {
+      const subModules: any[] = module?.subModules ?? []
+      if (subModules.length === 0) {
+        const path = String(module?.mPath ?? '')
+        if (path === '' || !allowedAction(path)) return []
+        return [{ id: `m-${String(module?.mId ?? index)}`, label: String(module?.mName ?? ''), path, icon: module?.mIcon }]
+      }
+      return subModules
+        .filter(item => String(item?.smPath ?? '') !== '' && allowedAction(String(item.smPath)))
+        .map((item, subIndex) => ({
+          id: `s-${String(module?.mId ?? index)}-${String(item?.smId ?? subIndex)}`,
+          label: String(item?.smName ?? ''),
+          parent: String(module?.mName ?? ''),
+          path: String(item.smPath),
+          icon: item?.smIcon ?? module?.mIcon
+        }))
+    })
+  }, [modules, can.editDeliveryTime, can.editGoals])
+
+  // ---------- Barra de accesos fijos (escritorio) ----------
+  const showRail = !isMobile
+  const startsWith = (prefix: string): boolean =>
+    String(pathname) === prefix || String(pathname).startsWith(`${prefix}/`)
+  const railItems: AppRailItem[] = [
+    { id: 'home', label: 'Inicio', icon: 'home', href: '/dashboard', active: startsWith('/dashboard') },
+    ...(can.createSale
+      ? [{ id: 'sale', label: 'Crear venta', icon: 'IconPlus', onClick: () => setSalesOpen(true), active: salesOpen === true }]
+      : []),
+    { id: 'orders', label: 'Pedidos', icon: 'IconTicket', href: '/orders', active: startsWith('/orders') },
+    { id: 'search', label: 'Buscar', icon: 'IconSearch', onClick: () => setSearchOpen(true), shortcut: shortcutLabel, active: searchOpen },
+    {
+      id: 'settings',
+      label: 'Configuración',
+      icon: 'IconConfig',
+      href: settingsHref ?? '/configuration',
+      active: startsWith(settingsHref ?? '/configuration')
+    }
+  ]
+
+  const handleSearchSelect = (item: AsideSearchItem): void => {
+    if (item.path.startsWith('?')) {
+      handleClickAction(item.path)
+      return
+    }
+    router.push(`/${item.path.replace(/^\/+/, '')}`)
   }
 
   const handleClickAction = (path: string): void => {
@@ -240,7 +357,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
       )}
 
       <div
-        className={clsx(styles.containerAside, { [styles.collapsed]: isMobile && collapsed, [styles.rail]: isCollapsedMenu && !isMobile })}
+        className={clsx(styles.containerAside, { [styles.collapsed]: isMobile && collapsed, [styles.rail]: isCollapsedMenu && !isMobile, [styles.withRail]: showRail, [styles.panelHidden]: showRail && isCollapsedMenu })}
         style={
           isMobile
             ? {
@@ -250,12 +367,56 @@ const MemoAside: React.FC<MemoAsideProps> = ({
             : {}
         }
       >
+        {showRail && (
+          <AppRail
+            items={railItems}
+            collapsed={isCollapsedMenu}
+            onTogglePanel={() => handleCollapsedMenu()}
+            connected={connected}
+            footer={user != null
+              ? (
+                <UserMenu
+                  user={user}
+                  compact
+                  settingsHref={settingsHref}
+                  profileHref={profileHref}
+                  onLogout={onLogout}
+                  accountGroups={accountGroups}
+                  onSelectAccount={onSelectAccount}
+                  onAddAccount={onAddAccount}
+                />
+                )
+              : null}
+          />
+        )}
+
         <Column className={styles['sidebar-header-container']}>
           <div
             className={styles.sidebarBody}
           >
             <div className={styles.top}>
               <div className={clsx(styles['sidebar-header'], { [styles.headerCollapsed]: isCollapsedMenu })}>
+                <button
+                  type='button'
+                  className={clsx(styles['sidebar-header-button'], styles.searchButton)}
+                  aria-label={`Buscar en el menú (${shortcutLabel})`}
+                  aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}
+                  onClick={() => setSearchOpen(true)}
+                  onMouseEnter={placeTip}
+                  onFocus={placeTip}
+                >
+                  <Icon
+                    color={getGlobalStyle('--color-icons-gray')}
+                    icon='IconSearch'
+                    size={19}
+                  />
+                  <span className={styles.shortcutTip} style={tipStyle} aria-hidden='true'>
+                    Buscar
+                    <span className={styles.shortcutKeys}>
+                      {shortcutKeys.map(key => <kbd key={key}>{key}</kbd>)}
+                    </span>
+                  </span>
+                </button>
                 <button
                   type='button'
                   className={styles['sidebar-header-button']}
@@ -273,6 +434,14 @@ const MemoAside: React.FC<MemoAsideProps> = ({
               </div>
 
               {isElectron && <NavigationButtons />}
+
+              <AsideSearch
+                open={searchOpen}
+                items={searchItems}
+                onClose={() => setSearchOpen(false)}
+                onSelect={handleSearchSelect}
+                shortcutLabel={shortcutLabel}
+              />
 
               <Portal>
                 <div
@@ -328,7 +497,11 @@ const MemoAside: React.FC<MemoAsideProps> = ({
               </Portal>
 
               {!isCollapsedMenu && hasStore && (
-                <Link href={`/dashboard/${String(storeName).replace(/ /g, '-')}/${String(dataStore.idStore)}`}>
+                <Link
+                  href={`/dashboard/${String(storeName).replace(/ /g, '-')}/${String(dataStore.idStore)}`}
+                  className={styles.storeIdentity}
+                >
+                  <StoreAvatar name={String(storeName)} src={storeLogoUrl} />
                   <Text
                     as='h2'
                     lineHeight='sm'
@@ -517,12 +690,17 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                 </Droppable>
               </DragDropContext>
 
+              {!isCollapsedMenu && !isEditingModules && (
+                <AsideRecents entries={navEntries} pathname={String(pathname)} scope={String(dataStore?.idStore ?? 'default')} />
+              )}
+
               {can.editModules && !isCollapsedMenu && (
                 <div className={styles.editToggle}>
                 <ToggleSwitch
+                  size='small'
                   checked={isEditingModules}
                   id='edit_modules'
-                  label={isCollapsedMenu ? '' : 'Editar módulos'}
+                  label={isCollapsedMenu ? '' : 'Editar menú'}
                   onChange={() => setIsEditingModules((previous) => !previous)}
                   successColor='green'
                 />
@@ -531,13 +709,28 @@ const MemoAside: React.FC<MemoAsideProps> = ({
             </Column>
           </div>
 
-          <Pulse active={connected} />
+          <div className={styles.status}>
+            <Pulse active={connected} />
+          </div>
 
           {!isCollapsedMenu && (
             <div className={styles['sidebar-footer']}>
               <span>Versión {version} · UI {packageJson.version}</span>
               <span>Lógica {logicalVersion}</span>
             </div>
+          )}
+
+          {user != null && !showRail && (
+            <UserMenu
+              user={user}
+              compact={isCollapsedMenu}
+              settingsHref={settingsHref}
+              profileHref={profileHref}
+              onLogout={onLogout}
+              accountGroups={accountGroups}
+              onSelectAccount={onSelectAccount}
+              onAddAccount={onAddAccount}
+            />
           )}
         </Column>
       </div>
@@ -566,3 +759,4 @@ const ALL_ACTIONS: AsideActions = {
 }
 
 export const Aside = memo(MemoAside)
+export type { AsideUser, UserMenuAccountGroup, UserMenuAccountOption } from './UserMenu'

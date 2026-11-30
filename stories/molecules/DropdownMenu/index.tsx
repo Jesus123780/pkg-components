@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon } from '../../atoms'
 import { getGlobalStyle } from '../../../helpers'
 import styles from './styles.module.css'
@@ -34,27 +35,33 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
   const menuRef = useRef<HTMLDivElement>(null)
   const [coords, setCoords] = useState({ top: 0, left: 0 })
 
-  // Adjust position to keep inside viewport
-  useEffect(() => {
+  // Place inside the viewport before paint (no visible jump): flip left/up when it would overflow.
+  useLayoutEffect(() => {
     if (!show || !position) return
-
     const menu = menuRef.current
     if (!menu) return
-
+    const margin = 8
     const { innerWidth, innerHeight } = window
-    const menuWidth = menu.offsetWidth
-    const menuHeight = menu.offsetHeight
-
-    const newLeft = (position.x + menuWidth > innerWidth)
-      ? position.x - menuWidth
-      : position.x
-
-    const newTop = (position.y + menuHeight > innerHeight)
-      ? position.y - menuHeight
-      : position.y
-
-    setCoords({ top: newTop, left: newLeft })
+    const { offsetWidth: width, offsetHeight: height } = menu
+    const left = Math.min(Math.max(margin, position.x + width > innerWidth - margin ? position.x - width : position.x), innerWidth - width - margin)
+    const top = position.y + height > innerHeight - margin ? Math.max(margin, position.y - height) : position.y
+    setCoords({ top, left })
   }, [show, position])
+
+  // The anchor moves with scroll: close instead of leaving the menu floating in the wrong place.
+  useEffect(() => {
+    if (!show) return
+    const onScroll = (event: Event) => {
+      if (menuRef.current?.contains(event.target as Node)) return
+      onClose?.()
+    }
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [show, onClose])
 
   // Close on outside click
   useEffect(() => {
@@ -98,9 +105,11 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
     else if (event.key === 'Tab') onClose?.()
   }
 
-  if (!show) return null
+  if (!show || typeof document === 'undefined') return null
 
-  return (
+  // Portal to <body>: a transformed ancestor (swipe/drag wrappers) would otherwise
+  // turn position:fixed into an offset relative to that ancestor.
+  return createPortal(
     <div
       ref={menuRef}
       className={`${styles.container} ${styles.animate}`}
@@ -148,6 +157,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
           </div>
         </React.Fragment>
       ))}
-    </div>
+    </div>,
+    document.body
   )
 }

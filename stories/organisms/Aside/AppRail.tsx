@@ -1,0 +1,135 @@
+'use client'
+
+import React, { useEffect, useState } from 'react'
+import Link from 'next/link'
+import clsx from 'clsx'
+
+import { Icon } from '../../atoms'
+import { getGlobalStyle } from '../../../utils'
+import styles from './AppRail.module.css'
+
+export interface AppRailItem {
+  id: string
+  label: string
+  icon: string
+  /** Destino; si no hay, se usa `onClick`. */
+  href?: string
+  onClick?: () => void
+  active?: boolean
+  /** Atajo a mostrar en el tooltip (p. ej. "⌘K"). */
+  shortcut?: string
+}
+
+interface AppRailProps {
+  items: AppRailItem[]
+  /** Menú colapsado: muestra el botón para volver a abrir el panel. */
+  collapsed: boolean
+  onTogglePanel: () => void
+  connected: boolean
+  /** Contenido inferior (avatar / menú de cuenta). */
+  footer?: React.ReactNode
+}
+
+interface TipState { label: string, shortcut?: string, top: number, left: number }
+
+/**
+ * Barra de accesos fijos a la izquierda del menú (estilo ChatGPT):
+ * iconos con tooltip, estado de conexión y la cuenta abajo.
+ */
+export const AppRail: React.FC<AppRailProps> = ({
+  items,
+  collapsed,
+  onTogglePanel,
+  connected,
+  footer
+}) => {
+  const [tip, setTip] = useState<TipState | null>(null)
+
+  const showTip = (label: string, shortcut?: string) => (event: React.SyntheticEvent<HTMLElement>): void => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    setTip({ label, shortcut, top: rect.top + rect.height / 2, left: rect.right + 10 })
+  }
+  const hideTip = (): void => setTip(null)
+
+  // El botón "Expandir" desaparece al abrir el panel: su tooltip no recibiría mouseleave.
+  useEffect(() => { setTip(null) }, [collapsed])
+
+  const renderItem = (item: AppRailItem): React.ReactElement => {
+    const content = (
+      <Icon
+        icon={item.icon}
+        size={20}
+        color={getGlobalStyle(item.active === true ? '--color-primary-red' : '--color-icons-gray')}
+      />
+    )
+    const common = {
+      className: clsx(styles.item, item.active === true && styles.active),
+      'aria-label': item.shortcut != null ? `${item.label} (${item.shortcut})` : item.label,
+      onMouseEnter: showTip(item.label, item.shortcut),
+      onFocus: showTip(item.label, item.shortcut),
+      onMouseLeave: hideTip,
+      onBlur: hideTip
+    }
+    return item.href != null
+      ? (
+        <Link
+          key={item.id}
+          href={item.href}
+          aria-current={item.active === true ? 'page' : undefined}
+          onClick={() => { hideTip(); item.onClick?.() }}
+          {...common}
+        >
+          {content}
+        </Link>
+        )
+      : (
+        <button key={item.id} type='button' onClick={() => { hideTip(); item.onClick?.() }} {...common}>
+          {content}
+        </button>
+        )
+  }
+
+  return (
+    <nav className={styles.rail} aria-label='Accesos rápidos'>
+      <div className={styles.group}>
+        {collapsed && (
+          <>
+            <button
+              type='button'
+              className={styles.item}
+              aria-label='Expandir menú'
+              aria-expanded={false}
+              onClick={() => { hideTip(); onTogglePanel() }}
+              onMouseEnter={showTip('Expandir menú')}
+              onFocus={showTip('Expandir menú')}
+              onMouseLeave={hideTip}
+              onBlur={hideTip}
+            >
+              <Icon icon='IconAside' size={20} color={getGlobalStyle('--color-icons-gray')} />
+            </button>
+            <span className={styles.separator} role='separator' />
+          </>
+        )}
+        {items.map(renderItem)}
+      </div>
+
+      <div className={styles.bottom}>
+        <span
+          className={clsx(styles.status, connected ? styles.online : styles.offline)}
+          role='status'
+          aria-label={connected ? 'Conectado' : 'Sin conexión'}
+          onMouseEnter={showTip(connected ? 'Conectado' : 'Sin conexión')}
+          onMouseLeave={hideTip}
+        />
+        {footer}
+      </div>
+
+      {tip != null && (
+        <span className={styles.tooltip} style={{ top: tip.top, left: tip.left }} aria-hidden='true'>
+          {tip.label}
+          {tip.shortcut != null && <kbd className={styles.kbd}>{tip.shortcut}</kbd>}
+        </span>
+      )}
+    </nav>
+  )
+}

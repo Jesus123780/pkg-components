@@ -1,0 +1,125 @@
+/* Barra de accesos fijos a la izquierda del panel del menú. */
+.rail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 56px;
+  height: 100vh;
+  height: 100dvh;
+  padding: 14px 0 10px;
+}
+
+.group,
+.bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.bottom {
+  gap: 10px;
+}
+
+.item {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.item:hover {
+  background: var(--color-neutral-gray-light, #f0f0f0);
+}
+
+.item:active {
+  transform: scale(0.94);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--color-primary-red, #ea1d2c);
+  outline-offset: 2px;
+}
+
+.active,
+.active:hover {
+  background: var(--color-primary-red-bg, #fff4f4);
+  box-shadow: inset 0 0 0 1px rgba(234, 29, 44, 0.14);
+}
+
+.separator {
+  width: 24px;
+  height: 1px;
+  margin: 4px 0;
+  background: var(--color-neutral-gray, #e5e5e5);
+}
+
+.status {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.online {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+}
+
+.offline {
+  background: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18);
+}
+
+/* Tooltip con posición fija (el Aside recorta lo absoluto). */
+.tooltip {
+  position: fixed;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--color-neutral-black, #282828);
+  color: var(--color-neutral-white, #fff);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-50%);
+  animation: rail-tip-in 120ms ease 200ms both;
+}
+
+.kbd {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-family: inherit;
+  font-size: 0.75rem;
+}
+
+@keyframes rail-tip-in {
+  from {
+    opacity: 0;
+    transform: translate(-3px, -50%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tooltip { animation: none; }
+  .item { transition: none; }
+}
