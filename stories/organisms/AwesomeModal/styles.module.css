@@ -256,8 +256,12 @@
 
   justify-content: space-between;
   align-items: center;
+  gap: var(--spacing-md, 0.5rem);
 
   min-width: 0;
+
+  /* The title sat flush against the modal edge in every modal. */
+  padding: var(--spacing-lg, 0.75rem) var(--spacing-md, 0.5rem) var(--spacing-md, 0.5rem) var(--spacing-2xl, 1.5rem);
 }
 
 .modal_title {
@@ -266,6 +270,10 @@
   margin: 0;
 
   font-size: 1.25rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .close_button {

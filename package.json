@@ -51,6 +51,7 @@
     "@babel/preset-env": "^7.23.9",
     "@chromatic-com/storybook": "^3.2.6",
     "@commitlint/config-conventional": "^18.6.2",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/git": "^10.0.1",
     "@storybook/addon-essentials": "^8.6.9",
@@ -120,6 +121,10 @@
   ],
   "license": "ISC",
   "main": "index.tsx",
+  "sideEffects": [
+    "*.css",
+    "./globals.ts"
+  ],
   "name": "pkg-components",
   "private": false,
   "repository": {
@@ -129,6 +134,7 @@
   "scripts": {
     "build": "storybook build",
     "build-storybook": "storybook build",
+    "fonts:sync": "cp node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2 node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-ext-wght-normal.woff2 stories/assets/public/fonts/",
     "build:components": "babel stories/** -d dist",
     "build:tokens": "node scripts/build-tokens.js",
     "check:eslint": "eslint '*/**/*.{js,jsx,tsx}' --max-warnings=0 --no-error-on-unmatched-pattern",
@@ -144,5 +150,5 @@
     "test:generate-output": "jest --json --outputFile=.jest-test-results.json",
     "update:version": "node increment-version.js && git add package.json"
   },
-  "version": "2.4.32"
+  "version": "2.4.33"
 }
