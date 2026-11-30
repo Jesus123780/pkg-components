@@ -159,13 +159,13 @@ const OrderCard = React.memo(({
         </div>
 
         <div className={style.order_identity}>
-          <span className={style.order_caption}>
+          <Text className={style.order_caption} customSize='0.625rem' customColor='var(--orders-muted)' lineHeight={1.4}>
             Referencia de orden
-          </span>
+          </Text>
 
-          <strong className={style.order_reference}>
+          <Text as='strong' className={style.order_reference} customSize='0.8125rem' weight={600} lineHeight={1.4} truncate>
             #{order.pCodeRef}
-          </strong>
+          </Text>
         </div>
 
         <span
@@ -187,9 +187,9 @@ const OrderCard = React.memo(({
       </div>
 
       {status?.description && !loading && !failed && (
-        <p className={style.order_description}>
+        <Text as='p' className={style.order_description} customSize='0.75rem' customColor='var(--orders-muted)' lineHeight={1.6}>
           {status.description}
-        </p>
+        </Text>
       )}
 
       {failed && (
@@ -356,9 +356,9 @@ export const Orders: React.FC<OrdersProps> = ({
             Pedidos y ventas
           </Text>
 
-          <p className={style.panel_description}>
+          <Text as='p' className={style.panel_description} customSize='0.8125rem' customColor='var(--orders-muted)' lineHeight={1.6}>
             Consulta las órdenes recibidas.
-          </p>
+          </Text>
         </div>
 
         <div className={style.header_actions}>
@@ -399,22 +399,22 @@ export const Orders: React.FC<OrdersProps> = ({
 
       <section className={style.summary}>
         <div className={style.metric}>
-          <span>Órdenes recibidas</span>
+          <Text>Órdenes recibidas</Text>
 
-          <strong aria-live='polite'>
+          <Text as='strong' aria-live='polite'>
             {orders.length}
-          </strong>
+          </Text>
         </div>
 
         <div className={style.metric}>
-          <span>Sincronizando</span>
+          <Text>Sincronizando</Text>
 
-          <strong>{synchronizing}</strong>
+          <Text as='strong'>{synchronizing}</Text>
         </div>
       </section>
 
       <div className={style.filters}>
-        <label className={style.filter_label}>
+        <Text as='label' className={style.filter_label} customSize='0.6875rem' weight={600} customColor='var(--orders-muted)'>
           Estado de la orden
 
           <select
@@ -435,15 +435,15 @@ export const Orders: React.FC<OrdersProps> = ({
               </option>
             ))}
           </select>
-        </label>
+        </Text>
       </div>
 
       <div className={style.list_header}>
-        <span>Órdenes recientes</span>
+        <Text customSize='0.75rem' weight={600}>Órdenes recientes</Text>
 
-        <span className={style.result_count}>
+        <Text className={style.result_count} customSize='0.6875rem' customColor='var(--orders-muted)'>
           {filteredOrders.length} registros
-        </span>
+        </Text>
       </div>
 
       <div className={style.orders_list}>
@@ -493,7 +493,9 @@ export const Orders: React.FC<OrdersProps> = ({
 
       <footer className={style.panel_footer}>
         <ReceiptIcon />
-        Actualización automática de órdenes
+        <Text customSize='0.6875rem' customColor='var(--orders-muted)' lineHeight={1.5}>
+          Actualización automática de órdenes
+        </Text>
       </footer>
     </aside>,
 

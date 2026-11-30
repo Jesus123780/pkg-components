@@ -21,6 +21,7 @@ import {
   type DropResult,
   type DragStart
 } from 'react-beautiful-dnd'
+import { Text } from '../../atoms'
 import styles from './styles.module.css'
 
 /** Generic UI contracts. Persistence and Venty-specific logic remain outside pkg-components. */
@@ -90,6 +91,8 @@ export interface KanbanDndProps<T extends KanbanItem> {
   isColumnDragDisabled?: (column: KanbanColumn<T>) => boolean
   ariaLabel?: string
   className?: string
+  /** id of the horizontal scroll container (e.g. for HorizontalScrollWrapper's minimap). */
+  scrollContainerId?: string
 }
 
 type ActiveDrag = { itemId: string, sourceColumnId: string } | null
@@ -114,7 +117,8 @@ export function KanbanDnd<T extends KanbanItem> ({
   onColumnMove,
   isColumnDragDisabled,
   ariaLabel = 'Tablero Kanban',
-  className = ''
+  className = '',
+  scrollContainerId
 }: KanbanDndProps<T>) {
   const [ready, setReady] = useState(false)
   const [active, setActive] = useState<ActiveDrag>(null)
@@ -219,7 +223,7 @@ export function KanbanDnd<T extends KanbanItem> ({
     >
       {handlePlacement === 'bar' && (
         <div className={styles.itemHeader}>
-          <span className={styles.itemLabel}>Mover tarjeta</span>
+          <Text className={styles.itemLabel} customSize='0.625rem' weight={600} customColor='var(--color-text-gray-light, #666)'>Mover tarjeta</Text>
           {renderHandle(item, provided)}
         </div>
       )}
@@ -256,7 +260,7 @@ export function KanbanDnd<T extends KanbanItem> ({
               )
             : <span className={styles.indicator} aria-hidden="true" />}
           <div className={styles.heading}>
-            <h2 title={column.title}>{column.title}</h2>
+            <Text as='h2' title={column.title}>{column.title}</Text>
             {column.badge != null && <div className={styles.badge}>{column.badge}</div>}
           </div>
           {column.description && (
@@ -272,7 +276,7 @@ export function KanbanDnd<T extends KanbanItem> ({
               <span id={descriptionId} className={styles.srOnly}>{column.description}</span>
             </span>
           )}
-          <span className={styles.count} aria-label={`${count} elementos`}>{count}</span>
+          <Text className={styles.count} aria-label={`${count} elementos`} customSize='var(--font-size-sm, 0.75rem)' weight={700}>{count}</Text>
           {column.headerActions}
         </header>
 
@@ -305,9 +309,9 @@ export function KanbanDnd<T extends KanbanItem> ({
                 data-drop={dropState}
               >
                 {column.items.length === 0 && (
-                  <p className={styles.empty} data-over={snapshot.isDraggingOver}>
+                  <Text as='p' className={styles.empty} data-over={snapshot.isDraggingOver} customSize='var(--font-size-sm, 0.75rem)' customColor='var(--color-text-gray-light, #666)' align='center'>
                     {column.emptyLabel || 'Sin elementos'}
-                  </p>
+                  </Text>
                 )}
                 {column.items.map((item, index) => (
                   <Draggable
@@ -332,7 +336,7 @@ export function KanbanDnd<T extends KanbanItem> ({
                   {renderItem(item, { dragging: false, isDropAnimating: false })}
                 </div>
               ))
-              : <p className={styles.empty}>{column.emptyLabel || 'Sin elementos'}</p>}
+              : <Text as='p' className={styles.empty} customSize='var(--font-size-sm, 0.75rem)' customColor='var(--color-text-gray-light, #666)' align='center'>{column.emptyLabel || 'Sin elementos'}</Text>}
           </div>
         )}
         {column.footer != null && <footer className={styles.footer}>{column.footer}</footer>}
@@ -408,6 +412,7 @@ export function KanbanDnd<T extends KanbanItem> ({
 
   return (
     <div
+      id={scrollContainerId}
       className={`${styles.board} ${className}`.trim()}
       role="region"
       aria-label={ariaLabel}
