@@ -180,14 +180,29 @@
 }
 
 .details__button {
-    font-size: var(--font-size-xl);
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    outline: none;
-    background-color: transparent;
-    color: var(--color-primary-red);
-    padding: 0;
+    gap: 6px;
+    height: 36px;
+    padding: 0 0.875rem;
+    border: 1px solid var(--color-neutral-gray, #e5e5e5);
+    border-radius: var(--border-radius-full, 999px);
+    background-color: var(--color-base-white, #fff);
+    color: var(--color-text-black, #282828);
+    font-size: var(--font-size-sm, 0.875rem);
+    font-weight: 600;
     cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease;
+}
+
+.details__button:hover {
+    border-color: var(--color-primary-red, #ea1d2c);
+    color: var(--color-primary-red, #ea1d2c);
+}
+
+.details__button:focus-visible {
+    outline: 2px solid var(--color-secondary-blue, #0062ff);
+    outline-offset: 2px;
 }
 
 @media only screen and (max-width: 960px) {

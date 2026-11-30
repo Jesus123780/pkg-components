@@ -64,7 +64,14 @@ interface IBannerStore {
 
   HandleDeleteBanner?: () => void
   handleDeleteLogo?: () => void
+  /** A real logo exists (not the default placeholder); controls "Eliminar logo". */
+  hasLogo?: boolean
+  /** @deprecated Use onShowInfo. Kept as fallback for older callers. */
   handleClose?: () => void
+  /** Opens the store information panel ("Información" button). */
+  onShowInfo?: () => void
+  /** A real banner exists; controls "Eliminar banner". Defaults to Boolean(src). */
+  hasBanner?: boolean
 
   open?: string
   openNow?: boolean
@@ -108,7 +115,10 @@ export const BannerStore: React.FC<IBannerStore> = ({
   onTargetClick = () => {},
 
   handleClose = () => {},
+  onShowInfo,
+  hasBanner,
   handleDeleteLogo = () => {},
+  hasLogo,
   HandleDeleteBanner = () => {}
 }) => {
   // --------------------------------------------------
@@ -128,39 +138,38 @@ export const BannerStore: React.FC<IBannerStore> = ({
     : 'none'
 
   const logoSource = srcLogo || process.env.DEFAULTLOGO || ''
+  const isPlaceholderLogo = srcLogo == null || srcLogo === '' || srcLogo === process.env.DEFAULTLOGO || /DEFAULTLOGO/i.test(String(srcLogo))
+  const canDeleteLogo = hasLogo ?? !isPlaceholderLogo
 
   // --------------------------------------------------
   // ACTIONS
   // --------------------------------------------------
 
+  // One action per intent: "Editar" and "Subir" both opened the same file
+  // picker, so they are a single "Cambiar banner". Deleting is only offered
+  // when there is a banner to delete.
+  const canDeleteBanner = hasBanner ?? (Boolean(src) && src !== process.env.DEFAULTBANNER)
   const actions = [
-    {
-      onClick: () => HandleDeleteBanner(),
-      icon: 'IconDelete',
-      actionName: 'Eliminar banner',
-      color: getGlobalStyle('--color-icons-primary'),
-      size: 20,
-      top: isTablet ? 85 : undefined,
-      delay: undefined
-    },
     {
       onClick: onTargetClick,
       icon: 'IconEdit',
-      actionName: 'Editar',
+      actionName: 'Cambiar banner',
       color: getGlobalStyle('--color-icons-primary'),
       size: 20,
       top: isTablet ? 10 : 60,
       delay: '.1s'
     },
-    {
-      onClick: onTargetClick,
-      icon: 'IconFileUpload',
-      actionName: 'Subir',
-      color: getGlobalStyle('--color-icons-primary'),
-      size: 20,
-      top: isTablet ? 50 : 100,
-      delay: '.2s'
-    }
+    ...(canDeleteBanner
+      ? [{
+          onClick: () => HandleDeleteBanner(),
+          icon: 'IconDelete',
+          actionName: 'Eliminar banner',
+          color: getGlobalStyle('--color-icons-primary'),
+          size: 20,
+          top: isTablet ? 50 : 100,
+          delay: '.2s'
+        }]
+      : [])
   ]
 
   // --------------------------------------------------
@@ -303,7 +312,7 @@ export const BannerStore: React.FC<IBannerStore> = ({
             )}
           </span>
 
-          {isEdit && (
+          {isEdit && canDeleteLogo && (
             <Column
               alignItems='center'
               justifyContent='center'
@@ -347,13 +356,15 @@ export const BannerStore: React.FC<IBannerStore> = ({
               justifyContent: 'flex-end'
             }}
           >
-            <Button
-              border='none'
+            <button
+              type='button'
               className={styles.details__button}
-              onClick={handleClose}
+              onClick={onShowInfo ?? handleClose}
+              aria-haspopup='dialog'
             >
-              ver más
-            </Button>
+              <Icon icon='IconInfo' size={16} color='currentColor' />
+              Información
+            </button>
           </div>
         </div>
 
