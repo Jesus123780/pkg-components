@@ -1,4 +1,4 @@
-import { render, fireEvent } from '@testing-library/react'
+import { render, fireEvent, createEvent } from '@testing-library/react'
 import { ActiveLink } from './index'
 import '@testing-library/jest-dom'
 
@@ -11,18 +11,15 @@ jest.mock('../../../helpers', () => ({
 }))
 
 jest.mock('../Icon', () => ({
-  Icon: ({ icon }: { icon: string }) => <div data-testid="icon">{icon}</div>
-}))
-
-jest.mock('../Row', () => ({
-  Row: ({ children }: { children: React.ReactNode }) => <div data-testid="row">{children}</div>
+  Icon: ({ icon, color }: { icon: string, color: string }) => <div data-testid='icon' data-color={color}>{icon}</div>
 }))
 
 describe('ActiveLink', () => {
   const defaultProps = {
     activeClassName: 'active-class',
     href: '/home',
-    name: 'Home'
+    name: 'Home',
+    mIcon: 'IconHome'
   }
 
   it('renders correctly with default props', () => {
@@ -30,59 +27,44 @@ describe('ActiveLink', () => {
     expect(getByText('Home')).toBeInTheDocument()
   })
 
-
-  it('renders with icon when mIcon is provided', () => {
-    const { getByTestId } = render(
-      <ActiveLink
-        {...defaultProps}
-        icon={{ '2': 'mock-icon' }}
-        mIcon={2}
-      />
-    )
-    expect(getByTestId('icon')).toHaveTextContent('mock-icon')
+  it('renders the icon named by mIcon', () => {
+    const { getByTestId } = render(<ActiveLink {...defaultProps} mIcon='IconSales' />)
+    expect(getByTestId('icon')).toHaveTextContent('IconSales')
   })
 
-  it('uses default icon if mIcon key does not exist', () => {
-    const { getByTestId } = render(
-      <ActiveLink
-        {...defaultProps}
-        icon={{ '-1': 'default-icon' }}
-        mIcon={99}
-      />
-    )
-    expect(getByTestId('icon')).toHaveTextContent('default-icon')
+  it('marks the current route as active', () => {
+    const { getByRole, getByTestId } = render(<ActiveLink {...defaultProps} currentPath />)
+    const link = getByRole('link')
+    expect(link).toHaveAttribute('aria-current', 'page')
+    expect(link).toHaveClass('active-class')
+    expect(getByTestId('icon')).toHaveAttribute('data-color', 'blue')
   })
 
-  it('calls onClick and prevents default when action is true', () => {
+  it('calls onClick and prevents navigation when action is true', () => {
     const handleClick = jest.fn()
-    const preventDefault = jest.fn()
-
-    const { getByRole } = render(
-      <ActiveLink
-        {...defaultProps}
-        onClick={handleClick}
-        action={true}
-      />
-    )
-
-    fireEvent.click(getByRole('link'), { preventDefault })
+    const { getByRole } = render(<ActiveLink {...defaultProps} onClick={handleClick} action />)
+    const button = getByRole('button', { name: 'Home' })
+    const event = createEvent.click(button)
+    fireEvent(button, event)
     expect(handleClick).toHaveBeenCalled()
+    expect(event.defaultPrevented).toBe(true)
   })
 
-  it('does not preventDefault when action is false', () => {
+  it('does not call onClick when action is false (plain navigation)', () => {
     const handleClick = jest.fn()
-    const preventDefault = jest.fn()
-
-    const { getByRole } = render(
-      <ActiveLink
-        {...defaultProps}
-        onClick={handleClick}
-        action={false}
-      />
-    )
-
-    fireEvent.click(getByRole('link'), { preventDefault })
-    expect(preventDefault).not.toHaveBeenCalled()
+    const { getByRole } = render(<ActiveLink {...defaultProps} onClick={handleClick} action={false} />)
+    fireEvent.click(getByRole('link'))
     expect(handleClick).not.toHaveBeenCalled() // solo se llama si action === true
+  })
+
+  it('blocks navigation and clicks when disabled', () => {
+    const handleClick = jest.fn()
+    const { getByRole } = render(<ActiveLink {...defaultProps} onClick={handleClick} action disabled />)
+    const button = getByRole('button')
+    const event = createEvent.click(button)
+    fireEvent(button, event)
+    expect(event.defaultPrevented).toBe(true)
+    expect(handleClick).not.toHaveBeenCalled()
+    expect(button).toHaveAttribute('aria-disabled', 'true')
   })
 })

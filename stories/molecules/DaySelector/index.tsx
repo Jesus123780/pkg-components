@@ -50,7 +50,7 @@ export const DaySelector: React.FC<DaySelectorProps> = ({
               <CircleDay
                 className={styles.dayCircle}
                 onClick={() => handleDaySelection(day.day)}
-                pulse={isSelected}
+                $pulse={isSelected}
               >
                 {day.name}
               </CircleDay>

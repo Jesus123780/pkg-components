@@ -1,7 +1,6 @@
-/** @vitest-environment jsdom */
 import React, { createRef, useState } from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals'
 import {
   SwipeableCard,
   type SwipeableCardHandle,
@@ -12,16 +11,15 @@ import {
 // Some jsdom versions do not implement PointerEvent. Keep tests portable.
 beforeAll(() => {
   if (typeof window.PointerEvent !== 'undefined') return
-  class MockPointerEvent extends MouseEvent {
-    readonly pointerId: number
-    readonly pointerType: string
-    readonly isPrimary: boolean
-    constructor(type: string, init: PointerEventInit = {}) {
-      super(type, init)
-      this.pointerId = init.pointerId ?? 1
-      this.pointerType = init.pointerType ?? 'mouse'
-      this.isPrimary = init.isPrimary ?? true
-    }
+  // Fábrica (no `class extends MouseEvent`): ts-jest compila a ES5 y no puede extender clases nativas.
+  function MockPointerEvent (type: string, init: PointerEventInit = {}): MouseEvent {
+    const event = new MouseEvent(type, init)
+    Object.defineProperties(event, {
+      pointerId: { value: init.pointerId ?? 1 },
+      pointerType: { value: init.pointerType ?? 'mouse' },
+      isPrimary: { value: init.isPrimary ?? true }
+    })
+    return event
   }
   Object.defineProperty(window, 'PointerEvent', {
     configurable: true,
@@ -69,9 +67,9 @@ const drag = (target: Element, {
 }
 
 afterEach(() => {
-  vi.clearAllTimers()
-  vi.useRealTimers()
-  vi.restoreAllMocks()
+  jest.clearAllTimers()
+  jest.useRealTimers()
+  jest.restoreAllMocks()
 })
 
 describe('SwipeableCard • retrocompatibilidad', () => {
@@ -83,8 +81,8 @@ describe('SwipeableCard • retrocompatibilidad', () => {
   })
 
   it('abre acciones a la derecha al deslizar hacia la izquierda', () => {
-    const onOpenChange = vi.fn()
-    const onSwipeLeft = vi.fn()
+    const onOpenChange = jest.fn()
+    const onSwipeLeft = jest.fn()
     const { card, front } = setup({ onOpenChange, onSwipeLeft })
     drag(card)
     expect(card.getAttribute('data-state')).toBe('open-right')
@@ -107,14 +105,14 @@ describe('SwipeableCard • retrocompatibilidad', () => {
   })
 
   it('elimina solo después de un full swipe y de la animación de salida', () => {
-    vi.useFakeTimers()
-    const onDelete = vi.fn()
-    const onFullSwipeLeft = vi.fn()
+    jest.useFakeTimers()
+    const onDelete = jest.fn()
+    const onFullSwipeLeft = jest.fn()
     const { card } = setup({ onDelete, onFullSwipeLeft, exitDuration: 240 })
     drag(card, { x1: 300, x2: 100 })
     expect(card.getAttribute('data-state')).toBe('leaving')
     expect(onDelete).not.toHaveBeenCalled()
-    act(() => vi.advanceTimersByTime(240))
+    act(() => jest.advanceTimersByTime(240))
     expect(onDelete).toHaveBeenCalledTimes(1)
     expect(onFullSwipeLeft).toHaveBeenCalledTimes(1)
     expect(card.getAttribute('data-state')).toBe('closed')
@@ -127,13 +125,13 @@ describe('SwipeableCard • retrocompatibilidad', () => {
   })
 
   it('cierra solo al cumplirse autoCloseDelay', () => {
-    vi.useFakeTimers()
+    jest.useFakeTimers()
     const { card } = setup({ autoClose: true, autoCloseDelay: 900 })
     drag(card)
     expect(card.getAttribute('data-state')).toBe('open-right')
-    act(() => vi.advanceTimersByTime(899))
+    act(() => jest.advanceTimersByTime(899))
     expect(card.getAttribute('data-state')).toBe('open-right')
-    act(() => vi.advanceTimersByTime(1))
+    act(() => jest.advanceTimersByTime(1))
     expect(card.getAttribute('data-state')).toBe('closed')
   })
 
@@ -150,17 +148,17 @@ describe('SwipeableCard • retrocompatibilidad', () => {
   })
 
   it('mantiene la opción delay para renderizar las acciones', () => {
-    vi.useFakeTimers()
+    jest.useFakeTimers()
     setup({ delay: 200 })
     expect(screen.queryByText('Delete action')).toBeNull()
-    act(() => vi.advanceTimersByTime(200))
+    act(() => jest.advanceTimersByTime(200))
     expect(screen.getByText('Delete action')).toBeTruthy()
   })
 })
 
 describe('SwipeableCard • movimientos adicionales', () => {
   it('abre y cierra acciones de ambos lados', () => {
-    const onSwipeRight = vi.fn()
+    const onSwipeRight = jest.fn()
     const { card } = setup({ leftActions, swipeDirections: 'both', leftSwipeWidth: 120, onSwipeRight })
     drag(card, { x1: 100, x2: 190 })
     expect(card.getAttribute('data-state')).toBe('open-left')
@@ -170,40 +168,43 @@ describe('SwipeableCard • movimientos adicionales', () => {
   })
 
   it('full swipe a la derecha ejecuta solo su callback', () => {
-    vi.useFakeTimers()
-    const onFullSwipeRight = vi.fn()
-    const onDelete = vi.fn()
+    jest.useFakeTimers()
+    const onFullSwipeRight = jest.fn()
+    const onDelete = jest.fn()
     const { card } = setup({ leftActions, swipeDirections: 'both', onFullSwipeRight, onDelete })
     drag(card, { x1: 100, x2: 310 })
     expect(card.getAttribute('data-state')).toBe('leaving')
-    act(() => vi.advanceTimersByTime(240))
-    expect(onFullSwipeRight).toHaveBeenCalledOnce()
+    act(() => jest.advanceTimersByTime(240))
+    expect(onFullSwipeRight).toHaveBeenCalledTimes(1)
     expect(onDelete).not.toHaveBeenCalled()
   })
 
   it('swipe hacia arriba se ejecuta al soltar y después de animar', () => {
-    vi.useFakeTimers()
-    const onSwipeUp = vi.fn()
+    jest.useFakeTimers()
+    const onSwipeUp = jest.fn()
     const { card } = setup({ onSwipeUp })
     drag(card, { x1: 200, x2: 201, y1: 300, y2: 160 })
-    expect(card.getAttribute('data-state')).toBe('leaving')
+    // El gesto vertical nunca elimina: levanta la tarjeta, ejecuta la acción y vuelve.
+    expect(card.getAttribute('data-state')).toBe('vertical-lifting')
     expect(onSwipeUp).not.toHaveBeenCalled()
-    act(() => vi.advanceTimersByTime(240))
-    expect(onSwipeUp).toHaveBeenCalledOnce()
+    act(() => jest.advanceTimersByTime(90))
+    expect(onSwipeUp).toHaveBeenCalledTimes(1)
+    expect(card.getAttribute('data-state')).toBe('vertical-returning')
+    act(() => jest.advanceTimersByTime(1000))
     expect(card.getAttribute('data-state')).toBe('closed')
   })
 
   it('swipe hacia abajo requiere habilitación explícita', () => {
-    vi.useFakeTimers()
-    const onSwipeDown = vi.fn()
+    jest.useFakeTimers()
+    const onSwipeDown = jest.fn()
     const { card } = setup({ verticalSwipe: 'both', onSwipeDown })
     drag(card, { x1: 200, x2: 201, y1: 100, y2: 230 })
-    act(() => vi.advanceTimersByTime(240))
-    expect(onSwipeDown).toHaveBeenCalledOnce()
+    act(() => jest.advanceTimersByTime(240))
+    expect(onSwipeDown).toHaveBeenCalledTimes(1)
   })
 
   it('mantiene el scroll táctil vertical nativo por defecto', () => {
-    const onSwipeUp = vi.fn()
+    const onSwipeUp = jest.fn()
     const { card } = setup({ onSwipeUp })
     expect(card.style.touchAction).toBe('pan-y')
     drag(card, { x1: 180, x2: 181, y1: 250, y2: 120, pointerType: 'touch' })
@@ -212,32 +213,32 @@ describe('SwipeableCard • movimientos adicionales', () => {
   })
 
   it('puede capturar el swipe vertical táctil mediante opt-in', () => {
-    vi.useFakeTimers()
-    const onSwipeUp = vi.fn()
+    jest.useFakeTimers()
+    const onSwipeUp = jest.fn()
     const { card } = setup({ onSwipeUp, enableVerticalTouch: true })
     expect(card.style.touchAction).toBe('none')
     drag(card, { x1: 180, x2: 180, y1: 240, y2: 80, pointerType: 'touch' })
-    act(() => vi.advanceTimersByTime(240))
-    expect(onSwipeUp).toHaveBeenCalledOnce()
+    act(() => jest.advanceTimersByTime(240))
+    expect(onSwipeUp).toHaveBeenCalledTimes(1)
   })
 
   it('cancela el gesto sin disparar acciones ni eliminar', () => {
-    const onSwipeCancel = vi.fn()
-    const onDelete = vi.fn()
+    const onSwipeCancel = jest.fn()
+    const onDelete = jest.fn()
     const { card } = setup({ onSwipeCancel, onDelete, defaultOpen: 'right' })
     drag(card, { x1: 200, x2: 310, cancel: true })
     expect(card.getAttribute('data-state')).toBe('open-right')
-    expect(onSwipeCancel).toHaveBeenCalledOnce()
+    expect(onSwipeCancel).toHaveBeenCalledTimes(1)
     expect(onDelete).not.toHaveBeenCalled()
   })
 
   it('reporta inicio, progreso y fin con información tipada', () => {
-    const onSwipeStart = vi.fn()
-    const onSwipeMove = vi.fn()
-    const onSwipeEnd = vi.fn()
+    const onSwipeStart = jest.fn()
+    const onSwipeMove = jest.fn()
+    const onSwipeEnd = jest.fn()
     const { card } = setup({ onSwipeStart, onSwipeMove, onSwipeEnd })
     drag(card)
-    expect(onSwipeStart).toHaveBeenCalledOnce()
+    expect(onSwipeStart).toHaveBeenCalledTimes(1)
     expect(onSwipeMove).toHaveBeenCalledWith(expect.objectContaining({ axis: 'horizontal', direction: 'left', progress: 0.75 }))
     expect(onSwipeEnd).toHaveBeenCalledWith(expect.objectContaining({ direction: 'left' }))
   })
@@ -257,17 +258,17 @@ describe('SwipeableCard • accesibilidad y composición', () => {
   })
 
   it('no inicia drag sobre un botón hijo', () => {
-    const handler = vi.fn()
+    const handler = jest.fn()
     setup({ children: <button onClick={handler}>Guardar</button> })
     const button = screen.getByRole('button', { name: 'Guardar' })
     drag(button, { x1: 200, x2: 60 })
     fireEvent.click(button)
-    expect(handler).toHaveBeenCalledOnce()
+    expect(handler).toHaveBeenCalledTimes(1)
     expect(screen.getByTestId('card').getAttribute('data-state')).toBe('closed')
   })
 
   it('bloquea el click accidental inmediatamente después de arrastrar', () => {
-    const handler = vi.fn()
+    const handler = jest.fn()
     const { card } = setup({ children: <div onClick={handler}>Tarjeta clicable</div> })
     drag(card)
     fireEvent.click(screen.getByText('Tarjeta clicable'))
@@ -275,7 +276,7 @@ describe('SwipeableCard • accesibilidad y composición', () => {
   })
 
   it('disabled impide gestos y teclado', () => {
-    const onDelete = vi.fn()
+    const onDelete = jest.fn()
     const { card } = setup({ disabled: true, onDelete })
     drag(card, { x1: 300, x2: 30 })
     fireEvent.keyDown(card, { key: 'ArrowLeft' })
@@ -285,12 +286,12 @@ describe('SwipeableCard • accesibilidad y composición', () => {
   })
 
   it('permite disparar Delete por teclado solo con permiso explícito', () => {
-    vi.useFakeTimers()
-    const onDelete = vi.fn()
+    jest.useFakeTimers()
+    const onDelete = jest.fn()
     const { card } = setup({ onDelete, deleteOnKeyboard: true })
     fireEvent.keyDown(card, { key: 'Delete' })
-    act(() => vi.advanceTimersByTime(240))
-    expect(onDelete).toHaveBeenCalledOnce()
+    act(() => jest.advanceTimersByTime(240))
+    expect(onDelete).toHaveBeenCalledTimes(1)
   })
 
   it('cierra al seleccionar un botón lateral si se habilita', () => {
@@ -338,7 +339,7 @@ describe('SwipeableCard • accesibilidad y composición', () => {
 
 
   it('permite deshabilitar el full swipe conservando la apertura', () => {
-    const onDelete = vi.fn()
+    const onDelete = jest.fn()
     const { card } = setup({ allowFullSwipe: false, onDelete })
     drag(card, { x1: 300, x2: 80 })
     expect(card.getAttribute('data-state')).toBe('open-right')
@@ -356,24 +357,24 @@ describe('SwipeableCard • accesibilidad y composición', () => {
   })
 
   it('reset aborta un full-swipe pendiente e impide callbacks atrasados', () => {
-    vi.useFakeTimers()
-    const onDelete = vi.fn()
+    jest.useFakeTimers()
+    const onDelete = jest.fn()
     const ref = createRef<SwipeableCardHandle>()
     const { card } = setup({ ref, onDelete })
     drag(card, { x1: 300, x2: 100 })
     expect(card.getAttribute('data-state')).toBe('leaving')
     act(() => ref.current?.reset())
-    act(() => vi.advanceTimersByTime(1000))
+    act(() => jest.advanceTimersByTime(1000))
     expect(onDelete).not.toHaveBeenCalled()
     expect(card.getAttribute('data-state')).toBe('closed')
   })
   it('limpia timers cuando se desmonta durante un full swipe', () => {
-    vi.useFakeTimers()
-    const onDelete = vi.fn()
+    jest.useFakeTimers()
+    const onDelete = jest.fn()
     const { card, unmount } = setup({ onDelete })
     drag(card, { x1: 300, x2: 90 })
     unmount()
-    act(() => vi.advanceTimersByTime(500))
+    act(() => jest.advanceTimersByTime(500))
     expect(onDelete).not.toHaveBeenCalled()
   })
 })

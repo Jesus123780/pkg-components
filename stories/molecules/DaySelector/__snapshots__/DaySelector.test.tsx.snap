@@ -2,15 +2,112 @@
 
 exports[`DaySelector renders correctly 1`] = `
 <div>
-  <div
-    class="sc-bdfCDU bfuMbi"
+  <section
+    class="container"
   >
-    Monday
-  </div>
-  <div
-    class="sc-bdfCDU jFHnvP"
-  >
-    Tuesday
-  </div>
+    <div
+      class="row daysContainer"
+    >
+      <div
+        class="column dayItem"
+      >
+        <div
+          class="sc-bdfCDU hmiSex dayCircle"
+        >
+          Monday
+        </div>
+        <span
+          class="text color-default weight-400 align-start"
+        />
+      </div>
+      <div
+        class="column dayItem"
+      >
+        <div
+          class="sc-bdfCDU kARxgE dayCircle"
+        >
+          Tuesday
+        </div>
+        <span
+          class="text color-default weight-400 align-start"
+        />
+      </div>
+    </div>
+    <div
+      class="column dayConfigContainer"
+    >
+      <section
+        class="dayConfig"
+      >
+        <header
+          class="dayConfigHeader"
+        >
+          <span
+            class="text color-default weight-semibold font-regular align-start"
+          />
+        </header>
+        <div
+          class="timeFields"
+        >
+          <div
+            class="timeField"
+          >
+            <span
+              class="text color-default weight-400 align-start"
+            >
+              Hora inicial
+            </span>
+            <div
+              class="container"
+              style="width: 100%;"
+            >
+              <div
+                class="wrapper"
+              >
+                <label
+                  class="label_input"
+                />
+                <input
+                  class="input"
+                  inputmode="numeric"
+                  placeholder="00:00"
+                  type="text"
+                  value=""
+                />
+              </div>
+            </div>
+          </div>
+          <div
+            class="timeField"
+          >
+            <span
+              class="text color-default weight-400 align-start"
+            >
+              Hora final
+            </span>
+            <div
+              class="container"
+              style="width: 100%;"
+            >
+              <div
+                class="wrapper"
+              >
+                <label
+                  class="label_input"
+                />
+                <input
+                  class="input"
+                  inputmode="numeric"
+                  placeholder="23:59"
+                  type="text"
+                  value=""
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
 </div>
 `;

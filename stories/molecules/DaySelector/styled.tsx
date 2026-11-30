@@ -18,9 +18,10 @@ export const onPulses = keyframes`
 }
 `
 interface CircleDayProps {
-  pulse: boolean
+  /** Transitorio ($): no se pasa al DOM. */
+  $pulse: boolean
 }
-export const CircleDay: CircleDayProps = styled.div`
+export const CircleDay = styled.div<CircleDayProps>`
   border: 2px solid #cccccc;
   border-radius: 50%;
   height: 50px;
@@ -34,7 +35,7 @@ export const CircleDay: CircleDayProps = styled.div`
   place-content: center;
   min-width: 50px;
   ${(props) => {
-    return props.pulse
+    return props.$pulse
       ? css`
         animation: ${onPulses} 2s infinite;
         background-color: ${`${PColor}`};

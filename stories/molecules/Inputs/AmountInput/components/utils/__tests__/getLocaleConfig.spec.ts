@@ -1,4 +1,9 @@
 import { getLocaleConfig } from '../getLocaleConfig';
+import { setNumberLocale } from '../../../../../../../utils/numberLocale'
+
+// Specs de react-currency-input-field: asumen separadores en-US.
+beforeAll(() => { setNumberLocale('en-US') })
+afterAll(() => { setNumberLocale('es-CO') })
 
 describe('getLocaleConfig', () => {
   it('should return locale config even if no intlConfig', () => {

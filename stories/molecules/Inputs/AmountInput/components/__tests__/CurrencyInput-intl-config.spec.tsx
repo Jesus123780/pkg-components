@@ -3,11 +3,16 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { AmountInput } from '../index'
+import { setNumberLocale } from '../../../../../../utils/numberLocale'
+
+// Estas specs vienen de react-currency-input-field y asumen separadores en-US.
+beforeAll(() => { setNumberLocale('en-US') })
+afterAll(() => { setNumberLocale('es-CO') })
 
 const id = 'validationCustom01'
 
 describe('<AmountInput/> intlConfig', () => {
-  it('should use intl config settings (en-US, USD)', () => {
+  it('should use intl config settings (en-US, USD)', async () => {
     render(
       <AmountInput id={id} intlConfig={{ locale: 'en-US', currency: 'USD' }} value="123456789" />
     )
@@ -15,7 +20,7 @@ describe('<AmountInput/> intlConfig', () => {
     expect(screen.getByRole('textbox')).toHaveValue('$123,456,789')
   })
 
-  it('should use intl config settings (en-IN, INR)', () => {
+  it('should use intl config settings (en-IN, INR)', async () => {
     render(
       <AmountInput id={id} intlConfig={{ locale: 'en-IN', currency: 'INR' }} value="500000" />
     )
@@ -23,7 +28,7 @@ describe('<AmountInput/> intlConfig', () => {
     expect(screen.getByRole('textbox')).toHaveValue('₹5,00,000')
   })
 
-  it('should use intl config settings (ja-JP, JPY)', () => {
+  it('should use intl config settings (ja-JP, JPY)', async () => {
     render(
       <AmountInput
         id={id}
@@ -34,16 +39,16 @@ describe('<AmountInput/> intlConfig', () => {
 
     expect(screen.getByRole('textbox')).toHaveValue('￥123456')
 
-    userEvent.type(screen.getByRole('textbox'), '{backspace}{backspace}{backspace}')
+    await userEvent.type(screen.getByRole('textbox'), '{Backspace}{Backspace}{Backspace}')
 
     expect(screen.getByRole('textbox')).toHaveValue('￥123')
 
-    userEvent.type(screen.getByRole('textbox'), '.99')
+    await userEvent.type(screen.getByRole('textbox'), '.99')
 
     expect(screen.getByRole('textbox')).toHaveValue('￥12,399')
   })
 
-  it('should override locale currency symbol if prefix passed in', () => {
+  it('should override locale currency symbol if prefix passed in', async () => {
     render(
       <AmountInput
         id={id}
@@ -56,7 +61,7 @@ describe('<AmountInput/> intlConfig', () => {
     expect(screen.getByRole('textbox')).toHaveValue('£100')
   })
 
-  it('should override locale group separator if groupSeparator passed in', () => {
+  it('should override locale group separator if groupSeparator passed in', async () => {
     render(
       <AmountInput
         id={id}
@@ -69,7 +74,7 @@ describe('<AmountInput/> intlConfig', () => {
     expect(screen.getByRole('textbox')).toHaveValue('$123/456/789.99')
   })
 
-  it('should override locale decimal separator if decimalSeparator passed in', () => {
+  it('should override locale decimal separator if decimalSeparator passed in', async () => {
     render(
       <AmountInput
         id={id}
@@ -89,7 +94,7 @@ describe('<AmountInput/> intlConfig', () => {
       jest.clearAllMocks()
     })
 
-    it('should handle onValueChange with intl config settings (en-IN, INR)', () => {
+    it('should handle onValueChange with intl config settings (en-IN, INR)', async () => {
       render(
         <AmountInput
           id={id}
@@ -100,9 +105,9 @@ describe('<AmountInput/> intlConfig', () => {
 
       expect(screen.getByRole('textbox')).toHaveValue('')
 
-      userEvent.type(screen.getByRole('textbox'), '₹12,34,567')
+      await userEvent.type(screen.getByRole('textbox'), '₹12,34,567')
 
-      expect(onValueChangeSpy).toHaveBeenLastCalledWith('1234567', undefined, {
+      expect(onValueChangeSpy).toHaveBeenLastCalledWith(1234567, undefined, {
         float: 1234567,
         formatted: '₹12,34,567',
         value: '1234567'
@@ -111,7 +116,7 @@ describe('<AmountInput/> intlConfig', () => {
       expect(screen.getByRole('textbox')).toHaveValue('₹12,34,567')
     })
 
-    it('should handle onValueChange with negative value and prefix', () => {
+    it('should handle onValueChange with negative value and prefix', async () => {
       render(
         <AmountInput
           id={id}
@@ -122,7 +127,7 @@ describe('<AmountInput/> intlConfig', () => {
 
       expect(screen.getByRole('textbox')).toHaveValue('')
 
-      userEvent.type(screen.getByRole('textbox'), '-1200')
+      await userEvent.type(screen.getByRole('textbox'), '-1200')
 
       expect(screen.getByRole('textbox')).toHaveValue('€\xa0-1.200')
     })

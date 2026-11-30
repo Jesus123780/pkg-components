@@ -185,9 +185,9 @@ React.ComponentPropsWithRef<'input'>,
   transformRawValue?: (rawValue: string) => string
 
   /**
-     * When set to false, the formatValueOnBlur flag disables the application of the __onValueChange__ function
-     * specifically on blur events. If disabled or set to false, the onValueChange will not trigger on blur.
-     * Default = true
+     * When true, blur pads/trims the value and calls __onValueChange__ with it (as a number,
+     * like while typing). When false the value is still formatted on blur but onValueChange is not called.
+     * Default = false
      */
   formatValueOnBlur?: boolean
 

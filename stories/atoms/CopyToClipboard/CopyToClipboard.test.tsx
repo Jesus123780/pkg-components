@@ -86,28 +86,27 @@ describe('CopyToClipboard', () => {
     await waitFor(() => expect(button).toHaveTextContent('Press'))
   })
 
-  it('logs error and shows errorMessage when clipboard copy fails', async () => {
+  it('reports the error and shows errorMessage when clipboard copy fails', async () => {
     const writeText = jest.fn().mockRejectedValue(new Error('fail'))
-    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const onCopyError = jest.fn()
 
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText },
       configurable: true,
     })
 
-    render(<CopyToClipboard text="Hello" errorMessage="Failed" />)
+    render(<CopyToClipboard text="Hello" errorMessage="Failed" onCopyError={onCopyError} />)
     const button = screen.getByRole('button')
 
     await act(async () => {
       fireEvent.click(button)
     })
 
-    expect(consoleError).toHaveBeenCalled()
+    // El error se entrega por onCopyError (no por console).
+    expect(onCopyError).toHaveBeenCalledWith(expect.any(Error))
     expect(button).toHaveTextContent('Failed')
 
     act(() => jest.advanceTimersByTime(2000))
     await waitFor(() => expect(button).toHaveTextContent('Copy'))
-
-    consoleError.mockRestore()
   })
 })

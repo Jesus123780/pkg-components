@@ -2,8 +2,13 @@ import React from 'react';
 import '@testing-library/jest-dom';
 import { render, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import CurrencyInput from '../CurrencyInput';
-import { act } from 'react-dom/test-utils';
+import { AmountInput as CurrencyInput } from '../index';
+import { act } from 'react';
+import { setNumberLocale } from '../../../../../../utils/numberLocale'
+
+// Estas specs vienen de react-currency-input-field y asumen separadores en-US.
+beforeAll(() => { setNumberLocale('en-US') })
+afterAll(() => { setNumberLocale('es-CO') })
 
 describe('<CurrencyInput/>', () => {
   const onValueChangeSpy = jest.fn();
@@ -12,7 +17,7 @@ describe('<CurrencyInput/>', () => {
     jest.clearAllMocks();
   });
 
-  it('Renders without error', () => {
+  it('Renders without error', async () => {
     render(
       <CurrencyInput
         id="validationCustom01"
@@ -28,7 +33,7 @@ describe('<CurrencyInput/>', () => {
     expect(input).toHaveValue('');
   });
 
-  it('Renders with default value', () => {
+  it('Renders with default value', async () => {
     render(<CurrencyInput defaultValue={1234.56} prefix="£" />);
     const input = screen.getByRole('textbox');
 
@@ -37,101 +42,101 @@ describe('<CurrencyInput/>', () => {
     expect(input).toHaveValue('£1,234.56');
   });
 
-  it('Renders with default value 0', () => {
+  it('Renders with default value 0', async () => {
     render(<CurrencyInput defaultValue={0} prefix="£" />);
 
     expect(screen.getByRole('textbox')).toHaveValue('£0');
   });
 
-  it('Renders with default value undefined', () => {
+  it('Renders with default value undefined', async () => {
     render(<CurrencyInput defaultValue={undefined} prefix="£" />);
 
     expect(screen.getByRole('textbox')).toHaveValue('');
   });
 
-  it('Renders with default value null', () => {
+  it('Renders with default value null', async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     render(<CurrencyInput defaultValue={null as any} prefix="£" />);
 
     expect(screen.getByRole('textbox')).toHaveValue('');
   });
 
-  it('Renders with default value 0 with decimalScale 2', () => {
+  it('Renders with default value 0 with decimalScale 2', async () => {
     render(<CurrencyInput defaultValue={0} decimalScale={2} prefix="£" />);
 
     expect(screen.getByRole('textbox')).toHaveValue('£0.00');
   });
 
-  it('Renders with value prop', () => {
+  it('Renders with value prop', async () => {
     render(<CurrencyInput value={49.99} prefix="£" />);
 
     expect(screen.getByRole('textbox')).toHaveValue('£49.99');
   });
 
-  it('Renders with value 0', () => {
+  it('Renders with value 0', async () => {
     render(<CurrencyInput value={0} prefix="£" />);
 
     expect(screen.getByRole('textbox')).toHaveValue('£0');
   });
 
-  it('Renders with value undefined', () => {
+  it('Renders with value undefined', async () => {
     render(<CurrencyInput value={undefined} prefix="£" />);
 
     expect(screen.getByRole('textbox')).toHaveValue('');
   });
 
-  it('Renders with value null', () => {
+  it('Renders with value null', async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     render(<CurrencyInput value={null as any} prefix="£" />);
 
     expect(screen.getByRole('textbox')).toHaveValue('');
   });
 
-  it('Renders with value 0 with decimalScale 2', () => {
+  it('Renders with value 0 with decimalScale 2', async () => {
     render(<CurrencyInput value={0} prefix="£" decimalScale={2} />);
 
     expect(screen.getByRole('textbox')).toHaveValue('£0.00');
   });
 
-  it('Renders with value 0.1 with decimalScale 2', () => {
+  it('Renders with value 0.1 with decimalScale 2', async () => {
     render(<CurrencyInput value={0.1} prefix="£" decimalScale={2} />);
 
     expect(screen.getByRole('textbox')).toHaveValue('£0.10');
 
-    userEvent.type(screen.getByRole('textbox'), '{backspace}');
+    await userEvent.type(screen.getByRole('textbox'), '{Backspace}');
 
     expect(screen.getByRole('textbox')).toHaveValue('£0.1');
   });
 
-  it('should go to end of string on focus', () => {
+  it('should go to end of string on focus', async () => {
     render(<CurrencyInput defaultValue={123} />);
-    userEvent.type(screen.getByRole('textbox'), '{arrowleft}4{arrowright}6');
+    await userEvent.type(screen.getByRole('textbox'), '{ArrowLeft}4{ArrowRight}6');
 
     expect(screen.getByRole('textbox')).toHaveValue('12,436');
   });
 
-  it('should allow value change with number', () => {
+  it('should allow value change with number', async () => {
     render(<CurrencyInput prefix="£" onValueChange={onValueChangeSpy} />);
-    userEvent.type(screen.getByRole('textbox'), '100');
+    await userEvent.type(screen.getByRole('textbox'), '100');
 
-    expect(onValueChangeSpy).toHaveBeenLastCalledWith('100', undefined, {
+    expect(onValueChangeSpy).toHaveBeenLastCalledWith(100, undefined, {
       float: 100,
       formatted: '£100',
       value: '100',
     });
   });
 
-  it('should prefix 0 value', () => {
+  it('should prefix 0 value', async () => {
     render(<CurrencyInput prefix="£" value={0} onValueChange={onValueChangeSpy} />);
 
     expect(screen.getByRole('textbox')).toHaveValue('£0');
   });
 
-  it('should allow 0 value on change', () => {
+  it('should allow 0 value on change', async () => {
     render(<CurrencyInput prefix="£" onValueChange={onValueChangeSpy} />);
-    userEvent.type(screen.getByRole('textbox'), '0');
+    await userEvent.type(screen.getByRole('textbox'), '0');
 
-    expect(onValueChangeSpy).toHaveBeenLastCalledWith('0', undefined, {
+    expect(onValueChangeSpy).toHaveBeenLastCalledWith(0, undefined, {
       float: 0,
       formatted: '£0',
       value: '0',
@@ -140,9 +145,9 @@ describe('<CurrencyInput/>', () => {
     expect(screen.getByRole('textbox')).toHaveValue('£0');
   });
 
-  it('should allow empty value', () => {
+  it('should allow empty value', async () => {
     render(<CurrencyInput prefix="£" onValueChange={onValueChangeSpy} defaultValue={1} />);
-    userEvent.clear(screen.getByRole('textbox'));
+    await userEvent.clear(screen.getByRole('textbox'));
 
     expect(onValueChangeSpy).toHaveBeenLastCalledWith(undefined, undefined, {
       float: null,
@@ -153,21 +158,21 @@ describe('<CurrencyInput/>', () => {
     expect(screen.getByRole('textbox')).toHaveValue('');
   });
 
-  it('should callback name as second parameter if name prop provided', () => {
+  it('should callback name as second parameter if name prop provided', async () => {
     const name = 'inputName';
     render(<CurrencyInput name={name} prefix="£" onValueChange={onValueChangeSpy} />);
-    userEvent.type(screen.getByRole('textbox'), '123');
+    await userEvent.type(screen.getByRole('textbox'), '123');
 
-    expect(onValueChangeSpy).toHaveBeenLastCalledWith('123', name, {
+    expect(onValueChangeSpy).toHaveBeenLastCalledWith(123, name, {
       float: 123,
       formatted: '£123',
       value: '123',
     });
   });
 
-  it('should not allow invalid characters', () => {
+  it('should not allow invalid characters', async () => {
     render(<CurrencyInput prefix="£" onValueChange={onValueChangeSpy} />);
-    userEvent.type(screen.getByRole('textbox'), 'hello');
+    await userEvent.type(screen.getByRole('textbox'), 'hello');
 
     expect(onValueChangeSpy).toHaveBeenLastCalledWith(undefined, undefined, {
       float: null,
@@ -178,11 +183,11 @@ describe('<CurrencyInput/>', () => {
     expect(screen.getByRole('textbox')).toHaveValue('');
   });
 
-  it('should ignore invalid characters', () => {
+  it('should ignore invalid characters', async () => {
     render(<CurrencyInput prefix="£" onValueChange={onValueChangeSpy} />);
-    userEvent.type(screen.getByRole('textbox'), '£123hello');
+    await userEvent.type(screen.getByRole('textbox'), '£123hello');
 
-    expect(onValueChangeSpy).toHaveBeenLastCalledWith('123', undefined, {
+    expect(onValueChangeSpy).toHaveBeenLastCalledWith(123, undefined, {
       float: 123,
       formatted: '£123',
       value: '123',
@@ -191,9 +196,9 @@ describe('<CurrencyInput/>', () => {
     expect(screen.getByRole('textbox')).toHaveValue('£123');
   });
 
-  it('should clear decimal point only input', () => {
+  it('should clear decimal point only input', async () => {
     render(<CurrencyInput prefix="£" onValueChange={onValueChangeSpy} />);
-    userEvent.type(screen.getByRole('textbox'), '.');
+    await userEvent.type(screen.getByRole('textbox'), '.');
 
     expect(onValueChangeSpy).toHaveBeenLastCalledWith(undefined, undefined, {
       float: null,
@@ -205,11 +210,11 @@ describe('<CurrencyInput/>', () => {
     expect(screen.getByRole('textbox')).toHaveValue('');
   });
 
-  it('should allow .3 decimal inputs', () => {
+  it('should allow .3 decimal inputs', async () => {
     render(<CurrencyInput prefix="£" onValueChange={onValueChangeSpy} />);
-    userEvent.type(screen.getByRole('textbox'), '.3');
+    await userEvent.type(screen.getByRole('textbox'), '.3');
 
-    expect(onValueChangeSpy).toHaveBeenLastCalledWith('.3', undefined, {
+    expect(onValueChangeSpy).toHaveBeenLastCalledWith(0.3, undefined, {
       float: 0.3,
       formatted: '£0.3',
       value: '.3',
@@ -219,26 +224,26 @@ describe('<CurrencyInput/>', () => {
     expect(screen.getByRole('textbox')).toHaveValue('£0.3');
   });
 
-  it('should call onChange', () => {
+  it('should call onChange', async () => {
     const onChangeSpy = jest.fn();
     render(<CurrencyInput prefix="£" onChange={onChangeSpy} />);
-    userEvent.type(screen.getByRole('textbox'), '123');
+    await userEvent.type(screen.getByRole('textbox'), '123');
 
     expect(onChangeSpy).toHaveBeenCalledTimes(3);
 
     expect(screen.getByRole('textbox')).toHaveValue('£123');
   });
 
-  it('should call onBlur', () => {
+  it('should call onBlur', async () => {
     const onBlurSpy = jest.fn();
     render(<CurrencyInput prefix="£" onBlur={onBlurSpy} />);
-    userEvent.click(screen.getByRole('textbox'));
+    await userEvent.click(screen.getByRole('textbox'));
     fireEvent.focusOut(screen.getByRole('textbox'));
 
     expect(onBlurSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('should call onFocus', () => {
+  it('should call onFocus', async () => {
     const onFocusSpy = jest.fn();
     render(<CurrencyInput onFocus={onFocusSpy} />);
     fireEvent.focusIn(screen.getByRole('textbox'));
@@ -246,23 +251,23 @@ describe('<CurrencyInput/>', () => {
     expect(onFocusSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('should call onKeyDown', () => {
+  it('should call onKeyDown', async () => {
     const onKeyDownSpy = jest.fn();
     render(<CurrencyInput onKeyDown={onKeyDownSpy} />);
-    userEvent.type(screen.getByRole('textbox'), '1');
+    await userEvent.type(screen.getByRole('textbox'), '1');
 
     expect(onKeyDownSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('should call onKeyUp', () => {
+  it('should call onKeyUp', async () => {
     const onKeyUpSpy = jest.fn();
     render(<CurrencyInput onKeyUp={onKeyUpSpy} />);
-    userEvent.type(screen.getByRole('textbox'), '1');
+    await userEvent.type(screen.getByRole('textbox'), '1');
 
     expect(onKeyUpSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('should update the input when prop value changes to another number', () => {
+  it('should update the input when prop value changes to another number', async () => {
     const { rerender } = render(
       <CurrencyInput value="1" placeholder="Please enter a number" prefix="£" />
     );
@@ -277,7 +282,7 @@ describe('<CurrencyInput/>', () => {
     expect(field).toHaveValue('£2');
   });
 
-  it('should update the input when prop value changes to undefined', () => {
+  it('should update the input when prop value changes to undefined', async () => {
     const { rerender } = render(<CurrencyInput value="1" prefix="£" />);
 
     const field = screen.getByRole('textbox');

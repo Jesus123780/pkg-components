@@ -1,4 +1,9 @@
 import { isNumber } from '../isNumber';
+import { setNumberLocale } from '../../../../../../../utils/numberLocale'
+
+// Specs de react-currency-input-field: asumen separadores en-US.
+beforeAll(() => { setNumberLocale('en-US') })
+afterAll(() => { setNumberLocale('es-CO') })
 
 describe('isNumber', () => {
   it('should return true for 0', () => {

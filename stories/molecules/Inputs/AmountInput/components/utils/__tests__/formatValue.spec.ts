@@ -1,4 +1,9 @@
 import { formatValue } from '../formatValue';
+import { setNumberLocale } from '../../../../../../../utils/numberLocale'
+
+// Specs de react-currency-input-field: asumen separadores en-US.
+beforeAll(() => { setNumberLocale('en-US') })
+afterAll(() => { setNumberLocale('es-CO') })
 
 describe('formatValue', () => {
   it('should return empty if blank value', () => {

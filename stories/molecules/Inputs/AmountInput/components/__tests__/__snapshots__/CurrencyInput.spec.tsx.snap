@@ -1,8 +1,10 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`<CurrencyInput/> Renders with default value 1`] = `
 <input
+  class="input "
   inputmode="decimal"
+  placeholder="$0.00"
   type="text"
   value="£1,234.56"
 />
@@ -10,7 +12,7 @@ exports[`<CurrencyInput/> Renders with default value 1`] = `
 
 exports[`<CurrencyInput/> Renders without error 1`] = `
 <input
-  class="form-control"
+  class="input form-control"
   id="validationCustom01"
   inputmode="decimal"
   name="inputName"

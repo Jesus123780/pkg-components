@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import '@testing-library/jest-dom'
 
@@ -53,7 +53,8 @@ describe('RippleButton', () => {
     await user.click(button)
 
     const ripple = screen.getByTestId('ripple-wave')
-    ripple.dispatchEvent(new Event('animationend', { bubbles: true }))
+    // fireEvent envuelve en act(): React procesa onAnimationEnd y re-renderiza.
+    fireEvent.animationEnd(ripple)
 
     expect(screen.queryByTestId('ripple-wave')).not.toBeInTheDocument()
   })

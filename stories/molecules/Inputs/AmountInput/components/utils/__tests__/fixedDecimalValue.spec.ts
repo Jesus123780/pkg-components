@@ -1,4 +1,9 @@
 import { fixedDecimalValue } from '../fixedDecimalValue';
+import { setNumberLocale } from '../../../../../../../utils/numberLocale'
+
+// Specs de react-currency-input-field: asumen separadores en-US.
+beforeAll(() => { setNumberLocale('en-US') })
+afterAll(() => { setNumberLocale('es-CO') })
 
 describe('fixedDecimalValue', () => {
   it('should return original value if no match', () => {

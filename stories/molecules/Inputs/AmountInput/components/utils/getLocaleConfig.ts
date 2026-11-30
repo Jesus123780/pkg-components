@@ -1,4 +1,5 @@
 import { type IntlConfig } from '../CurrencyInputProps'
+import { getNumberLocale } from '../../../../../../utils/numberLocale'
 
 interface LocaleConfig {
   currencySymbol: string
@@ -26,7 +27,8 @@ export const getLocaleConfig = (intlConfig?: IntlConfig): LocaleConfig => {
       ...formatOptions,
       ...(currency && { currency, style: 'currency' })
     })
-    : new Intl.NumberFormat()
+    // Sin locale: el formato numérico de la tienda (no el del sistema, que varía por máquina).
+    : new Intl.NumberFormat(getNumberLocale())
 
   return numberFormatter.formatToParts(1000.1).reduce((prev, curr, i): LocaleConfig => {
     if (curr.type === 'currency') {

@@ -2,11 +2,16 @@ import '@testing-library/jest-dom';
 import { render, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AmountInput } from '../index'
+import { setNumberLocale } from '../../../../../../utils/numberLocale'
+
+// Estas specs vienen de react-currency-input-field y asumen separadores en-US.
+beforeAll(() => { setNumberLocale('en-US') })
+afterAll(() => { setNumberLocale('es-CO') })
 
 
 const name = 'inputName';
 
-describe('<AmountInput/> onBlur', () => {
+describe('<AmountInput formatValueOnBlur/> onBlur', () => {
   const onBlurSpy = jest.fn();
   const onValueChangeSpy = jest.fn();
 
@@ -14,9 +19,9 @@ describe('<AmountInput/> onBlur', () => {
     jest.clearAllMocks();
   });
 
-  it('should call onBlur and onValueChange', () => {
+  it('should call onBlur and onValueChange', async () => {
     render(
-      <AmountInput
+      <AmountInput formatValueOnBlur
         name={name}
         prefix="$"
         onBlur={onBlurSpy}
@@ -25,12 +30,12 @@ describe('<AmountInput/> onBlur', () => {
       />
     );
 
-    userEvent.type(screen.getByRole('textbox'), '123');
+    await userEvent.type(screen.getByRole('textbox'), '123');
     fireEvent.focusOut(screen.getByRole('textbox'));
 
     expect(onBlurSpy).toHaveBeenCalled();
 
-    expect(onValueChangeSpy).toHaveBeenLastCalledWith('123.00', name, {
+    expect(onValueChangeSpy).toHaveBeenLastCalledWith(123, name, {
       float: 123,
       formatted: '$123.00',
       value: '123.00',
@@ -39,7 +44,7 @@ describe('<AmountInput/> onBlur', () => {
     expect(screen.getByRole('textbox')).toHaveValue('$123.00');
   });
 
-  it('should call onBlur, but not onValueChange', () => {
+  it('should call onBlur, but not onValueChange', async () => {
     render(
       <AmountInput
         name={name}
@@ -51,7 +56,7 @@ describe('<AmountInput/> onBlur', () => {
       />
     );
 
-    userEvent.type(screen.getByRole('textbox'), '123');
+    await userEvent.type(screen.getByRole('textbox'), '123');
     fireEvent.focusOut(screen.getByRole('textbox'));
 
     expect(onBlurSpy).toHaveBeenCalled();
@@ -60,10 +65,10 @@ describe('<AmountInput/> onBlur', () => {
     expect(screen.getByRole('textbox')).toHaveValue('$123.00');
   });
 
-  it('should call onBlur for 0', () => {
-    render(<AmountInput name={name} prefix="$" onBlur={onBlurSpy} />);
+  it('should call onBlur for 0', async () => {
+    render(<AmountInput formatValueOnBlur name={name} prefix="$" onBlur={onBlurSpy} />);
 
-    userEvent.type(screen.getByRole('textbox'), '0');
+    await userEvent.type(screen.getByRole('textbox'), '0');
     fireEvent.focusOut(screen.getByRole('textbox'));
 
     expect(onBlurSpy).toHaveBeenCalled();
@@ -71,8 +76,8 @@ describe('<AmountInput/> onBlur', () => {
     expect(screen.getByRole('textbox')).toHaveValue('$0');
   });
 
-  it('should call onBlur for empty value', () => {
-    render(<AmountInput name={name} prefix="$" onBlur={onBlurSpy} />);
+  it('should call onBlur for empty value', async () => {
+    render(<AmountInput formatValueOnBlur name={name} prefix="$" onBlur={onBlurSpy} />);
 
     fireEvent.focusOut(screen.getByRole('textbox'));
 
@@ -81,10 +86,10 @@ describe('<AmountInput/> onBlur', () => {
     expect(screen.getByRole('textbox')).toHaveValue('');
   });
 
-  it('should call onBlur for "-" char', () => {
-    render(<AmountInput name={name} prefix="$" onBlur={onBlurSpy} />);
+  it('should call onBlur for "-" char', async () => {
+    render(<AmountInput formatValueOnBlur name={name} prefix="$" onBlur={onBlurSpy} />);
 
-    userEvent.type(screen.getByRole('textbox'), '-');
+    await userEvent.type(screen.getByRole('textbox'), '-');
     fireEvent.focusOut(screen.getByRole('textbox'));
 
     expect(onBlurSpy).toHaveBeenCalled();

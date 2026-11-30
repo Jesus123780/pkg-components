@@ -19,9 +19,21 @@ describe('StatusBadge', () => {
     expect(screen.getByText('weird')).toBeInTheDocument()
   })
 
-  test('invalid with missing id', () => {
+  test('renders without id, reports it and keeps a stable test id', () => {
+    const onInvalid = jest.fn()
+    const { container, rerender } = render(<StatusBadge status="approved" onInvalid={onInvalid} />)
+    expect(screen.getByText('Approved')).toBeInTheDocument()
+    expect(onInvalid).toHaveBeenCalledWith('missing-id')
+    const firstId = container.firstElementChild?.getAttribute('data-testid')
+    rerender(<StatusBadge status="approved" onInvalid={onInvalid} />)
+    expect(container.firstElementChild?.getAttribute('data-testid')).toBe(firstId)
+  })
+
+  test('shows Invalid when there is no status at all', () => {
+    const onInvalid = jest.fn()
     // @ts-expect-error testing invalid
-    render(<StatusBadge status="approved" />)
+    render(<StatusBadge onInvalid={onInvalid} />)
     expect(screen.getByText('Invalid')).toBeInTheDocument()
+    expect(onInvalid).toHaveBeenCalledWith('missing-status-and-statusOrder')
   })
 })

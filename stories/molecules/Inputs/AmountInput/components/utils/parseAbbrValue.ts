@@ -1,5 +1,3 @@
-
-
 // ============================================================
 // parseAbbrValue.ts
 // ============================================================
@@ -7,8 +5,8 @@
 type Abbreviation = 'k' | 'm' | 'b'
 
 const ABBREVIATION_MULTIPLIERS: Record<
-  Abbreviation,
-  number
+Abbreviation,
+number
 > = {
   k: 1_000,
   m: 1_000_000,
@@ -24,6 +22,8 @@ const ABBREVIATION_MULTIPLIERS: Record<
  * 1,5m
  *
  * and returns a numeric value.
+ *
+ * También acepta separador final sin decimales ("1.k" = 1k), como al escribir.
  *
  * Invalid examples return undefined:
  *
@@ -51,7 +51,7 @@ export const parseAbbrValue = (
     )
 
   const regex = new RegExp(
-    `^(-?(?:\\d+(?:${escapedSeparator}\\d+)?|${escapedSeparator}\\d+))(k|m|b)$`,
+    `^(-?(?:\\d+(?:${escapedSeparator}\\d*)?|${escapedSeparator}\\d+))(k|m|b)$`,
     'i'
   )
 

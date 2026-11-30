@@ -3,6 +3,11 @@ import '@testing-library/jest-dom'
 import { render, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AmountInput } from '../index'
+import { setNumberLocale } from '../../../../../../utils/numberLocale'
+
+// Estas specs vienen de react-currency-input-field y asumen separadores en-US.
+beforeAll(() => { setNumberLocale('en-US') })
+afterAll(() => { setNumberLocale('es-CO') })
 
 const id = 'validationCustom01'
 
@@ -13,7 +18,7 @@ describe('<AmountInput/> negative value', () => {
     jest.clearAllMocks()
   })
 
-  it('should handle negative value input', () => {
+  it('should handle negative value input', async () => {
     render(
       <AmountInput
         id={id}
@@ -26,9 +31,9 @@ describe('<AmountInput/> negative value', () => {
 
     expect(screen.getByRole('textbox')).toHaveValue('$123.00')
 
-    userEvent.clear(screen.getByRole('textbox'))
-    userEvent.type(screen.getByRole('textbox'), '-1234')
-    expect(onValueChangeSpy).toHaveBeenLastCalledWith('-1234', undefined, {
+    await userEvent.clear(screen.getByRole('textbox'))
+    await userEvent.type(screen.getByRole('textbox'), '-1234')
+    expect(onValueChangeSpy).toHaveBeenLastCalledWith(-1234, undefined, {
       float: -1234,
       formatted: '-$1,234',
       value: '-1234',
@@ -37,7 +42,7 @@ describe('<AmountInput/> negative value', () => {
     expect(screen.getByRole('textbox')).toHaveValue('-$1,234')
   })
 
-  it('should call onValueChange with undefined and keep "-" sign as state value', () => {
+  it('should call onValueChange with undefined and keep "-" sign as state value', async () => {
     render(
       <AmountInput
         id={id}
@@ -50,8 +55,8 @@ describe('<AmountInput/> negative value', () => {
 
     expect(screen.getByRole('textbox')).toHaveValue('$123.00')
 
-    userEvent.clear(screen.getByRole('textbox'))
-    userEvent.type(screen.getByRole('textbox'), '-')
+    await userEvent.clear(screen.getByRole('textbox'))
+    await userEvent.type(screen.getByRole('textbox'), '-')
     expect(onValueChangeSpy).toHaveBeenLastCalledWith(undefined, undefined, {
       float: null,
       formatted: '',
@@ -61,7 +66,7 @@ describe('<AmountInput/> negative value', () => {
     expect(screen.getByRole('textbox')).toHaveValue('-')
   })
 
-  it('should not call onBlur if only negative sign and clears value', () => {
+  it('should not call onBlur if only negative sign and clears value', async () => {
     render(
       <AmountInput
         id={id}
@@ -74,9 +79,9 @@ describe('<AmountInput/> negative value', () => {
 
     expect(screen.getByRole('textbox')).toHaveValue('$123.00')
 
-    userEvent.type(
+    await userEvent.type(
       screen.getByRole('textbox'),
-      '{backspace}{backspace}{backspace}{backspace}{backspace}{backspace}{backspace}-'
+      '{Backspace}{Backspace}{Backspace}{Backspace}{Backspace}{Backspace}{Backspace}-'
     )
     expect(screen.getByRole('textbox')).toHaveValue('-')
     expect(onValueChangeSpy).toHaveBeenCalledTimes(7)
@@ -90,7 +95,7 @@ describe('<AmountInput/> negative value', () => {
     expect(screen.getByRole('textbox')).toHaveValue('')
   })
 
-  it('should not allow negative value if allowNegativeValue is false', () => {
+  it('should not allow negative value if allowNegativeValue is false', async () => {
     render(
       <AmountInput
         id={id}
@@ -103,9 +108,9 @@ describe('<AmountInput/> negative value', () => {
 
     expect(screen.getByRole('textbox')).toHaveValue('$123')
 
-    userEvent.clear(screen.getByRole('textbox'))
-    userEvent.type(screen.getByRole('textbox'), '-1234')
-    expect(onValueChangeSpy).toHaveBeenLastCalledWith('1234', undefined, {
+    await userEvent.clear(screen.getByRole('textbox'))
+    await userEvent.type(screen.getByRole('textbox'), '-1234')
+    expect(onValueChangeSpy).toHaveBeenLastCalledWith(1234, undefined, {
       float: 1234,
       formatted: '$1,234',
       value: '1234',

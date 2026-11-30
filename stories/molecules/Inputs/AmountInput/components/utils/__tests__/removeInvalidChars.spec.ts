@@ -1,4 +1,9 @@
 import { removeInvalidChars } from '../removeInvalidChars';
+import { setNumberLocale } from '../../../../../../../utils/numberLocale'
+
+// Specs de react-currency-input-field: asumen separadores en-US.
+beforeAll(() => { setNumberLocale('en-US') })
+afterAll(() => { setNumberLocale('es-CO') })
 
 describe('removeInvalidChars', () => {
   it('should remove letters in string', () => {

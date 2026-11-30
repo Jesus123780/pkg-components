@@ -29,6 +29,7 @@ import {
 
 import styles from './styles.module.css'
 import { getGlobalStyle } from '../../../../../utils'
+import { getCurrencySymbol } from '../../../../../utils/numberLocale'
 
 const focusNextByTabIndex = (
   currentElement: HTMLElement
@@ -120,8 +121,8 @@ const focusNextByTabIndex = (
 }
 
 export const AmountInput: FC<CurrencyInputProps> = forwardRef<
-  HTMLInputElement,
-  CurrencyInputProps
+HTMLInputElement,
+CurrencyInputProps
 >(
   (
     {
@@ -138,7 +139,7 @@ export const AmountInput: FC<CurrencyInputProps> = forwardRef<
       value: userValue,
       onValueChange,
       fixedDecimalLength,
-      placeholder = '$0,00',
+      placeholder: _placeholder,
       decimalScale,
       prefix,
       suffix,
@@ -148,8 +149,10 @@ export const AmountInput: FC<CurrencyInputProps> = forwardRef<
       max,
       disableGroupSeparators = false,
       disableAbbreviations = false,
-      decimalSeparator: _decimalSeparator = ',',
-      groupSeparator: _groupSeparator = '.',
+      // Prioridad: prop explícito → intlConfig → formato numérico de la tienda
+      // (getLocaleConfig sin intlConfig ya devuelve el de la tienda).
+      decimalSeparator: _decimalSeparator,
+      groupSeparator: _groupSeparator,
       onChange,
       onFocus,
       onBlur,
@@ -179,6 +182,8 @@ export const AmountInput: FC<CurrencyInputProps> = forwardRef<
 
     const groupSeparator =
       _groupSeparator || localeConfig.groupSeparator || ''
+
+    const placeholder = _placeholder ?? `${getCurrencySymbol()}0${decimalSeparator}00`
 
     if (
       decimalSeparator &&
@@ -592,7 +597,8 @@ export const AmountInput: FC<CurrencyInputProps> = forwardRef<
       })
 
       if (onValueChange && formatValueOnBlur) {
-        onValueChange(newValue, name, {
+        // Mismo tipo que al escribir (número), no el texto con separador local.
+        onValueChange(numberValue, name, {
           float: numberValue,
           formatted: formattedValue,
           value: newValue
@@ -604,32 +610,50 @@ export const AmountInput: FC<CurrencyInputProps> = forwardRef<
       onBlur && onBlur(event)
     }
 
-const handleOnKeyDown = (
-  event: React.KeyboardEvent<HTMLInputElement>
-): void => {
-  const {
-    key,
-    currentTarget
-  } = event
+    const handleOnKeyDown = (
+      event: React.KeyboardEvent<HTMLInputElement>
+    ): void => {
+      const {
+        key,
+        currentTarget
+      } = event
 
-  /**
+      /**
    * Guardamos la última tecla inmediatamente.
    */
-  lastKeyStrokeRef.current = key
+      lastKeyStrokeRef.current = key
 
-  /**
+      /**
+   * Con el cursor dentro del sufijo (" €", " %"), Backspace borraría un carácter
+   * del sufijo y el valor no cambiaría: lo llevamos antes del sufijo primero.
+   */
+      if (key === 'Backspace' && stateValue && stateValue !== '-') {
+        const currentSuffix = getSuffix(stateValue, { groupSeparator, decimalSeparator })
+        const limit = stateValue.length - (currentSuffix?.length ?? 0)
+        const { selectionStart, selectionEnd } = currentTarget
+        if (
+          currentSuffix &&
+      selectionStart !== null &&
+      selectionStart === selectionEnd &&
+      selectionStart > limit
+        ) {
+          currentTarget.setSelectionRange(limit, limit)
+        }
+      }
+
+      /**
    * =========================================================
    * TAB / SHIFT + TAB
    * =========================================================
    *
    * Completamente nativo.
    */
-  if (key === 'Tab') {
-    onKeyDown && onKeyDown(event)
-    return
-  }
+      if (key === 'Tab') {
+        onKeyDown && onKeyDown(event)
+        return
+      }
 
-  /**
+      /**
    * =========================================================
    * ENTER
    * =========================================================
@@ -644,25 +668,25 @@ const handleOnKeyDown = (
    *      ↓ Enter
    * tabIndex=3
    */
-  if (key === 'Enter') {
-    event.preventDefault()
+      if (key === 'Enter') {
+        event.preventDefault()
 
-    focusNextByTabIndex(
-      currentTarget
-    )
+        focusNextByTabIndex(
+          currentTarget
+        )
 
-    onKeyDown && onKeyDown(event)
+        onKeyDown && onKeyDown(event)
 
-    return
-  }
+        return
+      }
 
-  /**
+      /**
    * =========================================================
    * K / M / B
    * =========================================================
    */
-  if (
-    !event.ctrlKey &&
+      if (
+        !event.ctrlKey &&
     !event.metaKey &&
     !event.altKey &&
     !event.isComposing &&
@@ -670,55 +694,55 @@ const handleOnKeyDown = (
       key.toLowerCase()
     ) &&
     !disableAbbreviations
-  ) {
-    event.preventDefault()
+      ) {
+        event.preventDefault()
 
-    processAbbreviation(key)
+        processAbbreviation(key)
 
-    onKeyDown && onKeyDown(event)
+        onKeyDown && onKeyDown(event)
 
-    return
-  }
+        return
+      }
 
-  /**
+      /**
    * =========================================================
    * ARROW UP / ARROW DOWN
    * =========================================================
    */
-  if (
-    step &&
+      if (
+        step &&
     (
       key === 'ArrowUp' ||
       key === 'ArrowDown'
     )
-  ) {
-    event.preventDefault()
+      ) {
+        event.preventDefault()
 
-    setCursor(
-      stateValue.length
-    )
+        setCursor(
+          stateValue.length
+        )
 
-    const stringValue =
+        const stringValue =
       userValue != null
         ? String(userValue)
         : undefined
 
-    const stringValueWithoutSeparator =
+        const stringValueWithoutSeparator =
       decimalSeparator &&
       stringValue
         ? stringValue.replace(
-            new RegExp(
-              decimalSeparator.replace(
-                /[.*+?^${}()|[\]\\]/g,
-                '\\$&'
-              ),
-              'g'
+          new RegExp(
+            decimalSeparator.replace(
+              /[.*+?^${}()|[\]\\]/g,
+              '\\$&'
             ),
-            '.'
-          )
+            'g'
+          ),
+          '.'
+        )
         : stringValue
 
-    const cleanedValue =
+        const cleanedValue =
       cleanValue({
         value:
           stringValueWithoutSeparator != null
@@ -727,86 +751,86 @@ const handleOnKeyDown = (
         ...cleanValueOptions
       })
 
-    const normalizedCleanedValue =
+        const normalizedCleanedValue =
       decimalSeparator
         ? cleanedValue.replace(
-            new RegExp(
-              decimalSeparator.replace(
-                /[.*+?^${}()|[\]\\]/g,
-                '\\$&'
-              ),
-              'g'
+          new RegExp(
+            decimalSeparator.replace(
+              /[.*+?^${}()|[\]\\]/g,
+              '\\$&'
             ),
-            '.'
-          )
+            'g'
+          ),
+          '.'
+        )
         : cleanedValue
 
-    const parsedValue =
+        const parsedValue =
       Number(
         normalizedCleanedValue
       )
 
-    const currentValue =
+        const currentValue =
       Number.isFinite(parsedValue)
         ? parsedValue
         : 0
 
-    const newValue =
+        const newValue =
       key === 'ArrowUp'
         ? currentValue + step
         : currentValue - step
 
-    if (
-      (min !== undefined &&
+        if (
+          (min !== undefined &&
         newValue < Number(min)) ||
       (!allowNegativeValue &&
         newValue < 0)
-    ) {
-      onKeyDown && onKeyDown(event)
-      return
-    }
+        ) {
+          onKeyDown && onKeyDown(event)
+          return
+        }
 
-    if (
-      max !== undefined &&
+        if (
+          max !== undefined &&
       newValue > Number(max)
-    ) {
-      onKeyDown && onKeyDown(event)
-      return
-    }
+        ) {
+          onKeyDown && onKeyDown(event)
+          return
+        }
 
-    const fixedLength =
+        const fixedLength =
       String(step).includes('.')
         ? Number(
-            String(step).split('.')[1].length
-          )
+          String(step).split('.')[1].length
+        )
         : undefined
 
-    const nextValue =
+        const nextValue =
       String(
         fixedLength !== undefined
           ? newValue.toFixed(
-              fixedLength
-            )
+            fixedLength
+          )
           : newValue
       ).replace(
         '.',
         decimalSeparator
       )
 
-    processChange(nextValue)
+        processChange(nextValue)
 
-    onKeyDown && onKeyDown(event)
+        onKeyDown && onKeyDown(event)
 
-    return
-  }
+        return
+      }
 
-  /**
+      /**
    * =========================================================
    * RESTO
    * =========================================================
    */
-  onKeyDown && onKeyDown(event)
-}
+      onKeyDown && onKeyDown(event)
+    }
 
     /**
      * Handle key up event
@@ -911,11 +935,12 @@ const handleOnKeyDown = (
         return stateValue
       }
 
+      // defaultValue (no controlado) solo manda antes de la primera edición;
+      // después manda lo que escribe el usuario.
+      const sourceValue = userValue ?? (dirty ? undefined : defaultValue)
+
       if (
-        (
-          userValue != null ||
-          defaultValue != null
-        ) &&
+        sourceValue != null &&
         stateValue !== '-' &&
         (
           !decimalSeparator ||
@@ -928,9 +953,7 @@ const handleOnKeyDown = (
             dirty
               ? undefined
               : decimalScale,
-          value: String(
-            userValue ?? defaultValue
-          )
+          value: String(sourceValue)
         })
 
         return value
@@ -1009,12 +1032,12 @@ const handleOnKeyDown = (
                     *
                   </span>
                 </>
-              )
+                )
               : (
                 <>
                   {label}
                 </>
-              )}
+                )}
           </label>
         )}
 

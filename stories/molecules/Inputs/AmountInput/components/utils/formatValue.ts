@@ -1,5 +1,3 @@
-
-
 // ============================================================
 // formatValue.ts
 // ============================================================
@@ -8,6 +6,7 @@ import { type IntlConfig } from '../CurrencyInputProps'
 import { cleanValue } from './cleanValue'
 import { escapeRegExp } from './escapeRegExp'
 import { getSuffix } from './getSuffix'
+import { getNumberLocale } from '../../../../../../utils/numberLocale'
 
 export interface FormatValueOptions {
   value: string | undefined
@@ -61,10 +60,10 @@ export const formatValue = (
   let value =
     decimalSeparator !== '.'
       ? replaceDecimalSeparator(
-          _value,
-          decimalSeparator,
-          isNegative
-        )
+        _value,
+        decimalSeparator,
+        isNegative
+      )
       : _value
 
   if (
@@ -112,19 +111,20 @@ export const formatValue = (
   const numberFormatter =
     intlConfig
       ? new Intl.NumberFormat(
-          locale,
-          {
-            ...defaultNumberFormatOptions,
-            ...(currency && {
-              style: 'currency',
-              currency
-            })
-          }
-        )
+        locale,
+        {
+          ...defaultNumberFormatOptions,
+          ...(currency && {
+            style: 'currency',
+            currency
+          })
+        }
+      )
       : new Intl.NumberFormat(
-          undefined,
-          defaultNumberFormatOptions
-        )
+        // Formato de la tienda (no el del sistema, que varía por máquina).
+        getNumberLocale(),
+        defaultNumberFormatOptions
+      )
 
   const parts =
     numberFormatter.formatToParts(
@@ -240,7 +240,7 @@ export const formatValue = (
 const replaceDecimalSeparator = (
   value: string,
   decimalSeparator:
-    FormatValueOptions['decimalSeparator'],
+  FormatValueOptions['decimalSeparator'],
   isNegative: boolean
 ): string => {
   let newValue = value
@@ -280,14 +280,14 @@ const replaceParts = (
     decimalSeparator,
     decimalScale,
     disableGroupSeparators =
-      false
+    false
   }: Pick<
-    FormatValueOptions,
-    | 'prefix'
-    | 'groupSeparator'
-    | 'decimalSeparator'
-    | 'decimalScale'
-    | 'disableGroupSeparators'
+  FormatValueOptions,
+  | 'prefix'
+  | 'groupSeparator'
+  | 'decimalSeparator'
+  | 'decimalScale'
+  | 'disableGroupSeparators'
   >
 ): string => {
   return parts
@@ -378,9 +378,9 @@ const replaceParts = (
             decimalScale !==
             undefined
               ? value.slice(
-                  0,
-                  decimalScale
-                )
+                0,
+                decimalScale
+              )
               : value
           ]
         }
@@ -394,4 +394,3 @@ const replaceParts = (
     )
     .join('')
 }
-

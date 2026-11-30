@@ -35,7 +35,7 @@ export interface StatusMeta {
 export const DEFAULT_STATUS_META: Record<string, StatusMeta> = {
   approved: { label: 'Approved', dotColor: '#22c55e', labelColor: '#15803d' },
   awaiting: { label: 'Awaiting Approval', dotColor: '#fbbf24', labelColor: '#b45309' },
-  rejected: { label: 'Rejected', dotColor: '#ef4444', labelColor: '#b91c1c' },
+  rejected: { label: 'Rejected', dotColor: '#ef4444', labelColor: '#b91c1c' }
 }
 
 /**
@@ -62,7 +62,7 @@ export interface StatusBadgeProps {
 const SIZE_MAP = {
   sm: { dot: 6, font: 11, height: 20 },
   md: { dot: 8, font: 13, height: 40 },
-  lg: { dot: 10, font: 15, height: 60 },
+  lg: { dot: 10, font: 15, height: 60 }
 }
 
 /**
@@ -83,8 +83,10 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   statusMeta = {},
   size = 'md',
   onInvalid,
-  statusOrder = null,
+  statusOrder = null
 }) => {
+  // Id estable entre renders y entre servidor/cliente (antes Math.random en cada render).
+  const fallbackId = React.useId().replace(/:/g, '')
   // Ensure there is some source of status info
   if (!status && !statusOrder) {
     onInvalid?.('missing-status-and-statusOrder')
@@ -92,7 +94,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   }
 
   // Determine an effective id (prefer provided id, then statusOrder.idStatus, fallback to safe key)
-  const effectiveId = id ?? statusOrder?.idStatus ?? `status-${Math.random().toString(36).slice(2, 9)}`
+  const effectiveId = id ?? statusOrder?.idStatus ?? `status-${fallbackId}`
   if (!id && !statusOrder?.idStatus) {
     // keep backward-compatible behavior but do not block rendering when statusOrder exists
     onInvalid?.('missing-id')
@@ -118,7 +120,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
           paddingRight: 8,
           borderRadius: 5,
           height: sizeCfg.height,
-          width: 'fit-content',
+          width: 'fit-content'
 
         }}
       >
@@ -144,10 +146,10 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 
   // Legacy path: use status + statusMeta + DEFAULT_STATUS_META
   const merged = { ...DEFAULT_STATUS_META, ...statusMeta }
-  const meta = merged[status as string] ?? {
+  const meta = merged[status!] ?? {
     label: label ?? String(status),
     dotColor: '#9ca3af',
-    labelColor: '#6b7280',
+    labelColor: '#6b7280'
   }
 
   return (

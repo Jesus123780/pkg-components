@@ -3,21 +3,24 @@ import React from 'react'
 import { ProgressBar } from './index'
 
 describe('ProgressBar', () => {
-  it('should render with progress', () => {
+  it('renders an accessible progress bar with its width', () => {
     render(<ProgressBar progress={50} />)
-    const progressBarElement = screen.getByTestId('progress-bar')
-
-    // Ensure the progress bar is visible (opacity is not 0%)
-    const computedStyles = window.getComputedStyle(progressBarElement)
-    expect(computedStyles.opacity).not.toBe('0')
+    const bar = screen.getByRole('progressbar', { name: 'Progreso' })
+    expect(bar).toHaveAttribute('aria-valuenow', '50')
+    expect(bar).toHaveStyle({ width: '50%' })
   })
 
-  it('should change to final color when progress reaches final value', () => {
-    render(<ProgressBar final={100} progress={100} />)
-    const progressBarElement = screen.getByTestId('progress-bar')
+  it('clamps values outside 0-100', () => {
+    const { rerender } = render(<ProgressBar progress={140} />)
+    expect(screen.getByTestId('progress-bar')).toHaveStyle({ width: '100%' })
+    rerender(<ProgressBar progress={-5} />)
+    expect(screen.getByTestId('progress-bar')).toHaveStyle({ width: '0%' })
+    rerender(<ProgressBar progress={Number.NaN} />)
+    expect(screen.getByTestId('progress-bar')).toHaveAttribute('aria-valuenow', '0')
+  })
 
-    // Ensure the progress bar is visible (opacity is not 0%)
-    const computedStyles = window.getComputedStyle(progressBarElement)
-    expect(computedStyles.opacity).not.toBe('0')
+  it('hides itself from assistive tech when hidden', () => {
+    render(<ProgressBar progress={100} hidden />)
+    expect(screen.getByTestId('progress-bar')).toHaveAttribute('aria-hidden', 'true')
   })
 })

@@ -1,25 +1,9 @@
-import { abbrValue, parseAbbrValue } from '../parseAbbrValue';
+import { parseAbbrValue } from '../parseAbbrValue';
+import { setNumberLocale } from '../../../../../../../utils/numberLocale'
 
-describe('abbrValue', () => {
-  it('should not convert value under 1000', () => {
-    expect(abbrValue(999)).toEqual('999');
-  });
-
-  it('should convert thousand to k', () => {
-    expect(abbrValue(1000)).toEqual('1k');
-    expect(abbrValue(1500)).toEqual('1.5k');
-    expect(abbrValue(10000)).toEqual('10k');
-  });
-
-  it('should work with comma as decimal separator', () => {
-    expect(abbrValue(1500, ',')).toEqual('1,5k');
-  });
-
-  it('should work with decimal places option', () => {
-    expect(abbrValue(123456, '.')).toEqual('0.123456M');
-    expect(abbrValue(123456, '.', 2)).toEqual('0.12M');
-  });
-});
+// Specs de react-currency-input-field: asumen separadores en-US.
+beforeAll(() => { setNumberLocale('en-US') })
+afterAll(() => { setNumberLocale('es-CO') })
 
 describe('parseAbbrValue', () => {
   it('should return undefined if cannot parse', () => {

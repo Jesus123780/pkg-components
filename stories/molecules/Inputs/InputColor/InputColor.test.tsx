@@ -53,17 +53,23 @@ describe('InputColor', () => {
   test('copies the hex value', () => {
     Object.assign(navigator, {
       clipboard: {
-        writeText: jest.fn(),
+        writeText: jest.fn().mockResolvedValue(undefined),
       },
     })
 
     render(<InputColor value="#ff0000" />)
 
-    fireEvent.click(screen.getByRole('button')) // open panel
+    fireEvent.click(screen.getAllByRole('button')[0]) // open panel
 
-    const copyButton = screen.getByText('Copiar')
-    fireEvent.click(copyButton)
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar color' }))
 
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('#ff0000')
+  })
+
+  test('does not crash when the Clipboard API is unavailable', () => {
+    Object.assign(navigator, { clipboard: undefined })
+    render(<InputColor value="#ff0000" />)
+    fireEvent.click(screen.getAllByRole('button')[0])
+    expect(() => fireEvent.click(screen.getByRole('button', { name: 'Copiar color' }))).not.toThrow()
   })
 })

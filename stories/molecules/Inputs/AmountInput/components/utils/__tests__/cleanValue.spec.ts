@@ -1,4 +1,9 @@
 import { cleanValue } from '../cleanValue';
+import { setNumberLocale } from '../../../../../../../utils/numberLocale'
+
+// Specs de react-currency-input-field: asumen separadores en-US.
+beforeAll(() => { setNumberLocale('en-US') })
+afterAll(() => { setNumberLocale('es-CO') })
 
 describe('cleanValue', () => {
   it('should remove group separator in string', () => {

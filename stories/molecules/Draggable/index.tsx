@@ -18,6 +18,7 @@ export const DraggableComponent = ({
 }) => {
   const elemRef = useRef(null)
   const dragProps = useRef()
+  const validationRef = useRef(() => {})
   useEffect(() => {
     if (elemRef.current) {
       elemRef.current.style.left = `${minX | 0}px`
@@ -50,7 +51,8 @@ export const DraggableComponent = ({
   const startDragging = useCallback(({ clientX, clientY }) => {
     const valueX = dragProps.current.dragStartLeft + clientX - dragProps.current.dragStartX
     const valueY = dragProps.current.dragStartTop + clientY - dragProps.current.dragStartY
-    handleValidation({ valueX, valueY })
+    // El listener de window es estable: lee siempre la validación con los límites actuales.
+    validationRef.current({ valueX, valueY })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
@@ -78,6 +80,7 @@ export const DraggableComponent = ({
       elemRef.current.style.top = `${valueY}px`
     }
   }, [maxX, maxY, minX, minY, moveX, moveY])
+  validationRef.current = handleValidation
   return (
     <div
       data-testid='draggable-element'
