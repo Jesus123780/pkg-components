@@ -8,7 +8,9 @@
   min-width: 10rem;
   padding: 0.5rem 0;
   position: fixed;
-  width: min-content;
+  width: max-content;
+  min-width: 180px;
+  max-width: min(320px, calc(100vw - 16px));
   z-index: 9999;
   animation: fadeInScale 0.12s ease-out;
 }
@@ -40,4 +42,16 @@
   background-color: var(--color-background-gray);
   color: var(--color-text-black);
   border-left: 3px solid var(--color-text-primary);
+}
+
+.heading {
+  padding: 0.375rem 0.75rem 0.25rem;
+  color: var(--color-text-gray-light);
+  font-size: var(--font-size-xs, 0.75rem);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dropdownItem:focus-visible {
+  outline: 2px solid var(--color-secondary-blue, #0062ff);
+  outline-offset: -2px;
 }

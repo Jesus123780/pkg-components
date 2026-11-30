@@ -17,13 +17,19 @@ interface DropdownMenuProps {
   show: boolean
   position?: { x: number, y: number }
   onClose?: () => void
+  /** Accessible name of the menu. */
+  ariaLabel?: string
+  /** Optional heading shown above the options (not focusable). */
+  heading?: string
 }
 
 export const DropdownMenu: React.FC<DropdownMenuProps> = ({
   options = [],
   show,
   position,
-  onClose
+  onClose,
+  ariaLabel = 'Context menu',
+  heading
 }) => {
   const menuRef = useRef<HTMLDivElement>(null)
   const [coords, setCoords] = useState({ top: 0, left: 0 })
@@ -73,6 +79,25 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
     }
   }, [show, onClose])
 
+  // Keyboard: focus the first enabled option on open; arrows/Home/End move; Enter/Space run.
+  useEffect(() => {
+    if (!show) return
+    const first = menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')
+    first?.focus()
+  }, [show])
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])') ?? [])
+    if (items.length === 0) return
+    const index = items.indexOf(document.activeElement as HTMLElement)
+    const go = (next: number) => { event.preventDefault(); items[(next + items.length) % items.length]?.focus() }
+    if (event.key === 'ArrowDown') go(index + 1)
+    else if (event.key === 'ArrowUp') go(index - 1)
+    else if (event.key === 'Home') go(0)
+    else if (event.key === 'End') go(items.length - 1)
+    else if (event.key === 'Tab') onClose?.()
+  }
+
   if (!show) return null
 
   return (
@@ -81,17 +106,27 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
       className={`${styles.container} ${styles.animate}`}
       style={{ top: coords.top, left: coords.left }}
       role="menu"
-      aria-label="Context menu"
+      aria-label={ariaLabel}
+      onKeyDown={handleKeyDown}
     >
+      {heading != null && <div className={styles.heading} role="presentation">{heading}</div>}
       {options.map((option, i) => (
         <React.Fragment key={`option_${i}`}>
           {option.separatorBefore && <div className={styles.separator} />}
           <div
             role="menuitem"
             tabIndex={-1}
+            aria-disabled={option.disabled === true}
             className={`${styles.dropdownItem} ${option.disabled ? styles.disabled : ''}`}
             onClick={() => {
               if (!option.disabled) {
+                option.action?.()
+                onClose?.()
+              }
+            }}
+            onKeyDown={event => {
+              if ((event.key === 'Enter' || event.key === ' ') && !option.disabled) {
+                event.preventDefault()
                 option.action?.()
                 onClose?.()
               }

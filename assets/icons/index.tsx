@@ -413,7 +413,7 @@ export const IconChart: React.FC<IconProps> = ({ size, color }) => {
       width={size ?? 800}
       xmlns='http://www.w3.org/2000/svg'
       style={{ color }}
-      stroke={color}
+      stroke={color ?? 'currentColor'}
     >
       <defs>
         <style>
@@ -2674,6 +2674,21 @@ export const IconShield: React.FC<IconProps> = ({ size, color }) => {
     >
       <path d='M17.5 34.44a3.07 3.07 0 0 1-1.61-.44l-6.07-3.55A14.79 14.79 0 0 1 2.25 17.7V8a3.2 3.2 0 0 1 2.09-3L16.4.57a3.2 3.2 0 0 1 2.2 0L30.66 5a3.2 3.2 0 0 1 2.09 3v9.7a14.79 14.79 0 0 1-7.57 12.75L19.11 34a3.07 3.07 0 0 1-1.61.44Zm0-31.56a.67.67 0 0 0-.24 0L5.2 7.33a.69.69 0 0 0-.45.67v9.7a12.3 12.3 0 0 0 6.33 10.59l6.07 3.56a.73.73 0 0 0 .7 0l6.07-3.56a12.3 12.3 0 0 0 6.33-10.59V8a.69.69 0 0 0-.45-.65L17.74 2.92a.67.67 0 0 0-.24-.04Z' />
       <path d='M16.4 22.35a1.3 1.3 0 0 1-.81-.29l-4.27-3.6a1.25 1.25 0 0 1 1.61-1.92l3.35 2.82 5.72-6.3a1.25 1.25 0 0 1 1.86 1.68l-6.48 7.2a1.27 1.27 0 0 1-.98.41Z' />
+    </svg>
+  )
+}
+
+export const IconLock: React.FC<IconProps> = ({ size, color }) => {
+  return (
+    <svg
+      xmlns='http://www.w3.org/2000/svg'
+      viewBox='0 0 24 24'
+      width={size}
+      height={size}
+      fill={color ?? getGlobalStyle('--color-icons-black')}
+    >
+      <path d='M17 9V7A5 5 0 0 0 7 7v2a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-7a3 3 0 0 0-3-3ZM9 7a3 3 0 0 1 6 0v2H9Zm9 12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1Z' />
+      <path d='M12 13a1.5 1.5 0 0 0-1 2.62V17a1 1 0 0 0 2 0v-1.38A1.5 1.5 0 0 0 12 13Z' />
     </svg>
   )
 }

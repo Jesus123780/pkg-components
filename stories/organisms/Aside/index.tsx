@@ -13,8 +13,8 @@ import {
   Button,
   Column,
   Icon,
+  Icons,
   Overline,
-  Row,
   Text
 } from '../../atoms'
 import {
@@ -62,6 +62,8 @@ interface MemoAsideProps {
   isElectron?: boolean
   handleCollapsedMenu?: () => void
   pathname: DashboardPath | string
+  /** Current query string (e.g. `tab=roles`), to tell apart entries that share a pathname. */
+  search?: string
   setIsDragDisabled?: Dispatch<SetStateAction<boolean>>
   /**
    * Quick actions allowed for the active role (RBAC). Defaults to all, so
@@ -74,6 +76,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
   isElectron = false,
   isMobile = false,
   pathname,
+  search = '',
   version = '0.0.0',
   logicalVersion = '0.0.0',
   setCollapsed,
@@ -132,6 +135,10 @@ const MemoAside: React.FC<MemoAsideProps> = ({
   useEffect(() => {
     setIsDragDisabled?.(!isEditingModules)
   }, [isEditingModules, setIsDragDisabled])
+  // Reordenar solo tiene sentido con el menú expandido (en colapsado el asa desplazaría los iconos).
+  useEffect(() => {
+    if (isCollapsedMenu) setIsEditingModules(false)
+  }, [isCollapsedMenu])
   const [active, setActive] = useState<boolean | number>(false)
   const [closedActiveGroup, setClosedActiveGroup] = useState<number | null>(null)
   useEffect(() => { setClosedActiveGroup(null) }, [pathname])
@@ -158,6 +165,8 @@ const MemoAside: React.FC<MemoAsideProps> = ({
   }
 
   const modulesArray = modules ?? []
+  const hasStore = typeof dataStore?.storeName === 'string' && dataStore.storeName.trim() !== '' &&
+    typeof dataStore?.idStore === 'string' && dataStore.idStore.trim() !== ''
 
   useEffect(() => {
     function handleKeyDown (event: KeyboardEvent): void {
@@ -190,8 +199,28 @@ const MemoAside: React.FC<MemoAsideProps> = ({
   }
 
   /** Menu paths may carry a query (`products/products?all=true`); the pathname never does. */
-  const isCurrent = (path?: string | null): boolean =>
-    Boolean(path) && !String(path).startsWith('?') && `/${String(path).split('?')[0]}` === pathname
+  const isCurrent = (path?: string | null): boolean => {
+    if (!path || String(path).startsWith('?')) return false
+    const [entryPath, entryQuery = ''] = String(path).split('?')
+    if (`/${entryPath}` !== pathname) return false
+    if (!entryQuery) return true
+    // Entries sharing a pathname (management?tab=roles|employees) also match their query.
+    const current = new URLSearchParams(search)
+    const expected = new URLSearchParams(entryQuery)
+    const keys = Array.from(new Set(entryQuery.split('&').map(pair => decodeURIComponent(pair.split('=')[0] ?? '')).filter(Boolean)))
+    return keys.every(key => current.get(key) === expected.get(key))
+  }
+
+  /**
+   * The active submodule of a group: exact match (path + query) first; when the
+   * URL has no query (default tab), the first entry sharing the pathname.
+   */
+  const activeSubPath = (items: Array<{ smPath?: string | null }>): string | null => {
+    const paths = items.map(item => String(item?.smPath ?? '')).filter(path => path && !path.startsWith('?'))
+    const exact = paths.find(path => isCurrent(path))
+    if (exact) return exact
+    return paths.find(path => `/${path.split('?')[0]}` === pathname && !search) ?? null
+  }
 
   const isDashboardRoute = (currentPathname: DashboardPath | string): boolean => {
     return currentPathname.startsWith('/dashboard')
@@ -211,7 +240,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
       )}
 
       <div
-        className={`${styles.containerAside} ${isMobile && collapsed ? styles.collapsed : ''}`}
+        className={clsx(styles.containerAside, { [styles.collapsed]: isMobile && collapsed, [styles.rail]: isCollapsedMenu && !isMobile })}
         style={
           isMobile
             ? {
@@ -225,21 +254,14 @@ const MemoAside: React.FC<MemoAsideProps> = ({
           <div
             className={styles.sidebarBody}
           >
-            <div>
-              <Row className={styles['sidebar-header']}>
-                <Column
-                  className={styles['sidebar-header-column']}
-                  style={isMobile && isCollapsedMenu ? { width: 'min-content' } : {}}
-                >
-                  {null}
-                </Column>
-
-                <Button
+            <div className={styles.top}>
+              <div className={clsx(styles['sidebar-header'], { [styles.headerCollapsed]: isCollapsedMenu })}>
+                <button
+                  type='button'
                   className={styles['sidebar-header-button']}
-                  styles={{
-                    border: 'none',
-                    padding: '5px 3px'
-                  }}
+                  aria-label={isCollapsedMenu ? 'Expandir menú' : 'Contraer menú'}
+                  aria-expanded={!isCollapsedMenu}
+                  title={isCollapsedMenu ? 'Expandir menú' : 'Contraer menú'}
                   onClick={() => handleCollapsedMenu()}
                 >
                   <Icon
@@ -247,8 +269,8 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                     icon='IconAside'
                     size={21}
                   />
-                </Button>
-              </Row>
+                </button>
+              </div>
 
               {isElectron && <NavigationButtons />}
 
@@ -305,22 +327,18 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                 </div>
               </Portal>
 
-              {!isCollapsedMenu &&
-                typeof dataStore?.storeName === 'string' &&
-                dataStore.storeName.trim() !== '' &&
-                typeof dataStore?.idStore === 'string' &&
-                dataStore.idStore.trim() !== '' && (
-                  <Link href={`/dashboard/${dataStore.storeName.replace(/ /g, '-')}/${dataStore.idStore}`}>
-                    <Text
-                      as='h2'
-                      lineHeight='sm'
-                      className={styles['sidebar-header-text']}
-                      size='3xl'
-                      align='center'
-                    >
-                      {storeName}
-                    </Text>
-                  </Link>
+              {!isCollapsedMenu && hasStore && (
+                <Link href={`/dashboard/${String(storeName).replace(/ /g, '-')}/${String(dataStore.idStore)}`}>
+                  <Text
+                    as='h2'
+                    lineHeight='sm'
+                    className={styles['sidebar-header-text']}
+                    size='3xl'
+                    align='center'
+                  >
+                    {storeName}
+                  </Text>
+                </Link>
               )}
 
               {uState === '1' && (
@@ -333,17 +351,23 @@ const MemoAside: React.FC<MemoAsideProps> = ({
 
               {!isCollapsedMenu && hasQuickActions && (
                 <div ref={triggerRef}>
-                <Button
-                  onClick={() => setShow(previous => !previous)}
-                  className={styles.button_global_create}
-                >
-                  Agregar nuevo
-                </Button>
+                  <Button
+                    onClick={() => setShow(previous => !previous)}
+                    className={styles.button_global_create}
+                  >
+                    Agregar nuevo
+                  </Button>
                 </div>
               )}
             </div>
 
             <Column className={styles['sidebar-header-router']}>
+              {isEditingModules && !isCollapsedMenu && (
+                <p className={styles.editHint}>
+                  <Icon icon='IconDragHandle' size={14} />
+                  Arrastra desde el asa para reordenar
+                </p>
+              )}
               <DragDropContext onDragEnd={onDragEnd}>
                 <Droppable
                   droppableId='modules'
@@ -352,11 +376,14 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                   isCombineEnabled={false}
                   ignoreContainerClipping={false}
                 >
-                  {(provided: any) => (
+                  {(provided: any, dropSnapshot: any) => (
                     <div
                       {...provided.droppableProps}
                       ref={provided.innerRef}
-                      className={styles.modulesContainer}
+                      className={clsx(styles.modulesContainer, {
+                        [styles.modulesEditing]: isEditingModules && !isCollapsedMenu,
+                        [styles.modulesDraggingOver]: Boolean(dropSnapshot?.isDraggingOver)
+                      })}
                     >
                       {modulesArray.map((module, index) => {
                         const subModules = module?.subModules ?? []
@@ -364,7 +391,8 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                         const action = module?.mPath?.startsWith('?')
                         const mPath = action === true ? '' : (module?.mPath as string)
                         const isActive = !action && isCurrent(mPath)
-                        const hasActiveChild = subModules.some((item: { smPath?: string | null }) => isCurrent(item?.smPath))
+                        const activeChildPath = activeSubPath(subModules)
+                        const hasActiveChild = activeChildPath !== null
                         const draggableId = String(module?.mId ?? `module-${index}`)
 
                         return (
@@ -372,19 +400,35 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                             key={draggableId}
                             draggableId={draggableId}
                             index={index}
-                            isDragDisabled={!isEditingModules}
+                            isDragDisabled={!isEditingModules || isCollapsedMenu}
                           >
-                            {(dragProvided: any) => (
+                            {(dragProvided: any, dragSnapshot: any) => (
                               <div
                                 ref={dragProvided.innerRef}
                                 {...dragProvided.draggableProps}
-                                {...dragProvided.dragHandleProps}
-                                className={clsx(styles.containerOption, { [styles.editing]: isEditingModules, [styles.optionActive]: isActive || hasActiveChild })}
+                                className={clsx(styles.containerOption, {
+                                  [styles.editing]: isEditingModules && !isCollapsedMenu,
+                                  [styles.dragging]: Boolean(dragSnapshot?.isDragging),
+                                  [styles.optionActive]: isActive || hasActiveChild
+                                })}
                                 style={{
                                   // No sobrescribir transform/position que requiere el drag and drop.
                                   ...dragProvided.draggableProps.style
                                 }}
                               >
+                                {/* Asa de arrastre: siempre montada (la exige react-beautiful-dnd), visible solo al editar. */}
+                                <span
+                                  {...dragProvided.dragHandleProps}
+                                  className={styles.dragHandle}
+                                  aria-label={`Mover ${String(module?.mName ?? '')}`}
+                                  aria-hidden={!isEditingModules}
+                                  tabIndex={isEditingModules ? 0 : -1}
+                                  title={isEditingModules ? 'Arrastra para mover' : undefined}
+                                >
+                                  <Icon icon='IconDragHandle' size={16} />
+                                </span>
+
+                                <div className={styles.optionBody}>
                                 {!existSubModules && (
                                   <CustomLinkAside
                                     onClick={() => handleClickAction(module.mPath as string)}
@@ -398,19 +442,27 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                                   />
                                 )}
 
-                                {existSubModules && !isCollapsedMenu && (
-                                  <span
-                                    style={{
-                                      cursor: 'pointer',
-                                      fontSize: '.8rem',
-                                      padding: '10px',
-                                      display: 'block',
-                                      fontWeight: '600',
-                                      color: getGlobalStyle('--color-neutral-gray-dark')
-                                    }}
-                                  >
-                                    {module.mName}
-                                  </span>
+                                {/* Colapsado: los submódulos se muestran como iconos para no perder accesos. */}
+                                {existSubModules && isCollapsedMenu && (
+                                  <div className={styles.collapsedGroup} role='group' aria-label={module?.mName}>
+                                    {subModules.map((item: any, subIndex: number) => {
+                                      const subPath = String(item?.smPath ?? '')
+                                      const subAction = subPath.startsWith('?')
+                                      return (
+                                        <CustomLinkAside
+                                          key={item?.smId ?? `${draggableId}-collapsed-${subIndex}`}
+                                          mPath={subAction ? '' : subPath}
+                                          action={subAction}
+                                          onClick={subAction ? () => handleClickAction(subPath) : undefined}
+                                          mIcon={item?.smIcon}
+                                          mName={item?.smName}
+                                          isActive={subPath === activeChildPath}
+                                          collapsed
+                                          motion={!isEditingModules}
+                                        />
+                                      )
+                                    })}
+                                  </div>
                                 )}
 
                                 <div>
@@ -427,8 +479,10 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                                         }
                                       }}
                                       index={active}
-                                      icon='IconTicket'
+                                      icon={module?.mIcon && module.mIcon in Icons ? module.mIcon : 'IconTicket'}
                                       label={module.mName}
+                                      className={styles.navGroup}
+                                      hasActiveChild={hasActiveChild}
                                     >
                                       {subModules.map((item: any, subIndex: number) => (
                                         <div
@@ -442,13 +496,14 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                                             onClick={String(item?.smPath ?? '').startsWith('?') ? () => handleClickAction(String(item.smPath)) : undefined}
                                             mIcon={item?.smIcon}
                                             mName={item?.smName}
-                                            isActive={isCurrent(String(item?.smPath ?? ''))}
+                                            isActive={String(item?.smPath ?? '') === activeChildPath}
                                             motion={!isEditingModules}
                                           />
                                         </div>
                                       ))}
                                     </Options>
                                   )}
+                                </div>
                                 </div>
                               </div>
                             )}
@@ -462,7 +517,8 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                 </Droppable>
               </DragDropContext>
 
-              {can.editModules && (
+              {can.editModules && !isCollapsedMenu && (
+                <div className={styles.editToggle}>
                 <ToggleSwitch
                   checked={isEditingModules}
                   id='edit_modules'
@@ -470,22 +526,19 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                   onChange={() => setIsEditingModules((previous) => !previous)}
                   successColor='green'
                 />
+                </div>
               )}
             </Column>
           </div>
 
           <Pulse active={connected} />
 
-          <Column
-            justifyContent='center'
-            alignItems='center'
-            className={styles['sidebar-footer']}
-            style={isCollapsedMenu ? { display: 'none' } : {}}
-          >
-            <Text color='gray-dark'>version: {version}</Text>
-            <Text color='gray-dark'>UI: {packageJson.version}</Text>
-            <Text color='gray-dark'>logical: {logicalVersion}</Text>
-          </Column>
+          {!isCollapsedMenu && (
+            <div className={styles['sidebar-footer']}>
+              <span>Versión {version} · UI {packageJson.version}</span>
+              <span>Lógica {logicalVersion}</span>
+            </div>
+          )}
         </Column>
       </div>
     </>

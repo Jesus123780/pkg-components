@@ -1656,6 +1656,7 @@ export const Table: React.FC<TableProps> = ({
                       }}
                       data-col-index={index}
                       data-column-id={column.id}
+                      data-justify={column.justify ?? 'flex-start'}
                       role='columnheader'
                       aria-colindex={index + 1}
                       aria-label={

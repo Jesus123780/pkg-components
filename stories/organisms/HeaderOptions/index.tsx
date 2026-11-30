@@ -105,6 +105,16 @@ export const Options = ({
       ? 'blocked'
       : canSendTest ? 'active' : isConsentGranted ? 'pending' : 'inactive'
 
+  // Escape closes the panel wherever the focus is (usually still on the trigger).
+  useEffect(() => {
+    if (openIndex === false) return
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setOpenIndex(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [openIndex])
+
   const handleToggle = useCallback(
     (index: number) => setOpenIndex(previous => toggleIndex(previous, index)),
     []
@@ -210,7 +220,6 @@ export const Options = ({
         role='dialog'
         aria-label='Centro de actividad'
         aria-hidden={openIndex !== 2}
-        onKeyDown={(event) => { if (event.key === 'Escape') setOpenIndex(false) }}
       >
         <header className={styles.panelHeader}>
           <Text as='h2' weight='semibold' size='lg'>Centro de actividad</Text>

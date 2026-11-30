@@ -28,6 +28,13 @@ export interface SettingsPanelProps {
   readOnlyMessage?: string
   searchable?: boolean
   onChange: (key: string, value: SettingsValue) => void
+  /** Keys that differ from their default; enables the "Restablecer" actions. */
+  customizedKeys?: string[]
+  resetting?: boolean
+  /** Restores the defaults of the given keys. */
+  onReset?: (keys: string[]) => void
+  /** Extra content rendered after the sections (e.g. a change history). */
+  children?: React.ReactNode
 }
 
 const normalize = (text: string): string =>
@@ -48,8 +55,18 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   readOnly = false,
   readOnlyMessage,
   searchable = true,
-  onChange
+  onChange,
+  customizedKeys = [],
+  resetting = false,
+  onReset,
+  children
 }) => {
+  // Only fields rendered by this panel count (hidden/legacy keys are ignored).
+  const customized = useMemo(() => {
+    const known = new Set(sections.flatMap(section => section.fields.map(field => field.key)))
+    return new Set(customizedKeys.filter(key => known.has(key)))
+  }, [customizedKeys, sections])
+  const canReset = Boolean(onReset) && !readOnly
   const [query, setQuery] = useState('')
 
   const visibleSections = useMemo(() => {
@@ -74,6 +91,16 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           {badge && <span className={styles.badge}>{badge}</span>}
         </div>
         {description && <p className={styles.subtitle}>{description}</p>}
+        {canReset && customized.size > 0 && (
+          <button
+            className={styles.linkButton}
+            disabled={resetting}
+            onClick={() => onReset?.(Array.from(customized))}
+            type='button'
+          >
+            {resetting ? 'Restableciendo…' : `Restablecer todo (${customized.size})`}
+          </button>
+        )}
         {searchable && (
           <input
             aria-label='Buscar ajuste'
@@ -117,13 +144,28 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             >
               <div className={styles.cardHeader}>
                 {section.icon && <Icon icon={section.icon} size={20} />}
-                <div>
+                <div className={styles.cardHeaderText}>
                   <h2 className={styles.cardTitle} id={`settings-${section.id}-title`}>{section.title}</h2>
                   {section.description && <p className={styles.description}>{section.description}</p>}
                 </div>
+                {canReset && (() => {
+                  const keys = section.fields.map(field => field.key).filter(key => customized.has(key))
+                  return keys.length > 0 && (
+                    <button
+                      aria-label={`Restablecer ${section.title}`}
+                      className={styles.linkButton}
+                      disabled={resetting}
+                      onClick={() => onReset?.(keys)}
+                      type='button'
+                    >
+                      Restablecer
+                    </button>
+                  )
+                })()}
               </div>
               {section.fields.map((field) => (
                 <SettingsField
+                  customized={customized.has(field.key)}
                   field={field}
                   key={field.key}
                   onChange={onChange}
@@ -135,6 +177,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
               ))}
             </section>
           ))}
+      {!loading && children}
     </main>
   )
 }

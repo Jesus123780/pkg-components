@@ -17,6 +17,8 @@ export interface SettingsFieldProps {
   values: SettingsValues
   status?: SettingsFieldStatus
   readOnly?: boolean
+  /** Value differs from the default (shows a subtle marker). */
+  customized?: boolean
   onChange: (key: string, value: SettingsValue) => void
 }
 
@@ -45,6 +47,7 @@ export const SettingsField: React.FC<SettingsFieldProps> = ({
   values,
   status = 'idle',
   readOnly = false,
+  customized = false,
   onChange
 }) => {
   const id = `setting-${field.key}`
@@ -205,6 +208,7 @@ export const SettingsField: React.FC<SettingsFieldProps> = ({
       <div className={styles.fieldText}>
         <label className={styles.label} htmlFor={id} id={`${id}-label`}>
           {field.label}
+          {customized && <span aria-hidden='true' className={styles.customDot} title='Personalizado' />}
         </label>
         {field.description && <p className={styles.description}>{field.description}</p>}
       </div>

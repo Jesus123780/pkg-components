@@ -795,3 +795,83 @@
     transform: none;
   }
 }
+
+/* =========================================================
+   Header alignment: titles line up with their body cells.
+   - Symmetric padding (same as body cells: 0.5rem).
+   - The column grip floats in the left gutter, so it never shifts the title.
+   - `justify` of the column applies to the header too.
+   ========================================================= */
+.headerRow .section__content {
+  padding-inline: var(--spacing-md, 0.5rem);
+}
+
+.headerRow .dragHandle {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  flex: none;
+  width: 8px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  transform: translateY(-50%);
+}
+
+.headerRow .section__content:hover .dragHandle,
+.headerRow .section__content:focus-visible .dragHandle,
+.headerRow .section__content[data-dragging='true'] .dragHandle {
+  opacity: 0.5;
+}
+
+.headerRow [data-justify='center'] .headerMain,
+.headerRow [data-justify='flex-end'] .headerMain,
+.headerRow [data-justify='center'] .titleZone,
+.headerRow [data-justify='flex-end'] .titleZone {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+}
+
+.headerRow [data-justify='center'] .titleZone,
+.headerRow [data-justify='flex-end'] .titleZone,
+.headerRow [data-justify='center'] .title,
+.headerRow [data-justify='flex-end'] .title {
+  flex: 0 1 auto;
+}
+
+.headerRow [data-justify='center'] .dragHandle + .headerMain .titleZone,
+.headerRow [data-justify='flex-end'] .dragHandle + .headerMain .titleZone {
+  padding-inline-start: 0;
+}
+
+/* Same title size in every column (narrow columns truncate instead). */
+.headerRow .title {
+  font-size: var(--font-size-md, 0.875rem);
+}
+
+/* Centered / end columns: header controls (sort, ⋮ format) float at the right
+   edge so they never push the title off the column's axis. */
+.headerRow [data-justify='center'] .sortControls,
+.headerRow [data-justify='center'] .formatButton,
+.headerRow [data-justify='flex-end'] .sortControls,
+.headerRow [data-justify='flex-end'] .formatButton {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+}
+
+.headerRow [data-justify='center'] .sortControls + .formatButton {
+  right: 26px;
+}
+
+/* Header cells without a title (e.g. a select-all checkbox column). */
+.headerRow [data-justify='center'] .title:empty {
+  display: none;
+}
+
+.headerRow [data-justify='center'] .customTitleContent {
+  max-width: none;
+}

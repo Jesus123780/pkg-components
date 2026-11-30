@@ -41,29 +41,39 @@ const zoomIn = keyframes`
   }
 `
 
-const CheckboxLabel = styled.label<{ checked: boolean, $hasLabel: boolean }>`
-  align-items: center;
+type CheckboxSize = 'sm' | 'md'
+
+/** Box sizes per variant: `sm` is the minimal one for dense forms and long legal labels. */
+const BOX: Record<CheckboxSize, { box: string, mark: number, gap: string, top: string, radius: string }> = {
+  md: { box: '1.5em', mark: 15, gap: '1em', top: '0.6em', radius: '5px' },
+  sm: { box: '16px', mark: 9, gap: '0.625rem', top: '0.2em', radius: '4px' }
+}
+
+const CheckboxLabel = styled.label<{ checked: boolean, $hasLabel: boolean, $size: CheckboxSize }>`
+  align-items: ${(props) => (props.$size === 'sm' ? 'flex-start' : 'center')};
   color: var(--color-base-black);
   display: flex;
-  margin: 0.6em 0;
+  margin: ${(props) => (props.$size === 'sm' ? '0' : '0.6em 0')};
   position: relative;
   transition: color 250ms cubic-bezier(0.4, 0, 0.23, 1);
   &&::before {
     align-items: center;
     background: transparent;
-    border-radius: 5px;
-    box-shadow: 0 0 0 2px var(--color-feedback-success-light) inset;
+    border-radius: ${(props) => BOX[props.$size].radius};
+    box-shadow: 0 0 0 ${(props) => (props.$size === 'sm' ? '1.5px' : '2px')} var(--checkbox-color, var(--color-feedback-success-light)) inset;
     content: "";
     cursor: pointer;
     display: flex;
-    height: 1.5em;
+    height: ${(props) => BOX[props.$size].box};
     justify-content: center;
+    flex-shrink: 0;
+    ${(props) => (props.$size === 'sm' ? css`margin-top: ${BOX.sm.top};` : '')}
     /* Only separate the box from its text when there is text: an empty
        margin pushed the box off-center inside table cells. */
-    margin-right: ${(props) => (props.$hasLabel ? '1em' : '0')};
-    min-width: 1.5em;
+    margin-right: ${(props) => (props.$hasLabel ? BOX[props.$size].gap : '0')};
+    min-width: ${(props) => BOX[props.$size].box};
     transition: all 250ms cubic-bezier(0.4, 0, 0.23, 1);
-    width: 1.5em;
+    width: ${(props) => BOX[props.$size].box};
 
     ${(props) =>
     props.checked &&
@@ -71,7 +81,7 @@ const CheckboxLabel = styled.label<{ checked: boolean, $hasLabel: boolean }>`
         content: "";
         color: #fff;
         cursor: pointer;
-        box-shadow: 0 0 0 1em var(--color-feedback-success-light) inset;
+        box-shadow: 0 0 0 1em var(--checkbox-color, var(--color-feedback-success-light)) inset;
         animation: ${checkboxCheck} 200ms cubic-bezier(0.4, 0, 0.23, 1);
       `}
   }
@@ -84,28 +94,44 @@ const CheckboxLabel = styled.label<{ checked: boolean, $hasLabel: boolean }>`
  * Centered over the 1.5em box (label margin 0.6em) and transparent to clicks
  * so clicking the mark toggles the input.
  */
-const CheckboxSvg = styled.div<{ $animate: boolean }>`
+const CheckboxSvg = styled.div<{ $animate: boolean, $size: CheckboxSize }>`
   align-items: center;
   animation: ${({ $animate }) => ($animate ? css`${zoomIn} 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)` : 'none')};
   display: flex;
-  height: 1.5em;
+  height: ${({ $size }) => BOX[$size].box};
   justify-content: center;
   left: 0;
   pointer-events: none;
   position: absolute;
-  top: 0.6em;
+  top: ${({ $size }) => BOX[$size].top};
   transform-origin: center;
-  width: 1.5em;
+  width: ${({ $size }) => BOX[$size].box};
   z-index: var(--z-index-5);
 `
 
-const CheckboxAtom = styled.input`
-  bottom: 5.5px;
-      opacity: 0;
-  left: -5.5px;
+const CheckboxAtom = styled.input<{ $size: CheckboxSize }>`
+  opacity: 0;
   position: absolute;
   z-index: var(--z-index-10);
   cursor: pointer;
+  ${({ $size }) => ($size === 'sm'
+    ? css`
+      top: ${BOX.sm.top};
+      left: 0;
+      width: ${BOX.sm.box};
+      height: ${BOX.sm.box};
+      margin: 0;
+    `
+    : css`
+      bottom: 5.5px;
+      left: -5.5px;
+    `)}
+
+  /* The input is invisible: show keyboard focus on the visible box. */
+  &:focus-visible + label::before {
+    outline: 2px solid var(--checkbox-color, var(--color-feedback-success-light));
+    outline-offset: 2px;
+  }
 `
 
 interface CheckboxProps {
@@ -116,6 +142,8 @@ interface CheckboxProps {
   indeterminate?: boolean
   label?: any
   name?: any
+  /** `md` (default) keeps the original look; `sm` is a compact, minimal box. */
+  size?: CheckboxSize
   onChange: (event: React.ChangeEvent<HTMLInputElement>, id?: any) => void
 }
 
@@ -128,6 +156,7 @@ export const CheckboxCubeToMemo: React.FC<CheckboxProps> = ({
   label,
   name,
   onChange = () => { },
+  size = 'md',
   ...restProps
 }) => {
   const inputEl = useRef<HTMLInputElement>(null)
@@ -145,11 +174,11 @@ export const CheckboxCubeToMemo: React.FC<CheckboxProps> = ({
       {...restProps}
     >
       {checked && (
-        <CheckboxSvg $animate={checked}>
+        <CheckboxSvg $animate={checked} $size={size}>
           <Icon
             color={getGlobalStyle('--color-icons-white')}
             icon='IconMiniCheck'
-            size={15}
+            size={BOX[size].mark}
           />
         </CheckboxSvg>
       )}
@@ -161,11 +190,13 @@ export const CheckboxCubeToMemo: React.FC<CheckboxProps> = ({
         onChange={handleChange}
         ref={inputEl}
         type="checkbox"
+        $size={size}
       />
       <CheckboxLabel
         $hasLabel={label !== undefined && label !== null && label !== ''}
         className={className ?? ''}
         checked={checked}
+        $size={size}
         htmlFor={`checkbox-${id}`}
       >
         {label}
@@ -174,6 +205,16 @@ export const CheckboxCubeToMemo: React.FC<CheckboxProps> = ({
   )
 }
 
+/**
+ * Comparing only `checked` kept a stale `onChange`/`label`/`disabled` from the
+ * first render (e.g. a handler closing over old form state). Re-render when any
+ * prop that affects output or behavior changes.
+ */
 export const CheckboxCube = React.memo(CheckboxCubeToMemo, (prevProps, nextProps) => {
-  return prevProps.checked === nextProps.checked
+  return prevProps.checked === nextProps.checked &&
+    prevProps.disabled === nextProps.disabled &&
+    prevProps.label === nextProps.label &&
+    prevProps.onChange === nextProps.onChange &&
+    prevProps.size === nextProps.size &&
+    prevProps.className === nextProps.className
 })

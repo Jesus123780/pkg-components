@@ -190,6 +190,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
   return (
     <div
       className={styles.container}
+      data-testid='toggle-switch-container'
       style={style}
     >
       <label
@@ -197,6 +198,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
         htmlFor={resolvedId}
       >
         <input
+          data-testid='toggle-switch-input'
           id={resolvedId}
           name={name}
           type='checkbox'
@@ -207,6 +209,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
 
         <span
           className={styles.track}
+          data-testid='toggle-switch-slider'
           style={{
             ...sizeVars,
             backgroundColor
@@ -242,6 +245,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
         <label
           htmlFor={resolvedId}
           className={styles.label}
+          data-testid='toggle-switch-label'
         >
           {label}
         </label>

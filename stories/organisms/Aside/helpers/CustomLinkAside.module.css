@@ -1,123 +1,176 @@
+/* =========================================================
+   ASIDE LINK — modern dashboard nav item (pill style)
+   ========================================================= */
+
 .wrapper {
-  --motion-duration: 460ms;
-  --motion-easing: cubic-bezier(0.22, 1, 0.36, 1);
-  --line-duration: 420ms;
+  --nav-ease: cubic-bezier(0.2, 0, 0, 1);
+  --nav-fast: 140ms;
+  --nav-medium: 240ms;
+  --nav-height: 40px;
+  --nav-radius: 10px;
+  --nav-text: var(--color-text-gray-dark, var(--color-text-black));
+  --nav-icon: var(--color-icons-gray);
+  --nav-hover: var(--color-neutral-gray-light, #f4f4f5);
+  --nav-active-bg: var(--color-primary-red-bg, #fff1f2);
+  --nav-active: var(--color-primary-red-dark, #c8102e);
+
   position: relative;
-  isolation: isolate;
   width: 100%;
   min-width: 0;
-  perspective: 800px;
 }
+
 .link {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  gap: 12px;
   width: 100%;
   min-width: 0;
-  min-height: 44px;
-  box-sizing: border-box;
-  padding: var(--spacing-sm) var(--spacing-md);
+  min-height: var(--nav-height);
+  padding: 0 12px;
   border: 0;
-  border-radius: var(--border-radius-sm);
-  background-color: var(--color-base-transparent);
-  color: var(--color-text-black);
-  text-decoration: none;
-  font-size: var(--font-size-md);
-  transform-origin: left center;
-  transition: transform var(--motion-duration) var(--motion-easing), background-color 180ms ease, color 180ms ease;
-}
-/* Enter left -> right; exit left -> right (origin switches only at state boundary). */
-.wrapper::after {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  z-index: 1;
-  height: 2px;
-  border-radius: var(--border-radius-full);
-  background-color: var(--color-primary-red);
-  content: '';
-  pointer-events: none;
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform var(--line-duration) var(--motion-easing);
-}
-.wrapperActive::after,
-.wrapper:focus-within:not(.disabled)::after {
-  transform: scaleX(1);
-  transform-origin: left center;
-}
-.wrapperActive .link, .active {
-  background-color: var(--color-primary-red-bg);
-  color: var(--color-primary-red-dark);
-  font-weight: var(--font-weight-semibold);
-}
-
-.menuBody > :has([aria-current='page']) {
-  width: 90%;
-  min-width: 0;
+  border-radius: var(--nav-radius);
+  background-color: transparent;
   box-sizing: border-box;
+  color: var(--nav-text);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium, 500);
+  line-height: 1.2;
+  text-decoration: none;
+  transition:
+    background-color var(--nav-fast) var(--nav-ease),
+    color var(--nav-fast) var(--nav-ease);
 }
 
-.link svg {
-  flex-shrink: 0;
-  transition: transform var(--motion-duration) var(--motion-easing);
-}
-@media (hover: hover) and (pointer: fine) {
-  .wrapper:not(.disabled):hover::after {
-    transform: scaleX(1);
-    transform-origin: left center;
-  }
-  .wrapper:not(.disabled):not(.noMotion):hover .link {
-    transform: translate3d(0, -1px, 10px) rotateY(-3deg) rotateX(3deg);
-  }
-  .wrapper:not(.disabled):not(.wrapperActive):hover .link {
-    background-color: var(--color-neutral-gray-light);
-  }
-  .wrapper:not(.disabled):not(.noMotion):hover .link svg {
-    transform: translate3d(2px, 0, 0) rotateY(-12deg);
-  }
-}
-.wrapper:not(.disabled):not(.noMotion) .link:active {
-  transform: translate3d(0, 0, -10px) scale(0.985);
-}
-.link:focus-visible {
-  outline: var(--border-width-xs) solid var(--color-secondary-blue-dark);
-  outline-offset: -2px;
-}
-.collapsed .link {
-  justify-content: center;
-  padding-inline: 0;
-  min-height: 44px;
-}
-.collapsed .link > span:first-child { margin-inline-end: 0; }
-.collapsed .link > span:last-child {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.disabled .link { opacity: var(--opacity-50); cursor: not-allowed; }
-.noMotion .link, .noMotion .link svg, .noMotion::after { transition: none; }
-.containerOption_count--notification {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: var(--spacing-md);
+/* Icon slot */
+.link > span:first-child {
   display: grid;
   place-items: center;
-  min-width: var(--spacing-xl);
-  min-height: var(--spacing-xl);
-  border-radius: var(--border-radius-full);
-  background-color: var(--color-primary-red-dark);
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  transition: transform var(--nav-medium) var(--nav-ease);
+}
+
+/* Label: fades/slides when the menu collapses */
+.link > span:last-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 1;
+  transform: none;
+  transition:
+    max-width var(--nav-medium) var(--nav-ease),
+    opacity 160ms ease 60ms,
+    transform var(--nav-medium) var(--nav-ease);
+}
+
+/* Active: soft brand pill + left indicator */
+.wrapperActive .link,
+.active {
+  background-color: var(--nav-active-bg);
+  color: var(--nav-active);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.wrapperActive .link::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 3px;
+  height: 20px;
+  border-radius: 0 3px 3px 0;
+  background-color: var(--nav-active);
+  content: '';
+  transform: translateY(-50%);
+  animation: navIndicator var(--nav-medium) var(--nav-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wrapper:not(.disabled):not(.wrapperActive) .link:hover {
+    background-color: var(--nav-hover);
+    color: var(--color-text-black);
+  }
+
+  .wrapper:not(.disabled):not(.noMotion) .link:hover > span:first-child {
+    transform: scale(1.08);
+  }
+}
+
+.wrapper:not(.disabled) .link:active {
+  background-color: var(--nav-hover);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--color-secondary-blue-dark);
+  outline-offset: 1px;
+}
+
+/* ---------- Collapsed rail ---------- */
+
+.collapsed .link {
+  justify-content: center;
+  gap: 0;
+  width: 44px;
+  min-height: 44px;
+  margin-inline: auto;
+  padding: 0;
+}
+
+.collapsed .link > span:last-child {
+  flex: 0 0 auto;
+  max-width: 0;
+  opacity: 0;
+  transform: translate3d(-4px, 0, 0);
+  transition:
+    max-width 180ms var(--nav-ease),
+    opacity 100ms ease,
+    transform 180ms var(--nav-ease);
+}
+
+.collapsed.wrapperActive .link::before {
+  left: -6px;
+}
+
+/* ---------- States ---------- */
+
+.disabled .link {
+  opacity: var(--opacity-50);
+  cursor: not-allowed;
+}
+
+.noMotion .link,
+.noMotion .link > span { transition: none; }
+
+.containerOption_count--notification {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: var(--color-primary-red);
   color: var(--color-text-white);
-  font-size: var(--font-size-sm);
+  font-size: 11px;
   font-weight: var(--font-weight-semibold);
 }
+
+@keyframes navIndicator {
+  from { height: 0; opacity: 0; }
+  to { height: 20px; opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .wrapper::after, .link, .link svg { transition: none; }
-  .wrapper:not(.disabled):not(.noMotion):hover .link,
-  .wrapper:not(.disabled):not(.noMotion):hover .link svg,
-  .wrapper:not(.disabled):not(.noMotion) .link:active { transform: none; }
+  .link,
+  .link > span,
+  .collapsed .link > span:last-child { transition: none; }
+  .wrapperActive .link::before { animation: none; }
+  .wrapper .link:hover > span:first-child { transform: none; }
 }

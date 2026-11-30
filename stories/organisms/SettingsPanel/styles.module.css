@@ -294,3 +294,41 @@
     width: 100%;
   }
 }
+
+.cardHeaderText {
+  flex: 1;
+  min-width: 0;
+}
+
+.linkButton {
+  align-self: flex-start;
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 4px 8px;
+  margin: 0;
+  width: auto;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-primary-red);
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  background: var(--color-neutral-gray-white);
+}
+
+.linkButton:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.customDot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  vertical-align: middle;
+  border-radius: 999px;
+  background: var(--color-primary-red);
+}

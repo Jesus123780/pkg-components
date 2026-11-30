@@ -54,3 +54,54 @@ describe('SettingsPanel', () => {
     expect(screen.queryByLabelText('Pie')).not.toBeInTheDocument()
   })
 })
+
+describe('SettingsPanel reset', () => {
+  it('resets only the customized keys of a section', () => {
+    const onReset = jest.fn()
+    render(
+      <SettingsPanel
+        customizedKeys={['taxRate', 'other']}
+        onChange={jest.fn()}
+        onReset={onReset}
+        sections={sections}
+        title='Config'
+        values={{}}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Restablecer Ventas' }))
+    expect(onReset).toHaveBeenCalledWith(['taxRate'])
+  })
+
+  it('hides reset actions in read-only mode', () => {
+    render(
+      <SettingsPanel
+        customizedKeys={['taxRate']}
+        onChange={jest.fn()}
+        onReset={jest.fn()}
+        readOnly
+        sections={sections}
+        title='Config'
+        values={{}}
+      />
+    )
+    expect(screen.queryByText(/Restablecer/)).not.toBeInTheDocument()
+  })
+})
+
+describe('SettingsPanel reset scope', () => {
+  it('ignores customized keys that are not rendered', () => {
+    const onReset = jest.fn()
+    render(
+      <SettingsPanel
+        customizedKeys={['taxRate', 'hiddenLegacy']}
+        onChange={jest.fn()}
+        onReset={onReset}
+        sections={sections}
+        title='Config'
+        values={{}}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Restablecer todo (1)' }))
+    expect(onReset).toHaveBeenCalledWith(['taxRate'])
+  })
+})
