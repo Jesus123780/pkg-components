@@ -1,4 +1,4 @@
-import { JSX, useState } from 'react'
+import React, { type JSX, useRef, useState } from 'react'
 import stylesInitial from './styles.module.css'
 import stylesSimple from './simpleStyles.module.css'
 import stylesLine from './stylesLine.module.css'
@@ -10,15 +10,22 @@ interface StepperProps {
   style?: React.CSSProperties
   onOver?: boolean
   onClick: (step: number) => void
+  /** Nombre accesible del grupo de pestañas. */
+  ariaLabel?: string
 }
 
+/**
+ * Control segmentado / pestañas con indicador deslizante.
+ * Semántica de `tablist`: flechas ←/→, Inicio/Fin y foco visible.
+ */
 export const Stepper: React.FC<StepperProps> = ({
   mode = 'initial',
   active,
   steps = [''],
   style,
   onOver = false,
-  onClick
+  onClick,
+  ariaLabel
 }) => {
   const styles = {
     initial: stylesInitial,
@@ -27,41 +34,74 @@ export const Stepper: React.FC<StepperProps> = ({
   }[mode]
 
   const stepCount = steps.length
-
-  // <-- nuevo estado para hover
+  const containerStyle: React.CSSProperties & { '--step-count': string } = {
+    ...style,
+    '--step-count': String(stepCount),
+    borderBottom: mode === 'line' ? '2px solid var(--color-neutral-gray, #f5f0eb)' : undefined
+  }
   const [hoverIndex, setHoverIndex] = useState<number | null>(null)
+  const tabRefs = useRef<Array<HTMLDivElement | null>>([])
 
-  // calcula left en base al hover (si hay) o al active
+  // El indicador sigue al hover (si `onOver`) o a la pestaña activa.
   const currentIndex = hoverIndex ?? active
+
+  const focusAndSelect = (index: number): void => {
+    tabRefs.current[index]?.focus()
+    onClick(index)
+  }
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>, index: number): void => {
+    const last = stepCount - 1
+    const moves: Record<string, number> = {
+      ArrowRight: index >= last ? 0 : index + 1,
+      ArrowLeft: index <= 0 ? last : index - 1,
+      Home: 0,
+      End: last
+    }
+    if (event.key in moves) {
+      event.preventDefault()
+      focusAndSelect(moves[event.key])
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      onClick(index)
+    }
+  }
 
   return (
     <div
       className={styles.container}
-      style={{ 
-        ...style, 
-        '--step-count': String(stepCount),
-        borderBottom: mode === 'line' ? '2px solid #f5f0eb' : undefined
-      } as React.CSSProperties}
+      role='tablist'
+      aria-label={ariaLabel}
+      aria-orientation='horizontal'
+      style={containerStyle}
     >
-      {steps.map((title, index) => (
-        <div
-          key={typeof title === 'string' ? title : index}
-          className={`${styles.tabs} ${index === active ? 'active' : ''}`}
-          role="button"
-          onClick={() => onClick(index)}
-          onMouseEnter={() => onOver && setHoverIndex(index)}    /* <-- */
-          onMouseLeave={() => onOver && setHoverIndex(null)}     /* <-- */
-        >
-          <span
-            className={`${styles.text} ${currentIndex === index ? styles.activeText : ''}`}
-            style={{ userSelect: 'none' }}
+      {steps.map((title, index) => {
+        const selected = index === active
+        return (
+          <div
+            key={typeof title === 'string' ? title : index}
+            ref={node => { tabRefs.current[index] = node }}
+            className={`${styles.tabs} ${selected ? `active ${styles.active ?? ''}` : ''}`}
+            role='tab'
+            aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onClick(index)}
+            onKeyDown={event => onKeyDown(event, index)}
+            onMouseEnter={() => onOver && setHoverIndex(index)}
+            onMouseLeave={() => onOver && setHoverIndex(null)}
           >
-            {title}
-          </span>
-        </div>
-      ))}
+            <span
+              className={`${styles.text} ${currentIndex === index ? styles.activeText : ''}`}
+              style={{ userSelect: 'none' }}
+            >
+              {title}
+            </span>
+          </div>
+        )
+      })}
 
       <span
+        aria-hidden='true'
         className={styles.slider}
         style={{
           left: `calc(${currentIndex} * ((100% - 8px) / ${stepCount}) + 4px)`,

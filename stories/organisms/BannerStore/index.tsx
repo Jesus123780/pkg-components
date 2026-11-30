@@ -57,6 +57,8 @@ interface IBannerStore {
   isTablet: boolean
   isEmtySchedules?: boolean
   isLoading?: boolean
+  /** Banner upload/delete in progress: shows a busy overlay and disables banner actions. */
+  isUpdatingBanner?: boolean
   isMobile?: boolean
 
   onTargetClick?: (event: React.MouseEvent) => void
@@ -98,6 +100,7 @@ export const BannerStore: React.FC<IBannerStore> = ({
   isTablet = false,
   isEmtySchedules = true,
   isLoading = false,
+  isUpdatingBanner = false,
   isMobile = false,
 
   open,
@@ -226,7 +229,14 @@ export const BannerStore: React.FC<IBannerStore> = ({
           style={{
             backgroundImage: bannerBackground
           }}
+          aria-busy={isUpdatingBanner}
         >
+          {isUpdatingBanner && (
+            <div className={styles['merchant-banner__busy']} role='status'>
+              <span className={styles['merchant-banner__spinner']} aria-hidden='true' />
+              <Text as='span' color='white'>Actualizando banner…</Text>
+            </div>
+          )}
           <span className={styles['merchant-banner__icon-container']}>
             <Icon
               icon='IconStore'
@@ -265,6 +275,8 @@ export const BannerStore: React.FC<IBannerStore> = ({
                 }}
                 key={index}
                 onClick={action.onClick}
+                disabled={isUpdatingBanner}
+                aria-label={action.actionName}
                 type='button'
               >
                 <Icon

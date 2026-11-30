@@ -24,7 +24,8 @@ export interface SettingsHubGroup {
 }
 
 export interface SettingsHubProps {
-  title: string
+  /** Page title. Omit it when the layout already shows one (breadcrumb header). */
+  title?: string
   description?: string
   groups: SettingsHubGroup[]
 }
@@ -36,7 +37,7 @@ export const SettingsHub: React.FC<SettingsHubProps> = ({ title, description, gr
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <h1 className={styles.title}>{title}</h1>
+        {title !== undefined && title !== '' && <h1 className={styles.title}>{title}</h1>}
         {description && <p className={styles.subtitle}>{description}</p>}
       </header>
 

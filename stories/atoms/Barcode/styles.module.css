@@ -1,0 +1,26 @@
+/* Fondo blanco fijo en ambos temas: los lectores necesitan contraste barra/fondo. */
+.barcode {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  margin: 0;
+  padding: 4px 6px 2px;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.barcode svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.value {
+  color: #111;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.18em;
+  line-height: 1.2;
+}

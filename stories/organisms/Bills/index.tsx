@@ -2,6 +2,7 @@ import Image from 'next/image'
 import PropTypes from 'prop-types'
 import React from 'react'
 import styles from './Bill.module.css'
+import { numberFormat as helpersNumberFormat } from '../../../helpers'
 /**
  * Componente Ticket
  * @param {Object} props - Propiedades del componente.
@@ -20,7 +21,7 @@ export const Bill = ({
   discount = {
     discount: 0
   },
-  numberFormat = () => { }
+  numberFormat = helpersNumberFormat
 }) => {
   const iva = 0 * 0.19
   const definedValue = 'SIN DEFINIR'

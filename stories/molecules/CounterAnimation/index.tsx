@@ -11,6 +11,7 @@ import {
   tokenizeCounterValue
 } from './utils'
 import type { CounterAnimationProps, CounterToken, DiskDirection } from './types'
+import { getNumberCurrency, getNumberLocale } from '../../../utils/numberLocale'
 
 export type { CounterAnimationProps, CounterToken, DiskDirection } from './types'
 export { formatCounterValue, getDecimalSeparator, tokenizeCounterValue } from './utils'
@@ -42,9 +43,10 @@ const CounterAnimationImpl = forwardRef<HTMLOutputElement, CounterAnimationProps
     number,
     size,
     numberformat = true,
-    locale = 'de-DE',
+    // Por defecto: formato numérico y moneda de la tienda.
+    locale = getNumberLocale(),
     formatStyle = 'decimal',
-    currency = 'COP',
+    currency = getNumberCurrency(),
     minimumFractionDigits,
     maximumFractionDigits,
     minimumIntegerDigits,

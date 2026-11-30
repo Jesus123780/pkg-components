@@ -22,6 +22,8 @@ interface IImageUploaderProps {
     e: React.ChangeEvent<HTMLInputElement>
   ) => Promise<void>
   handleRemoveImage: () => void
+  /** Versión reducida para formularios densos (menos alto, requisitos en una línea). */
+  compact?: boolean
   handleDrop: (
     event: React.DragEvent<HTMLDivElement>
   ) => Promise<void>
@@ -31,6 +33,7 @@ interface IImageUploaderProps {
  * ImageUploader component for selecting and previewing an image file.
  */
 export const ImageUploader: React.FC<IImageUploaderProps> = ({
+  compact = false,
   inputRef,
   onFileChange,
   handleDrop,
@@ -93,7 +96,7 @@ export const ImageUploader: React.FC<IImageUploaderProps> = ({
   }
 
   return (
-    <div className={styles.container}>
+    <div className={[styles.container, compact ? styles.compact : ''].filter(Boolean).join(' ')}>
       <div className={styles.labelWrapper}>
         <Text className={styles.label}>
           Imagen del producto
@@ -241,38 +244,48 @@ export const ImageUploader: React.FC<IImageUploaderProps> = ({
       </div>
 
       <div className={styles.info}>
-        <Text as='p'>
-          <Text
-            weight='semibold'
-            className={styles.infoLabel}
-          >
-            Formatos:
-          </Text>
+        {compact
+          ? (
+            <Text as='p'>
+              {formattedList} · máx. 20 MB · mín. 300x275
+            </Text>
+          )
+          : (
+            <>
+              <Text as='p'>
+                <Text
+                  weight='semibold'
+                  className={styles.infoLabel}
+                >
+                  Formatos:
+                </Text>
 
-          {' '}{formattedList}
-        </Text>
+                {' '}{formattedList}
+              </Text>
 
-        <Text as='p'>
-          <Text
-            weight='semibold'
-            className={styles.infoLabel}
-          >
-            Peso máximo:
-          </Text>
+              <Text as='p'>
+                <Text
+                  weight='semibold'
+                  className={styles.infoLabel}
+                >
+                  Peso máximo:
+                </Text>
 
-          {' '}20 MB
-        </Text>
+                {' '}20 MB
+              </Text>
 
-        <Text as='p'>
-          <Text
-            weight='semibold'
-            className={styles.infoLabel}
-          >
-            Resolución mínima:
-          </Text>
+              <Text as='p'>
+                <Text
+                  weight='semibold'
+                  className={styles.infoLabel}
+                >
+                  Resolución mínima:
+                </Text>
 
-          {' '}300x275
-        </Text>
+                {' '}300x275
+              </Text>
+            </>
+          )}
 
         {Boolean(error) && (
           <Text

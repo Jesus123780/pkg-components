@@ -503,3 +503,40 @@
     animation-duration: 0.01ms;
   }
 }
+
+/* Compact variant: dense forms (e.g. product creation) */
+.compact {
+  gap: var(--spacing-sm);
+  padding: 0;
+}
+
+.compact .description {
+  margin: 0;
+}
+
+.compact .dropArea {
+  gap: var(--spacing-sm);
+  min-height: 0;
+  padding: var(--spacing-md);
+}
+
+.compact .placeholder {
+  flex-direction: row;
+  min-height: 0;
+  padding: var(--spacing-sm) var(--spacing-md);
+}
+
+.compact .placeholderImage {
+  flex-shrink: 0;
+  width: 72px;
+  height: 56px;
+}
+
+.compact .preview {
+  max-height: 160px;
+  object-fit: contain;
+}
+
+.compact .info {
+  font-size: var(--font-size-xs, 0.75rem);
+}

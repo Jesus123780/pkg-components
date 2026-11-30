@@ -1,38 +1,76 @@
-.categorie {
-  align-items: center;
-  cursor: pointer;
-  display: flex;
-  text-decoration: none;
-  transition: all .2s linear;
-  width: auto;
+/* Pestañas de categoría del POS: tarjeta con nombre + contador. Solo tokens. */
+.wrapper {
+  padding-block: 2px;
 }
 
-.cat_item {
-  overflow: hidden;
-  background: var(--color-base-white);
-  border: 1px solid var(--color-neutral-gray-silver);
-  height: 40px;
-  border-radius: 20px;
-  padding: 0.5625rem 1.25rem;
-  min-width: fit-content;
-  width: fit-content;
+.tile {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 96px;
+  min-height: 58px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-neutral-gray, #e5e5e5);
+  border-radius: 12px;
+  background: var(--color-base-white, #fff);
+  color: var(--color-text-black, #282828);
+  font: inherit;
+  text-align: start;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.tile:hover {
+  border-color: var(--color-neutral-gray-dark, #bdbdbd);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.tile:active {
+  transform: scale(0.97);
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--color-primary-red, #ea1d2c);
+  outline-offset: 2px;
+}
+
+.tile_name {
+  max-width: 100%;
   overflow: hidden;
+  color: var(--color-text-gray-light, #666);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.cat_title {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.tile_count {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
-@media screen and (max-width: 768px) {
-  .cat_title {
-    font-size: .7rem;
+/* Seleccionada: acento con texto blanco fijo (contraste en light y dark). */
+.tile_selected,
+.tile_selected:hover {
+  border-color: var(--color-primary-red, #ea1d2c);
+  background: var(--color-primary-red, #ea1d2c);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(234, 29, 44, 0.25);
+}
+
+.tile_selected .tile_name {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
   }
 }

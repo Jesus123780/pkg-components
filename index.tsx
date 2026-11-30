@@ -1,27 +1,6 @@
 'use client'
 
-// pkg json
-import pkg from './package.json'
-
-// main styles
-import './stories/assets/public/styles.css'
-import './stories/assets/public/global.light.css'
-import './stories/assets/public/global.dark.css'
-
-// swiper styles
-import 'swiper/css'
-import 'swiper/css/navigation'
-import 'swiper/css/pagination'
-import 'swiper/css/scrollbar'
-
-// calendar
-import 'react-date-range/dist/styles.css' // main style file
-import 'react-date-range/dist/theme/default.css'
-
-
-// styles grid layout
-import 'react-grid-layout/css/styles.css'
-import 'react-resizable/css/styles.css'
+// Estilos globales: importar 'pkg-components/globals' una vez en el layout raíz.
 
 export * from 'react-grid-layout'
 
@@ -45,4 +24,4 @@ export * from './scripts/tokens/choices'
 export { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd'
 export type { DropResult } from 'react-beautiful-dnd'
 
-export const version = pkg.version
+export { version } from './version'

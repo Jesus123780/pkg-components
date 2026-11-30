@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { type MiniCardProductProps } from './type'
 import { QuantityButtonFloat } from '../../molecules/QuantityButtonFloat'
 import {
+  Barcode,
   Button,
   Divider,
   Icon,
@@ -109,7 +110,15 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
   handleSuccessUpdateQuantity = () => { },
   handleChangeQuantity = () => { },
   dataExtra = [],
-  dataOptional = []
+  dataOptional = [],
+  variant = 'default',
+  barcode,
+  sku,
+  priceLabel,
+  availabilityLabel,
+  onAdd,
+  addDisabled = false,
+  highlighted = false
 }) => {
   // Normalizar la imagen antes de consumir el endpoint.
   const urlImage = useMemo(
@@ -146,6 +155,54 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
       })
       .join(', ')
   }, [dataOptional])
+
+  if (variant === 'catalog') {
+    return (
+      <article
+        className={`${styles.catalog} ${highlighted ? styles.catalog_highlighted : ''}`}
+        data-pid={pId}
+        style={{ filter: manageStock && stock <= 0 ? 'grayscale(0.85)' : undefined, ...style }}
+      >
+        <button className={styles.catalog_media} type='button' onClick={onClick} aria-label={`Ver ${pName}`}>
+          <img
+            alt={pName}
+            className={styles.catalog_image}
+            loading='lazy'
+            src={`/api/images/${urlImage}`}
+            onError={(event) => {
+              const fallback = `/api/images/${defaultImage}`
+              if (!event.currentTarget.src.endsWith(fallback)) event.currentTarget.src = fallback
+            }}
+          />
+        </button>
+        <div className={styles.catalog_body}>
+          <h3 className={styles.catalog_name} title={pName}>{pName}</h3>
+          {barcode
+            ? <Barcode className={styles.catalog_barcode} height={34} moduleWidth={1.2} value={barcode} />
+            : <span className={styles.catalog_nobarcode}>Sin código de barras</span>}
+          {sku && <span className={styles.catalog_meta}>SKU {sku}</span>}
+          {availabilityLabel && <span className={styles.catalog_meta}>{availabilityLabel}</span>}
+        </div>
+        <footer className={styles.catalog_footer}>
+          <strong className={styles.catalog_price}>{priceLabel ?? String(ProPrice)}</strong>
+          {onAdd != null && (
+            <button
+              aria-label={`Agregar ${pName} al carrito`}
+              className={styles.catalog_add}
+              disabled={addDisabled}
+              title={addDisabled ? 'Sin existencias' : 'Agregar al carrito'}
+              type='button'
+              onClick={onAdd}
+            >
+              <svg aria-hidden='true' fill='none' height='16' viewBox='0 0 24 24' width='16'>
+                <path d='M12 5v14M5 12h14' stroke='currentColor' strokeLinecap='round' strokeWidth='2.4' />
+              </svg>
+            </button>
+          )}
+        </footer>
+      </article>
+    )
+  }
 
   return (
     <div
@@ -448,7 +505,16 @@ const areEqual = (
     'comment',
     'hoverFree',
     'shadow',
-    'style'
+    'style',
+    // Variante catálogo
+    'variant',
+    'barcode',
+    'sku',
+    'priceLabel',
+    'availabilityLabel',
+    'addDisabled',
+    'highlighted',
+    'onAdd'
   ]
 
   for (const key of keysToCompare) {

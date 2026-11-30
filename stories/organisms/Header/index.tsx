@@ -41,6 +41,8 @@ export interface HeaderProps {
   isMobile?: boolean
   loadingCount?: boolean
   onClickLogout?: () => Promise<void> | void
+  /** Identity shown in the logout confirmation. */
+  logoutUser?: import('../Aside/UserMenu').AsideUser | null
   setIsOpenOrder?: (open: boolean) => void
   handleOpenMenu?: () => void
   setSalesOpen?: (open: boolean) => void
@@ -52,6 +54,8 @@ export interface HeaderProps {
   activitySeenKey?: string
   /** Destination of the "Configuración" shortcut in the activity panel. */
   settingsHref?: string
+  /** Slot junto al logo para el selector de comercio (u otro contenido de contexto). */
+  storeSlot?: React.ReactNode
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -76,6 +80,7 @@ export const Header: React.FC<HeaderProps> = ({
   isMobile = false,
   loadingCount = false,
   onClickLogout = () => undefined,
+  logoutUser = null,
   setIsOpenOrder = () => undefined,
   handleOpenMenu = () => undefined,
   setSalesOpen = () => undefined,
@@ -85,7 +90,8 @@ export const Header: React.FC<HeaderProps> = ({
   financialActivityLoading,
   onOpenSale,
   activitySeenKey,
-  settingsHref
+  settingsHref,
+  storeSlot
 }) => {
   return (
     <div className={styles.header_container} style={style}>
@@ -133,6 +139,9 @@ export const Header: React.FC<HeaderProps> = ({
             color={getGlobalStyle('--color-neutral-black')}
           />
         </Link>
+        {storeSlot != null && (
+          <div className={styles.header_store}>{storeSlot}</div>
+        )}
       </Row>
 
       <div className={styles.header_options}>
@@ -142,6 +151,7 @@ export const Header: React.FC<HeaderProps> = ({
             theme={theme}
             toggleTheme={toggleTheme}
             onClickLogout={onClickLogout}
+            logoutUser={logoutUser}
             setIsOpenOrder={setIsOpenOrder}
             userConsent={userConsent}
             pushNotificationSupported={pushNotificationSupported}

@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 /* eslint-disable @typescript-eslint/no-unsafe-argument */
+import { getNumberCurrency, getNumberLocale, parseLocaleNumber } from './numberLocale'
+
 export * from './constanst'
 export * from './test/linkRedirect'
 
@@ -23,13 +25,18 @@ export const validateEmail = (email: string) => {
   return re.test(email)
 }
 
+export * from './numberLocale'
+
 /**
- * Format a number or string into currency using Intl.NumberFormat
+ * Formatea un número (por defecto como moneda con 2 decimales).
+ * Separadores: formato numérico global (`setNumberLocale`).
+ * Moneda: la global (`setNumberCurrency`) salvo que se pase `currency`.
+ * Ambos vienen de la configuración de la tienda.
  * @param {number|string|null|undefined} value - The value to format
  * @param {Object} options - Formatting options
  * @returns {string|number|null|undefined}
  */
-type SupportedCurrency = 'COP' | 'USD' | 'EUR'
+type SupportedCurrency = 'COP' | 'USD' | 'EUR' | 'MXN' | 'PEN'
 
 export const numberFormat = (
   value: number | string | null | undefined,
@@ -39,8 +46,8 @@ export const numberFormat = (
     maximumFractionDigits?: number
     style?: 'currency' | 'decimal' | 'percent'
     notation?: 'standard' | 'scientific' | 'engineering' | 'compact'
+    currencyDisplay?: 'symbol' | 'narrowSymbol' | 'code' | 'name'
   } = {
-    currency: 'COP',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
     style: 'currency',
@@ -49,35 +56,24 @@ export const numberFormat = (
 ) => {
   if (value === null || value === undefined) return value
 
-  const locale: Record<SupportedCurrency, string> = {
-    COP: 'es-CO',
-    USD: 'en-US',
-    EUR: 'de-DE'
-  }
-
-  let numericValue: number
-
-  if (typeof value === 'string') {
-    // Reemplaza miles (.) y decimales (,) para convertirlo en número JS válido
-    numericValue = Number(value.replace(/\./g, '').replace(',', '.'))
-  } else {
-    numericValue = value
-  }
+  const locale = getNumberLocale()
+  const numericValue = parseLocaleNumber(value, locale)
 
   if (!Number.isNaN(numericValue)) {
     // Respeta el estilo recibido; solo usa 'currency' por defecto.
     const style = options.style ?? 'currency'
-    const currency = options.currency ?? 'COP'
+    // Sin moneda explícita usa la de la tienda (setNumberCurrency).
+    const currency = options.currency ?? getNumberCurrency()
 
-    const settings = {
+    const settings: Intl.NumberFormatOptions = {
       ...options,
       style,
       // 'currency' solo es válido (y requerido) cuando el estilo es moneda.
-      ...(style === 'currency' ? { currency } : {})
-    } as Intl.NumberFormatOptions
+      // narrowSymbol: "$" en vez de "COP"/"US$" sin importar el formato numérico.
+      ...(style === 'currency' ? { currency, currencyDisplay: options.currencyDisplay ?? 'narrowSymbol' } : {})
+    }
 
-    const currencyLocale = locale[currency] ?? locale.COP
-    return new Intl.NumberFormat(currencyLocale, settings).format(numericValue)
+    return new Intl.NumberFormat(locale, settings).format(numericValue)
   }
 
   return value

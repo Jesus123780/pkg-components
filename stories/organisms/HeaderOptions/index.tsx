@@ -9,6 +9,8 @@ import {
 } from '../../atoms'
 import { FinancialActivityList, type FinancialActivityEntry, ThemeToggle } from '../../molecules'
 import { getGlobalStyle } from '../../../helpers'
+import { LogoutConfirmDialog } from '../Aside/LogoutConfirmDialog'
+import { type AsideUser, getDisplayName, getInitials } from '../Aside/UserMenu'
 import styles from './styles.module.css'
 
 interface OptionsProps {
@@ -20,6 +22,8 @@ interface OptionsProps {
   theme: 'light' | 'dark'
   toggleTheme: () => void
   onClickLogout: () => Promise<void> | void
+  /** Identity shown in the logout confirmation (same dialog as the side menu). */
+  logoutUser?: AsideUser | null
   onClickAskUserPermission?: () => Promise<void> | void
   onClickSubscribeToPushNotification?: () => Promise<void> | void
   /** Legacy prop name. Prefer onClickSubscribeToPushNotification. */
@@ -66,6 +70,7 @@ export const Options = ({
   theme,
   toggleTheme,
   onClickLogout,
+  logoutUser,
   onClickAskUserPermission,
   onClickSubscribeToPushNotification,
   onClickSusbribeToPushNotification,
@@ -82,6 +87,7 @@ export const Options = ({
   settingsHref = '/configuration'
 }: OptionsProps) => {
   const [openIndex, setOpenIndex] = useState<number | false>(false)
+  const [confirmLogout, setConfirmLogout] = useState(false)
   const [seenUntil, setSeenUntil] = useState(0)
   useEffect(() => { setSeenUntil(readSeen(activitySeenKey)) }, [activitySeenKey])
   const unseenIds = useMemo(() => new Set(financialActivity
@@ -187,11 +193,20 @@ export const Options = ({
       <button
         type='button'
         className={styles.buttonOption}
-        onClick={() => { void onClickLogout() }}
+        onClick={() => setConfirmLogout(true)}
         aria-label='Cerrar sesión'
+        aria-haspopup='dialog'
       >
         <Icon icon='IconLogout' size={20} color={getGlobalStyle('--color-icons-primary')} />
       </button>
+      <LogoutConfirmDialog
+        open={confirmLogout}
+        user={logoutUser != null ? { displayName: getDisplayName(logoutUser), email: logoutUser.email, avatar: logoutUser.avatar, initials: getInitials(getDisplayName(logoutUser)) } : null}
+        onCancel={() => setConfirmLogout(false)}
+        onConfirm={async () => {
+          try { await onClickLogout() } finally { setConfirmLogout(false) }
+        }}
+      />
 
       <button
         type='button'

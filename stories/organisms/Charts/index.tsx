@@ -21,6 +21,7 @@ import {
 } from 'recharts'
 import { Text } from '../../atoms'
 import { areaConfig } from '../ChartComponentLightWeight/chartConfig'
+import { formatNumber } from '../../../utils/numberLocale'
 export * from './KmhGoalChart/KmhGoalChart'
 
 interface ChartData {
@@ -268,10 +269,7 @@ const hbcCreateAreaPath = (
  */
 const hbcFormatCompact = (value: number): string => {
   try {
-    return new Intl.NumberFormat('es-CO', {
-      notation: 'compact',
-      maximumFractionDigits: 1
-    }).format(value)
+    return formatNumber(value, { notation: 'compact', maximumFractionDigits: 1 })
   } catch {
     return String(Math.round(value))
   }
@@ -285,7 +283,7 @@ const hbcFormatCompact = (value: number): string => {
  */
 const hbcFormatNumber = (value: number): string => {
   try {
-    return new Intl.NumberFormat('es-CO').format(value)
+    return formatNumber(value)
   } catch {
     return String(value)
   }

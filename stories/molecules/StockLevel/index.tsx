@@ -3,6 +3,7 @@
 
 import React, { type CSSProperties } from 'react'
 import styles from './StockLevel.module.css'
+import { formatNumber } from '../../../utils/numberLocale'
 
 export interface StockLevelProps {
   stock: number
@@ -15,8 +16,6 @@ export interface StockLevelProps {
 
 type StockStatus = 'empty' | 'low' | 'normal' | 'exceeded'
 
-const formatNumber = (value: number): string =>
-  new Intl.NumberFormat('es-CO').format(value)
 
 const normalize = (value: number): number =>
   Number.isFinite(value) ? Math.max(0, value) : 0

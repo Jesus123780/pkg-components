@@ -10,6 +10,7 @@ import { getGlobalStyle } from '../../../helpers'
 import { AmountInput } from '../Inputs/AmountInput'
 import styles from './styles.module.css'
 import { PredefinedPercentButton } from './components/PredefinedPercentButton'
+import { numberFormat } from '../../../utils'
 
 export type DiscountType = 'PERCENT' | 'AMOUNT'
 
@@ -232,7 +233,7 @@ export const OrderDiscount: React.FC<OrderDiscountProps> = ({
   const displayedDiscount = useMemo(() => {
     if (mode === DiscountTypes.PERCENT) return `${percent}%`
     const amount = Number(valueInput || 0)
-    return `$${amount.toLocaleString('es-CO')}`
+    return String(numberFormat(amount, { style: 'currency', minimumFractionDigits: 0, maximumFractionDigits: 2 }))
   }, [mode, percent, valueInput])
 
   const handleAddAmount = useCallback(() => {

@@ -23,6 +23,7 @@ import { CheckoutDisclosure } from './CheckoutDisclosure'
 import { CashPaymentFields, type CashCheckoutView } from './CashPaymentFields'
 import { CheckoutAccountingSummary } from './CheckoutAccountingSummary'
 import { formatCheckoutMoney, type CheckoutAccounting, type CheckoutAction } from './checkout-accounting'
+import { getCurrencySymbol } from '../../../utils/numberLocale'
 
 interface AsideProps {
   openAside?: boolean
@@ -213,7 +214,7 @@ export const AsideSales: React.FC<AsideProps> = ({
     const focusable = target.querySelector<HTMLElement>('input:not([disabled]):not([type="hidden"]), select:not([disabled]), button:not([disabled]), textarea:not([disabled]), a[href]') ?? target.querySelector<HTMLElement>('summary')
     const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
     target.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion ? 'auto' : 'smooth' })
-      ; (focusable ?? target).focus({ preventScroll: true })
+    ; (focusable ?? target).focus({ preventScroll: true })
     setHighlightedTarget(requiredAction.target)
     if (highlightTimer.current) clearTimeout(highlightTimer.current)
     highlightTimer.current = setTimeout(() => setHighlightedTarget(null), 1800)
@@ -320,12 +321,10 @@ export const AsideSales: React.FC<AsideProps> = ({
               {deliverySection ?? (
                 <AmountInput
                   allowDecimals
-                  decimalSeparator=','
                   decimalsLimit={2}
                   allowNegativeValue={false}
                   tabIndex={0}
                   disabled={isSubmittingSale}
-                  groupSeparator='.'
                   label='Precio del domicilio'
                   name='valueDelivery'
                   onValueChange={(value) => {
@@ -336,8 +335,7 @@ export const AsideSales: React.FC<AsideProps> = ({
                       }
                     })
                   }}
-                  placeholder='$ 0.00'
-                  prefix='$'
+                  prefix={getCurrencySymbol()}
                   value={values.valueDelivery}
                 />
               )}
@@ -346,16 +344,14 @@ export const AsideSales: React.FC<AsideProps> = ({
               {cashCheckout && onCashReceivedChange
                 ? (
                   <CashPaymentFields checkout={cashCheckout} onReceivedChange={onCashReceivedChange} disabled={isSubmittingSale} tabIndex={0} compact />
-                )
+                  )
                 : (
                   <AmountInput
                     key={resolvedKind === 'cash' ? 'change-cash' : 'change-disabled'}
                     allowDecimals
-                    decimalSeparator=','
                     tabIndex={0}
                     decimalsLimit={2}
                     disabled={!canEditChange}
-                    groupSeparator='.'
                     label='Cambio'
                     name='change'
                     onValueChange={(value) => {
@@ -367,11 +363,10 @@ export const AsideSales: React.FC<AsideProps> = ({
                         }
                       })
                     }}
-                    placeholder='$ 0.00'
-                    prefix='$'
+                    prefix={getCurrencySymbol()}
                     value={resolvedKind === 'cash' ? (values.change ?? '') : ''}
                   />
-                )}
+                  )}
             </div>
             <CheckoutDisclosure title='Cliente y mesa' summary={customerSummary} completed={hasCustomer && hasTable}>
               <fieldset ref={customerFieldsRef} className={styles.customerFields} disabled={isSubmittingSale}>

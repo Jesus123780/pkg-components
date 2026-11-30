@@ -3,7 +3,9 @@ import React, { useId, useState } from 'react'
 import { AmountInput } from '../../molecules'
 import styles from './CashPaymentFields.module.css'
 import { getGlobalStyle } from '../../../helpers'
-import { Button } from '../../atoms'
+import { Icon } from '../../atoms'
+import { numberFormat } from '../../../utils'
+import { getCurrencySymbol, getNumberSeparators } from '../../../utils/numberLocale'
 
 // Structural UI contract: no dependency between pkg-components and pkg-hook.
 export interface CashCheckoutView {
@@ -23,12 +25,10 @@ export interface CashCheckoutView {
   integrityDebug?: string
 }
 
-const moneyFormatter = new Intl.NumberFormat('es-CO', {
-  style: 'currency',
-  currency: 'COP',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2
-})
+/** Solo visual: sigue el formato numérico y la moneda de la tienda. */
+const moneyFormatter = {
+  format: (value: number): string => String(numberFormat(value, { style: 'currency', minimumFractionDigits: 2, maximumFractionDigits: 2 }))
+}
 
 const inputFormatter = new Intl.NumberFormat('es-CO', {
   useGrouping: false,
@@ -37,6 +37,22 @@ const inputFormatter = new Intl.NumberFormat('es-CO', {
 
 /** The hook receives ungrouped es-CO text, never formatted currency. */
 const toReceivedText = (value: number): string => inputFormatter.format(value)
+
+const shortMoney = {
+  format: (value: number): string => String(numberFormat(value, { style: 'currency', minimumFractionDigits: 0, maximumFractionDigits: 0 }))
+}
+
+/** Billetes/redondeos habituales por encima del total (COP), máximo `limit`. */
+export const suggestCashAmounts = (total: number, limit = 3): number[] => {
+  if (!Number.isFinite(total) || total <= 0) return []
+  const steps = [1000, 2000, 5000, 10000, 20000, 50000, 100000]
+  const values = new Set<number>()
+  for (const step of steps) {
+    const rounded = Math.ceil(total / step) * step
+    if (rounded > total) values.add(rounded)
+  }
+  return Array.from(values).sort((a, b) => a - b).slice(0, limit)
+}
 
 export const CashPaymentFields = ({
   checkout,
@@ -94,73 +110,108 @@ export const CashPaymentFields = ({
       </div>}
       {showCash && (
         <>
-          <label htmlFor={id}>Efectivo recibido</label>
-          <div className={styles.inputRow}>
-            <div className={styles.inputField}>
-              <AmountInput
-                key={inputSync.revision}
-                id={id}
-                name='cashReceived'
-                autoComplete='off'
-                placeholder='$ 0,00'
-                prefix='$'
-                decimalSeparator=','
-                groupSeparator='.'
-                allowDecimals
-                allowNegativeValue={false}
-                decimalsLimit={2}
-                decimalScale={2}
-                formatValueOnBlur={false}
-                tabIndex={tabIndex}
-                value={checkout.receivedText}
-                disabled={!editable}
-                aria-describedby={`${id}-status`}
-                aria-invalid={Boolean(checkout.receivedText && checkout.received === null) || checkout.missing > 0}
-                maxLength={24}
-                onValueChange={(value, _name, details) => {
-                  if (!editable) return
-                  // The component emits a number during typing/abbreviations;
-                  // details.float is also numeric when blur emits a string.
-                  const numeric = details?.float ?? (typeof value === 'number' ? value : null)
-                  emitReceived(typeof numeric === 'number' && Number.isFinite(numeric) && numeric >= 0
-                    ? toReceivedText(numeric)
-                    : '')
-                }}
-                onKeyDown={e => { if (e.key === 'Enter') e.preventDefault() }}
-              />
-            </div>
-            <Button
+          <div className={styles.header}>
+            <label className={styles.label} htmlFor={id}>Efectivo recibido</label>
+            {compact && (
+              <span className={styles.due}>
+                Total <strong>{moneyFormatter.format(checkout.total)}</strong>
+              </span>
+            )}
+          </div>
+          <div className={`${styles.inputField} ${checkout.missing > 0 ? styles.inputMissing : ''}`}>
+            <AmountInput
+              key={inputSync.revision}
+              id={id}
+              name='cashReceived'
+              autoComplete='off'
+                            prefix={getCurrencySymbol()}
+              allowDecimals
+              allowNegativeValue={false}
+              decimalsLimit={2}
+              decimalScale={2}
+              formatValueOnBlur={false}
+              tabIndex={tabIndex}
+              // receivedText es es-CO sin miles (contrato del hook): solo se adapta el decimal al formato activo.
+              value={checkout.receivedText?.replace(',', getNumberSeparators().decimal)}
+              disabled={!editable}
+              aria-describedby={`${id}-status`}
+              aria-invalid={Boolean(checkout.receivedText && checkout.received === null) || checkout.missing > 0}
+              maxLength={24}
+              onValueChange={(value, _name, details) => {
+                if (!editable) return
+                // The component emits a number during typing/abbreviations;
+                // details.float is also numeric when blur emits a string.
+                const numeric = details?.float ?? (typeof value === 'number' ? value : null)
+                emitReceived(typeof numeric === 'number' && Number.isFinite(numeric) && numeric >= 0
+                  ? toReceivedText(numeric)
+                  : '')
+              }}
+              onKeyDown={e => { if (e.key === 'Enter') e.preventDefault() }}
+            />
+          </div>
+          <div className={styles.quick} role='group' aria-label='Montos rápidos'>
+            <button
               type='button'
-              padding={getGlobalStyle('--spacing-xl')}
-              className={`${styles.exact} ${exact ? styles.exactActive : ''}`}
+              aria-pressed={exact}
+              className={`${styles.chip} ${styles.chipExact} ${exact ? styles.chipActive : ''}`}
               tabIndex={tabIndex}
               disabled={!editable}
-              iconName='IconExactPayment'
-              iconPosition='left'
+              title='Recibir exactamente el total'
               onClick={() => emitReceived(toReceivedText(checkout.total), 'exact')}
             >
+              <Icon
+                icon='IconExactPayment'
+                size={16}
+                color={getGlobalStyle(exact ? '--color-icons-success' : '--color-icons-primary')}
+              />
               Pago exacto
-            </Button>
+            </button>
+            {suggestCashAmounts(checkout.total).map(amount => {
+              const active = !exact && checkout.received === amount
+              return (
+                <button
+                  key={amount}
+                  type='button'
+                  aria-pressed={active}
+                  className={`${styles.chip} ${active ? styles.chipActive : ''}`}
+                  tabIndex={tabIndex}
+                  disabled={!editable}
+                  title={`Recibir ${shortMoney.format(amount)}`}
+                  onClick={() => emitReceived(toReceivedText(amount), 'manual')}
+                >
+                  {shortMoney.format(amount)}
+                </button>
+              )
+            })}
           </div>
-          {exact && (
-            <span className={styles.exactHint} role='status'>
-              Pago exacto activo. Se ajusta al total; edita el efectivo para salir de este modo.
-            </span>
-          )}
         </>
       )}
-      <div className={styles.line}>
-        <strong>Vuelto</strong>
-        <output className={checkout.canSubmit ? styles.valid : undefined}>
-          {checkout.kind === 'non-cash'
-            ? 'No aplica'
-            : checkout.kind === 'cash' && checkout.amountsValid && checkout.received !== null && checkout.missing === 0 && checkout.received >= checkout.total
-              ? moneyFormatter.format(checkout.change)
-              : '—'}
-        </output>
-      </div>
+      {(() => {
+        const notApplicable = checkout.kind === 'non-cash'
+        const ready = checkout.kind === 'cash' && checkout.amountsValid && checkout.received !== null &&
+          checkout.missing === 0 && checkout.received >= checkout.total
+        const tone = notApplicable ? styles.resultMuted : checkout.missing > 0 ? styles.resultMissing : ready ? styles.resultReady : styles.resultMuted
+        return (
+          <div className={`${styles.result} ${tone}`}>
+            <span className={styles.resultLabel}>{checkout.missing > 0 ? 'Faltan' : 'Vuelto'}</span>
+            <output className={styles.resultValue}>
+              {notApplicable
+                ? 'No aplica'
+                : checkout.missing > 0
+                  ? moneyFormatter.format(checkout.missing)
+                  : ready
+                    ? moneyFormatter.format(checkout.change)
+                    : '—'}
+            </output>
+          </div>
+        )
+      })()}
       <div id={`${id}-status`} aria-live='polite' className={styles.status}>
-        {checkout.missing > 0 ? `Faltan ${moneyFormatter.format(checkout.missing)}` : compact ? '' : checkout.message}
+        {checkout.missing > 0
+          ? `Faltan ${moneyFormatter.format(checkout.missing)} para completar el pago`
+          : exact
+            ? 'Pago exacto activo: se ajusta al total. Edita el efectivo para salir de este modo.'
+            : compact ? '' : checkout.message}
       </div>
       {checkout.integrityDebug && (
         <details className={styles.diagnostics}>

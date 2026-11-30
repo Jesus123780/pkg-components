@@ -31,10 +31,31 @@ export const QuantityButton: React.FC<QuantityButtonProps> = ({
   handleIncrement = () => {
 
   },
+  editable = false,
+  min = 0,
+  max,
+  onChangeQuantity,
+  inputAriaLabel = 'Cantidad',
   ...props
 }) => {
   const validateZero = validationZero && quantity >= 0
   const [animation, setAnimation] = React.useState('')
+  const [draft, setDraft] = React.useState(String(quantity))
+
+  React.useEffect(() => { setDraft(String(quantity)) }, [quantity])
+
+  /** Normaliza lo escrito: solo enteros dentro de [min, max]; vacío o inválido vuelve al valor actual. */
+  const commitDraft = (): void => {
+    const parsed = Number.parseInt(draft.replace(/\D/g, ''), 10)
+    if (Number.isNaN(parsed)) {
+      setDraft(String(quantity))
+      return
+    }
+    const bounded = Math.max(min, max === undefined ? parsed : Math.min(max, parsed))
+    setDraft(String(bounded))
+    if (bounded !== quantity) {onChangeQuantity?.(bounded)}
+  }
+  const showValue = editable || Number(quantity) !== 0
   return (
     <div {...props}>
       <ContainerQuantity
@@ -43,10 +64,10 @@ export const QuantityButton: React.FC<QuantityButtonProps> = ({
         width={width}
       >
         <MarmitaCounter data-test-id='marmita-counter' padding={padding}>
-          {Number(quantity) !== 0 && (
+          {showValue && (
             <ButtonDecrement
               className={styles['btn-icon btn-icon--primary btn-icon--size-m btn-icon--transparent marmita-counter__btn-decrement']}
-              disabled={showNegativeButton || validateZero || disabled}
+              disabled={showNegativeButton || validateZero || disabled || (editable && quantity <= min)}
               onClick={() => {
                 if (!validationOne) {
                   handleDecrement()
@@ -67,13 +88,34 @@ export const QuantityButton: React.FC<QuantityButtonProps> = ({
           <span className={styles['marmita-counter__value_label']}>
             {label}
           </span>
-          {Number(quantity) !== 0 && <div className={`${styles['marmita-counter__value']} ${classNameQuantity} ${styles[animation]}`}>
-            {validateZero ? null : quantity}
-          </div>
+          {editable
+            ? (
+              <input
+                aria-label={inputAriaLabel}
+                className={`${styles['marmita-counter__input']} ${classNameQuantity}`}
+                disabled={disabled}
+                inputMode='numeric'
+                onBlur={commitDraft}
+                onChange={(event) => { setDraft(event.target.value.replace(/\D/g, '')) }}
+                onFocus={(event) => { event.target.select() }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault()
+                    commitDraft()
+                  }
+                }}
+                pattern='[0-9]*'
+                type='text'
+                value={draft}
+              />
+            )
+            : Number(quantity) !== 0 && <div className={`${styles['marmita-counter__value']} ${classNameQuantity} ${styles[animation]}`}>
+              {validateZero ? null : quantity}
+            </div>
           }
           {
             <ButtonIncrement
-              disabled={showPositiveButton || disabled}
+              disabled={showPositiveButton || disabled || (editable && max !== undefined && quantity >= max)}
               onClick={() => {
                 handleAnimationQuantity('up', setAnimation)
                 return handleIncrement()
@@ -105,5 +147,10 @@ QuantityButton.propTypes = {
   showPositiveButton: PropTypes.bool,
   validationOne: PropTypes.any,
   validationZero: PropTypes.bool,
-  width: PropTypes.string
+  width: PropTypes.string,
+  editable: PropTypes.bool,
+  min: PropTypes.number,
+  max: PropTypes.number,
+  onChangeQuantity: PropTypes.func,
+  inputAriaLabel: PropTypes.string
 }

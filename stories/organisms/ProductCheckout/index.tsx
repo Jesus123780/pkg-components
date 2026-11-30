@@ -5,6 +5,8 @@ import { Text } from '../../atoms'
 import { APColor, PColor } from '../../../assets'
 import Image from 'next/image'
 import { getGlobalStyle } from '../../../utils'
+import { getCurrencySymbol } from '../../../utils/numberLocale'
+import { numberFormat as helpersNumberFormat } from '../../../helpers'
 import styles from './styles.module.css'
 
 export const ProductCheckout = ({
@@ -24,7 +26,7 @@ export const ProductCheckout = ({
   nameStore,
   comment = '',
   handleEditProduct = (product) => { return product},
-  numberFormat = (number) => { return number },
+  numberFormat = helpersNumberFormat,
   handleDeleteItemShopping = (product) => { return product},
   sumProduct = (ProPrice, ValueDelivery, quantity ) => { return ProPrice, ValueDelivery, quantity }
 }) => {
@@ -80,7 +82,7 @@ export const ProductCheckout = ({
           }}
         >
           <Text color={APColor}>
-        ${' '}
+        {getCurrencySymbol()}{' '}
             {numberFormat(product.productFood?.ProPrice)}
           </Text>
           <Text color={APColor}>
@@ -91,7 +93,7 @@ export const ProductCheckout = ({
             margin='0 0 0 10px'
             size={getGlobalStyle('--font-size-md')}
           >
-        ${' '}
+        {getCurrencySymbol()}{' '}
             {numberFormat(
               product.productFood?.ProDescuento || 0
             )}
@@ -169,7 +171,7 @@ export const ProductCheckout = ({
       <div className={styles.contentTotal}>
         <Text margin='0 0 0 10px'> Subtotal</Text>
         <Text margin='0 0 0 10px'>
-      $ {numberFormat(product.productFood?.ProPrice)}
+      {getCurrencySymbol()} {numberFormat(product.productFood?.ProPrice)}
         </Text>
       </div>
       <div className={styles.contentTotal}>
@@ -178,7 +180,7 @@ export const ProductCheckout = ({
     0
           ? (
             <Text margin='0 0 0 10px'>
-        ${' '}
+        {getCurrencySymbol()}{' '}
               {numberFormat(
                 product.productFood?.ValueDelivery
               )}
@@ -191,7 +193,7 @@ export const ProductCheckout = ({
       <div className={styles.contentTotal}>
         <Text margin='0 0 0 10px'>Costo Final</Text>
         <Text margin='0 0 0 10px'>
-      ${' '}
+      {getCurrencySymbol()}{' '}
           {numberFormat(
             sumProduct(
               product.productFood?.ProPrice,

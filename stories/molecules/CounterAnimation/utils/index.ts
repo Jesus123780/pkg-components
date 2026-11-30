@@ -1,4 +1,5 @@
 import type { CounterAnimationProps, CounterToken, DiskDirection } from '../types'
+import { getNumberCurrency, getNumberLocale } from '../../../../utils/numberLocale'
 
 export interface IGetArrayOfNumber {
   number: number | string
@@ -41,8 +42,8 @@ export function formatCounterValue (options: Pick<CounterAnimationProps,
 'minimumFractionDigits' | 'maximumFractionDigits' | 'minimumIntegerDigits' |
 'useGrouping' | 'formatter' | 'invalidValue'>): string {
   const {
-    number, numberformat = true, locale = 'de-DE', formatStyle = 'decimal',
-    currency = 'COP', minimumFractionDigits, maximumFractionDigits,
+    number, numberformat = true, locale = getNumberLocale(), formatStyle = 'decimal',
+    currency = getNumberCurrency(), minimumFractionDigits, maximumFractionDigits,
     minimumIntegerDigits, useGrouping = true, formatter, invalidValue = '—'
   } = options
 

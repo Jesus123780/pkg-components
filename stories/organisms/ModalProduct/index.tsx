@@ -177,7 +177,7 @@ export const ModalProduct = ({
             size='14px'
             style={{ textDecoration: 'line-through' }}
           >
-            $ {numberFormat(ProDescuento)}
+            {numberFormat(ProDescuento)}
           </Text>}
           <DisRestaurant>
             <Link href={storeUrl}>
@@ -229,9 +229,9 @@ export const ModalProduct = ({
                     >
                       {' '}
                       {!contentPrice
-                        ? `$ ${numberFormat(
+                        ? String(numberFormat(
                           (extra?.newExtraPrice ?? extra.extraPrice) || 0
-                        )}`
+                        ))
                         : 'Gratis'}
                     </h3>
                     {extra.exState === 1 && <Tag label='OBLIGATORIO' />}

@@ -1,3 +1,4 @@
+import { numberFormat } from '../../../../utils'
 /**
  * Builds nodes and relations from the product JSON.
  * Each card gets a random starting position (you can tweak this).
@@ -50,7 +51,7 @@ export const buildGraphData = (cart: any) => {
   cart.products.ExtProductFoodsAll.forEach((extra: any, i: number) => {
     nodes.push({
       id: extra.exPid,
-      label: `${extra.extraName} ($${extra.extraPrice})`,
+      label: `${extra.extraName} (${String(numberFormat(extra.extraPrice))})`,
       x: 200,
       y: 600 + i * 150
     });

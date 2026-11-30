@@ -2,6 +2,7 @@
 import React from 'react'
 import styles from './styles.module.css'
 import { percentChange } from './helpers'
+import { getNumberSeparators } from '../../../utils/numberLocale'
 
 /**
  * Props for PercentBadge component
@@ -92,7 +93,8 @@ export const PercentBadge: React.FC<PercentBadgeProps> = ({
 
     // convert to numeric sign and absolute text
     const negative = percentStr.startsWith('-')
-    const absText = negative ? percentStr.slice(1) : percentStr
+    // Separador decimal del formato numérico de la tienda.
+    const absText = (negative ? percentStr.slice(1) : percentStr).replace('.', getNumberSeparators().decimal)
     const showPlus = showSign && !negative
 
     const pillClass = negative

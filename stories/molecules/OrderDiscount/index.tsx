@@ -6,6 +6,8 @@ import { AmountInput } from '../Inputs/AmountInput'
 import styles from './styles.module.css'
 import { PredefinedPercentButton } from './components/PredefinedPercentButton'
 import { canCommitDiscount, isPredefinedPercent, isValidPercentInput, normalizeAmount, PREDEFINED_PERCENTS, resolveCommittedDiscount, type DiscountType } from './discount-state'
+import { numberFormat } from '../../../utils'
+import { getCurrencySymbol } from '../../../utils/numberLocale'
 
 export type { DiscountType } from './discount-state'
 export interface OrderDiscountChange { type: DiscountType; value: number }
@@ -73,7 +75,7 @@ export const OrderDiscount: React.FC<OrderDiscountProps> = ({
     setPercentInput('')
   }
   const displayedDiscount = committed.mode === 'AMOUNT'
-    ? `$${committed.amount.toLocaleString('es-CO')}`
+    ? String(numberFormat(committed.amount, { style: 'currency', minimumFractionDigits: 0, maximumFractionDigits: 2 }))
     : `${committed.percent}%`
   const percentDraft = Number(percentInput)
   const amountDraft = Number(valueInput)
@@ -107,7 +109,7 @@ export const OrderDiscount: React.FC<OrderDiscountProps> = ({
       <div className={styles.customWrapper}>
         <AmountInput key={editorReset} type='text' label='Valor fijo ($), Ej: 10000'
           allowDecimals={false} decimalsLimit={0} allowNegativeValue={false}
-          groupSeparator='.' prefix='$' placeholder='$ 0' disabled={locked}
+          prefix={getCurrencySymbol()} disabled={locked}
           value={!canApplyDiscount ? '' : valueInput}
           onValueChange={(value) => handleValueChange(value != null ? Number(value) : undefined)} tabIndex={tabIndex + 1} />
       </div>

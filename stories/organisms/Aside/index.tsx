@@ -6,6 +6,7 @@ import React, {
   memo,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState
@@ -136,6 +137,24 @@ const MemoAside: React.FC<MemoAsideProps> = ({
   const quickRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLDivElement>(null)
   const quickOpen = show && !salesOpen && !isMobile && !isCollapsedMenu
+  // Anchored to the "Agregar nuevo" button (not a fixed top/left), so it
+  // stays aligned whatever the height of the aside header above it.
+  const [quickPos, setQuickPos] = useState<{ top: number, left: number } | null>(null)
+
+  useLayoutEffect(() => {
+    if (!quickOpen) return
+    const place = (): void => {
+      const trigger = triggerRef.current?.getBoundingClientRect()
+      if (trigger == null) return
+      const menuHeight = quickRef.current?.offsetHeight ?? 0
+      // Top edge of the first item lines up with the button.
+      const top = Math.max(8, Math.min(trigger.top - 36, window.innerHeight - menuHeight - 8))
+      setQuickPos({ top, left: trigger.right + 12 })
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => { window.removeEventListener('resize', place) }
+  }, [quickOpen])
 
   useEffect(() => {
     setShow(false)
@@ -448,51 +467,60 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                   id={quickId}
                   ref={quickRef}
                   aria-hidden={!quickOpen}
+                  role='menu'
+                  aria-labelledby={`${quickId}-title`}
+                  style={quickPos != null ? { position: 'fixed', top: quickPos.top, left: quickPos.left } : undefined}
                   className={clsx(styles.quick_options, {
                     [styles.visible]: quickOpen,
                     [styles.hidden]: !quickOpen,
                     [styles['quick_options--colapsed']]: isCollapsedMenu
                   })}
                 >
-                  {!hidden && can.createProduct && (
-                    <Button
-                      border='gray'
-                      color='black'
-                      iconName='IconBox'
-                      iconPosition='right'
-                      onClick={() => handleOpenCreateProduct()}
-                    >
-                      Nuevo producto
-                    </Button>
-                  )}
-
-                  {!hidden && can.createCategory && (
-                    <Button
-                      border='gray'
-                      color='black'
-                      iconName='IconCategorie'
-                      iconPosition='right'
-                      onClick={() => {
+                  <p className={styles.quick_title} id={`${quickId}-title`}>Crear nuevo</p>
+                  {[
+                    {
+                      show: !hidden && Boolean(can.createProduct),
+                      icon: 'IconBox',
+                      label: 'Nuevo producto',
+                      hint: 'Agrégalo a tu catálogo',
+                      onClick: () => { handleOpenCreateProduct() }
+                    },
+                    {
+                      show: !hidden && Boolean(can.createCategory),
+                      icon: 'IconCategorie',
+                      label: 'Nueva categoría',
+                      hint: 'Agrupa tus productos',
+                      onClick: () => {
                         setShowComponentModal(4)
                         handleClick(4)
                         setShow(false)
-                      }}
+                      }
+                    },
+                    {
+                      show: Boolean(can.createSale),
+                      icon: 'IconTicket',
+                      label: 'Nueva venta',
+                      hint: 'Abre el punto de venta',
+                      onClick: () => { setSalesOpen((prevState: boolean) => !prevState) }
+                    }
+                  ].filter(item => item.show).map(item => (
+                    <button
+                      key={item.label}
+                      type='button'
+                      role='menuitem'
+                      tabIndex={quickOpen ? 0 : -1}
+                      className={styles.quick_item}
+                      onClick={item.onClick}
                     >
-                      Categorías
-                    </Button>
-                  )}
-
-                  {can.createSale && (
-                    <Button
-                      border='gray'
-                      color='black'
-                      iconName='IconSales'
-                      iconPosition='right'
-                      onClick={() => setSalesOpen((prevState: boolean) => !prevState)}
-                    >
-                      Ventas
-                    </Button>
-                  )}
+                      <span className={styles.quick_icon} aria-hidden='true'>
+                        <Icon icon={item.icon} size={18} color='var(--color-icons-primary)' style={{ cursor: 'inherit' }} />
+                      </span>
+                      <span className={styles.quick_text}>
+                        <span className={styles.quick_label}>{item.label}</span>
+                        <span className={styles.quick_hint}>{item.hint}</span>
+                      </span>
+                    </button>
+                  ))}
                 </div>
               </Portal>
 

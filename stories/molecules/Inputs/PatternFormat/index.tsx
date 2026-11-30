@@ -4,6 +4,7 @@ import styles from './styles.module.css'
 
 // const React = require('react')
 import React from 'react'
+import { numberFormat } from '../../../../utils'
 
 function _interopDefault (ex: typeof React) { return (ex && (typeof ex === 'object') && 'default' in ex) ? ex.default : ex }
 const React__default = _interopDefault(React)
@@ -435,12 +436,8 @@ function defaultFormat (value: any) {
 }
 const currencyFormat = (numStr: string): number | bigint | string => {
   if (numStr === '') return ''
-  return new Intl.NumberFormat('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    currencyDisplay: 'symbol', // Puedes cambiar esto a 'code' o 'name' según prefieras
-    maximumFractionDigits: 0
-  }).format(isNaN(Number(numStr)) ? 0 : Number(numStr))
+  // Solo visual: removeFormatting quita todo lo que no sea dígito.
+  return String(numberFormat(isNaN(Number(numStr)) ? 0 : Number(numStr), { style: 'currency', minimumFractionDigits: 0, maximumFractionDigits: 0 }))
 }
 
 function NumberFormatBase (props: { label: string, onChangeDefault: (args: any) => void, name: any, type: any, displayType: any, customInput: any, renderText: any, getInputRef: any, format: any, removeFormatting: any, defaultValue: any, valueIsNumericString: any, onValueChange: any, isAllowed: any, onChange: any, onKeyDown: any, onMouseUp: any, onFocus: any, onBlur: any, value: any, getCaretBoundary: any, isValidInputCharacter: any, isCharacterSame: any }) {

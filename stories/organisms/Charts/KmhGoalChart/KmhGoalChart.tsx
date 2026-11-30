@@ -22,6 +22,7 @@ import type {
   KmhGoalChartEasing
 } from './types'
 import styles from './KmhGoalChart.module.css'
+import { getNumberCurrency, getNumberLocale } from '../../../../utils/numberLocale'
 
 // Type-only re-exports preserve imports from the original component path.
 export type {
@@ -237,8 +238,9 @@ export const KmhGoalChart = forwardRef<HTMLDivElement, KmhGoalChartProps>(
     showProgressIndicator = false,
     indicatorRadius = 4,
     indicatorColor,
-    locale,
-    currency = 'COP',
+    // Por defecto: formato numérico y moneda de la tienda.
+    locale = getNumberLocale(),
+    currency = getNumberCurrency(),
     renderCenter,
     legendItems,
     legendLayout = 'horizontal',

@@ -8,6 +8,7 @@ import { AwesomeModal } from '../../organisms/AwesomeModal'
 
 import styles from './pending-orders.module.css'
 import { useDateFormatter } from '../../../hooks/useDateFormatter'
+import { numberFormat } from '../../../utils'
 
 export type PendingOrderStatus =
   | 'PENDING'
@@ -60,11 +61,7 @@ export interface PendingOrdersManagerProps {
 }
 
 const formatCurrency = (amount: number): string => {
-  return new Intl.NumberFormat('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    maximumFractionDigits: 0
-  }).format(Number.isFinite(amount) ? amount : 0)
+  return String(numberFormat(Number.isFinite(amount) ? amount : 0, { style: 'currency', minimumFractionDigits: 0, maximumFractionDigits: 0 }))
 }
 
 const statusLabels: Record<PendingOrderStatus, string> = {

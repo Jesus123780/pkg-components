@@ -10,6 +10,7 @@ import { AwesomeModal } from '../../organisms/AwesomeModal'
 import { getGlobalStyle } from '../../../utils'
 import { MODAL_SIZES } from '../AwesomeModal/constanst'
 import styles from './GoalModal.module.css'
+import { getCurrencySymbol } from '../../../utils/numberLocale'
 
 interface GoalModalProps {
   isOpen?: boolean
@@ -69,12 +70,9 @@ export const GoalModal: React.FC<GoalModalProps> = ({
               <AmountInput
                 allowDecimals
                 allowNegativeValue={false}
-                decimalSeparator=','
                 decimalsLimit={2}
-                groupSeparator='.'
                 name='dailyGoal'
-                placeholder='$0,00'
-                prefix='$'
+                prefix={getCurrencySymbol()}
                 value={dailyGoal}
                 onValueChange={(value) => {
                   return handleGoalChange(value != null ? String(value) : '')

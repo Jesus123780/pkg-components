@@ -7,6 +7,8 @@ import {
 import { View } from '@react-pdf/renderer'
 import type { ProductFood } from '../../pages/GenerateSales/types'
 import { styles } from './styles'
+import { getCurrencySymbol } from '../../../utils/numberLocale'
+import { numberFormat as helpersNumberFormat } from '../../../helpers'
 
 interface ListPDFProps {
   data: ProductFood[]
@@ -15,7 +17,7 @@ interface ListPDFProps {
 
 export const ListPDF: React.FC<ListPDFProps> = ({
   data = [],
-  numberFormat = (number: number) => number.toFixed(2)
+  numberFormat = (number: number) => String(helpersNumberFormat(number))
 }) => {
   return (
     <View>
@@ -54,7 +56,7 @@ export const ListPDF: React.FC<ListPDFProps> = ({
               <Row style={styles.card_sub_items}>
                 {dataExtra?.map((subItem, idx) => {
                   const subItemName = `${subItem?.quantity}x ${subItem?.extraName}`
-                  const formattedPrice = `$ ${numberFormat(
+                  const formattedPrice = `${getCurrencySymbol()} ${numberFormat(
                     subItem.newExtraPrice ?? 0
                   )}`
                   const isLastItem = idx === dataExtra.length - 1

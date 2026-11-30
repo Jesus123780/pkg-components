@@ -29,6 +29,25 @@ export interface ExtProductFoodOptional {
   ExtProductFoodsSubOptionalAll: ExtProductFoodSubOptional[]
 }
 export interface MiniCardProductProps extends ProductFood {
+  /**
+   * 'default': tarjeta del carrito/venta.
+   * 'catalog': tarjeta de catálogo (imagen, nombre, código de barras, SKU, disponible, precio y "+").
+   */
+  variant?: 'default' | 'catalog'
+  /** catalog: código de barras a dibujar (Code 128). */
+  barcode?: string | null
+  /** catalog: SKU / código interno. */
+  sku?: string | null
+  /** catalog: precio ya formateado. */
+  priceLabel?: string
+  /** catalog: texto de disponibilidad (p. ej. "Disponible: 8"). */
+  availabilityLabel?: string
+  /** catalog: acción del botón "+". */
+  onAdd?: () => void
+  /** catalog: deshabilita "+" (p. ej. agotado). */
+  addDisabled?: boolean
+  /** catalog: resalta la tarjeta (p. ej. recién escaneada). */
+  highlighted?: boolean
   withQuantity?: boolean
   showDot?: boolean
   openQuantity?: boolean

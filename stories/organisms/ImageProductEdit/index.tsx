@@ -27,6 +27,8 @@ export interface IImageProductEdit {
   handleClose: () => void
   handleRemoveImage: () => void
   error: string
+  /** Uploader reducido para formularios densos. */
+  compact?: boolean
 }
 
 export const ImageProductEdit: React.FC<IImageProductEdit> = ({
@@ -48,7 +50,8 @@ export const ImageProductEdit: React.FC<IImageProductEdit> = ({
   onCropComplete,
   showCroppedImage,
   handleClose,
-  handleRemoveImage
+  handleRemoveImage,
+  compact = false
 }) => {
   return (
     <div>
@@ -61,6 +64,7 @@ export const ImageProductEdit: React.FC<IImageProductEdit> = ({
         formattedList={formattedList}
         error={error}
         handleDrop={handleDrop}
+        compact={compact}
       />
       <AwesomeModal
         borderRadius={getGlobalStyle('--border-radius-xs')}

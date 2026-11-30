@@ -1,0 +1,71 @@
+import React from 'react'
+import { fireEvent, render, screen } from '@testing-library/react'
+
+jest.mock('../../molecules', () => ({
+  AmountInput: ({ id, value }: { id: string, value: string }) => <input id={id} readOnly value={value} />
+}))
+jest.mock('../../atoms', () => ({ Icon: () => null }))
+jest.mock('../../../helpers', () => ({ getGlobalStyle: (token: string) => `var(${token})` }))
+
+// eslint-disable-next-line import/first
+import { CashPaymentFields, suggestCashAmounts, type CashCheckoutView } from './CashPaymentFields'
+
+const checkout = (overrides: Partial<CashCheckoutView> = {}): CashCheckoutView => ({
+  kind: 'cash',
+  receivedMode: 'manual',
+  receivedText: '',
+  subtotal: 7000,
+  delivery: 0,
+  total: 7000,
+  received: null,
+  change: 0,
+  missing: 0,
+  canSubmit: false,
+  message: '',
+  hasItems: true,
+  amountsValid: true,
+  ...overrides
+})
+
+describe('suggestCashAmounts', () => {
+  it('sugiere billetes/redondeos por encima del total', () => {
+    expect(suggestCashAmounts(7000)).toEqual([8000, 10000, 20000])
+    expect(suggestCashAmounts(14500)).toEqual([15000, 16000, 20000])
+    expect(suggestCashAmounts(0)).toEqual([])
+  })
+})
+
+describe('CashPaymentFields', () => {
+  it('"Pago exacto" envía el total en modo exacto', () => {
+    const onReceivedChange = jest.fn()
+    render(<CashPaymentFields checkout={checkout()} onReceivedChange={onReceivedChange} />)
+    fireEvent.click(screen.getByRole('button', { name: /Pago exacto/ }))
+    expect(onReceivedChange).toHaveBeenCalledWith('7000', 'exact')
+  })
+
+  it('un monto rápido envía ese valor en modo manual', () => {
+    const onReceivedChange = jest.fn()
+    render(<CashPaymentFields checkout={checkout()} onReceivedChange={onReceivedChange} />)
+    fireEvent.click(screen.getByRole('button', { name: /10\.000/ }))
+    expect(onReceivedChange).toHaveBeenCalledWith('10000', 'manual')
+  })
+
+  it('muestra el vuelto cuando el efectivo cubre el total', () => {
+    render(<CashPaymentFields checkout={checkout({ receivedText: '10000', received: 10000, change: 3000, canSubmit: true })} onReceivedChange={jest.fn()} />)
+    expect(screen.getByText('Vuelto')).toBeInTheDocument()
+    expect(screen.getByRole('status', { hidden: true }).textContent ?? '').not.toMatch(/Faltan/)
+    expect(screen.getByText(/3\.000,00/)).toBeInTheDocument()
+  })
+
+  it('muestra lo que falta cuando el efectivo no alcanza', () => {
+    render(<CashPaymentFields checkout={checkout({ receivedText: '5000', received: 5000, missing: 2000 })} onReceivedChange={jest.fn()} />)
+    expect(screen.getByText('Faltan')).toBeInTheDocument()
+    expect(screen.getByText(/Faltan .*2\.000,00 para completar el pago/)).toBeInTheDocument()
+  })
+
+  it('en pagos que no son efectivo el vuelto no aplica', () => {
+    render(<CashPaymentFields checkout={checkout({ kind: 'non-cash' })} onReceivedChange={jest.fn()} />)
+    expect(screen.queryByRole('button', { name: /Pago exacto/ })).toBeNull()
+    expect(screen.getByText('No aplica')).toBeInTheDocument()
+  })
+})

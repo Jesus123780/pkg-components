@@ -1,3 +1,4 @@
+import { numberFormat } from '../../../utils'
 export interface CheckoutAccounting {
   gross: number
   discount: number
@@ -11,7 +12,5 @@ export interface CheckoutAction {
   message: string
 }
 
-const formatter = new Intl.NumberFormat('es-CO', {
-  style: 'currency', currency: 'COP', minimumFractionDigits: 2, maximumFractionDigits: 2
-})
-export const formatCheckoutMoney = (value: number): string => Number.isFinite(value) ? formatter.format(value) : '—'
+export const formatCheckoutMoney = (value: number): string =>
+  Number.isFinite(value) ? String(numberFormat(value, { style: 'currency', minimumFractionDigits: 2, maximumFractionDigits: 2 })) : '—'

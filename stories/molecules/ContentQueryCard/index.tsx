@@ -6,6 +6,7 @@ import {
   IconLogo,
   PColor
 } from '../../../assets'
+import { numberFormat as helpersNumberFormat } from '../../../helpers'
 
 interface ContentQueryCardProps {
   day?: string
@@ -20,9 +21,7 @@ export const ContentQueryCard: FC<ContentQueryCardProps> = ({
   delivery = 0,
   restaurant = 0,
   totalSales = 0,
-  numberFormat = (number) => {
-    return number
-  }
+  numberFormat = helpersNumberFormat
 }) => {
   return (
     <div className={styles.ContentQuery}>

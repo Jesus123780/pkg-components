@@ -9,6 +9,7 @@ import {
   Column
 } from '../../atoms'
 import { Divider } from '../../atoms/Divider'
+import { numberFormat } from '../../../utils'
 
 interface Schedule {
   day: string
@@ -89,7 +90,7 @@ export const LateralStoreInfo: React.FC<LateralStoreInfoProps> = ({
             >
               {!(minOrder == null) && (
                 <Text size='3xl'>
-                  Precio de Producto mínimo $ {minOrder}
+                  Precio de Producto mínimo {numberFormat(minOrder)}
                 </Text>
               )}
               <Text>

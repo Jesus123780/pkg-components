@@ -1,3 +1,5 @@
+import { getNumberLocale, parseLocaleNumber } from '../utils/numberLocale'
+
 export const getGlobalStyle = (token: string) => {
   return `var(${token})`
 }
@@ -8,45 +10,29 @@ export const validateEmail = (email: string) => {
   return re.test(email)
 }
 /**
- * Formatea un valor como un número siguiendo el formato de Colombia.
+ * Formatea un valor como número decimal con 2 decimales, usando el formato
+ * numérico global (`setNumberLocale`): 1.234,56 (es-CO) o 1,234.56 (en-US).
  * Si el valor no es un número válido, lo devuelve tal como está.
  *
  * @param {string|number} value - El valor a formatear.
- * @returns {string} El valor formateado como número o el valor original si no es numérico.
+ * @returns {string} El valor formateado o el valor original si no es numérico.
  */
 export const numberFormat = (value: string | number): string | number => {
-  // Verifica si el valor es nulo o indefinido, devolviendo el mismo valor.
   if (value === null || value === undefined) {
     return value
   }
 
-  // Convierte a número sin destruir los decimales:
-  // - Un número se usa tal cual (140618.43 -> 140618.43, no 14061843).
-  // - Un string se interpreta como es-CO: '.' miles y ',' decimal; un string
-  //   "14.061.843" (grupos de 3) se trata como miles; "140618.43" como decimal.
-  let numberValue: number
-  if (typeof value === 'number') {
-    numberValue = value
-  } else {
-    const raw = `${value}`.trim()
-    if (raw.includes(',')) {
-      numberValue = parseFloat(raw.replace(/\./g, '').replace(',', '.'))
-    } else if (/^\d{1,3}(\.\d{3})+$/.test(raw)) {
-      numberValue = parseFloat(raw.replace(/\./g, ''))
-    } else {
-      numberValue = parseFloat(raw)
-    }
-  }
+  const locale = getNumberLocale()
+  const numberValue = parseLocaleNumber(value, locale)
 
   if (!isNaN(numberValue)) {
-    return new Intl.NumberFormat('es-CO', {
+    return new Intl.NumberFormat(locale, {
       minimumFractionDigits: 2,
       style: 'decimal',
       maximumFractionDigits: 2
     }).format(numberValue)
   }
 
-  // Devuelve el valor original si no es un número.
   return value
 }
 /**

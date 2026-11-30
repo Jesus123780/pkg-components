@@ -527,21 +527,24 @@ export const IconStrokeLogo: React.FC<IconProps> = ({
 
 export const IconUpTrend: React.FC<IconProps> = ({
   size = 24,
-  color
+  color,
+  style
 }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    width={size ?? 800}
-    height={size ?? 800}
-    className="icon flat-color"
-    data-name="Flat Color"
+    width={size}
+    height={size}
     viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.5}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    focusable="false"
+    style={{ color: color ?? getGlobalStyle('--color-icons-success'), ...style }}
   >
-    <path
-      d="M21 6h-4a1 1 0 0 0 0 2h1.59l-5.09 5.09-2.59-2.59a2 2 0 0 0-2.82 0l-5.8 5.79a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l5.79-5.8 2.59 2.59a2 2 0 0 0 2.82 0L20 9.41V11a1 1 0 0 0 2 0V7a1 1 0 0 0-1-1Z"
-      style={{
-        fill: color ?? getGlobalStyle('--color-icons-success')
-      }}
-    />
+    <path d="m3 17 6-6 4 4 8-8" />
+    <path d="M15 7h6v6" />
   </svg>
 )

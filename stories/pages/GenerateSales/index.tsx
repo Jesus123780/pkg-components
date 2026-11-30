@@ -114,6 +114,13 @@ interface GenerateSalesProps {
 
   show?: boolean
 
+  /**
+   * 'modal' (por defecto): pantalla completa en AwesomeModal.
+   * 'embedded': se pinta dentro de la página (p. ej. el catálogo de productos),
+   * compartiendo el mismo estado de venta que el modal.
+   */
+  variant?: 'modal' | 'embedded'
+
   loadingProduct?: boolean
 
   client?: Client
@@ -411,6 +418,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   },
 
   show = false,
+  variant = 'modal',
   openAside = false,
   isLoading = false,
   isSubmittingSale = false,
@@ -734,19 +742,8 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
      RENDER
   ====================================================== */
 
-  return (
-    <AwesomeModal
-      title='Crea una venta'
-      show={show}
-      useScroll
-      size={MODAL_SIZES.large}
-      header
-      footer={false}
-      height='100vh'
-      borderRadius='0'
-      onHide={handleCloseSales}
-      zIndex={getGlobalStyle('--z-index-high')}
-    >
+  const content = (
+    <>
 
       {/* =================================================
           ADVANCED FILTER MODAL
@@ -1176,6 +1173,31 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
         searchPendingOrders={searchPendingOrders}
       />
 
+    </>
+  )
+
+  if (variant === 'embedded') {
+    return (
+      <section className={styles.embedded} aria-label='Punto de venta'>
+        {content}
+      </section>
+    )
+  }
+
+  return (
+    <AwesomeModal
+      title='Crea una venta'
+      show={show}
+      useScroll
+      size={MODAL_SIZES.large}
+      header
+      footer={false}
+      height='100vh'
+      borderRadius='0'
+      onHide={handleCloseSales}
+      zIndex={getGlobalStyle('--z-index-high')}
+    >
+      {content}
     </AwesomeModal>
   )
 }

@@ -21,6 +21,8 @@ import { styles } from './styles'
 import { ListPDF } from './List'
 import { saveAs } from 'file-saver'
 import { generateQRCodeImage } from './helpers'
+import { numberFormat as helpersNumberFormat } from '../../../helpers'
+import { getCurrencySymbol } from '../../../utils/numberLocale'
 
 interface PdfSalesInvoiceProps {
   data: InterfacePdfSalesInvoice
@@ -29,9 +31,7 @@ interface PdfSalesInvoiceProps {
 
 export const PdfSalesInvoice: React.FC<PdfSalesInvoiceProps> = ({
   data,
-  numberFormat = (number) => {
-    return number
-  }
+  numberFormat = helpersNumberFormat
 }) => {
   const {
     date,
@@ -155,7 +155,7 @@ export const PdfSalesInvoice: React.FC<PdfSalesInvoiceProps> = ({
         <Column style={{ alignItems: 'flex-end' }}>
           <Column style={styles.totalizer}>
             <Column>
-              <Text style={{ fontSize: 15 }}>{`Total: $ ${total}`}</Text>
+              <Text style={{ fontSize: 15 }}>{`Total: ${getCurrencySymbol()} ${numberFormat(total)}`}</Text>
             </Column>
           </Column>
             <Image src={qrDataURL} style={styles.qrImage} />

@@ -264,9 +264,7 @@ export const CreateExtra: React.FC<ICreateExtra> = ({
                     >
                       <AmountInput
                         allowDecimals={true}
-                        decimalSeparator=','
                         decimalsLimit={2}
-                        groupSeparator='.'
                         label='Precio'
                         disabled={forEdit && !isSelect}
                         name={extra?.extraPrice ?? 'extraPrice'}

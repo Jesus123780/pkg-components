@@ -87,7 +87,7 @@ export const choices = {
     '10xl': '8rem'
   },
   fontFamily: {
-    sans: ['Open Sans'],
+    sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
     light: ['PFont-Light'],
     regular: ['PFont-Regular'],
     medium: ['PFont-Medium'],

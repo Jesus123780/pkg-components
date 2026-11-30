@@ -1,83 +1,97 @@
+/* Stepper modo "initial": control segmentado tipo píldora.
+   Solo tokens: se adapta a light/dark sin colores fijos. */
 .container {
+  --stepper-track: var(--color-neutral-gray-white, #f7f7f7);
+  --stepper-border: var(--color-neutral-gray, #e5e5e5);
+  --stepper-text: var(--color-text-gray-light, #666);
+  --stepper-text-hover: var(--color-text-black, #282828);
+  --stepper-accent: var(--color-primary-red, #ea1d2c);
+  /* Texto sobre el acento: blanco fijo en ambos temas para mantener contraste. */
+  --stepper-on-accent: #fff;
+
+  position: relative;
+  isolation: isolate;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  position: sticky;
-  left: 0;
-  bottom: 0;
-  height: 45px;
-  min-height: 45px;
-  padding: 2px;
-  background-color: #fff;
-  border: 2px solid var(--color-primary-disabled);
-  border-radius: 50px;
+  justify-content: space-between;
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+  padding: 4px;
+  border: 1px solid var(--stepper-border);
+  border-radius: 999px;
+  background-color: var(--stepper-track);
   overflow: hidden;
 }
 
 .tabs {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 95%;
-  height: 100%;
-  border-radius: 50px;
-  cursor: pointer;
   position: relative;
-  transition: transform 0.25s ease-in-out;
+  z-index: 1;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  color: var(--stepper-text);
+  cursor: pointer;
+  transition: color 0.25s ease, transform 0.2s ease;
+}
+
+.tabs:hover {
+  color: var(--stepper-text-hover);
 }
 
 .tabs:active {
   transform: scale(0.97);
 }
 
+.tabs:focus-visible {
+  outline: 2px solid var(--stepper-accent);
+  outline-offset: 2px;
+}
+
+.text {
+  overflow: hidden;
+  color: inherit;
+  font-family: var(--font-family-regular, inherit);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: none;
+  transition: color 0.3s ease;
+}
+
+.activeText,
+.active .text {
+  color: var(--stepper-on-accent);
+  font-weight: 600;
+}
+
+/* Indicador deslizante detrás de las pestañas. */
 .slider {
   position: absolute;
-  z-index: -1;
-  height: 95%;
-  background: var(--color-primary-red);
-  border-radius: 50px;
+  top: 4px;
+  bottom: 4px;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--stepper-accent);
+  box-shadow: 0 2px 8px rgba(234, 29, 44, 0.25);
   transition:
     left 0.4s cubic-bezier(0.22, 1, 0.36, 1),
     width 0.4s cubic-bezier(0.22, 1, 0.36, 1),
     background-color 0.3s ease;
 }
 
-.text {
-  font-family: PFont-Regular;
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.5rem;
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  -webkit-line-clamp: 2;
-  user-select: none;
-  transition: color 0.4s ease, transform 0.4s ease;
-}
-
-.activeText {
-  color: var(--color-neutral-white);
-}
-
-.tabs.active .text {
-  color: var(--color-neutral-white);
-  transform: translateY(-1px);
-}
-
-/* Animación más sutil para el movimiento del slider */
-@keyframes slidePulse {
-  0% {
-    transform: scaleX(1);
+@media (prefers-reduced-motion: reduce) {
+  .slider,
+  .tabs,
+  .text {
+    transition: none;
   }
-  40% {
-    transform: scaleX(1.03);
-  }
-  100% {
-    transform: scaleX(1);
-  }
-}
-
-.slider.active {
-  animation: slidePulse 0.45s ease-out;
 }

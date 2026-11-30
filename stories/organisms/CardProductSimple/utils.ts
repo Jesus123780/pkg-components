@@ -1,3 +1,4 @@
+import { formatNumber } from '../../../utils/numberLocale'
 /**
  * Formats extra and optional data into a single formatted string.
  * @param {Array} dataExtra - Array of extra products, each with an `extraPrice` and `extraName`.
@@ -7,7 +8,7 @@
 export const formatProductData = (
   dataExtra: Array<{ extraPrice: number, extraName: string }>,
   dataOptional: Array<{ ExtProductFoodsSubOptionalAll: Array<{ OptionalSubProName: string }> }>,
-  numberFormat: (value: number) => string = (value: number) => value.toLocaleString('es')
+  numberFormat: (value: number) => string = (value: number) => formatNumber(value)
 ): string => {
   // Create formatters
   const conjunctionFormatter = new Intl.ListFormat('es', { style: 'long', type: 'conjunction' })

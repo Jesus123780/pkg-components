@@ -4,6 +4,37 @@ import React from 'react'
 import { type IconProps } from '../../stories/assets/public/Icons'
 import { getGlobalStyle } from '../../helpers'
 
+/**
+ * Base para iconos de línea: mismo grosor (1.5), puntas y uniones redondeadas,
+ * viewBox 24. Todos los iconos del menú lateral se construyen sobre esto para
+ * que luzcan como una sola familia.
+ */
+const LineIcon: React.FC<IconProps & { children: React.ReactNode }> = ({
+  size,
+  color,
+  width,
+  height,
+  style,
+  children
+}) => (
+  <svg
+    xmlns='http://www.w3.org/2000/svg'
+    width={width ?? size ?? 24}
+    height={height ?? size ?? 24}
+    viewBox='0 0 24 24'
+    fill='none'
+    stroke='currentColor'
+    strokeWidth={1.5}
+    strokeLinecap='round'
+    strokeLinejoin='round'
+    aria-hidden='true'
+    focusable='false'
+    style={{ color: color ?? 'var(--color-icons-black)', ...style }}
+  >
+    {children}
+  </svg>
+)
+
 export const IconTransfer: React.FC<IconProps> = ({ size, color }) => {
   return (
     <svg
@@ -289,59 +320,19 @@ export const IconBuys: React.FC<IconProps> = ({
  * @param {Object} props... - Any other SVG attributes
  * @returns {JSX.Element} SVG icon
  */
-export const IconTime: React.FC<IconProps> = ({ size, color }: IconProps) => {
-  return (
-    <svg
-      fill='none'
-      height={size ?? 800}
-      viewBox='0 0 24 24'
-      width={size ?? 800}
-      xmlns='http://www.w3.org/2000/svg'
-    >
-      <path
-        clipRule='evenodd'
-        d='M12 2.75a9.25 9.25 0 1 0 0 18.5 9.25 9.25 0 0 0 0-18.5ZM1.25 12C1.25 6.063 6.063 1.25 12 1.25S22.75 6.063 22.75 12 17.937 22.75 12 22.75 1.25 17.937 1.25 12ZM12 7.25a.75.75 0 0 1 .75.75v3.69l2.28 2.28a.75.75 0 1 1-1.06 1.06l-2.5-2.5a.75.75 0 0 1-.22-.53V8a.75.75 0 0 1 .75-.75Z'
-        fill={color ?? getGlobalStyle('--color-icons-black')}
-        fillRule='evenodd'
-      />
-    </svg>
-  )
-}
+export const IconTime: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <circle cx='12' cy='12' r='9' />
+    <path d='M12 7v5l3.5 2' />
+  </LineIcon>
+)
 
-/**
- * iconHome component
- * @param {Object} props - Component props
- * @param {Object} props.style - Inline styles for the SVG
- * @param {number} props.size - Size of the SVG
- * @param {string} props.color - Color of the SVG
- * @param {Object} props... - Any other SVG attributes
- * @returns {JSX.Element} SVG icon
- */
-export const IconHome: React.FC<IconProps> = ({ size, color }: IconProps) => {
-  return (
-    <svg
-      fill='none'
-      height={size ?? 800}
-      viewBox='0 0 24 24'
-      width={size ?? 800}
-      xmlns='http://www.w3.org/2000/svg'
-      style={{ color }}
-    >
-      <path
-        d='M9 16c.85.63 1.885 1 3 1s2.15-.37 3-1'
-        stroke={color ?? '#1C274C'}
-        strokeLinecap='round'
-        strokeWidth={1.5}
-      />
-      <path
-        d='M22 12.204v1.521c0 3.9 0 5.851-1.172 7.063C19.657 22 17.771 22 14 22h-4c-3.771 0-5.657 0-6.828-1.212C2 19.576 2 17.626 2 13.725v-1.521c0-2.289 0-3.433.52-4.381.518-.949 1.467-1.537 3.364-2.715l2-1.241C9.889 2.622 10.892 2 12 2c1.108 0 2.11.622 4.116 1.867l2 1.241c1.897 1.178 2.846 1.766 3.365 2.715'
-        stroke={color ?? '#1C274C'}
-        strokeLinecap='round'
-        strokeWidth={1.5}
-      />
-    </svg>
-  )
-}
+export const IconHome: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M3.5 10.4a2 2 0 0 1 .77-1.58l6.5-5.1a2 2 0 0 1 2.46 0l6.5 5.1a2 2 0 0 1 .77 1.58V19a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z' />
+    <path d='M9.5 15.5c.7.5 1.56.8 2.5.8s1.8-.3 2.5-.8' />
+  </LineIcon>
+)
 
 export const IconInfo: React.FC<IconProps> = ({ style = {}, size, color }: IconProps) => {
   return (
@@ -405,93 +396,29 @@ export const IconInformationProduct: React.FC<IconProps> = ({
  * @returns {JSX.Element} SVG icon
  */
 
-export const IconChart: React.FC<IconProps> = ({ size, color }) => {
-  return (
-    <svg
-      height={size ?? 800}
-      viewBox='0 0 24 24'
-      width={size ?? 800}
-      xmlns='http://www.w3.org/2000/svg'
-      style={{ color }}
-      stroke={color ?? 'currentColor'}
-    >
-      <defs>
-        <style>
-          {
-            '.chart{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.5px;fill-rule:evenodd}'
-          }
-        </style>
-      </defs>
-      <path className='chart' d='M12 2a10 10 0 1 0 10 10H12Z' />
-      <path className='chart' d='M15 9h6.54A10.022 10.022 0 0 0 15 2.46Z' />
-    </svg>
-  )
-}
+export const IconChart: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M20 14.5A8.5 8.5 0 1 1 9.5 4.4' />
+    <path d='M13.5 3.6a.6.6 0 0 1 .64-.6 7.5 7.5 0 0 1 6.86 6.86.6.6 0 0 1-.6.64H15a1.5 1.5 0 0 1-1.5-1.5z' />
+  </LineIcon>
+)
 
-/**
- * IconCategorie component
- * @param {Object} props - Component props
- * @param {Object} props.style - Inline styles for the SVG
- * @param {number} props.size - Size of the SVG
- * @param {string} props.color - Color of the SVG
- * @param {Object} props... - Any other SVG attributes
- * @returns {JSX.Element} SVG icon
- */
+export const IconCategorie: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M11.1 3.2a2 2 0 0 1 1.8 0l7.2 3.6a.8.8 0 0 1 0 1.4l-7.2 3.6a2 2 0 0 1-1.8 0L3.9 8.2a.8.8 0 0 1 0-1.4z' />
+    <path d='m3.5 12 7.6 3.8a2 2 0 0 0 1.8 0l7.6-3.8' />
+    <path d='m3.5 16.2 7.6 3.8a2 2 0 0 0 1.8 0l7.6-3.8' />
+  </LineIcon>
+)
 
-export const IconCategorie: React.FC<IconProps> = ({
-  size,
-  color = 'var(--color-icons-black)'
-}) => {
-  return (
-    <svg
-      fill='none'
-      height={size ?? 800}
-      viewBox='0 0 24 24'
-      width={size ?? 800}
-      xmlns='http://www.w3.org/2000/svg'
-      style={{ color }}
-    >
-      <path
-        d='M4 7.657c0-.818 0-1.226.152-1.594.152-.367.442-.657 1.02-1.235l.656-.656c.578-.578.868-.868 1.235-1.02C7.431 3 7.84 3 8.657 3h6.686c.818 0 1.226 0 1.594.152.367.152.656.442 1.235 1.02l.656.656c.579.578.867.868 1.02 1.235.152.368.152.776.152 1.594V17c0 1.886 0 2.828-.586 3.414C18.828 21 17.886 21 16 21H8c-1.886 0-2.828 0-3.414-.586C4 19.828 4 18.886 4 17V7.657Z'
-        stroke={color ?? '#33363F'}
-        strokeWidth={2}
-      />
-      <path
-        d='M4 7h16M9 11a3 3 0 0 0 6 0'
-        stroke={color ?? '#33363F'}
-        strokeLinecap='round'
-        strokeWidth={2}
-      />
-    </svg>
-  )
-}
-
-/**
- * IconStore component
- * @param {Object} props - Component props
- * @param {Object} props.style - Inline styles for the SVG
- * @param {number} props.size - Size of the SVG
- * @param {string} props.color - Color of the SVG
- * @param {Object} props... - Any other SVG attributes
- * @returns {JSX.Element} SVG icon
- */
-
-export const IconStore: React.FC<IconProps> = ({ size, color }) => {
-  return (
-    <svg
-      fill='none'
-      height={size ?? 800}
-      stroke={color ?? getGlobalStyle('--color-icons-black')}
-      strokeWidth={3}
-      viewBox='0 0 64 64'
-      width={size ?? 800}
-      xmlns='http://www.w3.org/2000/svg'
-    >
-      <path d='M52 27.18v25.58a2.92 2.92 0 0 1-3 2.84H15a2.92 2.92 0 0 1-3-2.84V27.17' />
-      <path d='M26.26 55.52V38.45h11.58v17.07M8.44 19.18s-1.1 7.76 6.45 8.94a7.17 7.17 0 0 0 6.1-2A7.43 7.43 0 0 0 32 26a7.4 7.4 0 0 0 5 2.49 11.82 11.82 0 0 0 5.9-2.15 6.66 6.66 0 0 0 4.67 2.15 8 8 0 0 0 7.93-9.3L50.78 9.05a1 1 0 0 0-.94-.65H14a1 1 0 0 0-.94.66ZM8.44 19.18h47.1M21.04 19.18V8.4M32.05 19.18V8.4M43.01 19.18V8.4' />
-    </svg>
-  )
-}
+export const IconStore: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M3 8.5 4.6 4a1.5 1.5 0 0 1 1.41-1h11.98a1.5 1.5 0 0 1 1.41 1L21 8.5' />
+    <path d='M3 8.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0' />
+    <path d='M4.5 11.2V19a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-7.8' />
+    <path d='M10 21v-4a2 2 0 0 1 4 0v4' />
+  </LineIcon>
+)
 
 export const IconColombia: React.FC<IconProps> = ({ style = {}, size }: IconProps) => {
   return (
@@ -581,28 +508,12 @@ export const IconArrowRight: React.FC<IconProps> = ({
  * @returns {JSX.Element} SVG icon
  */
 
-export const IconTicket: React.FC<IconProps> = ({
-  style = {},
-  size,
-  color
-}: IconProps) => {
-  return (
-    <svg
-      xmlns='http://www.w3.org/2000/svg'
-      xmlSpace='preserve'
-      height={size ?? 800}
-      width={size ?? 800}
-      viewBox='0 0 20 20'
-      style={{
-        ...style,
-        color
-      }}
-    >
-      <path fill={color ?? 'var(--color-icons-black)'} d='m10.5 19.3-2.6-1.6-2.4 1.4h-.1c-.3 0-.6-.1-.9-.2-.3-.1-.5-.3-.7-.5-.2-.2-.4-.5-.5-.8s-.2-.6-.2-.9V2.6c0-.3.1-.6.2-.9.1-.3.3-.5.5-.8.2-.1.4-.3.7-.4s.6-.2.9-.2h10.3c.3 0 .6.1.9.2s.5.3.7.5.4.5.5.8.2.6.2.9v14.1c0 .3-.1.6-.2.9s-.3.5-.5.8c-.2.2-.4.4-.7.5-.3.1-.6.2-.9.2h-.2l-2.4-1.4-2.6 1.5zm2.9-2.9 3 1.8h.1c.1 0 .2-.1.3-.2.1-.1.1-.2.2-.3 0-.1.1-.2.1-.3V2.5c0-.1 0-.2-.1-.3 0-.1-.1-.2-.2-.3-.1-.1-.2-.1-.3-.2-.1 0-.2-.1-.3-.1H4.9c-.1 0-.2 0-.3.1-.1 0-.2.1-.3.2-.1.1-.1.2-.2.3 0 .1-.1.2-.1.3v14.9c0 .1 0 .2.1.3 0 .1.1.2.2.3.1.1.2.1.3.2h.1l3-1.8 2.8 1.7 2.9-1.7z' />
-      <path fill={color ?? 'var(--color-icons-black)'} d='M9.6 6.1H6.3c-.5 0-.8-.3-.8-.6s.4-.6.8-.6h3.3c.5 0 .8.3.8.6s-.4.6-.8.6zm4.1 3.3H6.3c-.5 0-.8-.3-.8-.6s.4-.6.8-.6h7.5c.5 0 .8.3.8.6s-.4.6-.9.6z' />
-    </svg>
-  )
-}
+export const IconTicket: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M5 4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v17l-2.33-1.5L14.33 21 12 19.5 9.67 21l-2.34-1.5L5 21z' />
+    <path d='M9 7h6M9 11h6M9 15h3' />
+  </LineIcon>
+)
 
 export const IconDost: React.FC<IconProps> = ({ style = {}, size, color }: IconProps) => {
   return (
@@ -695,30 +606,12 @@ export const IconMessageMain: React.FC<IconProps> = ({ style = {}, size, color }
   )
 }
 
-export const IconNotification: React.FC<IconProps> = ({
-  size,
-  style = {},
-  color = getGlobalStyle('--color-icons-black')
-}: IconProps) => {
-  return (
-    <svg
-      fill='none'
-      height={size ?? 800}
-      style={style}
-      viewBox='0 0 24 24'
-      width={size ?? 800}
-      xmlns='http://www.w3.org/2000/svg'
-    >
-      <path
-        d='M15 19.25a3 3 0 0 1-6 0M5.581 18.25a2 2 0 0 1-1.57-2.2l1-8.11a7 7 0 0 1 7-5.94v0a7 7 0 0 1 7 5.94l1 8.11a2 2 0 0 1-1.56 2.2 28.132 28.132 0 0 1-12.87 0v0Z'
-        stroke={color}
-        strokeLinecap='round'
-        strokeLinejoin='round'
-        strokeWidth={1.5}
-      />
-    </svg>
-  )
-}
+export const IconNotification: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M6 9.5a6 6 0 0 1 12 0v3.3c0 .82.3 1.6.85 2.2l.9 1A1 1 0 0 1 19 17.5H5a1 1 0 0 1-.75-1.67l.9-1A3.3 3.3 0 0 0 6 12.8z' />
+    <path d='M10 20.5a2.2 2.2 0 0 0 4 0' />
+  </LineIcon>
+)
 
 export const IconWallet: React.FC<IconProps> = ({ style = {}, color, size }: IconProps) => {
   return (
@@ -739,49 +632,21 @@ export const IconWallet: React.FC<IconProps> = ({ style = {}, color, size }: Ico
   )
 }
 
-export const IconUser: React.FC<IconProps> = ({ style = {}, size, color }: IconProps) => {
-  return (
-    <svg
-      fill={color}
-      height={size}
-      style={style}
-      viewBox='0 0 24 24'
-      width={size}
-      xmlns='http://www.w3.org/2000/svg'
-    >
-      <path d='M12 12.5C9 12.5 6.5 10 6.5 7S9 1.5 12 1.5 17.5 4 17.5 7 15 12.5 12 12.5zM12 3C9.8 3 8 4.8 8 7s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4zM17 15.5c1.4 0 2.5 1.1 2.5 2.5v2.5h-15V18c0-1.4 1.1-2.5 2.5-2.5h10m0-1.5H7c-2.2 0-4 1.8-4 4v4h18v-4c0-2.2-1.8-4-4-4z'></path>
-    </svg>
-  )
-}
+export const IconUser: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <circle cx='12' cy='8' r='4' />
+    <path d='M4.5 20.5c0-3.2 3.36-5.5 7.5-5.5s7.5 2.3 7.5 5.5' />
+  </LineIcon>
+)
 
-export const IconHorario: React.FC<IconProps> = ({ style = {}, size, color }: IconProps) => {
-  return (
-    <svg
-      fill={color}
-      height={size}
-      style={style}
-      viewBox='0 0 23 23'
-      width={size}
-      xmlns='http://www.w3.org/2000/svg'
-    >
-      <circle
-        cx='11.5'
-        cy='11.5'
-        fill='none'
-        r='10.5'
-        stroke={color ?? '#5e5f5f'}
-        strokeMiterlimit='10'
-        strokeWidth='2px'
-      />
-      <polyline
-        fill={color ?? '#5e5f5f'}
-        points='11 7 11 12.57 15.69 12.57'
-        stroke={color ?? '#5e5f5f'}
-        strokeMiterlimit='10'
-      />
-    </svg>
-  )
-}
+export const IconHorario: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M20 10.5v-4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h5.5' />
+    <path d='M8 2.5v4M15 2.5v4M3 9h17' />
+    <circle cx='17' cy='17' r='4.5' />
+    <path d='M17 15v2l1.3 1' />
+  </LineIcon>
+)
 
 export const IconBoxes: React.FC<IconProps> = ({
   color,
@@ -1201,120 +1066,30 @@ export const IconSales: React.FC<IconProps> = ({ style = {}, size, color }: Icon
   )
 }
 
-export const IconDelete: React.FC<IconProps> = ({ size, color }: IconProps) => {
-  return (
-    <svg
-      xmlns='http://www.w3.org/2000/svg'
-      height={size ?? 24}
-      viewBox='0 0 24 24'
-      width={size ?? 24}
-      color={color}
-    >
-      <path
-        fill={color ?? '#FF4242'}
-        fillRule='evenodd'
-        d='M10.113 1.5A2.53 2.53 0 0 0 7.65 3.454L7.407 4.67a.398.398 0 0 1-.39.319H3.75a1.25 1.25 0 0 0 0 2.5h16.958a1.25 1.25 0 1 0 0-2.5h-3.267a.398.398 0 0 1-.39-.32l-.243-1.215A2.53 2.53 0 0 0 14.345 1.5h-4.232Zm4.453 3.489-.196-.977A.03.03 0 0 0 14.347 4h-4.233a.03.03 0 0 0-.025.012l-.195.977h4.673Zm4.86 3.232a1.25 1.25 0 0 1 1.145 1.347l-.024.296a905.298 905.298 0 0 1-.288 3.432c-.174 2.037-.39 4.445-.55 5.88-.1.905-.446 1.746-1.112 2.365-.67.622-1.539.905-2.465.922-2.623.047-5.252.05-7.878-.005-.916-.019-1.768-.315-2.42-.937-.647-.616-.987-1.447-1.085-2.337-.16-1.449-.376-3.859-.55-5.894a815.2 815.2 0 0 1-.287-3.427l-.024-.295a1.25 1.25 0 0 1 2.492-.2l.024.292a738.821 738.821 0 0 0 .285 3.417c.175 2.039.388 4.418.544 5.832.049.44.194.677.325.803.126.12.344.238.748.247 2.589.054 5.185.051 7.78.005.445-.009.68-.135.81-.255.131-.122.279-.357.329-.808l.544-5.819.31-3.715a1.25 1.25 0 0 1 1.346-1.146Z'
-        clipRule='evenodd'
-      />
-    </svg>
-  )
-}
+export const IconDelete: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M4 6.5h16' />
+    <path d='M9.5 6.5V5A1.5 1.5 0 0 1 11 3.5h2A1.5 1.5 0 0 1 14.5 5v1.5' />
+    <path d='m6 6.5.8 12.6a2 2 0 0 0 2 1.9h6.4a2 2 0 0 0 2-1.9L18 6.5' />
+    <path d='M10 11v5.5M14 11v5.5' />
+  </LineIcon>
+)
 
-/**
- * IconAccounting component
- * @param {IconProps} props - Component props
- * @param {number} props.size - Size of the SVG
- * @param {string} props.color - Color of the SVG
- * @returns {JSX.Element} Accounting icon
- */
+export const IconInvoice: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-12z' />
+    <path d='M14 2.5V6a1.5 1.5 0 0 0 1.5 1.5H19' />
+    <path d='M9 12h6M9 16h4' />
+  </LineIcon>
+)
 
-export const IconInvoice: React.FC<IconProps> = ({
-  size = 24,
-  color = 'var(--color-icons-black)'
-}) => {
-  return (
-    <svg
-      xmlns='http://www.w3.org/2000/svg'
-      width={size}
-      height={size}
-      viewBox='0 0 24 24'
-      fill='none'
-      stroke={color}
-      strokeWidth={1.7}
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      aria-hidden='true'
-      focusable='false'
-    >
-      <rect
-        x='4'
-        y='3'
-        width='16'
-        height='18'
-        rx='2'
-      />
-
-      {/* Accounting book spine */}
-      <path d='M8 3v18' />
-
-      {/* Header */}
-      <path d='M11 7h6' />
-
-      {/* Income */}
-      <path d='M11 12h2' />
-      <path d='M15 11v2M14 12h2' />
-
-      {/* Expenses */}
-      <path d='M11 17h2M15 17h2' />
-    </svg>
-  )
-}
-
-export const IconInventory: React.FC<IconProps> = ({ size, color }) => {
-  return <svg
-    xmlns='http://www.w3.org/2000/svg'
-    xmlSpace='preserve'
-    width={size ?? 800}
-    height={size ?? 800}
-    viewBox='0 0 512 512'
-  >
-    <path
-      d='M417.133 7.533H92.867L7.533 144.067v358.4h494.934v-358.4z'
-      style={{
-        fill: getGlobalStyle('--color-base-transparent')
-      }}
-      transform='translate(1 1)'
-    />
-    <path
-      d='M511 511H-1V141.507L87.747-1H421.4L511 141.507V511zM16.067 493.933h477.867V146.627l-81.92-130.56H97.987l-81.92 130.56v347.306z'
-      style={{
-        fill: color
-      }}
-      transform='translate(1 1)'
-    />
-    <path
-      d='M502.467 152.6H7.533c-5.12 0-8.533-3.413-8.533-8.533 0-5.12 3.413-8.533 8.533-8.533h238.933v-128C246.467 2.413 249.88-1 255-1s8.533 3.413 8.533 8.533v128h238.933c5.12 0 8.533 3.413 8.533 8.533.001 5.121-3.412 8.534-8.532 8.534z'
-      style={{
-        fill: color
-      }}
-      transform='translate(1 1)'
-    />
-    <path
-      d='M306.2 237.933H203.8c-9.387 0-17.067-7.68-17.067-17.067s7.68-17.067 17.067-17.067h102.4c9.387 0 17.067 7.68 17.067 17.067s-7.68 17.067-17.067 17.067z'
-      style={{
-        fill: getGlobalStyle('--color-base-transparent')
-      }}
-      transform='translate(1 1)'
-    />
-    <path
-      d='M306.2 246.467H203.8c-14.507 0-25.6-11.093-25.6-25.6 0-14.507 11.093-25.6 25.6-25.6h102.4c14.507 0 25.6 11.093 25.6 25.6 0 14.506-11.093 25.6-25.6 25.6zm-102.4-34.134c-5.12 0-8.533 3.413-8.533 8.533 0 5.12 3.413 8.533 8.533 8.533h102.4c5.12 0 8.533-3.413 8.533-8.533 0-5.12-3.413-8.533-8.533-8.533H203.8zM323.267 459.8H186.733c-5.12 0-8.533-3.413-8.533-8.533s3.413-8.533 8.533-8.533h136.533c5.12 0 8.533 3.413 8.533 8.533s-3.412 8.533-8.532 8.533zm-25.6-34.133c-5.12 0-8.533-3.413-8.533-8.533v-56.32l-11.093 11.093c-3.413 3.413-8.533 3.413-11.947 0-3.413-3.413-3.413-8.533 0-11.947l25.6-25.6c.853-.853 1.707-1.707 2.56-1.707s1.707-.853 3.413-.853c.853 0 2.56 0 3.413.853.853 0 1.707.853 2.56 1.707l25.6 25.6c3.413 3.413 3.413 8.533 0 11.947-3.413 3.413-8.533 3.413-11.947 0L306.2 360.813v56.32c0 5.12-3.413 8.534-8.533 8.534zm-85.334 0c-5.12 0-8.533-3.413-8.533-8.533v-56.32l-11.093 11.093c-3.413 3.413-8.533 3.413-11.947 0-3.413-3.413-3.413-8.533 0-11.947l25.6-25.6c.853-.853 1.707-1.707 2.56-1.707s1.707-.853 3.413-.853c.853 0 2.56 0 3.413.853.853 0 1.707.853 2.56 1.707l25.6 25.6c3.413 3.413 3.413 8.533 0 11.947-3.413 3.413-8.533 3.413-11.947 0l-11.093-11.093v56.32c.001 5.119-3.413 8.533-8.533 8.533z'
-      style={{
-        fill: color
-      }}
-      transform='translate(1 1)'
-    />
-  </svg>
-}
+export const IconInventory: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M3 9.6a1.5 1.5 0 0 1 .78-1.32l7.5-4.1a1.5 1.5 0 0 1 1.44 0l7.5 4.1A1.5 1.5 0 0 1 21 9.6V19.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5z' />
+    <path d='M7 21v-6.5a1.5 1.5 0 0 1 1.5-1.5h7a1.5 1.5 0 0 1 1.5 1.5V21' />
+    <path d='M7 17h10' />
+  </LineIcon>
+)
 
 export const IconDownload: React.FC<IconProps> = ({
   style = {},
@@ -1430,35 +1205,12 @@ export const IconCopy: React.FC<IconProps> = ({
   )
 }
 
-export const IconCancel: React.FC<IconProps> = ({ style = {}, size, color }: IconProps) => {
-  return (
-    <svg
-      fill={color}
-      height={size}
-      style={style}
-      viewBox='0 0 32 32'
-      width={size}
-      xmlns='http://www.w3.org/2000/svg'
-    >
-      <rect
-        height={20.36}
-        rx={1.13}
-        transform='rotate(-45 8 9.6)'
-        width={2.26}
-        x={8}
-        y={9.6}
-      />
-      <rect
-        height={20.36}
-        rx={1.13}
-        transform='rotate(45 22.4 8)'
-        width={2.26}
-        x={22.4}
-        y={8}
-      />
-    </svg>
-  )
-}
+export const IconCancel: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <circle cx='12' cy='12' r='9' />
+    <path d='m15 9-6 6M9 9l6 6' />
+  </LineIcon>
+)
 
 export const IconFolder: React.FC<IconProps> = ({ style = {}, size }: IconProps) => {
   return (
@@ -1553,19 +1305,23 @@ export const IconPromo: React.FC<IconProps> = ({ size, color }: IconProps) => {
   )
 }
 
-export const IconEdit: React.FC<IconProps> = ({ size, color }: IconProps) => {
+/** Editar: cuadrado con lápiz (trazo). Hereda `currentColor` si no se pasa `color`. */
+export const IconEdit: React.FC<IconProps> = ({ size = 24, color }: IconProps) => {
+  const stroke = color ?? 'currentColor'
   return (
     <svg
-      fill={color}
+      fill='none'
       height={size}
-      viewBox='0 0 22 22'
+      stroke={stroke}
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      strokeWidth={2}
+      viewBox='0 0 24 24'
       width={size}
       xmlns='http://www.w3.org/2000/svg'
     >
-      <path
-        d='M20.76 1.24a4.25 4.25 0 0 0-6.012 0l-.487.488L2.658 13.33a.854.854 0 0 0-.188.3c0 .01-.012.01-.012.021L.045 20.904a.83.83 0 0 0 1.052 1.052l7.252-2.413c.01 0 .01-.011.022-.011.11-.045.21-.1.299-.189l3.1-3.1a.835.835 0 0 0 0-1.173.835.835 0 0 0-1.174 0l-2.513 2.513-3.665-3.665 10.43-10.43 1.827 1.827 1.827 1.827-4.23 4.23a.836.836 0 0 0 0 1.173.835.835 0 0 0 1.174 0l4.816-4.816.487-.487a4.23 4.23 0 0 0 1.24-3A4.174 4.174 0 0 0 20.76 1.24zm-1.173 1.174c.487.488.753 1.14.753 1.827 0 .642-.233 1.251-.654 1.727L17.86 4.142l-1.827-1.827a2.591 2.591 0 0 1 3.554.1zM3.61 15.457l2.934 2.934-4.407 1.473 1.473-4.407z'
-        fill={color}
-      ></path>
+      <path d='M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7' />
+      <path d='M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z' />
     </svg>
   )
 }
@@ -1743,42 +1499,22 @@ export const IconFilter: React.FC<IconProps> = ({ size, color }) => (
   </svg>
 )
 
-export const IconConfig: React.FC<IconProps> = ({ size, color }) => (
-  <svg
-    xmlns='http://www.w3.org/2000/svg'
-    width={size ?? 800}
-    height={size ?? 800}
-    fill='none'
-    viewBox='0 0 48 48'
-  >
-    <path fill={getGlobalStyle('--color-icons-white')} fillOpacity={0.01} d='M0 0h48v48H0z' />
-    <path
-      stroke={color ?? getGlobalStyle('--color-icons-black')}
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      strokeWidth={4}
-      d='M41.5 10h-6M27.5 6v8M27.5 10h-22M13.5 24h-8M21.5 20v8M43.5 24h-22M41.5 38h-6M27.5 34v8M27.5 38h-22'
-    />
-  </svg>
+export const IconConfig: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1' />
+    <circle cx='15' cy='6' r='2' />
+    <circle cx='9' cy='12' r='2' />
+    <circle cx='17' cy='18' r='2' />
+  </LineIcon>
 )
 
-export const IconBox: React.FC<IconProps> = ({ size, color }) => (
-  <svg
-    xmlns='http://www.w3.org/2000/svg'
-    width={size ?? 800}
-    height={size ?? 800}
-    fill='none'
-    viewBox='0 0 24 24'
-  >
-    <path
-      stroke={color ?? getGlobalStyle('--color-icons-black')}
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      strokeMiterlimit={10}
-      strokeWidth={1.5}
-      d='M17 10h2c2 0 3-1 3-3V5c0-2-1-3-3-3h-2c-2 0-3 1-3 3v2c0 2 1 3 3 3ZM5 22h2c2 0 3-1 3-3v-2c0-2-1-3-3-3H5c-2 0-3 1-3 3v2c0 2 1 3 3 3ZM6 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM18 22a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z'
-    />
-  </svg>
+export const IconBox: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <rect x='3' y='3' width='7.5' height='7.5' rx='2' />
+    <rect x='13.5' y='3' width='7.5' height='7.5' rx='2' />
+    <rect x='3' y='13.5' width='7.5' height='7.5' rx='2' />
+    <circle cx='17.25' cy='17.25' r='3.75' />
+  </LineIcon>
 )
 
 export const IconDrink: React.FC<IconProps> = ({ size, color }) => (
@@ -2240,28 +1976,13 @@ export const IconAside: React.FC<IconProps> = ({ size, color }) => {
   </svg>
 }
 
-export const IconGoal: React.FC<IconProps> = ({ size, color }) => {
-  return <svg
-    xmlns='http://www.w3.org/2000/svg'
-    width={size ?? 24}
-    height={size ?? 24}
-    viewBox='0 0 24 24'
-  >
-    <title />
-    <g
-      fill='none'
-      fillRule='evenodd'
-      stroke={color ?? getGlobalStyle('--color-icons-black')}
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      strokeWidth={2}
-    >
-      <circle cx={12} cy={12} r={10} />
-      <circle cx={12} cy={12} r={5} />
-      <path d='M12.004 12H12' />
-    </g>
-  </svg>
-}
+export const IconGoal: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <circle cx='12' cy='12' r='9' />
+    <circle cx='12' cy='12' r='5' />
+    <path d='M12 12h.01' />
+  </LineIcon>
+)
 
 export const IconStar: React.FC<IconProps> = ({ size, color }) => {
   return <svg
@@ -2276,52 +1997,21 @@ export const IconStar: React.FC<IconProps> = ({ size, color }) => {
   </svg>
 }
 
-export const IconHistory: React.FC<IconProps> = ({ size, color }) => {
-  return <svg
-    xmlns='http://www.w3.org/2000/svg'
-    width={size ?? 25}
-    height={size ?? 25}
-    viewBox='0 0 25 25'
-    fill={color}>
-    <path d='M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z' />
-  </svg>
-}
+export const IconHistory: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M3.5 12a8.5 8.5 0 1 0 2.5-6' />
+    <path d='M3.5 3.5V8H8' />
+    <path d='M12 7.5V12l3 2' />
+  </LineIcon>
+)
 
-export const IconPlusUser: React.FC<IconProps> = ({ size, color }) => {
-  return <svg
-    width={size ?? 24}
-    height={size ?? 24}
-    xmlns='http://www.w3.org/2000/svg'
-    viewBox='0 0 24 24'
-  >
-    <defs>
-      <style>
-        {
-          `.a{fill:none;stroke:${color ?? getGlobalStyle('--color-icons-black')};stroke-linecap:round;stroke-width:1.5px;stroke-linejoin:round}`
-
-        }
-      </style>
-    </defs>
-    <path
-      d='m3 21.016.79-2.872c1.306-4.752 4.758-7.16 8.21-7.16'
-      className='a'
-    />
-    <circle
-      cx={12}
-      cy={5.984}
-      r={5}
-      style={{
-        strokeLinejoin: 'bevel',
-        fill: 'none',
-        stroke: color ?? getGlobalStyle('--color-icons-black'),
-        strokeLinecap: 'round',
-        strokeWidth: '1.5px'
-      }}
-    />
-    <circle cx={17} cy={18} r={5} className='a' />
-    <path d='M15 18h4M17 16v4' className='a' />
-  </svg>
-}
+export const IconPlusUser: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <circle cx='10' cy='8' r='4' />
+    <path d='M3 20.5c0-3.2 3.13-5.5 7-5.5 1.08 0 2.1.18 3 .5' />
+    <path d='M18 14.5v6M15 17.5h6' />
+  </LineIcon>
+)
 
 export const IconListBullet: React.FC<IconProps> = ({ size, color }) => {
   return <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'
@@ -2631,13 +2321,13 @@ export const IconLink: React.FC<IconProps> = ({ size }) => {
   </svg>
 }
 
-export const IconWhatsApp: React.FC<IconProps> = ({ size }) => {
+export const IconWhatsApp: React.FC<IconProps> = ({ size, color }) => {
   return (
     <svg
       width={size}
       height={size}
       viewBox='0 0 24 24'
-      fill='currentColor'
+      fill={color ?? 'currentColor'}
       aria-hidden='true'
       focusable='false'
     >
@@ -2777,262 +2467,44 @@ export const IconExactPayment: React.FC<IconProps> = ({
   )
 }
 
-export const IconDelivery: React.FC<IconProps> = ({
-  size = 48,
-  color = '#444444',
-  accentColor = '#EF1923'
-}) => {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width={size}
-      height={size}
-      viewBox="120 120 830 625"
-      fill="none"
-      strokeWidth={14}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      {/* Delivery driver */}
-      <g stroke={accentColor}>
-        <path
-          d="
-            M678 182
-            C657 171 638 141 607 141
-            C575 139 549 165 549 197
-            C549 225 571 247 598 247
-            C624 247 646 224 646 195
-            Q668 192 678 182
-            Z
-          "
-        />
+export const IconDelivery: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M5 17H3.5a1 1 0 0 1-1-1V6.5A1.5 1.5 0 0 1 4 5h9a1.5 1.5 0 0 1 1.5 1.5V17' />
+    <path d='M9 17h6' />
+    <path d='M14.5 9h3.4a1.5 1.5 0 0 1 1.2.6l2.1 2.8a1.5 1.5 0 0 1 .3.9V16a1 1 0 0 1-1 1H19' />
+    <circle cx='7' cy='17' r='2' />
+    <circle cx='17' cy='17' r='2' />
+  </LineIcon>
+)
 
-        <path
-          d="
-            M627 344
-            L598 283
-            C580 242 526 252 514 294
-            L481 436
-            C475 457 486 471 509 471
-            H633
-            Q641 471 638 484
-            L626 594
-            C622 622 659 630 664 599
-            L684 459
-            C688 441 675 430 655 430
-            H569
-            L588 359
-            C598 373 604 383 616 383
-            L700 382
-            C727 382 727 344 700 344
-            Z
-          "
-        />
+export const IconCashRegister: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <rect x='9' y='2.5' width='10' height='5' rx='1.5' />
+    <path d='M12 5h4' />
+    <path d='M14 7.5V10' />
+    <path d='M6.1 10h11.8a1.5 1.5 0 0 1 1.4.97L21 15.5H3l1.7-4.53A1.5 1.5 0 0 1 6.1 10z' />
+    <rect x='3' y='15.5' width='18' height='6' rx='2' />
+    <path d='M10 18.5h4' />
+    <path d='M7.5 12.75h.01M10.5 12.75h.01M13.5 12.75h.01M16.5 12.75h.01' />
+  </LineIcon>
+)
 
-        {/* Speed lines */}
-        <rect x="215" y="498" width="116" height="21" rx="10.5" />
+export const IconSalesReconciliation: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M5 4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v17l-2.33-1.5L14.33 21 12 19.5 9.67 21l-2.34-1.5L5 21z' />
+    <path d='m9 10.5 2 2 4-4' />
+    <path d='M9 16h6' />
+  </LineIcon>
+)
 
-        <rect x="212" y="559" width="100" height="26" rx="13" />
-
-        <rect x="158" y="559" width="31" height="26" rx="13" />
-
-        <rect x="192" y="625" width="101" height="26" rx="13" />
-
-        <rect x="138" y="625" width="31" height="26" rx="13" />
-      </g>
-
-      {/* Motorcycle */}
-      <g stroke={color}>
-        {/* Delivery box */}
-        <rect
-          x="312"
-          y="333"
-          width="146"
-          height="138"
-          rx="11"
-        />
-
-        {/* Motorcycle frame */}
-        <path
-          d="
-            M737 344
-            L782 327
-            Q790 324 790 337
-            V384
-            Q790 394 781 394
-            H762
-            L806 479
-            Q818 500 837 511
-            L907 550
-            Q921 559 907 566
-            Q899 570 881 565
-            C829 553 779 586 772 638
-            L769 659
-            Q765 674 739 677
-            H430
-            C402 677 402 634 430 634
-            H509
-            C492 602 461 574 425 574
-            C384 574 351 604 338 641
-            C324 596 361 550 388 521
-            Q363 509 351 495
-            Q348 491 360 491
-            H568
-            C589 491 594 506 587 532
-            L572 601
-            C569 619 587 634 606 634
-            H703
-            Q726 634 735 604
-            L752 548
-            Q759 526 748 497
-            L717 411
-            Q713 401 722 395
-            C741 381 743 361 737 344
-            Z
-          "
-        />
-
-        {/* Rear wheel */}
-        <path
-          d="
-            M468 613
-            C442 588 402 592 378 618
-            C348 648 352 692 382 714
-            C415 737 455 724 479 698
-            H430
-            C373 698 372 613 430 613
-            Z
-          "
-        />
-
-        {/* Front wheel */}
-        <path
-          d="
-            M837 592
-            C877 570 921 594 931 637
-            C944 682 908 727 863 727
-            C816 727 782 691 789 647
-            Q794 619 815 603
-            L844 661
-            C855 678 879 663 868 647
-            Z
-          "
-        />
-      </g>
-    </svg>
-  )
-}
-
-export const IconCashRegister: React.FC<IconProps> = ({
-  size = 24,
-  color = getGlobalStyle('--color-icons-black')
-}) => {
-  return (
-    <svg
-      xmlns='http://www.w3.org/2000/svg'
-      width={size}
-      height={size}
-      viewBox='0 0 24 24'
-      fill='none'
-      stroke={color}
-      strokeWidth={1.5}
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      aria-hidden='true'
-      focusable='false'
-    >
-      <rect
-        x='8'
-        y='2'
-        width='12'
-        height='6'
-        rx='1.5'
-      />
-
-      <path d='M14 8v3' />
-      <path d='M5 11h14l3 6H2l3-6Z' />
-
-      <rect
-        x='2'
-        y='17'
-        width='20'
-        height='5'
-        rx='1.5'
-      />
-
-      <path d='M10 19.5h4' />
-
-      <path d='M7 14h2m3 0h2m3 0h1' />
-
-      <path d='M14 3.2v3.6' />
-      <path d='M15.4 4h-2a.8.8 0 0 0 0 1.6h1.2a.8.8 0 0 1 0 1.6h-2' />
-    </svg>
-  )
-}
-
-export const IconSalesReconciliation: React.FC<IconProps> = ({
-  size = 24,
-  color = getGlobalStyle('--color-icons-black')
-}) => {
-  return (
-    <svg
-      xmlns='http://www.w3.org/2000/svg'
-      width={size}
-      height={size}
-      viewBox='0 0 24 24'
-      fill='none'
-      stroke={color}
-      strokeWidth={1.5}
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      aria-hidden='true'
-      focusable='false'
-    >
-      <path d='M11 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6' />
-
-      <path d='M7 7h3m-1.5-1.5v3' />
-      <path d='M7 12h8M7 16h3' />
-
-      <circle cx='17.5' cy='17.5' r='5' />
-
-      <path d='m15 17.5 1.7 1.7 3.3-3.4' />
-    </svg>
-  )
-}
-
-export const IconRefund: React.FC<IconProps> = ({
-  size = 24,
-  color = getGlobalStyle('--color-icons-black')
-}) => {
-  return (
-    <svg
-      xmlns='http://www.w3.org/2000/svg'
-      width={size}
-      height={size}
-      viewBox='0 0 24 24'
-      fill='none'
-      stroke={color}
-      strokeWidth={1.5}
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      aria-hidden='true'
-      focusable='false'
-    >
-      {/* Flecha circular de devolución */}
-      <path d='M3 10a9 9 0 1 1 1.9 7.2' />
-      <path d='M3 4v6h6' />
-
-      {/* Moneda */}
-      <circle cx='12' cy='12' r='4.1' />
-
-      {/* Símbolo de dinero */}
-      <path d='M12 9.4v5.2' />
-      <path d='M13.6 10.2h-2.3a1.05 1.05 0 0 0 0 2.1h1.4a1.05 1.05 0 0 1 0 2.1h-2.3' />
-    </svg>
-  )
-}
+export const IconRefund: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M3.5 12a8.5 8.5 0 1 0 2.5-6' />
+    <path d='M3.5 3.5V8H8' />
+    <path d='M12 7.5v9' />
+    <path d='M14.25 9.25h-3a1.5 1.5 0 0 0 0 3h1.5a1.5 1.5 0 0 1 0 3h-3' />
+  </LineIcon>
+)
 
 export const IconArrowUpRight: React.FC<IconProps> = ({
   size = 24,

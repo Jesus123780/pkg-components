@@ -1,3 +1,4 @@
+import { numberFormat } from '../../../utils'
 // ConnectorBoard.tsx
 import React, {
     useCallback,
@@ -637,7 +638,7 @@ const buildGraphData = (cart: any) => {
     // Extras with price
     (root.ExtProductFoodsAll || []).forEach((extra: any, k: number) => {
         const exId = extra.exPid;
-        nodes.push({ id: exId, label: `${extra.extraName} ($${extra.extraPrice})`, x: 160, y: 540 + k * 140 });
+        nodes.push({ id: exId, label: `${extra.extraName} (${String(numberFormat(extra.extraPrice))})`, x: 160, y: 540 + k * 140 });
         relations.push({ from: rootId, to: exId, curve: true });
     });
 

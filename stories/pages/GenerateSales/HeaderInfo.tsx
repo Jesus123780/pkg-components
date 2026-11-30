@@ -7,6 +7,7 @@ import {
 } from '../../atoms'
 import { getGlobalStyle } from '../../../utils'
 import styles from './styles.module.css'
+import { numberFormat } from '../../../utils'
 
 interface HeaderInfoProps {
   client: {
@@ -39,6 +40,7 @@ export const HeaderInfo: React.FC<HeaderInfoProps> = ({
   handleOpenAside = () => { }
 }) => {
   const hasDiscount = discountPercent > 0 || discountAmount > 0
+  const missingPayment = payId.trim() === '' || payId === 'Sin seleccionar'
   const resolvedClientName = (client?.clientName ?? '').trim()
   const resolvedPhone = (client?.clientNumber ?? '').trim()
 
@@ -47,19 +49,18 @@ export const HeaderInfo: React.FC<HeaderInfoProps> = ({
       <Row>
         <Column alignItems='flex-start' justifyContent='center'>
           <Row
-            alignItems='flex-start'
+            alignItems='center'
             className={styles['header-info_content']}
             onClick={handleOpenAside}
           >
-            <div style={{ width: 'min-content', paddingTop: '2px' }}>
+            <span className={styles['header-info__avatar']} aria-hidden='true'>
               <Icon
                 icon='IconUser'
-                size={28}
-                height={28}
-                width={28}
+                size={20}
                 color={getGlobalStyle('--color-icons-primary')}
+                style={{ cursor: 'inherit' }}
               />
-            </div>
+            </span>
             <Column alignItems='flex-start' justifyContent='center'>
               {/* Client name */}
               <Text className={styles['header-info__client-name']} title={client?.clientName}>
@@ -111,7 +112,7 @@ export const HeaderInfo: React.FC<HeaderInfoProps> = ({
                   )}
                   {discountAmount > 0 && (
                     <span className={styles['header-info__discount-amount']}>
-                      -${Number(discountAmount).toLocaleString('es-CO')}
+                      -{String(numberFormat(Number(discountAmount), { style: 'currency', minimumFractionDigits: 0, maximumFractionDigits: 2 }))}
                     </span>
                   )}
                 </div>
@@ -119,22 +120,19 @@ export const HeaderInfo: React.FC<HeaderInfoProps> = ({
             </Column>
           </Row>
         </Column>
-        <button className={styles['header-info__client-info_payment']} onClick={handleOpenAside}>
-          <Icon
-            icon='IconSales'
-            size={30}
-            height={30}
-            width={30}
-            color={getGlobalStyle('--color-icons-primary')}
-          />
-          <Column alignItems='flex-start' justifyContent='center'>
-            <Text size='sm'>
-              {totalProductPrice}
-            </Text>
-            <Text size='sm'>
-              {payId}
-            </Text>
-          </Column>
+        <button
+          type='button'
+          className={styles['header-info__client-info_payment']}
+          onClick={handleOpenAside}
+          aria-label={`Total ${String(totalProductPrice)}. Método de pago: ${missingPayment ? 'sin seleccionar' : payId}`}
+        >
+          <span className={styles['header-info__total-label']}>Total</span>
+          <span className={styles['header-info__total']}>{totalProductPrice}</span>
+          <span
+            className={`${styles['header-info__pay-chip']} ${missingPayment ? styles['header-info__pay-chip--missing'] : ''}`}
+          >
+            {missingPayment ? 'Elegir método de pago' : payId}
+          </span>
         </button>
       </Row>
     </Column>

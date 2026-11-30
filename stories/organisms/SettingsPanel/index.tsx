@@ -16,7 +16,8 @@ export * from './types'
 export { SettingsField } from './SettingsField'
 
 export interface SettingsPanelProps {
-  title: string
+  /** Page title. Omit it when the layout already shows one (breadcrumb header). */
+  title?: string
   description?: string
   /** Small badge next to the title (e.g. "Solo propietario", "Solo tú"). */
   badge?: string
@@ -87,7 +88,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     <main className={styles.page}>
       <header className={styles.header}>
         <div className={styles.titleRow}>
-          <h1 className={styles.title}>{title}</h1>
+          {title !== undefined && title !== '' && <h1 className={styles.title}>{title}</h1>}
           {badge && <span className={styles.badge}>{badge}</span>}
         </div>
         {description && <p className={styles.subtitle}>{description}</p>}
