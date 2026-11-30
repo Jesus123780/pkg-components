@@ -97,7 +97,19 @@ interface Client {
   clientNumber: string
 }
 
+/** POS working for a table tab: build an order for it, or charge it. */
+export interface GenerateSalesTableMode {
+  tableName: string
+  kind: 'order' | 'charge'
+  sending?: boolean
+  /** order mode: sends the cart to the tab (instead of charging it). */
+  onSendOrder?: () => void
+  onExit: () => void
+}
+
 interface GenerateSalesProps {
+  /** When set, the POS works for a table tab (see GenerateSalesTableMode). */
+  tableMode?: GenerateSalesTableMode | null
   productsFood?: ProductFood[]
 
   pagination?: {
@@ -363,6 +375,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   productsFood = [],
   dataClientes = [],
   storeTables = [],
+  tableMode = null,
   paymentMethods = [],
   paymentKind,
   deliverySection,
@@ -1000,6 +1013,21 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
               {/* ROW 4: TOTAL + SALE ACTIONS */}
 
               <div className={styles.content__action}>
+                {tableMode != null && (
+                  <div className={styles.tableMode} role='status'>
+                    <span className={styles.tableModeText}>
+                      <strong>{tableMode.kind === 'order' ? `Pedido para ${tableMode.tableName}` : `Cobrando ${tableMode.tableName}`}</strong>
+                      <small>
+                        {tableMode.kind === 'order'
+                          ? 'Agrega productos, extras y observaciones; se enviarán a la cuenta.'
+                          : 'No cambies los productos: deben coincidir con la cuenta.'}
+                      </small>
+                    </span>
+                    <button type='button' className={styles.tableModeExit} onClick={tableMode.onExit} disabled={tableMode.sending === true}>
+                      Salir
+                    </button>
+                  </div>
+                )}
 
                 <div className={styles['content__action-summary']}>
 
@@ -1041,6 +1069,42 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
 
                 </div>
 
+                {tableMode?.kind === 'charge' && (
+                  <div className={styles['content__action-buttons']} role='group' aria-label={`Cobro de ${tableMode.tableName}`}>
+                    <div className={styles['content__action-button']}>
+                      <Button onClick={tableMode.onExit} disabled={isSubmittingSale}>
+                        Cancelar cobro
+                      </Button>
+                    </div>
+                    <div className={styles['content__action-button']}>
+                      <Button primary disabled={(data?.PRODUCT?.length ?? 0) === 0 || isSubmittingSale} onClick={handleOpenAside}>
+                        Continuar
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                {tableMode?.kind === 'charge'
+                  ? null
+                  : tableMode?.kind === 'order'
+                    ? (
+                    <div className={styles['content__action-buttons']} role='group' aria-label={`Acciones del pedido de ${tableMode.tableName}`}>
+                      <div className={styles['content__action-button']}>
+                        <Button onClick={handleRemoveAllProducts} disabled={tableMode.sending === true}>
+                          Vaciar
+                        </Button>
+                      </div>
+                      <div className={`${styles['content__action-button']} ${styles.tableModeSend}`}>
+                        <Button
+                          primary
+                          disabled={(data?.PRODUCT?.length ?? 0) === 0 || tableMode.sending === true}
+                          onClick={() => tableMode.onSendOrder?.()}
+                        >
+                          {tableMode.sending === true ? 'Enviando…' : `Enviar a ${tableMode.tableName}`}
+                        </Button>
+                      </div>
+                    </div>
+                      )
+                    : (
                 <div
                   className={styles['content__action-buttons']}
                   role='group'
@@ -1096,6 +1160,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                   </div>
 
                 </div>
+                      )}
 
               </div>
 

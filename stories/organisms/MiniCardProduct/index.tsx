@@ -94,6 +94,8 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
   ProDescuento = 0,
   discount = 0,
   stock = 0,
+  reservedStock,
+  availableStock,
   height = 250,
   comment = '',
   style = {},
@@ -127,6 +129,14 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
   )
 
   const hasDiscount = showDiscount && Boolean(ProDescuento)
+  // What can still be sold: on hand − units committed to open table tabs (server-computed).
+  const committed = typeof reservedStock === 'number' && reservedStock > 0 ? reservedStock : 0
+  const sellable = typeof availableStock === 'number' ? Math.max(0, availableStock) : stock
+  // Primary: what can be sold. Secondary line: units already set aside for open tables.
+  const stockLabel = sellable <= 0 ? 'Agotado' : `${sellable} ${sellable === 1 ? 'disponible' : 'disponibles'}`
+  const stockTitle = committed > 0
+    ? `${sellable} disponibles para vender · ${committed} apartadas en pedidos de mesas · ${stock} en inventario`
+    : `${sellable} disponibles para vender`
 
   const formattedDiscount = useMemo(() => discount, [discount])
 
@@ -161,7 +171,7 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
       <article
         className={`${styles.catalog} ${highlighted ? styles.catalog_highlighted : ''}`}
         data-pid={pId}
-        style={{ filter: manageStock && stock <= 0 ? 'grayscale(0.85)' : undefined, ...style }}
+        style={{ filter: manageStock && sellable <= 0 ? 'grayscale(0.85)' : undefined, ...style }}
       >
         <button className={styles.catalog_media} type='button' onClick={onClick} aria-label={`Ver ${pName}`}>
           <img
@@ -210,7 +220,7 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
         position: 'relative',
         width: 'min-content',
         height: '270px',
-        filter: stock === 0 ? 'grayscale(1)' : 'none'
+        filter: manageStock && sellable <= 0 ? 'grayscale(1)' : 'none'
       }}
       className={styles.product}
     >
@@ -226,11 +236,17 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
             <div className={styles.stock_row} style={{
               justifyContent: 'center'
             }}>
-              <span className={styles.stock_label}>
-                {stock <= 0 ? 'Agotado' : `${stock} Disponibles`}
+              <span className={styles.stock_text} title={stockTitle}>
+                <span className={`${styles.stock_label} ${sellable <= 0 ? styles.stock_label_out : ''}`}>{stockLabel}</span>
+                {committed > 0 && (
+                  <span className={styles.stock_committed}>
+                    <Icon icon='IconStore' size={10} color='currentColor' style={{ cursor: 'inherit' }} />
+                    {committed} en mesas
+                  </span>
+                )}
               </span>
 
-              {stock <= 0 && (
+              {sellable <= 0 && (
                 <Link
                   href={`/products/edit?pId=${encodeURIComponent(String(pId))}`}
                   className={styles.product_edit_link}
@@ -491,6 +507,8 @@ const areEqual = (
     'ProDescuento',
     'discount',
     'stock',
+    'reservedStock',
+    'availableStock',
     'height',
     'free',
     'editable',

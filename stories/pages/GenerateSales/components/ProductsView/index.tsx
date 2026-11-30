@@ -817,6 +817,10 @@ ProductsViewProps
           manageStock,
           createdAt
         } = product
+        // Sellable = on hand − committed to open table tabs.
+        const { availableStock, reservedStock } = product as { availableStock?: number | null, reservedStock?: number | null }
+        const committed = typeof reservedStock === 'number' && reservedStock > 0 ? reservedStock : 0
+        const sellable = typeof availableStock === 'number' ? availableStock : (stock ?? 0)
 
         const formattedPrice =
             numberFormat(
@@ -1010,7 +1014,7 @@ ProductsViewProps
                     manageStock ??
                     false
                   )
-                    ? stock ?? 0
+                    ? `${sellable}${committed > 0 ? ` · ${committed} en mesas` : ''}`
                     : 'No aplica'}
                 </Text>
               </TableCell>

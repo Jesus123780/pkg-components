@@ -54,6 +54,10 @@ export interface MiniCardProductProps extends ProductFood {
   manageStock?: boolean
   editable?: boolean
   stock?: number
+  /** Units committed to open table tabs (shown as secondary info). */
+  reservedStock?: number | null
+  /** On hand − committed: what can still be sold (drives the sold-out state). */
+  availableStock?: number | null
   discount: number | string
   hoverFree?: boolean
   editing?: boolean

@@ -52,4 +52,3 @@ export * as GridStack from './grid_stack_react_pure_js_module/components/GridSta
 export * as placeNewComponent from './grid_stack_react_pure_js_module/utils/placement/placement'
 export * from './TableFloor'
 export * from './TableSessionPanel'
-export * from './TableOrderComposer'

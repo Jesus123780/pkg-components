@@ -432,3 +432,26 @@
   outline: 2px solid var(--color-primary-red, #ea1d2c);
   outline-offset: 2px;
 }
+
+/* Availability: primary line (sellable) + secondary line (committed to tables). */
+.stock_text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.stock_label_out { color: var(--color-text-error); font-weight: var(--font-weight-medium); }
+
+.stock_committed {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--font-size-2xs);
+  color: var(--color-text-warning);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

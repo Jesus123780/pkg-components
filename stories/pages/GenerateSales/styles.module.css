@@ -1157,3 +1157,47 @@
   overflow: hidden;
   background-color: var(--color-base-white);
 }
+
+
+/* =========================================================
+   TABLE MODE (order for / charge of a table tab)
+========================================================= */
+
+.tableMode {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    margin: 0;
+    padding: var(--spacing-md) var(--spacing-lg);
+    border: 1px solid var(--color-text-primary);
+    border-radius: 12px;
+    background: var(--color-background-primary-light);
+    text-align: start;
+}
+
+.tableModeText {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    color: var(--color-text-black);
+}
+
+.tableModeText strong { font-size: var(--font-size-md); }
+.tableModeText small { font-size: var(--font-size-xs); color: var(--color-text-gray-light); }
+
+.tableModeExit {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border: 1px solid var(--color-text-primary);
+    border-radius: 8px;
+    background: var(--color-base-white);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+}
+
+.tableModeExit:disabled { cursor: not-allowed; opacity: 0.5; }
+.tableModeExit:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
+
+.tableModeSend { min-width: 0; }
