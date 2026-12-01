@@ -26,7 +26,7 @@ export const ActionName = styled.span`
   display: grid;
   place-content: center;
   border-radius: 30px;
-  font-family: PFont-Light;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
   transition: 0.1s ease-in-out;
   z-index: -900;
   padding: 1px 30px;
@@ -38,7 +38,7 @@ interface IButtonCard {
 }
 export const ButtonCard: IButtonCard = styled.button`
   font-size: var(--font-size-base);
-  font-family: PFont-Light;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
   cursor: pointer;
   word-break: break-word;
   box-shadow: 0px 0px 6px 0px #16101028;
@@ -219,7 +219,7 @@ export const ContentSearch = styled.div`
   display: flex;
   place-content: space-between;
   align-items: center;
-  font-family: PFont-Light;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
   background: ${BGColor};
   button {
     background-color: transparent;
@@ -232,7 +232,7 @@ export const ContentSearch = styled.div`
     display: flex;
     place-content: space-between;
     align-items: center;
-    font-family: PFont-Light;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
     outline: none;
     border: none;
     border-bottom: 2px solid ${SVColor};
@@ -241,7 +241,7 @@ export const ContentSearch = styled.div`
 
 export const Title = styled.h1`
   text-rendering: optimizeLegibility;
-  font-family: PFont-Light;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
   box-sizing: border-box;
   display: inline;
   color: var(--color-text-gray-light);
@@ -258,7 +258,7 @@ export const Title = styled.h1`
   @media only screen and (max-width: 960px) {
     font-size: 1.125rem;
     color: #393a3d;
-    font-family: PFont-Regular;
+    font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
   }
 `
 export const ContainerCarrusel = styled.div`

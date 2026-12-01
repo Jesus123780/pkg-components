@@ -13,7 +13,7 @@
 
   color: var(--color-text-white);
 
-  font-family: var(--font-family-medium), sans-serif;
+  font-family: var(--font-family-medium, 'Nunito Sans', system-ui, sans-serif);
   font-feature-settings: "tnum";
   font-size: var(--font-size-2xs);
   font-variant-numeric: tabular-nums;

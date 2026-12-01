@@ -10,7 +10,7 @@
   color: var(--color-text-black);
   background: var(--color-base-white);
 
-  font-family: var(--font-family-sans), sans-serif;
+  font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
 }
 
 /* Header */

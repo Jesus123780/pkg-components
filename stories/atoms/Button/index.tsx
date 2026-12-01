@@ -7,7 +7,10 @@ import style from './button.module.css'
 import { Column } from '../Column'
 import type { ButtonProps } from 'typesdefs'
 
-export const Button: React.FC<ButtonProps> = ({
+/** Toggle buttons expose their state to assistive tech (forwarded to <button> with the rest). */
+type ButtonComponentProps = ButtonProps & { 'aria-pressed'?: boolean }
+
+export const Button: React.FC<ButtonComponentProps> = ({
   children,
   borderRadius,
   fontSize,

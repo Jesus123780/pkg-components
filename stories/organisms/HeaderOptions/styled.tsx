@@ -13,7 +13,7 @@ export const ButtonOption = styled.button`
         width: 100%;
         margin: 0;
         & > span {
-            font-family: PFont-Light;
+            font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
             font-size: 14px;
             color: ${({ theme }) => { return `${theme.PColor}` }};
         }

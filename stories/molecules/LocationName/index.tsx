@@ -50,5 +50,5 @@ const ContainerSearch = styled.div`
 const Link = styled.span`
   font-size: 1.5625rem;
   color: black;
-  font-family: PFont-Regular;
+  font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
 `

@@ -21,14 +21,14 @@ export const CardDevice = styled.div`
     .device__icon{
         -webkit-tap-highlight-color: rgba(0,0,0,0);
         box-sizing: border-box;
-        font-family: Sul Sans,sans-serif;
+        font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
         outline: none;
     }
     .device__info{
         -webkit-tap-highlight-color: rgba(0,0,0,0);
         margin-left: 1.3125rem;
         box-sizing: border-box;
-        font-family: Sul Sans, sans-serif, PFont-Light;
+        font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
         outline: none;
     }
     .device__description-wrapper{

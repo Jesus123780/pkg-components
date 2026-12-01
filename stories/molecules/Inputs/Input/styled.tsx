@@ -52,7 +52,7 @@ export const LabelInput = styled.span<LabelInputProps>`
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
-  font-family: PFont-Light;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
   background-color: var(--color-base-white);
   ${({ type }) => {
     return (
@@ -67,7 +67,7 @@ export const LabelInput = styled.span<LabelInputProps>`
 
 export const InputV: any = styled.input<InputVProps>`
   outline: none;
-  font-family: PFont-Light;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
   font-weight: 500;
   border: 1px solid #D0D5DD;
   box-shadow: rgb(0 0 0 / 15%) 0px 0px 0px 1px inset;

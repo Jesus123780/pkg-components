@@ -4,6 +4,7 @@ import { type TextFont } from '.'
 const fontFamilies: Record<TextFont, string> = {
   regular: 'PFont-Regular',
   medium: 'PFont-Medium',
+  semibold: 'PFont-Medium',
   bold: 'PFont-Bold',
   light: 'PFont-Light'
 }
@@ -11,7 +12,7 @@ const fontFamilies: Record<TextFont, string> = {
 export const CustomText = styled.span<{ font?: TextFont }>`
   color: ${(props) => props.color};
   font-family: ${(props) => {
-    const selectedFont = props.font ?? 'PFont-Regular'
+    const selectedFont = props.font ?? 'regular'
     return fontFamilies[selectedFont] ?? 'PFont-Regular'
-  }};
+  }}, 'Nunito Sans', system-ui, sans-serif;
 `

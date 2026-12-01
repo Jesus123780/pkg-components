@@ -62,7 +62,7 @@ export const GarnishChoicesHeader = styled.div`
     -webkit-font-smoothing: antialiased;
     --screen-x: 1495px;
     --screen-y: 937px;
-    font-family: SulSans, Helvetica, sans-serif;
+    font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
     display: inline-block;
     background: #fff;
     border-radius: 3px;
@@ -93,7 +93,7 @@ export const CardsComponent = styled.div`
   padding: 16px 20px;
   .title_card {
     word-break: break-word;
-    font-family: PFont-Light;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
     color: ${BColor};
     margin: 10px 0 0 0;
     font-size: 1rem;
@@ -102,7 +102,7 @@ export const CardsComponent = styled.div`
   }
   .price-value {
     word-break: break-word;
-    font-family: PFont-Light;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
     color: ${PColor};
     margin: 10px 0 0 0;
     font-size: 1rem;
@@ -148,6 +148,9 @@ export const ContentModal = styled.form`
   }
 `
 export const BodyDnd = styled.div`
+  /* Ocupa el alto disponible del paso; cada columna hace su propio scroll. */
+  height: 100%;
+  min-height: 0;
   .first-column {
     display: grid;
     grid-gap: 19px 5px;
@@ -155,6 +158,24 @@ export const BodyDnd = styled.div`
     height: 100%;
     overflow: hidden auto;
     width: 100%;
+  }
+  .empty-lists {
+    grid-column: 1 / -1;
+    align-self: center;
+    justify-self: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    max-width: 320px;
+    padding: 24px;
+    text-align: center;
+    color: var(--color-neutral-gray-dark, #666);
+    font-size: 0.8125rem;
+  }
+  .empty-lists strong {
+    color: var(--color-text-black, #111);
+    font-size: 0.9375rem;
   }
   .contain-check-item {
     width: 100%;

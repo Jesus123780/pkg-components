@@ -2,7 +2,7 @@
     position: absolute;
     text-align: left;
     transition: 0.2s ease;
-    font-family: PFont-Light;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
     pointer-events: none;
     white-space: nowrap;
     width: min-content;
@@ -75,7 +75,7 @@
     top: 13px;
     font-size: 0.9375rem;
     color: var(--BColor);
-    font-family: PFont-Regular;
+    font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
     background-color: transparent;
   }
   

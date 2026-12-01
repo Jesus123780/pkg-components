@@ -27,7 +27,7 @@
 }
 
 .item {
-  font-family: PFont-Light;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
   padding: 0.625rem;
   font-weight: 400;
   border-top: 1px solid #eee;

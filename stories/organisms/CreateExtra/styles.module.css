@@ -156,6 +156,15 @@
   bottom: -5px;
 }
 
+.field-row--image {
+  grid-template-columns: auto minmax(100px, 1fr) minmax(90px, 170px);
+}
+
+.field-image {
+  display: flex;
+  align-items: center;
+}
+
 .field-row input {
   width: 100%;
 

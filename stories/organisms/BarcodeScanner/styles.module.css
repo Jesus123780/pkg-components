@@ -22,7 +22,7 @@
     gap: var(--spacing-lg);
 
     color: var(--color-text-primary);
-    font-family: var(--font-family-sans), sans-serif;
+    font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
 }
 
 /* box-sizing local a los elementos del escáner (CSS Modules no permite un
@@ -67,7 +67,7 @@
 
     color: var(--color-text-primary);
 
-    font-family: var(--font-family-medium), sans-serif;
+    font-family: var(--font-family-medium, 'Nunito Sans', system-ui, sans-serif);
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-semibold);
     line-height: var(--line-height-lg);
@@ -411,7 +411,7 @@
 }
 
 .cameraMessage strong {
-    font-family: var(--font-family-medium), sans-serif;
+    font-family: var(--font-family-medium, 'Nunito Sans', system-ui, sans-serif);
     font-size: var(--font-size-md);
     font-weight: var(--font-weight-semibold);
 }
@@ -472,7 +472,7 @@
     background: var(--color-primary-red);
     color: var(--color-base-white);
 
-    font-family: var(--font-family-medium), sans-serif;
+    font-family: var(--font-family-medium, 'Nunito Sans', system-ui, sans-serif);
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-semibold);
 
@@ -624,7 +624,7 @@
     background: var(--color-primary-red);
     color: var(--color-base-white);
 
-    font-family: var(--font-family-medium), sans-serif;
+    font-family: var(--font-family-medium, 'Nunito Sans', system-ui, sans-serif);
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-semibold);
 
@@ -784,7 +784,7 @@
 
     color: var(--color-text-primary);
 
-    font-family: var(--font-family-medium), sans-serif;
+    font-family: var(--font-family-medium, 'Nunito Sans', system-ui, sans-serif);
     font-size: var(--font-size-md);
     font-weight: var(--font-weight-semibold);
 }
@@ -805,7 +805,7 @@
     background: transparent;
     color: var(--color-text-link);
 
-    font-family: var(--font-family-medium), sans-serif;
+    font-family: var(--font-family-medium, 'Nunito Sans', system-ui, sans-serif);
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-medium);
 

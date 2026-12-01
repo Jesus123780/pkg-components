@@ -3,7 +3,7 @@
   flex-direction: column;
   gap: 0.375rem;
   width: max-content;
-  font-family: sans-serif;
+  font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
   position: relative;
 }
 

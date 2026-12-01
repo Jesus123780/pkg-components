@@ -22,7 +22,7 @@
 }
 
 .card_header_title {
-    font-family: PFont-Light;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
     font-size: .9em;
     color: var(--color-text-gray-light);
 }
@@ -34,14 +34,14 @@
 .card_text_content {
         margin: 0.625rem;
     color: var(--color-text-gray-light);
-    font-family: PFont-Light;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
 
 
 }
 
 .card_text_code {
     color: var(--color-icons-gray-light);
-    font-family: PFont-Light;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
     font-size: .9em;
 }
 

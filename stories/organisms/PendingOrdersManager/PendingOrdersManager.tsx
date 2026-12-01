@@ -1,87 +1,70 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 
 import { getGlobalStyle } from '../../../helpers'
+import { useDateFormatter } from '../../../hooks/useDateFormatter'
+import { Button, Icon, Tag, Text } from '../../atoms'
+import { EmptyData, InputHooks, SearchBar, Skeleton } from '../../molecules'
 import { MODAL_SIZES } from '../../molecules/Modal/helpers'
 import { AwesomeModal } from '../../organisms/AwesomeModal'
-
+import { amount, elapsedLabel, hasChanges, lineLimits, matchesSearch, money, sortOrders, totalsOf, withQuantity, type OrderSort } from './helpers'
+import { OrderLine } from './OrderLine'
+import { OrderRow, STATUS_TAG } from './OrderRow'
 import styles from './pending-orders.module.css'
-import { useDateFormatter } from '../../../hooks/useDateFormatter'
-import { numberFormat } from '../../../utils'
+import type { PendingOrderProduct, PendingOrdersManagerProps, PendingOrdersRealtimeStatus } from './types'
 
-export type PendingOrderStatus =
-  | 'PENDING'
-  | 'IN_PROGRESS'
-  | 'COMPLETED'
-  | 'CANCELLED'
+export type {
+  PendingOrderEdit,
+  PendingOrderListItem,
+  PendingOrderProduct,
+  PendingOrdersManagerProps,
+  PendingOrdersRealtimeStatus,
+  PendingOrderStatus
+} from './types'
 
-export interface PendingOrderListItem {
-  id: string
-  ticket: string
-  status: PendingOrderStatus
-  products: Array<{
-    pId?: string | null
-    pName?: string
-    ProQuantity?: number
-    ProPrice?: number
-  }>
-  customer?: {
-    name?: string
-    document?: string
-    phone?: string
-  } | null
-  reference?: string
-  total: number
-  createdAt: string
-  syncStatus?: 'LOCAL' | 'SYNCED' | 'ERROR'
+const REALTIME_LABEL: Record<PendingOrdersRealtimeStatus, string> = {
+  idle: 'Sin tiempo real',
+  connecting: 'Conectando…',
+  live: 'En vivo',
+  reconnecting: 'Reconectando…'
 }
 
-export interface PendingOrdersManagerProps {
-  show: boolean
-  onHide: () => void
-  orders?: PendingOrderListItem[]
-  pendingOrdersCount?: number
-  totalStoredOrdersCount?: number
-  hasCurrentCart?: boolean
-  canPersistPendingOrders?: boolean
-  onResumePendingOrder?: (orderId: string, replaceCurrent?: boolean) => boolean
-  onRemovePendingOrder?: (orderId: string) => boolean
-  onUpdatePendingOrder?: (
-    orderId: string,
-    changes: { reference?: string }
-  ) => unknown
-  onUpdatePendingStatus?: (
-    orderId: string,
-    status: PendingOrderStatus
-  ) => unknown
-  onClearPendingOrders?: () => boolean
-  onPersistPendingOrder?: (orderId: string) => Promise<boolean>
-  searchPendingOrders?: (query: string) => PendingOrderListItem[]
-}
+const SORTS: Array<{ value: OrderSort, label: string }> = [
+  { value: 'oldest', label: 'Más antiguas' },
+  { value: 'newest', label: 'Recientes' },
+  { value: 'total', label: 'Mayor total' }
+]
 
-const formatCurrency = (amount: number): string => {
-  return String(numberFormat(Number.isFinite(amount) ? amount : 0, { style: 'currency', minimumFractionDigits: 0, maximumFractionDigits: 0 }))
-}
+/** Borrador de cantidades sobre una versión concreta de la orden. */
+interface Draft { products: PendingOrderProduct[], baseVersion: number | undefined }
 
-const statusLabels: Record<PendingOrderStatus, string> = {
-  PENDING: 'En espera',
-  IN_PROGRESS: 'En curso',
-  COMPLETED: 'Completada',
-  CANCELLED: 'Cancelada'
-}
+type Confirm = 'resume' | 'discard' | null
 
-/** Displays, searches and manages pending orders in a dedicated modal. */
+/**
+ * Lista de espera del POS (maestro-detalle).
+ *
+ * - Lista: búsqueda, orden (FIFO por defecto), tiempo de espera y estado.
+ * - Detalle: cada producto con base, complementos, opcionales y nota; cantidades
+ *   editables como borrador (solo se guarda si cambió algo).
+ * - Pie fijo: unidades, subtotal, descuento, total y «Retomar orden».
+ * - Concurrencia: si otro dispositivo cambia la orden mientras se edita, se
+ *   avisa y no se pisa (el servidor también lo rechaza por versión).
+ * @param props Propiedades del gestor.
+ * @returns Modal de la lista de espera.
+ */
 export const PendingOrdersManager: React.FC<PendingOrdersManagerProps> = ({
   show,
   onHide,
   orders = [],
-  pendingOrdersCount = 0,
   totalStoredOrdersCount = 0,
   hasCurrentCart = false,
+  loading = false,
+  stockByProduct,
   canPersistPendingOrders = false,
+  canClearPendingOrders = true,
+  realtimeStatus,
   onResumePendingOrder = () => false,
-  onRemovePendingOrder = () => false,
   onUpdatePendingOrder = () => undefined,
   onUpdatePendingStatus = () => undefined,
   onClearPendingOrders = () => false,
@@ -89,297 +72,379 @@ export const PendingOrdersManager: React.FC<PendingOrdersManagerProps> = ({
   searchPendingOrders
 }) => {
   const { formatDateIntl } = useDateFormatter()
-  const formatTime = (date: string): string =>
-    formatDateIntl(date, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }, { fallback: 'Fecha no disponible' })
   const [search, setSearch] = useState('')
-  const [confirmResumeId, setConfirmResumeId] = useState<string | null>(null)
-  const [referenceDrafts, setReferenceDrafts] = useState<Record<string, string>>({})
-  const [persistingId, setPersistingId] = useState<string | null>(null)
-  const [persistenceMessage, setPersistenceMessage] = useState<string | null>(null)
+  const [sort, setSort] = useState<OrderSort>('oldest')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [mobileView, setMobileView] = useState<'list' | 'detail'>('list')
+  const [drafts, setDrafts] = useState<Record<string, Draft | undefined>>({})
+  const [editingReference, setEditingReference] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [confirm, setConfirm] = useState<Confirm>(null)
+  const [feedback, setFeedback] = useState<{ tone: 'ok' | 'error', text: string } | null>(null)
+  const [now, setNow] = useState(() => Date.now())
 
-  const filteredOrders = useMemo(() => {
-    if (searchPendingOrders) return searchPendingOrders(search)
+  // El tiempo de espera avanza solo mientras el modal está abierto.
+  useEffect(() => {
+    if (!show) return undefined
+    setNow(Date.now())
+    const timer = setInterval(() => { setNow(Date.now()) }, 30_000)
+    return () => { clearInterval(timer) }
+  }, [show])
 
-    const query = search.trim().toLocaleLowerCase()
-    if (!query) return orders
+  const visibleOrders = useMemo(() => {
+    const found = searchPendingOrders !== undefined ? searchPendingOrders(search) : orders.filter(order => matchesSearch(order, search))
+    return sortOrders(found, sort)
+  }, [orders, search, searchPendingOrders, sort])
 
-    return orders.filter((order) => {
-      const searchable = [
-        order.ticket,
-        order.reference,
-        order.customer?.name,
-        order.customer?.document,
-        order.customer?.phone,
-        ...order.products.map((product) => product.pName)
-      ]
+  // La selección se conserva por id aunque la lista cambie en tiempo real.
+  const selected = visibleOrders.find(order => order.id === selectedId) ?? visibleOrders[0] ?? null
+  useEffect(() => { setConfirm(null); setFeedback(null); setEditingReference(null) }, [selected?.id])
 
-      return searchable.some((value) =>
-        String(value ?? '').toLocaleLowerCase().includes(query)
-      )
-    })
-  }, [orders, search, searchPendingOrders])
+  const draft = selected !== null ? drafts[selected.id] : undefined
+  const products = draft?.products ?? selected?.products ?? []
+  const dirty = selected !== null && draft !== undefined && hasChanges(draft.products, selected.products)
+  // Otro dispositivo guardó la orden mientras este editaba.
+  const conflict = dirty && draft?.baseVersion !== undefined && selected?.version !== undefined && draft.baseVersion !== selected.version
+  const totals = selected !== null ? totalsOf(products, selected) : { subtotal: 0, discount: 0, total: 0, units: 0 }
+  const locked = selected?.lockedByOther === true
+  // Topes en vivo: el catálogo se actualiza con cada venta y con ello estos límites.
+  const limits = useMemo(
+    () => selected !== null ? lineLimits(products, selected.products, stockByProduct, selected.status === 'PENDING' || selected.status === 'IN_PROGRESS') : [],
+    [products, selected, stockByProduct]
+  )
+  const overStock = limits.some((max, index) => max !== null && amount(products[index]?.ProQuantity) > max)
 
-  /** Requests confirmation if resuming would replace an existing cart. */
-  const requestResume = (orderId: string): void => {
-    setPersistenceMessage(null)
-
-    if (hasCurrentCart) {
-      setConfirmResumeId(orderId)
-      return
-    }
-
-    if (onResumePendingOrder(orderId, false)) onHide()
-  }
-
-  /** Saves the optional cashier reference without altering sale products. */
-  const saveReference = (order: PendingOrderListItem): void => {
-    const reference = (referenceDrafts[order.id] ?? order.reference ?? '').trim()
-    const currentReference = (order.reference ?? '').trim()
-
-    if (reference === currentReference) return
-
-    const updated = onUpdatePendingOrder(order.id, { reference })
-    setPersistenceMessage(
-      updated
-        ? `Referencia actualizada para ${order.ticket}.`
-        : `No fue posible actualizar la referencia de ${order.ticket}.`
-    )
-  }
-
-  /** Persists an order through the optional backend adapter. */
-  const persistOrder = async (orderId: string): Promise<void> => {
-    setPersistingId(orderId)
-    setPersistenceMessage(null)
-
+  /** Ejecuta una acción bloqueando el detalle mientras responde el servidor. */
+  const run = async (action: () => unknown): Promise<boolean> => {
+    setBusy(true)
+    setFeedback(null)
     try {
-      const success = await onPersistPendingOrder(orderId)
-      setPersistenceMessage(
-        success
-          ? 'Orden sincronizada con la base de datos.'
-          : 'No se pudo sincronizar la orden. Revisa la notificación e inténtalo de nuevo.'
-      )
-    } catch {
-      setPersistenceMessage('No fue posible conectar con la base de datos. Intenta nuevamente.')
+      const result = await Promise.resolve(action())
+      return result !== false && result !== null && result !== undefined
     } finally {
-      setPersistingId(null)
+      setBusy(false)
     }
+  }
+
+  const select = (orderId: string): void => {
+    setSelectedId(orderId)
+    setMobileView('detail')
+  }
+
+  /** ↑/↓ recorren la lista; Inicio/Fin saltan a los extremos. */
+  const handleListKey = (event: React.KeyboardEvent<HTMLButtonElement>): void => {
+    if (selected === null) return
+    const index = visibleOrders.findIndex(order => order.id === selected.id)
+    const target = event.key === 'ArrowDown'
+      ? visibleOrders[Math.min(visibleOrders.length - 1, index + 1)]
+      : event.key === 'ArrowUp'
+        ? visibleOrders[Math.max(0, index - 1)]
+        : event.key === 'Home'
+          ? visibleOrders[0]
+          : event.key === 'End' ? visibleOrders[visibleOrders.length - 1] : undefined
+    if (target === undefined) return
+    event.preventDefault()
+    setSelectedId(target.id)
+    requestAnimationFrame(() => { document.getElementById(`pending-order-${target.id}`)?.focus() })
+  }
+
+  const editLine = (index: number, quantity: number | null): void => {
+    if (selected === null) return
+    const base = draft?.products ?? selected.products
+    const next = quantity === null
+      ? base.filter((_, position) => position !== index)
+      : base.map((product, position) => (position === index ? withQuantity(product, quantity) : product))
+    setDrafts(current => ({ ...current, [selected.id]: { products: next, baseVersion: current[selected.id]?.baseVersion ?? selected.version } }))
+  }
+
+  const discardDraft = (): void => {
+    if (selected === null) return
+    setDrafts(current => ({ ...current, [selected.id]: undefined }))
+    setFeedback(null)
+  }
+
+  const saveChanges = async (): Promise<void> => {
+    if (selected === null || !dirty || conflict) return
+    const saved = await run(() => onUpdatePendingOrder(selected.id, { products, total: totals.total, discountAmount: totals.discount }))
+    if (saved) {
+      discardDraft()
+      setFeedback({ tone: 'ok', text: 'Cambios guardados. El stock se apartó de nuevo.' })
+    } else {
+      setFeedback({ tone: 'error', text: 'No se guardaron los cambios (por ejemplo, stock insuficiente). Tu borrador se conserva.' })
+    }
+  }
+
+  const saveReference = async (value: string): Promise<void> => {
+    if (selected === null) return
+    const reference = value.trim()
+    setEditingReference(null)
+    if (reference === (selected.reference ?? '').trim()) return
+    const updated = await run(() => onUpdatePendingOrder(selected.id, { reference }))
+    if (!updated) setFeedback({ tone: 'error', text: 'No fue posible guardar la referencia.' })
+  }
+
+  const resume = async (replaceCurrent: boolean): Promise<void> => {
+    if (selected === null) return
+    if (await run(() => onResumePendingOrder(selected.id, replaceCurrent))) {
+      setConfirm(null)
+      onHide()
+    }
+  }
+
+  const confirmAction = async (): Promise<void> => {
+    if (selected === null || confirm === null) return
+    if (confirm === 'resume') { await resume(true); return }
+    const cancelled = await run(() => onUpdatePendingStatus(selected.id, 'CANCELLED'))
+    setConfirm(null)
+    if (!cancelled) setFeedback({ tone: 'error', text: 'No fue posible descartar la orden.' })
   }
 
   const handleClose = (): void => {
-    setConfirmResumeId(null)
-    setPersistenceMessage(null)
+    setConfirm(null)
+    setFeedback(null)
     onHide()
   }
 
+  const statusTag = selected !== null ? STATUS_TAG[selected.status] : null
+  const createdAt = selected !== null
+    ? formatDateIntl(selected.createdAt, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }, { fallback: '' })
+    : ''
+
   return (
     <AwesomeModal
-      title={`Lista de espera (${pendingOrdersCount} pendientes)`}
+      title={`Lista de espera · ${orders.length} ${orders.length === 1 ? 'orden' : 'órdenes'}`}
       show={show}
       size={MODAL_SIZES.large}
       header
       footer={false}
-      customHeight='80vh'
-      height='min-content'
+      customHeight='88vh'
       borderRadius={getGlobalStyle('--border-radius-xs')}
       onHide={handleClose}
       zIndex={getGlobalStyle('--z-index-high')}
     >
-      <section className={styles.manager} aria-label='Órdenes pendientes'>
-        <div className={styles.toolbar}>
-          <label className={styles.searchLabel} htmlFor='pending-orders-search'>
-            Buscar orden
-          </label>
-          <input
-            id='pending-orders-search'
-            className={styles.searchInput}
-            type='search'
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder='Ticket, cliente, teléfono o producto'
-          />
-          <button
-            type='button'
-            className={styles.secondaryButton}
-            onClick={handleClose}
-          >
-            Cerrar
-          </button>
-        </div>
-
-        {persistenceMessage && (
-          <p className={styles.feedback} role='status'>
-            {persistenceMessage}
-          </p>
-        )}
-
-        {confirmResumeId && (
-          <div className={styles.confirmation} role='alertdialog' aria-live='polite'>
-            <div>
-              <strong>Ya tienes productos en el carrito.</strong>
-              <p>Al retomar esta orden, el carrito actual será reemplazado.</p>
-            </div>
-            <div className={styles.actions}>
-              <button
-                type='button'
-                className={styles.secondaryButton}
-                onClick={() => setConfirmResumeId(null)}
-              >
-                Seguir con la venta actual
-              </button>
-              <button
-                type='button'
-                className={styles.dangerButton}
-                onClick={() => {
-                  const resumed = onResumePendingOrder(confirmResumeId, true)
-                  if (resumed) {
-                    setConfirmResumeId(null)
-                    onHide()
-                  }
-                }}
-              >
-                Reemplazar y retomar
-              </button>
+      <section className={styles.manager} aria-label='Órdenes en espera' data-view={mobileView}>
+        {/* ---------------- Lista ---------------- */}
+        <aside className={styles.sidebar} aria-label='Órdenes'>
+          <div className={styles.sidebarTop}>
+            <SearchBar
+              width='100%'
+              padding='0'
+              placeholder='Ticket, cliente, teléfono o producto'
+              handleChange={(value: string) => { setSearch(value) }}
+            />
+            <div className={styles.sidebarTools}>
+              <div className={styles.sorts} role='radiogroup' aria-label='Ordenar órdenes'>
+                {SORTS.map(option => (
+                  <button
+                    key={option.value}
+                    type='button'
+                    role='radio'
+                    aria-checked={sort === option.value}
+                    className={styles.sort}
+                    onClick={() => { setSort(option.value) }}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              {realtimeStatus !== undefined && (
+                <span className={styles.realtime} data-status={realtimeStatus} role='status' aria-live='polite' title='Sincronización con los demás dispositivos'>
+                  <span className={styles.realtimeDot} aria-hidden='true' />
+                  {REALTIME_LABEL[realtimeStatus]}
+                </span>
+              )}
             </div>
           </div>
-        )}
 
-        {filteredOrders.length === 0 ? (
-          <div className={styles.emptyState}>
-            <strong>{search ? 'No encontramos coincidencias' : 'No hay órdenes en espera'}</strong>
-            <p>
-              {search
-                ? 'Prueba con otro ticket, cliente o producto.'
-                : 'Cuando envíes una venta a espera, aparecerá aquí para retomarla después.'}
-            </p>
-          </div>
-        ) : (
-          <div className={styles.orderList}>
-            {filteredOrders.map((order) => {
-              const totalUnits = order.products.reduce(
-                (total, product) => total + Math.max(0, Number(product.ProQuantity) || 0),
-                0
-              )
-              const referenceValue = referenceDrafts[order.id] ?? order.reference ?? ''
+          {loading && orders.length === 0
+            ? <div className={styles.listSkeleton} aria-busy='true'><Skeleton height={76} numberObject={4} borderRadius={getGlobalStyle('--border-radius-md')} /></div>
+            : visibleOrders.length === 0
+              ? (
+                <div className={styles.emptyList}>
+                  <Text as='p' size='sm' weight='semibold'>{search !== '' ? 'Sin coincidencias' : 'No hay órdenes en espera'}</Text>
+                  <Text as='p' size='sm' color='gray-dark'>
+                    {search !== '' ? `Nada coincide con «${search}».` : 'Usa «Poner en espera» para apartar una venta.'}
+                  </Text>
+                </div>
+                )
+              : (
+                <ul className={styles.list} role='listbox' aria-label='Órdenes en espera'>
+                  {visibleOrders.map(order => (
+                    <li key={order.id} className={styles.listItem}>
+                      <OrderRow order={order} selected={order.id === selected?.id} now={now} onSelect={select} onKeyDown={handleListKey} />
+                    </li>
+                  ))}
+                </ul>
+                )}
+        </aside>
 
-              return (
-                <article className={styles.orderCard} key={order.id}>
-                  <div className={styles.orderHeader}>
-                    <div className={styles.orderIdentity}>
-                      <strong>{order.ticket}</strong>
-                      <span className={`${styles.status} ${styles[order.status.toLowerCase()]}`}>
-                        {statusLabels[order.status]}
-                      </span>
-                    </div>
-                    <strong className={styles.total}>{formatCurrency(order.total)}</strong>
-                  </div>
-
-                  <div className={styles.orderMeta}>
-                    <span>{totalUnits} unidad(es)</span>
-                    <span>{formatTime(order.createdAt)}</span>
-                    {order.customer?.name && <span>{order.customer.name}</span>}
-                    {order.customer?.phone && <span>{order.customer.phone}</span>}
-                  </div>
-
-                  <p className={styles.productsPreview}>
-                    {order.products
-                      .slice(0, 3)
-                      .map((product) => `${product.pName ?? 'Producto'} × ${product.ProQuantity ?? 0}`)
-                      .join(' · ')}
-                    {order.products.length > 3 ? ` · +${order.products.length - 3} producto(s)` : ''}
-                  </p>
-
-                  <div className={styles.referenceRow}>
-                    <label htmlFor={`reference-${order.id}`}>Referencia</label>
-                    <input
-                      id={`reference-${order.id}`}
-                      className={styles.referenceInput}
-                      maxLength={120}
-                      value={referenceValue}
-                      onChange={(event) => {
-                        setReferenceDrafts((current) => ({
-                          ...current,
-                          [order.id]: event.target.value
-                        }))
-                      }}
-                      placeholder='Ej. Mesa 12 / cliente vuelve'
-                    />
-                    <button
-                      type='button'
-                      className={styles.secondaryButton}
-                      onClick={() => saveReference(order)}
-                    >
-                      Guardar
-                    </button>
-                  </div>
-
-                  {order.syncStatus && (
-                    <p className={styles.syncStatus}>
-                      {order.syncStatus === 'SYNCED' && 'Sincronizada con base de datos'}
-                      {order.syncStatus === 'LOCAL' && 'Guardada en este dispositivo'}
-                      {order.syncStatus === 'ERROR' && 'Error de sincronización'}
-                    </p>
+        {/* ---------------- Detalle ---------------- */}
+        {selected === null
+          ? (
+            <div className={styles.emptyDetail}>
+              {loading
+                ? <Skeleton height={56} numberObject={5} borderRadius={getGlobalStyle('--border-radius-md')} />
+                : (
+                  <>
+                    <EmptyData height={150} width={150} />
+                    <Text as='p' size='md' weight='semibold'>Sin orden seleccionada</Text>
+                    <Text as='p' size='sm' color='gray-dark'>Las ventas en espera aparecen aquí para retomarlas desde cualquier dispositivo.</Text>
+                  </>
                   )}
-
-                  <div className={styles.actions}>
-                    <button
-                      type='button'
-                      className={styles.primaryButton}
-                      onClick={() => requestResume(order.id)}
-                    >
-                      Retomar orden
-                    </button>
-                    {canPersistPendingOrders && (
-                      <button
-                        type='button'
-                        className={styles.secondaryButton}
-                        disabled={persistingId === order.id}
-                        onClick={() => { void persistOrder(order.id) }}
-                      >
-                        {persistingId === order.id ? 'Guardando…' : 'Guardar en BD'}
-                      </button>
+            </div>
+            )
+          : (
+            <article key={selected.id} className={styles.detail} aria-busy={busy} aria-label={`Orden ${selected.ticket}`}>
+              <header className={styles.detailHeader}>
+                <button type='button' className={styles.back} onClick={() => { setMobileView('list') }} aria-label='Volver a la lista'>
+                  <Icon icon='IconArrowLeft' size={18} color={getGlobalStyle('--color-icons-black')} />
+                </button>
+                <div className={styles.detailTitle}>
+                  <div className={styles.detailTitleLine}>
+                    <Text as='h3' size='xl' weight='bold'>{selected.ticket}</Text>
+                    {statusTag !== null && (
+                      <Tag
+                        label={locked ? 'La atiende otro dispositivo' : statusTag.label}
+                        backgroundColor={locked ? 'secondary-light' : statusTag.background}
+                        color={locked ? 'secondary' : statusTag.color}
+                        variant='soft'
+                        rounded='full'
+                        size='sm'
+                        weight='semibold'
+                      />
                     )}
-                    {(order.status === 'PENDING' || order.status === 'IN_PROGRESS') && (
-                      <button
-                        type='button'
-                        className={styles.secondaryButton}
-                        onClick={() => onUpdatePendingStatus(order.id, 'CANCELLED')}
-                      >
-                        Cancelar orden
-                      </button>
-                    )}
-                    <button
-                      type='button'
-                      className={styles.dangerButton}
-                      onClick={() => {
-                        const confirmed = typeof window !== 'undefined' &&
-                          window.confirm(`¿Eliminar definitivamente la orden ${order.ticket}?`)
-                        if (confirmed) onRemovePendingOrder(order.id)
-                      }}
-                    >
-                      Eliminar
-                    </button>
                   </div>
-                </article>
-              )
-            })}
+                  <span className={styles.detailMeta}>
+                    {createdAt} · {elapsedLabel(selected.createdAt, now) === 'Ahora' ? 'recién puesta en espera' : `en espera hace ${elapsedLabel(selected.createdAt, now)}`}
+                    {(selected.customer?.name ?? '') !== '' && ` · ${selected.customer?.name ?? ''}`}
+                    {(selected.customer?.phone ?? '') !== '' && ` · ${selected.customer?.phone ?? ''}`}
+                  </span>
+                </div>
+
+                {/* Referencia compacta: se edita en línea sin ocupar todo el ancho */}
+                {editingReference !== null
+                  ? (
+                    <form className={styles.referenceEditor} onSubmit={event => { event.preventDefault(); void saveReference(editingReference) }}>
+                      <InputHooks
+                        name={`reference-${selected.id}`}
+                        title='Referencia'
+                        value={editingReference}
+                        autoFocus
+                        onChange={(event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { setEditingReference(event.target.value.slice(0, 120)) }}
+                        onKeyDown={(event: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => { if (event.key === 'Escape') { event.stopPropagation(); setEditingReference(null) } }}
+                      />
+                      <Button type='submit' primary padding='6px 12px'>Guardar</Button>
+                    </form>
+                    )
+                  : (
+                    <button
+                      type='button'
+                      className={styles.referenceChip}
+                      disabled={locked || busy}
+                      onClick={() => { setEditingReference(selected.reference ?? '') }}
+                      title='Editar referencia'
+                    >
+                      <Icon icon='IconEdit' size={14} color={getGlobalStyle('--color-icons-gray')} />
+                      {(selected.reference ?? '') !== '' ? selected.reference : 'Agregar referencia'}
+                    </button>
+                    )}
+              </header>
+
+              {conflict && (
+                <div className={styles.banner} role='alert'>
+                  <span>Esta orden cambió en otro dispositivo mientras la editabas.</span>
+                  <Button padding='6px 12px' onClick={discardDraft}>Ver versión actual</Button>
+                </div>
+              )}
+
+              <ul className={styles.lines} aria-label='Productos'>
+                {products.map((product, index) => (
+                  <OrderLine
+                    key={`${selected.id}-${product.pId ?? index}-${index}`}
+                    product={product}
+                    disabled={locked || busy}
+                    canRemove={products.length > 1}
+                    max={limits[index] ?? null}
+                    onQuantity={quantity => { editLine(index, quantity) }}
+                    onRemove={() => { editLine(index, null) }}
+                  />
+                ))}
+              </ul>
+
+              {/* ---------- Pie fijo: resumen + acciones ---------- */}
+              <footer className={styles.footer}>
+                <dl className={styles.summary}>
+                  <div><dt>{totals.units} {totals.units === 1 ? 'unidad' : 'unidades'} · Subtotal</dt><dd>{money(totals.subtotal)}</dd></div>
+                  {totals.discount > 0 && <div className={styles.discount}><dt>Descuento</dt><dd>− {money(totals.discount)}</dd></div>}
+                  <div className={styles.total}><dt>Total</dt><dd>{money(totals.total)}</dd></div>
+                </dl>
+
+                {feedback !== null && (
+                  <p className={styles.feedback} data-tone={feedback.tone} role='status' aria-live='polite'>{feedback.text}</p>
+                )}
+
+                {confirm !== null
+                  ? (
+                    <div className={styles.confirm} role='alertdialog' aria-label='Confirmar acción'>
+                      <div>
+                        <Text as='p' size='sm' weight='semibold'>
+                          {confirm === 'resume' ? 'Tienes productos en el carrito' : '¿Descartar esta orden?'}
+                        </Text>
+                        <Text as='p' size='sm' color='gray-dark'>
+                          {confirm === 'resume'
+                            ? 'Se reemplazarán por los de esta orden.'
+                            : 'Se libera el stock apartado y queda registrada como cancelada. No se puede retomar.'}
+                        </Text>
+                      </div>
+                      <div className={styles.actions}>
+                        <Button padding='8px 14px' disabled={busy} onClick={() => { setConfirm(null) }}>Volver</Button>
+                        <Button primary padding='8px 16px' loading={busy} disabled={busy} onClick={() => { void confirmAction() }}>
+                          {confirm === 'resume' ? 'Reemplazar y retomar' : 'Descartar orden'}
+                        </Button>
+                      </div>
+                    </div>
+                    )
+                  : dirty
+                    ? (
+                      <div className={styles.actions}>
+                        <span className={styles.dirtyHint}>{overStock ? 'Ajusta las cantidades al stock disponible' : 'Cambios sin guardar'}</span>
+                        <Button padding='8px 14px' disabled={busy} onClick={discardDraft}>Deshacer</Button>
+                        <Button primary padding='8px 16px' loading={busy} disabled={busy || conflict || overStock || products.length === 0} onClick={() => { void saveChanges() }}>
+                          Guardar cambios
+                        </Button>
+                      </div>
+                      )
+                    : (
+                      <div className={styles.actions}>
+                        <Button padding='8px 14px' disabled={locked || busy} onClick={() => { setConfirm('discard') }}>
+                          Descartar orden
+                        </Button>
+                        {canPersistPendingOrders && selected.syncStatus !== 'SYNCED' && (
+                          <Button padding='8px 14px' disabled={busy} onClick={() => { void run(() => onPersistPendingOrder(selected.id)) }}>Guardar en BD</Button>
+                        )}
+                        <Button
+                          primary
+                          padding='10px 20px'
+                          iconName='IconArrowRight'
+                          iconPosition='right'
+                          loading={busy}
+                          disabled={locked || busy}
+                          title={locked ? 'La está atendiendo otro dispositivo' : undefined}
+                          onClick={() => { if (hasCurrentCart) setConfirm('resume'); else void resume(false) }}
+                        >
+                          Retomar orden
+                        </Button>
+                      </div>
+                      )}
+              </footer>
+            </article>
+            )}
+
+        {canClearPendingOrders && totalStoredOrdersCount > 0 && (
+          <div className={styles.clearRow}>
+            <Button padding='8px 14px' onClick={() => { void onClearPendingOrders() }}>Borrar órdenes locales</Button>
           </div>
         )}
-
-        <div className={styles.footerActions}>
-          <button
-            type='button'
-            className={styles.dangerButton}
-            disabled={totalStoredOrdersCount === 0}
-            onClick={() => {
-              const confirmed = typeof window !== 'undefined' && window.confirm(
-                'Se eliminarán todas las órdenes locales, incluidas las completadas y canceladas. Esta acción no se puede deshacer. ¿Continuar?'
-              )
-              if (confirmed) onClearPendingOrders()
-            }}
-          >
-            Borrar todas las órdenes locales
-          </button>
-        </div>
       </section>
     </AwesomeModal>
   )

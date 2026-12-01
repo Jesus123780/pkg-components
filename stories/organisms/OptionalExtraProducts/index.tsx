@@ -3,10 +3,6 @@
 import React, { useState } from 'react'
 
 import {
-  NorthTexasGreen
-} from '../../../assets/colors'
-
-import {
   Column,
   Icon,
   RippleButton,
@@ -24,6 +20,7 @@ import {
   ResisesColumns
 } from '../../organisms'
 
+import { describeListRule, getListSetupWarning, toListRule } from './selectionRule'
 import { FormExtra } from './FormExtra'
 import { BodyDnd } from './styled'
 import { getGlobalStyle } from '../../../helpers'
@@ -84,15 +81,11 @@ React.FC<IOptionalExtraProducts> = ({
     return boolean
   },
 
-  handleCheck = () => { },
-
   editOneItem = () => { },
 
   handleRemoveList = () => { },
 
   setTitle = () => { },
-
-  setCheck = {},
 
   handleChangeItems = () => { },
 
@@ -108,10 +101,8 @@ React.FC<IOptionalExtraProducts> = ({
 
   sendNotification = () => { }
 }) => {
-  const [
-    numberLimit,
-    setNumberLimit
-  ] = useState<number>(1)
+  const [numberLimit, setNumberLimit] = useState<number>(1)
+  const [minLimit, setMinLimit] = useState<number>(0)
 
   /**
        * Valida el value del input.
@@ -154,8 +145,16 @@ React.FC<IOptionalExtraProducts> = ({
           }}
           lastMinWidth='auto'
           padding='0'
+          height='100%'
         >
           <div className='first-column'>
+            {(dataListIds?.length ?? 0) === 0 && (
+              <div className='empty-lists' role='status'>
+                <Icon icon='IconInfo' size={22} color={getGlobalStyle('--color-icons-gray')} />
+                <strong>Este producto aún no tiene listas</strong>
+                <span>Son opcionales. Crea una a la derecha (p. ej. “Salsas”) o pulsa Continuar.</span>
+              </div>
+            )}
             {dataListIds?.map(
               (
                 listID,
@@ -166,42 +165,21 @@ React.FC<IOptionalExtraProducts> = ({
                     listID
                   ]
 
-                const numberLimit =
-                  list?.numberLimit
+                const rule = toListRule({
+                  min: list?.minLimit,
+                  max: list?.numberLimit,
+                  required: list?.required
+                })
 
-                const cardsLength =
-                  Array.isArray(
-                    list?.cards
-                  )
-                    ? list.cards.length
-                    : 0
-
-                const incompleteList =
-                  Number(
-                    numberLimit
-                  ) ===
-                  Number(
-                    cardsLength
-                  )
-
-                const messageLimit =
-                  `${numberLimit} ${Number(
-                    numberLimit
-                  ) > 1
-                    ? 'opciones'
-                    : 'opción'
-                  }`
+                const cardsLength: number = Array.isArray(list?.cards) ? Number(list.cards.length) : 0
+                const setupWarning = getListSetupWarning(cardsLength, rule)
 
                 return (
                   <Column
                     style={{
-                      border:
-                        `2px solid ${incompleteList
-                          ? NorthTexasGreen
-                          : 'transparent'
-                        }`,
-                      height:
-                        'min-content'
+                      border: `1px solid ${setupWarning !== null ? getGlobalStyle('--color-feedback-warning-dark') : 'transparent'}`,
+                      borderRadius: '8px',
+                      height: 'min-content'
                     }}
                     key={listID}
                   >
@@ -209,15 +187,8 @@ React.FC<IOptionalExtraProducts> = ({
                       title={
                         list?.title
                       }
-                      description={
-                        `Escoge hasta ${messageLimit}.`
-                      }
-                      label={
-                        list?.required ===
-                          1
-                          ? 'Requerido'
-                          : ''
-                      }
+                      description={`El cliente: ${describeListRule(rule).toLowerCase()}`}
+                      label={rule.min >= 1 ? 'Obligatorio' : ''}
                       deleting={
                         true
                       }
@@ -242,18 +213,18 @@ React.FC<IOptionalExtraProducts> = ({
                     />
 
                     <div className='contain-check-item'>
-                      <Tag
-                        label={
-                          `Total de items ${cardsLength} / ${numberLimit}`
-                        }
-                      />
-
-                      {incompleteList && (
-                        <Icon
-                          icon={incompleteList ? 'IconInfo' : 'IconMiniCheck'}
-                          size={15}
-                          color={getGlobalStyle(incompleteList ? '--color-icons-primary' : '--color-icons-success')}
-                        />
+                      <Tag label={`${cardsLength} ${cardsLength === 1 ? 'opción disponible' : 'opciones disponibles'}`} />
+                      {setupWarning !== null && (
+                        <>
+                          <Icon
+                            icon='IconInfo'
+                            size={15}
+                            color={getGlobalStyle('--color-icons-warning')}
+                          />
+                          <span role='status' style={{ fontSize: '0.8125rem', color: getGlobalStyle('--color-text-gray-dark') }}>
+                            {setupWarning}
+                          </span>
+                        </>
                       )}
                     </div>
 
@@ -285,7 +256,7 @@ React.FC<IOptionalExtraProducts> = ({
                     />
 
                     <>
-                      {!incompleteList && (
+                      {(
 
                         <><InputHooks
                           range={{
@@ -327,17 +298,14 @@ React.FC<IOptionalExtraProducts> = ({
                               return
                             }
 
-                            if (!incompleteList) {
-                              handleAdd({
-                                listId: listID
-                              })
-                            }
+                            handleAdd({
+                              listId: listID
+                            })
                           }}
-                          title='Agrega un subproducto'
+                          title='Agrega una opción (p. ej. BBQ)'
                           value={list?.value} /><RippleButton
                             tabIndex={index + 1}
                             loading={loadingCreateSubDessert}
-                            disabled={incompleteList}
                             margin='16px 0 auto'
                             onClick={() => {
                               const value = String(
@@ -350,10 +318,6 @@ React.FC<IOptionalExtraProducts> = ({
                               )) {
                                 notifyEmptyValue()
                                 return
-                              }
-
-                              if (incompleteList) {
-                                return null
                               }
 
                               return handleAdd({
@@ -383,11 +347,9 @@ React.FC<IOptionalExtraProducts> = ({
                                 return
                               }
 
-                              if (!incompleteList) {
-                                handleAdd({
-                                  listId: listID
-                                })
-                              }
+                              handleAdd({
+                                listId: listID
+                              })
                             }}
                           >
                             Agregar
@@ -402,29 +364,14 @@ React.FC<IOptionalExtraProducts> = ({
           </div>
 
           <FormExtra
-            handleAddList={
-              handleAddList
-            }
-            handleCheck={
-              handleCheck
-            }
-            numberLimit={
-              String(
-                numberLimit
-              )
-            }
-            setCheck={
-              setCheck
-            }
-            setNumberLimit={
-              setNumberLimit
-            }
-            setTitle={
-              setTitle
-            }
-            title={
-              title
-            }
+            handleAddList={handleAddList}
+            numberLimit={numberLimit}
+            setNumberLimit={setNumberLimit}
+            minLimit={minLimit}
+            setMinLimit={setMinLimit}
+            setTitle={setTitle}
+            title={title}
+            sendNotification={sendNotification}
           />
         </ResisesColumns>
 
@@ -462,32 +409,9 @@ React.FC<IOptionalExtraProducts> = ({
         >
           <FormExtra
             showInformation={false}
-            handleAddList={
-              handleAddList
-            }
-            isEdit={
-              true
-            }
-            numberLimit={
-              String(
-                numberLimit
-              )
-            }
-            selectedExtra={
-              selectedExtra
-            }
-            setCheck={
-              setCheck
-            }
-            setSelectedExtra={
-              setSelectedExtra
-            }
-            setTitle={
-              setTitle
-            }
-            title={
-              title
-            }
+            isEdit
+            selectedExtra={selectedExtra}
+            setSelectedExtra={setSelectedExtra}
           />
 
           <RippleButton

@@ -96,7 +96,7 @@ export const GoogleLogin = ({
     border: '1px solid transparent',
     fontSize: 14,
     fontWeight: '500',
-    fontFamily: 'Roboto, sans-serif'
+    fontFamily: "Roboto, 'Nunito Sans', sans-serif"
   }
 
   const hoveredStyle = {

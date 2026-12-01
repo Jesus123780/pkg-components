@@ -49,7 +49,7 @@
     overflow: hidden;
     background-color: var(--color-base-white);
     color: var(--color-neutral-gray-dark);
-    font-family: PFont-Light, sans-serif;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
     font-size: var(--font-size-lg);
     left: 15px;
 }

@@ -52,48 +52,20 @@
 
   background: var(--color-background-overline);
 
-  clip-path: inset(0);
-
-  transition-property: clip-path;
-  transition-duration: var(--overlay-enter-duration);
-  transition-timing-function: var(--overlay-enter-easing);
-  transition-delay: 0ms;
+  /* No animation: shown at once on open, removed at once on close. */
+  transition: none;
 
   pointer-events: auto;
 
   will-change: auto;
 }
 
-/*
-  El backdrop comienza completamente recortado.
-  No utiliza opacity para aparecer.
-*/
 
-.preparing .backdrop {
-  clip-path: inset(0 0 100% 0);
 
-  transition: none;
-}
-
-/*
-  Durante la salida se retira independientemente
-  del desplazamiento del modal.
-
-  El contenido de la aplicación vuelve a quedar visible
-  mientras el modal todavía está terminando de salir.
-*/
-
+/* Closing: the backdrop disappears immediately while the modal leaves. */
 .closing .backdrop {
-  clip-path: inset(0 0 100% 0);
-
-  transition-property: clip-path;
-  transition-duration: var(--overlay-close-duration);
-  transition-timing-function: var(--overlay-exit-easing);
-  transition-delay: 0ms;
-
+  visibility: hidden;
   pointer-events: none;
-
-  will-change: clip-path;
 }
 
 /* =========================================================
@@ -201,9 +173,7 @@
   will-change: transform;
 }
 
-.opening .backdrop {
-  will-change: clip-path;
-}
+
 
 /* =========================================================
    CLOSING
@@ -278,32 +248,30 @@
 
 .close_button {
   display: flex;
-
   align-items: center;
   justify-content: center;
-
   flex: 0 0 auto;
 
+  /* Círculo propio del botón con una X simple adentro */
+  width: 36px;
+  height: 36px;
+  padding: 0;
   border: none;
-
-  background: none;
-
-  padding: 0.5rem;
+  border-radius: 50%;
+  background-color: var(--color-neutral-gray-light, #f2f2f2);
 
   line-height: 0;
-
   cursor: pointer;
-
-  transition: transform 160ms cubic-bezier(
-    0.22,
-    1,
-    0.36,
-    1
-  );
+  transition: background-color 150ms ease, transform 150ms ease;
 }
 
 .close_button:not(:disabled):hover {
-  transform: scale(1.04);
+  background-color: var(--color-neutral-gray, #e5e5e5);
+}
+
+.close_button:focus-visible {
+  outline: 2px solid var(--color-neutral-gray-dark, #555);
+  outline-offset: 2px;
 }
 
 .close_button:disabled {
@@ -435,10 +403,7 @@
     transform: translate3d(0, 0, 0);
   }
 
-  .preparing .backdrop,
-  .closing .backdrop {
-    clip-path: inset(0);
-  }
+
 
   .close_button {
     transition-duration: 1ms;
@@ -501,10 +466,7 @@
   transform: translate3d(100%, 0, 0);
 }
 
-.lateral.preparing .backdrop,
-.lateral.closing .backdrop {
-  clip-path: inset(0 0 0 100%);
-}
+
 
 @supports (height: 100dvh) {
   .lateral .modal {
@@ -526,9 +488,56 @@
   .lateral.closing .modal {
     transform: translate3d(0, 0, 0);
   }
+}
 
-  .lateral.preparing .backdrop,
-  .lateral.closing .backdrop {
-    clip-path: inset(0);
+/* =========================================================
+   ORIGIN (aparece desde el disparador y vuelve a él)
+   ========================================================= */
+
+/*
+  Con `origin`, el modal parte reducido sobre el elemento pulsado y crece hasta
+  su sitio. Al cerrarse vuelve a la posición ACTUAL del disparador (el
+  componente la recalcula al iniciar el cierre, con scroll incluido).
+  --modal-origin-dx/dy = origen − centro del viewport (donde reposa el modal).
+
+  Cierre: el movimiento acelera hacia el botón (ease-in) y la opacidad se
+  desvanece en la segunda mitad, así el modal "se recoge" en el disparador en
+  lugar de desaparecer en mitad del recorrido.
+*/
+
+.from_origin .modal {
+  --modal-origin-scale: 0.06;
+
+  transform-origin: center center;
+}
+
+.from_origin.preparing .modal,
+.from_origin.closing .modal {
+  transform: translate3d(
+    var(--modal-origin-dx, 0px),
+    var(--modal-origin-dy, 0px),
+    0
+  ) scale(var(--modal-origin-scale));
+}
+
+.from_origin.closing .modal {
+  opacity: 0;
+
+  transition-property: transform, opacity;
+  transition-duration:
+    var(--modal-close-duration),
+    calc(var(--modal-close-duration) * 0.45);
+  transition-timing-function:
+    cubic-bezier(0.55, 0, 0.75, 0.25),
+    linear;
+  transition-delay:
+    0ms,
+    calc(var(--modal-close-duration) * 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .from_origin.preparing .modal,
+  .from_origin.closing .modal {
+    transform: translate3d(0, 0, 0);
   }
 }

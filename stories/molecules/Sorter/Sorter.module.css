@@ -7,7 +7,7 @@
   box-sizing: border-box;
   width: 100%;
   max-width: 520px;
-  font-family: var(--font-family-base, Inter, system-ui, sans-serif);
+  font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
 }
 
 .compact {

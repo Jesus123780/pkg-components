@@ -22,7 +22,7 @@ export const CardProductsContent = styled.div`
   .Name {
     margin-bottom: 10px;
     font-size: 16px;
-    font-family: PFont-Light;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
   }
   .store_info {
     color: ${`${BGVColor}`};
@@ -98,7 +98,7 @@ export const GarnishChoicesHeader = styled.div`
     -webkit-font-smoothing: antialiased;
     --screen-x: 1495px;
     --screen-y: 937px;
-    font-family: SulSans, Helvetica, sans-serif;
+    font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
     display: inline-block;
     background: #fff;
     border-radius: 3px;
@@ -131,7 +131,7 @@ export const CardsComponent = styled.div`
   display: grid;
   .title_card {
     word-break: break-word;
-    font-family: PFont-Light;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
     color: ${BColor};
     margin: 0;
     font-size: 1rem;
@@ -140,7 +140,7 @@ export const CardsComponent = styled.div`
   }
   .price {
     word-break: break-word;
-    font-family: PFont-Light;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
     color: ${PColor};
     margin: 0;
     font-size: 1rem;

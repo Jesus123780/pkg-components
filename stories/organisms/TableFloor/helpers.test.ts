@@ -25,4 +25,23 @@ describe('TableFloor helpers', () => {
     const summary = floorSummary([table('1', 'A', 'OCCUPIED', 2), table('2', 'A', 'PAYMENT_PENDING', 4), table('3', 'A', 'AVAILABLE'), table('4', 'A', 'INACTIVE')])
     expect(summary).toMatchObject({ total: 4, occupied: 1, paymentPending: 1, available: 1, inactive: 1, occupancy: 67, guests: 6 })
   })
+
+  it('suma el saldo por cobrar una sola vez por cuenta y cuenta las mesas activas', () => {
+    const due = (id: string, pending: string, linked = false): FloorTableView => {
+      const base = table(id, 'A', 'PAYMENT_PENDING', 2)
+      return { ...base, session: base.session != null ? { ...base.session, pendingTotal: pending } : null, linkedTo: linked ? { tableId: '1', tableName: 'Mesa 1' } : null }
+    }
+    const summary = floorSummary([due('1', '25.50'), due('2', '25.50', true), due('3', '10'), table('4', 'A', 'OCCUPIED', 2), table('5', 'A', 'INACTIVE')])
+    expect(summary).toMatchObject({ active: 4, paymentPendingAmount: 35.5 })
+  })
+})
+
+describe('floorSummary — mesas unificadas', () => {
+  it('los comensales de un grupo se cuentan una sola vez (en su mesa principal)', () => {
+    const host = table('1', 'A', 'OCCUPIED', 6)
+    const joined = { ...table('2', 'A', 'OCCUPIED', 6), linkedTo: { tableId: '1', tableName: 'Mesa 1' } }
+    const summary = floorSummary([host, joined])
+    expect(summary.guests).toBe(6)
+    expect(summary.occupied).toBe(2)
+  })
 })

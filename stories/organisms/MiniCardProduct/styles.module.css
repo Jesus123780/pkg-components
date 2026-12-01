@@ -67,8 +67,9 @@
 
 .product-card__title {
   font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold, 600);
   line-height: var(--line-height-xs);
-  color: var(--color-text-gray-light);
+  color: var(--color-neutral-black);
 }
 
 .product-card__description {
@@ -152,48 +153,6 @@
   gap: var(--spacing-xs);
   width: 100%;
   min-width: 0;
-}
-
-.stock_label {
-  overflow: hidden;
-  font-size: var(--font-size-xs);
-  color: var(--color-neutral-black);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.product_edit_link {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.4375rem;
-  border: 1px solid var(--color-neutral-gray);
-  border-radius: var(--border-radius-xs);
-  background: var(--color-background-gray);
-  color: var(--color-text-gray-light);
-  font-size: 0.625rem;
-  font-weight: 600;
-  line-height: 1;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color .2s ease,
-    border-color .2s ease,
-    color .2s ease;
-}
-
-.product_edit_link:hover {
-  background: var(--color-primary-pink-light);
-  border-color: var(--color-primary-pink-light);
-  color: var(--color-neutral-black);
-}
-
-.product_edit_link:focus-visible {
-  outline: 2px solid var(--color-primary-pink-light);
-  outline-offset: 2px;
 }
 
 .quantity_container {
@@ -299,7 +258,7 @@
 }
 
 .product-card-discount {
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
   color: var(--color-text-inactive);
   text-decoration: line-through;
 }
@@ -386,6 +345,11 @@
   font-size: 0.6875rem;
 }
 
+.catalog_status {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
 .catalog_footer {
   display: flex;
   align-items: center;
@@ -439,10 +403,10 @@
   flex-direction: column;
   align-items: center;
   min-width: 0;
+  gap: 2px;
   line-height: 1.15;
 }
 
-.stock_label_out { color: var(--color-text-error); font-weight: var(--font-weight-medium); }
 
 .stock_committed {
   display: inline-flex;
@@ -454,4 +418,76 @@
   color: var(--color-text-warning);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.stock_committed_button {
+  padding: 0 2px;
+  font: inherit;
+  font-size: var(--font-size-2xs);
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: var(--border-radius-2xs, 4px);
+}
+
+.stock_committed_button:hover { text-decoration-style: solid; }
+
+.stock_committed_button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+/* % de descuento pegado al precio */
+.product-card__percent {
+  margin: 0 auto 0 0;
+}
+
+/* Ver/editar: insignia flotante centrada en la esquina superior derecha de la imagen (mitad por fuera).
+   Queda sobre el "+" (sin tocarlo) y dentro del margen de la tarjeta: no invade a la vecina en ningún ancho. */
+.product_edit_float {
+  position: absolute;
+  top: calc(-1 * var(--spacing-xs) - 1px);
+  left: calc(100% - 1.3125rem);
+  /* Sobre el contenido de la tarjeta (z-index-5), que va después en el DOM. */
+  z-index: var(--z-index-10);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--color-neutral-gray);
+  border-radius: var(--border-radius-full);
+  background: var(--color-base-white);
+  box-shadow: var(--box-shadow-xs);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.product_edit_float:hover {
+  transform: scale(1.06);
+  box-shadow: var(--box-shadow-sm);
+}
+
+.product_edit_float:focus-visible {
+  outline: 2px solid var(--color-secondary-blue);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product_edit_float { transition: none; }
+  .product_edit_float:hover { transform: none; }
+}
+
+/* Estado de stock de la card: el texto completo pasa a dos líneas en vez de cortarse. */
+.stock_tag {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.stock_tag > span {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  text-align: center;
 }

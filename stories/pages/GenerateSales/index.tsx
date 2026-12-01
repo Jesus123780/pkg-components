@@ -29,6 +29,7 @@ import type {
 import { getGlobalStyle } from '../../../helpers'
 import { AsideSales } from './AsideSales'
 import type { CashCheckoutView } from './CashPaymentFields'
+import type { CashRoundingView } from './CashRoundingNotice'
 import type { CheckoutAccounting, CheckoutAction } from './checkout-accounting'
 
 import {
@@ -67,8 +68,11 @@ import { ProductsView } from './components/ProductsView'
 import {
   PendingOrdersManager
 } from '../../organisms/PendingOrdersManager/PendingOrdersManager'
+import { CommitmentsLocator, type CommitmentLocatorData, type CommitmentsLocatorProps } from '../../organisms/CommitmentsLocator'
+import { StockShortfallAlert, type StockShortfallView } from '../../organisms/StockShortfallAlert'
 export { CashPaymentFields } from './CashPaymentFields'
 export type { CashCheckoutView } from './CashPaymentFields'
+export type { CashRoundingView } from './CashRoundingNotice'
 
 /* =========================================================
    TYPES
@@ -76,10 +80,16 @@ export type { CashCheckoutView } from './CashPaymentFields'
 
 type SalesDividerPositions = Record<string, number>
 
+/** Icono + texto centrados como una unidad (Button reparte el espacio por defecto). */
+const CENTERED_CONTENT = { justifyContent: 'center' } as const
+
 interface IpropsSliderCategory {
   data: Root[]
 
   handleChangeCheck: (id: string) => void
+
+  /** Ruta de administración de categorías (link bajo el carrusel). */
+  manageHref?: string
 
   breakpoints: Record<
   string,
@@ -104,12 +114,16 @@ export interface GenerateSalesTableMode {
   sending?: boolean
   /** order mode: sends the cart to the tab (instead of charging it). */
   onSendOrder?: () => void
+  /** order mode: picks another table (shown as "Cambiar mesa"). */
+  onChangeTable?: () => void
   onExit: () => void
 }
 
 interface GenerateSalesProps {
   /** When set, the POS works for a table tab (see GenerateSalesTableMode). */
   tableMode?: GenerateSalesTableMode | null
+  /** Normal sale: sends the cart to a table tab instead of charging it ("Enviar a mesa"). */
+  onSendToTable?: () => void
   productsFood?: ProductFood[]
 
   pagination?: {
@@ -182,6 +196,7 @@ interface GenerateSalesProps {
   financialNoticeSection?: React.ReactNode
   checkoutBlocker?: string
   cashCheckout?: CashCheckoutView
+  cashRounding?: CashRoundingView | null
   accountingSummary?: CheckoutAccounting
   requiredAction?: CheckoutAction
   onReturnToCart?: () => void
@@ -191,6 +206,27 @@ interface GenerateSalesProps {
 
   handleClickAction?: () => void
   handleRedirectCreateProduct?: () => void
+  /** Permiso para ver/editar productos desde el catálogo del POS (por defecto oculto). */
+  canEditProduct?: boolean
+  /**
+   * Localizador de "N en pedidos". El contenedor consulta al servidor (que decide el acceso)
+   * cuando recibe el pId y deja de hacerlo con null.
+   */
+  onLocateCommitments?: (pId: string | null) => void
+  commitmentsLocator?: {
+    locator: CommitmentLocatorData | null
+    loading?: boolean
+    error?: string | null
+    onRetry?: () => void
+    /** Liberar reservas anómalas (solo alcance completo + inventory.update). */
+    onReleaseAnomalies?: CommitmentsLocatorProps['onReleaseAnomalies']
+  }
+  /** Enlace al salón con la mesa seleccionada. */
+  tableHref?: (tableId: string) => string
+  /** Venta rechazada por stock: aviso persistente con desglose y "Ajustar a N". */
+  stockShortfall?: StockShortfallView | null
+  onAdjustStockShortfall?: () => void
+  onDismissStockShortfall?: () => void
   handleAddProduct?: (
     product: ProductFood
   ) => void
@@ -273,6 +309,15 @@ interface GenerateSalesProps {
   isPendingOrdersReady?: boolean
 
   canPersistPendingOrders?: boolean
+
+  /** false cuando la lista de espera vive en la base de datos. */
+  canClearPendingOrders?: boolean
+
+  /** Estado del tiempo real de la lista de espera. */
+  pendingOrdersRealtime?: 'idle' | 'connecting' | 'live' | 'reconnecting'
+
+  /** Primera carga de la lista de espera (skeletons). */
+  pendingOrdersLoading?: boolean
 
   handleSavePendingOrder?: (
     payload?: {
@@ -376,6 +421,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   dataClientes = [],
   storeTables = [],
   tableMode = null,
+  onSendToTable,
   paymentMethods = [],
   paymentKind,
   deliverySection,
@@ -390,6 +436,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   financialNoticeSection,
   checkoutBlocker,
   cashCheckout,
+  cashRounding = null,
   accountingSummary,
   requiredAction,
   onReturnToCart,
@@ -467,6 +514,9 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   totalStoredOrdersCount = 0,
   isPendingOrdersReady = true,
   canPersistPendingOrders = false,
+  canClearPendingOrders = true,
+  pendingOrdersRealtime,
+  pendingOrdersLoading = false,
 
   handleSavePendingOrder = () => null,
   handleResumePendingOrder = () => false,
@@ -489,8 +539,27 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   dividerPosition = INITIAL_SALES_DIVIDER_POSITION,
   dividerPositionLoading = false,
   onDividerPositionChange = () => { },
-  handleRedirectCreateProduct = () => { }
+  handleRedirectCreateProduct = () => { },
+  canEditProduct = false,
+  onLocateCommitments,
+  commitmentsLocator,
+  stockShortfall = null,
+  onAdjustStockShortfall,
+  onDismissStockShortfall,
+  tableHref
 }) => {
+  // Stock vendible en vivo (la suscripción de inventario actualiza el catálogo tras cada venta).
+  const stockByProduct = useMemo(() => {
+    const map: Record<string, number> = {}
+    for (const product of productsFood) {
+      if (product.pId == null || product.manageStock !== true) continue
+      const row = product as ProductFood & { availableStock?: unknown, stock?: unknown }
+      const available = typeof row.availableStock === 'number' ? row.availableStock : Number(row.stock ?? 0)
+      map[product.pId] = Number.isFinite(available) ? Math.max(0, available) : 0
+    }
+    return map
+  }, [productsFood])
+
   /* =====================================================
      RESIZABLE COLUMNS
   ====================================================== */
@@ -751,12 +820,39 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
     []
   )
 
+  /* "N en pedidos": producto cuyo compromiso se está localizando. */
+  const [locating, setLocating] = useState<{ pId: string, pName: string } | null>(null)
+
+  const handleShowCommitments = useCallback(
+    (pId: string, pName: string) => {
+      setLocating({ pId, pName })
+      onLocateCommitments?.(pId)
+    },
+    [onLocateCommitments]
+  )
+
+  const handleHideCommitments = useCallback(
+    () => {
+      setLocating(null)
+      onLocateCommitments?.(null)
+    },
+    [onLocateCommitments]
+  )
+
   /* =====================================================
      RENDER
   ====================================================== */
 
   const content = (
     <>
+      {onDismissStockShortfall != null && (
+        <StockShortfallAlert
+          shortfall={stockShortfall}
+          productName={(data?.PRODUCT as Array<{ pId?: string, pName?: string }> | undefined)?.find(line => line?.pId === stockShortfall?.pId)?.pName}
+          onAdjust={onAdjustStockShortfall}
+          onDismiss={onDismissStockShortfall}
+        />
+      )}
 
       {/* =================================================
           ADVANCED FILTER MODAL
@@ -917,11 +1013,14 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                   handleComment={handleComment}
                   sendNotification={sendNotification}
                   handleRedirectCreateProduct={handleRedirectCreateProduct}
+                  canEditProduct={canEditProduct}
+                  onShowCommitments={onLocateCommitments != null ? handleShowCommitments : undefined}
                 />
               </div>
 
-              {/* ROW 4: PAGINATION */}
+              {/* ROW 4: PAGINATION (solo con más de una página) */}
 
+              {pagination.totalPages > 1 && (
               <div className={styles['products-pagination']}>
                 <Pagination
                   size='md'
@@ -941,6 +1040,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                   items={paginationItems}
                 />
               </div>
+              )}
 
             </section>
 
@@ -1023,9 +1123,16 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                           : 'No cambies los productos: deben coincidir con la cuenta.'}
                       </small>
                     </span>
-                    <button type='button' className={styles.tableModeExit} onClick={tableMode.onExit} disabled={tableMode.sending === true}>
-                      Salir
-                    </button>
+                    <span className={styles.tableModeTools}>
+                      {tableMode.kind === 'order' && tableMode.onChangeTable !== undefined && (
+                        <button type='button' className={styles.tableModeExit} onClick={tableMode.onChangeTable} disabled={tableMode.sending === true}>
+                          Cambiar mesa
+                        </button>
+                      )}
+                      <button type='button' className={styles.tableModeExit} onClick={tableMode.onExit} disabled={tableMode.sending === true}>
+                        Salir
+                      </button>
+                    </span>
                   </div>
                 )}
 
@@ -1105,60 +1212,82 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                     </div>
                       )
                     : (
-                <div
-                  className={styles['content__action-buttons']}
-                  role='group'
-                  aria-label='Acciones de la venta'
-                >
-
-                  <div className={styles['content__action-button']}>
-                    <Button
-                      primary={false}
-                      disabled={
-                        !isPendingOrdersReady ||
-                        !data?.PRODUCT?.length
-                      }
-                      onClick={() => {
-                        handleSavePendingOrder({
-                          name: client?.clientName,
-                          document: client?.ccClient,
-                          phone: client?.clientNumber,
-                          address: client?.ClientAddress
-                        })
-                      }}
-                    >
-                      Enviar a espera
-                    </Button>
+                <div className={styles.saleActions} role='group' aria-label='Acciones de la venta'>
+                  {/* Secondary actions on one aligned row; the primary action below, full width. */}
+                  <div className={styles.saleActionsRow}>
+                    <div className={`${styles['content__action-button']} ${styles.saleActionIcon}`}>
+                      <Button
+                        primary={false}
+                        disabled={!data?.PRODUCT?.length || isSubmittingSale}
+                        onClick={handleRemoveAllProducts}
+                        title='Vaciar carrito'
+                        iconName='IconDelete'
+                        iconSize={18}
+                        styles={CENTERED_CONTENT}
+                      >
+                        {null}
+                      </Button>
+                    </div>
+                    <div className={styles['content__action-button']}>
+                      <Button
+                        primary={false}
+                        disabled={!isPendingOrdersReady || !data?.PRODUCT?.length || isSubmittingSale}
+                        title='Guarda esta venta para retomarla después'
+                        iconName='IconHistory'
+                        iconSize={16}
+                        styles={CENTERED_CONTENT}
+                        onClick={() => {
+                          handleSavePendingOrder({
+                            name: client?.clientName,
+                            document: client?.ccClient,
+                            phone: client?.clientNumber,
+                            address: client?.ClientAddress
+                          })
+                        }}
+                      >
+                        Poner en espera
+                      </Button>
+                    </div>
+                    <div className={styles['content__action-button']}>
+                      <Button
+                        primary={false}
+                        disabled={!isPendingOrdersReady || pendingOrdersCount === 0}
+                        onClick={handleOpenPendingOrders}
+                        title='Ver las ventas en espera'
+                        iconName='IconListBullet'
+                        iconSize={16}
+                        styles={CENTERED_CONTENT}
+                      >
+                        {`En espera (${pendingOrdersCount})`}
+                      </Button>
+                    </div>
                   </div>
-
-                  <div className={styles['content__action-button']}>
-                    <Button
-                      primary={false}
-                      disabled={!isPendingOrdersReady}
-                      onClick={handleOpenPendingOrders}
-                    >
-                      Lista de espera ({pendingOrdersCount})
-                    </Button>
-                  </div>
-
-                  <div className={styles['content__action-button']}>
-                    <Button
-                      onClick={handleRemoveAllProducts}
-                    >
-                      Eliminar
-                    </Button>
-                  </div>
-
-                  <div className={styles['content__action-button']}>
+                  <div className={`${styles['content__action-button']} ${styles.saleActionPrimary} ${onSendToTable !== undefined ? styles.saleActionPrimaryWithTable : ''}`}>
+                    {onSendToTable !== undefined && (
+                      <Button
+                        primary={false}
+                        disabled={isSubmittingSale}
+                        onClick={onSendToTable}
+                        title='Enviar estos productos a la cuenta de una mesa'
+                        iconName='IconChair'
+                        iconSize={18}
+                        styles={CENTERED_CONTENT}
+                      >
+                        Enviar a mesa
+                      </Button>
+                    )}
                     <Button
                       primary
                       disabled={!data?.PRODUCT?.length || isSubmittingSale}
                       onClick={handleOpenAside}
+                      title={!data?.PRODUCT?.length ? 'Agrega productos para cobrar' : 'Cobrar'}
+                      iconName={data?.PRODUCT?.length ? 'IconCashRegister' : undefined}
+                      iconSize={20}
+                      styles={CENTERED_CONTENT}
                     >
-                      Continuar
+                      {!data?.PRODUCT?.length ? 'Agrega productos para cobrar' : 'Cobrar'}
                     </Button>
                   </div>
-
                 </div>
                       )}
 
@@ -1190,6 +1319,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
         financialNoticeSection={financialNoticeSection}
         checkoutBlocker={checkoutBlocker}
         cashCheckout={cashCheckout}
+        cashRounding={cashRounding}
         accountingSummary={accountingSummary}
         requiredAction={requiredAction}
         onReturnToCart={onReturnToCart}
@@ -1219,6 +1349,22 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
           PENDING ORDERS MANAGER
       ================================================== */}
 
+      <CommitmentsLocator
+        show={locating != null}
+        onHide={handleHideCommitments}
+        productName={locating?.pName}
+        locator={commitmentsLocator?.locator ?? null}
+        loading={commitmentsLocator?.loading}
+        error={commitmentsLocator?.error}
+        onRetry={commitmentsLocator?.onRetry}
+        onReleaseAnomalies={commitmentsLocator?.onReleaseAnomalies}
+        tableHref={tableHref}
+        onOpenPending={() => {
+          handleHideCommitments()
+          handleOpenPendingOrders()
+        }}
+      />
+
       <PendingOrdersManager
         show={showPendingOrders}
         onHide={() => {
@@ -1229,6 +1375,10 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
         totalStoredOrdersCount={totalStoredOrdersCount}
         hasCurrentCart={Boolean(data?.PRODUCT?.length)}
         canPersistPendingOrders={canPersistPendingOrders}
+        canClearPendingOrders={canClearPendingOrders}
+        realtimeStatus={pendingOrdersRealtime}
+        loading={pendingOrdersLoading}
+        stockByProduct={stockByProduct}
         onResumePendingOrder={handleResumePendingOrder}
         onRemovePendingOrder={handleRemovePendingOrder}
         onUpdatePendingOrder={handleUpdatePendingOrder}

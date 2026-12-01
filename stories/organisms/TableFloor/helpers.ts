@@ -1,8 +1,10 @@
+import { type StatusTone } from '../../atoms/StatusTag'
+
 export type FloorStatus = 'AVAILABLE' | 'OCCUPIED' | 'PAYMENT_PENDING' | 'INACTIVE'
 
 export interface FloorSessionView {
   sessionId: string
-  status: 'OPEN' | 'PAYMENT_PENDING' | 'CLOSED' | 'CANCELLED'
+  status: 'OPEN' | 'PAYMENT_PENDING' | 'CLOSED' | 'CANCELLED' | 'MERGED'
   guests?: number | null
   openedAt: string
   openedBy?: string | null
@@ -22,14 +24,18 @@ export interface FloorTableView {
   tableState: number
   status: FloorStatus
   session: FloorSessionView | null
+  /** Occupied by a tab the viewer does not handle (OWN scope): no detail is sent. */
+  restricted?: boolean
+  /** Joined to another table's tab ("unificar mesas"): status and session are that tab's. */
+  linkedTo?: { tableId: string, tableName: string } | null
 }
 
-/** Status label + icon: the state is never conveyed by color alone. */
-export const STATUS_META: Record<FloorStatus, { label: string, icon: string, order: number }> = {
-  AVAILABLE: { label: 'Disponible', icon: 'IconSuccess', order: 2 },
-  OCCUPIED: { label: 'Ocupada', icon: 'IconUser', order: 1 },
-  PAYMENT_PENDING: { label: 'Por cobrar', icon: 'IconDollar', order: 0 },
-  INACTIVE: { label: 'Inactiva', icon: 'IconCancel', order: 3 }
+/** Status label + StatusTag tone (icon + text): the state is never conveyed by color alone. */
+export const STATUS_META: Record<FloorStatus, { label: string, tone: StatusTone, order: number }> = {
+  AVAILABLE: { label: 'Disponible', tone: 'success', order: 2 },
+  OCCUPIED: { label: 'Ocupada', tone: 'progress', order: 1 },
+  PAYMENT_PENDING: { label: 'Por cobrar', tone: 'pending', order: 0 },
+  INACTIVE: { label: 'Inactiva', tone: 'expired', order: 3 }
 }
 
 /** "Hace 5 min", "Hace 1 h 20 min", "Ahora". */
@@ -76,8 +82,12 @@ export interface FloorSummary {
   occupied: number
   paymentPending: number
   inactive: number
+  /** Tables that can be served (not INACTIVE): the occupancy base. */
+  active: number
   occupancy: number
   guests: number
+  /** Balance of the tabs waiting for payment (a joined table's tab counted once). */
+  paymentPendingAmount: number
 }
 
 export function floorSummary (tables: readonly FloorTableView[]): FloorSummary {
@@ -90,7 +100,14 @@ export function floorSummary (tables: readonly FloorTableView[]): FloorSummary {
     occupied: count('OCCUPIED'),
     paymentPending: count('PAYMENT_PENDING'),
     inactive: count('INACTIVE'),
+    active: active.length,
     occupancy: active.length === 0 ? 0 : Math.round(((count('OCCUPIED') + count('PAYMENT_PENDING')) / active.length) * 100),
-    guests: tables.reduce((sum, table) => sum + (table.session?.guests ?? 0), 0)
+    // A joined table shows its group's tab: its guests are counted once, on the tab's own table.
+    guests: tables.reduce((sum, table) => sum + (table.linkedTo != null ? 0 : table.session?.guests ?? 0), 0),
+    paymentPendingAmount: tables.reduce((sum, table) => {
+      if (table.status !== 'PAYMENT_PENDING' || table.linkedTo != null) return sum
+      const pending = Number(table.session?.pendingTotal ?? 0)
+      return sum + (Number.isFinite(pending) ? pending : 0)
+    }, 0)
   }
 }

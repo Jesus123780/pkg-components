@@ -1,4 +1,5 @@
 import { type ProductFood } from '../../pages/GenerateSales/types'
+import { type StatusTone } from '../../atoms/StatusTag'
 
 interface ExtProductFoodSubOptional {
   __typename: string
@@ -42,8 +43,12 @@ export interface MiniCardProductProps extends ProductFood {
   priceLabel?: string
   /** catalog: texto de disponibilidad (p. ej. "Disponible: 8"). */
   availabilityLabel?: string
+  /** catalog: si se indica, la disponibilidad se pinta como StatusTag con este tono. */
+  availabilityTone?: StatusTone
   /** catalog: acción del botón "+". */
   onAdd?: () => void
+  /** "N en pedidos" pasa a botón que abre el localizador de unidades comprometidas. */
+  onShowCommitments?: (pId: string, pName: string) => void
   /** catalog: deshabilita "+" (p. ej. agotado). */
   addDisabled?: boolean
   /** catalog: resalta la tarjeta (p. ej. recién escaneada). */
@@ -62,6 +67,8 @@ export interface MiniCardProductProps extends ProductFood {
   hoverFree?: boolean
   editing?: boolean
   withStock?: boolean
+  /** Muestra la insignia ver/editar producto (requiere permiso de edición). */
+  canEditProduct?: boolean
   free?: boolean
   shadow?: string
   canDelete?: boolean

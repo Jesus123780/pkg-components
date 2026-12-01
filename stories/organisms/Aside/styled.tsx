@@ -22,7 +22,7 @@ export const CtnAnchor = styled(link)`
     border: none;
     outline: 0;
     position: relative;
-    font-family: PFont-Regular;
+    font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
     background-color: transparent;
     align-self: auto;
     transition: .4s;
@@ -90,7 +90,7 @@ export const Info = styled.div`
         margin-left: 5px;
         font-size: .9rem;
         line-height: 0.875rem;
-        font-family: PFont-Light;
+        font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
         word-break: break-word;
     }
 `
@@ -109,7 +109,7 @@ export const SubMenuModules = styled.div`
 export const Anchor = styled.a`
     padding: 0px;
     display: flex;
-    font-family: PFont-Regular;
+    font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
     align-items: center;
     justify-content: flex-start;
     cursor: pointer;    

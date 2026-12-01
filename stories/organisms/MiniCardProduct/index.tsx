@@ -1,8 +1,8 @@
-
 import React, { useMemo } from 'react'
 import Link from 'next/link'
 
 import { type MiniCardProductProps } from './type'
+import { type StatusTone } from '../../atoms/StatusTag'
 import { QuantityButtonFloat } from '../../molecules/QuantityButtonFloat'
 import {
   Barcode,
@@ -10,6 +10,7 @@ import {
   Divider,
   Icon,
   Row,
+  StatusTag,
   Tag,
   Text
 } from '../../atoms'
@@ -31,7 +32,7 @@ const defaultImage = 'placeholder-image.webp'
  * images/producto.png             -> producto.png
  * /images/placeholder-image.webp  -> placeholder-image.webp
  */
-const normalizeImageName = (value?: string | null): string => {
+export const normalizeImageName = (value?: string | null): string => {
   const image = String(value ?? '').trim()
 
   if (
@@ -86,6 +87,7 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
   editable = false,
   editing = false,
   withStock = false,
+  canEditProduct = false,
   canDelete = false,
   manageStock = false,
   showDiscount = true,
@@ -118,8 +120,10 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
   sku,
   priceLabel,
   availabilityLabel,
+  availabilityTone,
   onAdd,
   addDisabled = false,
+  onShowCommitments,
   highlighted = false
 }) => {
   // Normalizar la imagen antes de consumir el endpoint.
@@ -133,9 +137,18 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
   const committed = typeof reservedStock === 'number' && reservedStock > 0 ? reservedStock : 0
   const sellable = typeof availableStock === 'number' ? Math.max(0, availableStock) : stock
   // Primary: what can be sold. Secondary line: units already set aside for open tables.
-  const stockLabel = sellable <= 0 ? 'Agotado' : `${sellable} ${sellable === 1 ? 'disponible' : 'disponibles'}`
+  // Estados distinguibles por texto, icono y tono (no solo color):
+  // más apartado que existencias → inconsistente; nada vendible pero apartado → todo reservado.
+  const inconsistent = committed > 0 && committed > stock
+  const stockTone: StatusTone = inconsistent ? 'review' : sellable > 0 ? 'success' : committed > 0 ? 'pending' : 'failed'
+  // Texto completo; si no cabe, pasa a dos líneas (nunca "disp." ni puntos suspensivos).
+  const stockLabel = inconsistent
+    ? 'Inventario inconsistente'
+    : sellable > 0
+      ? `${sellable} ${sellable === 1 ? 'disponible' : 'disponibles'}`
+      : committed > 0 ? 'Todo reservado' : 'Agotado'
   const stockTitle = committed > 0
-    ? `${sellable} disponibles para vender · ${committed} apartadas en pedidos de mesas · ${stock} en inventario`
+    ? `${sellable} disponibles para vender · ${committed} apartadas (mesas y lista de espera) · ${stock} en inventario`
     : `${sellable} disponibles para vender`
 
   const formattedDiscount = useMemo(() => discount, [discount])
@@ -191,7 +204,9 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
             ? <Barcode className={styles.catalog_barcode} height={34} moduleWidth={1.2} value={barcode} />
             : <span className={styles.catalog_nobarcode}>Sin código de barras</span>}
           {sku && <span className={styles.catalog_meta}>SKU {sku}</span>}
-          {availabilityLabel && <span className={styles.catalog_meta}>{availabilityLabel}</span>}
+          {(availabilityLabel ?? '') !== '' && (availabilityTone != null
+            ? <StatusTag className={styles.catalog_status} label={availabilityLabel} size='sm' tone={availabilityTone} />
+            : <span className={styles.catalog_meta}>{availabilityLabel}</span>)}
         </div>
         <footer className={styles.catalog_footer}>
           <strong className={styles.catalog_price}>{priceLabel ?? String(ProPrice)}</strong>
@@ -231,33 +246,52 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
         }}
         className={styles['product-card']}
       >
+        {/* Ver/editar el producto: insignia flotante en la esquina de la imagen (no tapa el "+" ni el stock). */}
+        {/* Solo con permiso de edición; abre en otra pestaña para no perder la venta en curso. */}
+        {withStock && canEditProduct && pId != null && pId !== '' && (
+          <Link
+            href={`/products/edit?pId=${encodeURIComponent(String(pId))}`}
+            className={styles.product_edit_float}
+            target='_blank'
+            rel='noopener noreferrer'
+            title={`Ver o editar ${pName} (abre en otra pestaña)`}
+            aria-label={`Ver o editar producto ${pName} (abre en otra pestaña)`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <Icon icon='IconEdit' size={12} color={getGlobalStyle('--color-icons-gray')} />
+          </Link>
+        )}
         {withStock && manageStock && (
           <div className={styles.stock_container}>
             <div className={styles.stock_row} style={{
               justifyContent: 'center'
             }}>
               <span className={styles.stock_text} title={stockTitle}>
-                <span className={`${styles.stock_label} ${sellable <= 0 ? styles.stock_label_out : ''}`}>{stockLabel}</span>
-                {committed > 0 && (
-                  <span className={styles.stock_committed}>
-                    <Icon icon='IconStore' size={10} color='currentColor' style={{ cursor: 'inherit' }} />
-                    {committed} en mesas
-                  </span>
-                )}
+                <StatusTag className={styles.stock_tag} label={stockLabel} size='sm' title={stockTitle} tone={stockTone} />
+                {committed > 0 && (onShowCommitments != null && pId != null && pId !== ''
+                  ? (
+                    <button
+                      aria-label={committed === 1 ? 'Ver dónde está la unidad en pedidos' : `Ver dónde están las ${committed} unidades en pedidos`}
+                      className={`${styles.stock_committed} ${styles.stock_committed_button}`}
+                      type='button'
+                      onClick={(event) => {
+                        // Solo abre el localizador: no agrega el producto al carrito.
+                        event.stopPropagation()
+                        onShowCommitments(pId ?? '', pName ?? '')
+                      }}
+                    >
+                      <Icon icon='IconStore' size={10} color='currentColor' style={{ cursor: 'inherit' }} />
+                      {committed} en pedidos
+                    </button>
+                    )
+                  : (
+                    <span className={styles.stock_committed}>
+                      <Icon icon='IconStore' size={10} color='currentColor' style={{ cursor: 'inherit' }} />
+                      {committed} en pedidos
+                    </span>
+                    ))}
               </span>
 
-              {sellable <= 0 && (
-                <Link
-                  href={`/products/edit?pId=${encodeURIComponent(String(pId))}`}
-                  className={styles.product_edit_link}
-                  title={`Editar ${pName}`}
-                  aria-label={`Editar producto ${pName}`}
-                  onClick={(event) => event.stopPropagation()}
-                >
-                  <Icon icon='IconEdit' size={13} />
-                  <span>Editar</span>
-                </Link>
-              )}
             </div>
           </div>
         )}
@@ -386,6 +420,7 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
             >
               {Boolean(formattedDiscount) && (
                 <Text
+                  size='xs'
                   className={styles['product-card-discount']}
                   data-test-id='product-card-discount'
                 >
@@ -412,6 +447,16 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
                   </Text>
                 </div>
 
+                {hasDiscount && (
+                  <PercentBadge
+                    baseValue={ProDescuento}
+                    compareValue={plainPrice}
+                    precision={0}
+                    size='small'
+                    className={styles['product-card__percent']}
+                  />
+                )}
+
                 {Boolean(free) && (
                   <div className={styles['product-card_action_free']}>
                     <Tag label='Gratis' backgroundColor='green' />
@@ -419,15 +464,6 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
                 )}
               </div>
             </div>
-
-            {hasDiscount && (
-              <PercentBadge
-                baseValue={ProDescuento}
-                compareValue={plainPrice}
-                precision={0}
-                size='small'
-              />
-            )}
 
             <span
               className={styles['product-card__title']}
@@ -498,6 +534,7 @@ const areEqual = (
   if (prev === next) return true
 
   const keysToCompare: Array<keyof MiniCardProductProps> = [
+    'pId',
     'pName',
     'ProPrice',
     'ProDescription',
@@ -518,6 +555,7 @@ const areEqual = (
     'showDot',
     'canDelete',
     'withStock',
+    'canEditProduct',
     'manageStock',
     'showDiscount',
     'comment',
@@ -530,9 +568,11 @@ const areEqual = (
     'sku',
     'priceLabel',
     'availabilityLabel',
+    'availabilityTone',
     'addDisabled',
     'highlighted',
-    'onAdd'
+    'onAdd',
+    'onShowCommitments'
   ]
 
   for (const key of keysToCompare) {

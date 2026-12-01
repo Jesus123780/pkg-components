@@ -27,7 +27,7 @@
 .dish-card__container-image,
 .dish-card__info {
     cursor: pointer;
-    font-family: SulSans, Helvetica, sans-serif;
+    font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
     font-size: 1rem;
     list-style: none;
     text-rendering: optimizeLegibility;
@@ -73,7 +73,7 @@
     color: var(--color-text-gray-light);
     cursor: pointer;
     display: -webkit-box;
-    font-family: SulSans, Helvetica, sans-serif;
+    font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
     margin: 0 0 0.625rem 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -85,7 +85,7 @@
 .dish-card__description {
     cursor: pointer;
     display: -webkit-box;
-    font-family: SulSans, Helvetica, sans-serif;
+    font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
     margin: 0 0 0.625rem 0;
     overflow: hidden;
     text-overflow: ellipsis;

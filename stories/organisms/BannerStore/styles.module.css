@@ -17,7 +17,7 @@
     background-color: var(--color-base-white);
     border-radius: 30px;
     display: grid;
-    font-family: 'PFont-Light', sans-serif;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
     height: 20px;
     padding: 1px 1.875rem;
     place-content: center;
@@ -124,7 +124,7 @@
 
 .buttonCard {
     font-size: var(--font-size-base);
-    font-family: PFont-Light, sans-serif;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
     cursor: pointer;
     word-break: break-word;
     box-shadow: var(--box-shadow-xs);

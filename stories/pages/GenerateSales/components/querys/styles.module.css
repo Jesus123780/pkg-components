@@ -5,7 +5,7 @@
   width: 100%;
   min-width: 0;
   color: var(--color-text-black);
-  font-family: var(--font-family-sans), sans-serif;
+  font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
 }
 
 /* Tabs */

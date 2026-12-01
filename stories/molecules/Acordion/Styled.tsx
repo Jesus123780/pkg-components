@@ -65,7 +65,7 @@ export const MenuLeft = styled.div<{ height?: string | number, active?: boolean,
   border: none;
   outline: 0;
   position: relative;
-  font-family: PFont-Regular;
+  font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
   border-bottom: 1px solid #52525242;
   padding: 0;
   background: transparent !important;

@@ -1,0 +1,116 @@
+.notice,
+.applied {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  width: auto;
+  padding: var(--spacing-lg);
+  border-radius: var(--border-radius-md);
+  animation: appear 160ms ease-out;
+}
+
+.notice {
+  background: var(--color-feedback-warning-light);
+  border: 1px solid var(--color-feedback-warning-dark);
+}
+
+.applied {
+  background: var(--color-background-gray-light);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-black);
+}
+
+.text,
+.hint {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-black);
+}
+
+.hint {
+  color: var(--color-text-gray-light);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin: 0;
+}
+
+.lines > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  width: auto;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.lines dt,
+.lines dd {
+  width: auto;
+  margin: 0;
+}
+
+.rounding {
+  color: var(--color-text-gray-light);
+}
+
+.payable {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-black);
+}
+
+.undo {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--font-size-sm);
+  color: var(--color-secondary-blue);
+  cursor: pointer;
+}
+
+.undo:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  width: auto;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-radius: var(--border-radius-md);
+  background: var(--color-feedback-warning-light);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-black);
+  animation: appear 160ms ease-out;
+}
+
+.compact > span {
+  min-width: 0;
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(-2px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice,
+  .applied,
+  .compact { animation: none; }
+}

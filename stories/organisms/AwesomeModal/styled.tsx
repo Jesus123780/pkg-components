@@ -159,7 +159,7 @@ export const ModalTitle = styled.h4`
     font-size: 17px;
     width: auto;
     font-weight: 500;
-    font-family: PFont-Light;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
 `
 export const BtnClose = styled.button`
     ${({ fixed }) => {
@@ -220,7 +220,7 @@ export const ModalBody = styled.div<ModalBodyProps>`
         text-align: center;
         font-size: 15px;
         margin-bottom: 20px;
-        font-family: PFont-Regular;
+        font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
         font-weight: 300;
     }
 

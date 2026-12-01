@@ -75,6 +75,72 @@ interface IPropsAwesomeModal {
    * (e.g. to confirm discarding unsaved changes).
    */
   onBeforeClose?: () => boolean | Promise<boolean>
+  /**
+   * Punto de la pantalla (px, coordenadas del viewport) desde donde aparece el
+   * modal: entra creciendo desde ahí y al cerrarse vuelve al mismo punto.
+   * Sin `origin` se mantiene la animación vertical por defecto. No aplica al
+   * modo lateral. Usa `getModalOrigin(event)` para obtenerlo de un clic.
+   */
+  origin?: ModalOrigin | null
+}
+
+export interface ModalOrigin {
+  /** Coordenadas del viewport (px) en el momento de abrir. */
+  x: number
+  y: number
+  /**
+   * Elemento que abrió el modal. Si sigue en el documento, al cerrar se usa su
+   * posición ACTUAL (p. ej. tras hacer scroll) en lugar de la de apertura.
+   */
+  element?: Element | null
+}
+
+const isFiniteOrigin = (origin: ModalOrigin | null | undefined): origin is ModalOrigin =>
+  origin !== null &&
+  origin !== undefined &&
+  Number.isFinite(origin.x) &&
+  Number.isFinite(origin.y)
+
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(Math.max(value, min), max)
+
+/**
+ * Centro actual del origen, limitado al viewport: si el disparador quedó fuera
+ * de pantalla por el scroll, el modal se cierra hacia el borde más cercano.
+ */
+const resolveOrigin = (origin: ModalOrigin): ModalOrigin => {
+  if (typeof window === 'undefined') return origin
+  const { element } = origin
+  let { x, y } = origin
+  if (element?.isConnected === true) {
+    const rect = element.getBoundingClientRect()
+    x = rect.left + rect.width / 2
+    y = rect.top + rect.height / 2
+  }
+  return {
+    x: clamp(x, 0, window.innerWidth),
+    y: clamp(y, 0, window.innerHeight),
+    element
+  }
+}
+
+/**
+ * Origen del modal a partir de un evento: el centro del elemento pulsado
+ * (estable aunque el clic sea por teclado) o, si no hay elemento, el puntero.
+ * Conserva el elemento para recalcular la posición al cerrar.
+ */
+export const getModalOrigin = (
+  event: { currentTarget?: EventTarget | null, clientX?: number, clientY?: number }
+): ModalOrigin | null => {
+  const target = event?.currentTarget
+  if (typeof Element !== 'undefined' && target instanceof Element) {
+    const rect = target.getBoundingClientRect()
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, element: target }
+  }
+  if (typeof event?.clientX === 'number' && typeof event?.clientY === 'number') {
+    return { x: event.clientX, y: event.clientY, element: null }
+  }
+  return null
 }
 
 const DEFAULT_MODAL_ENTER_DURATION = 400
@@ -200,7 +266,8 @@ export const AwesomeModal = ({
   onCancel = () => {},
   onConfirm = () => {},
   preventClose = false,
-  onBeforeClose
+  onBeforeClose,
+  origin = null
 }: IPropsAwesomeModal) => {
   const initiallyVisible = Boolean(show)
 
@@ -236,6 +303,21 @@ export const AwesomeModal = ({
 
   const isClosing = phase === 'closing'
 
+  // Recuerda el último origen válido (el padre suele pasarlo a null al cerrar).
+  useEffect(() => {
+    if (isFiniteOrigin(origin)) {
+      lastOriginRef.current = origin
+    }
+  }, [origin])
+
+  // Al desmontarse el contenido se olvida el origen: la próxima apertura usa el suyo.
+  useEffect(() => {
+    if (!isMounted) {
+      lastOriginRef.current = null
+      setCloseOrigin(null)
+    }
+  }, [isMounted])
+
   const initialMountedRef = useRef(initiallyVisible)
 
   const phaseRef = useRef<ModalPhase>(
@@ -244,6 +326,10 @@ export const AwesomeModal = ({
 
   const mountedRef = useRef(initiallyVisible)
   const closingRef = useRef(false)
+  /** Último origen válido: el padre suele limpiarlo al cerrar. */
+  const lastOriginRef = useRef<ModalOrigin | null>(null)
+  /** Origen recalculado al iniciar el cierre (posición real del disparador). */
+  const [closeOrigin, setCloseOrigin] = useState<ModalOrigin | null>(null)
 
   /**
    * =========================================================
@@ -412,6 +498,8 @@ export const AwesomeModal = ({
    * =========================================================
    */
 
+  const lateral = Boolean(openLateral)
+
   const startClose = useCallback((
     notifyParent: boolean,
     notifyCancel: boolean
@@ -441,6 +529,14 @@ export const AwesomeModal = ({
 
     const sequence = ++closeSequenceRef.current
 
+    // Destino del cierre: dónde está AHORA el disparador (scroll/resize incluidos).
+    const lastOrigin = lastOriginRef.current
+    setCloseOrigin(
+      !lateral && lastOrigin !== null
+        ? resolveOrigin(lastOrigin)
+        : null
+    )
+
     setPhase('closing')
 
     const finishImmediately =
@@ -462,6 +558,7 @@ export const AwesomeModal = ({
     }
   }, [
     timeOut,
+    lateral,
     clearCloseTimer,
     cancelEnterFrame,
     finishClose,
@@ -865,6 +962,12 @@ export const AwesomeModal = ({
     Math.max(80, Math.round(currentCloseDuration * 0.5))
   )
 
+  // Apertura: el origen recibido. Cierre: la posición recalculada del disparador.
+  const effectiveOrigin: ModalOrigin | null = phase === 'closing'
+    ? closeOrigin
+    : isFiniteOrigin(origin) ? origin : null
+  const hasOrigin = !lateral && effectiveOrigin !== null
+
   const containerStyle = {
     zIndex: zIndex ?? 100,
 
@@ -878,7 +981,15 @@ export const AwesomeModal = ({
       `${DEFAULT_OVERLAY_ENTER_DURATION}ms`,
 
     '--overlay-close-duration':
-      `${overlayCloseDuration}ms`
+      `${overlayCloseDuration}ms`,
+
+    // Desplazamiento desde el centro del viewport (donde reposa el modal) hasta el origen.
+    ...(hasOrigin
+      ? {
+          '--modal-origin-dx': `calc(${effectiveOrigin?.x ?? 0}px - 50vw)`,
+          '--modal-origin-dy': `calc(${effectiveOrigin?.y ?? 0}px - 50vh)`
+        }
+      : {})
   } as CSSProperties
 
   /**
@@ -905,12 +1016,11 @@ export const AwesomeModal = ({
     closed: ''
   }
 
-  const lateral = Boolean(openLateral)
-
   const containerClassName = [
     styles.container,
     phaseClasses[phase],
-    lateral ? styles.lateral : ''
+    lateral ? styles.lateral : '',
+    hasOrigin ? styles.from_origin : ''
   ].filter(Boolean).join(' ')
 
   const modalClassName = [
@@ -1025,21 +1135,21 @@ export const AwesomeModal = ({
                 className={styles.close_button}
                 aria-label='Cerrar ventana'
                 disabled={isClosing}
-                style={{
-                  backgroundColor: getGlobalStyle(
-                    '--color-base-transparent'
-                  ),
-                  cursor: isClosing ? 'default' : 'pointer'
-                }}
                 onClick={clickCloseButton}
               >
-                <Icon
-                  icon='IconCancel'
-                  color={getGlobalStyle(
-                    '--color-background-primary'
-                  )}
-                  size={sizeIconClose}
-                />
+                {/* X simple dentro del círculo del botón (el tamaño escala con sizeIconClose). */}
+                <svg
+                  aria-hidden='true'
+                  viewBox='0 0 24 24'
+                  width={Math.max(14, Math.round(sizeIconClose * 0.55))}
+                  height={Math.max(14, Math.round(sizeIconClose * 0.55))}
+                  fill='none'
+                  stroke={getGlobalStyle('--color-icons-black')}
+                  strokeWidth={2.25}
+                  strokeLinecap='round'
+                >
+                  <path d='M6 6l12 12M18 6L6 18' />
+                </svg>
               </button>
             </div>
           )}

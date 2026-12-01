@@ -16,6 +16,10 @@ export interface CashCheckoutView {
   delivery: number
   total: number
   received: number | null
+  /** Efectivo físico a cobrar (igual a total salvo redondeo aceptado). */
+  payable?: number
+  /** payable − total (0 o negativo). */
+  rounding?: number
   change: number
   missing: number
   canSubmit: boolean
@@ -114,7 +118,9 @@ export const CashPaymentFields = ({
             <label className={styles.label} htmlFor={id}>Efectivo recibido</label>
             {compact && (
               <span className={styles.due}>
-                Total <strong>{moneyFormatter.format(checkout.total)}</strong>
+                {(checkout.rounding ?? 0) < 0
+                  ? <>A cobrar <strong>{moneyFormatter.format(checkout.payable ?? checkout.total)}</strong></>
+                  : <>Total <strong>{moneyFormatter.format(checkout.total)}</strong></>}
               </span>
             )}
           </div>
@@ -156,8 +162,8 @@ export const CashPaymentFields = ({
               className={`${styles.chip} ${styles.chipExact} ${exact ? styles.chipActive : ''}`}
               tabIndex={tabIndex}
               disabled={!editable}
-              title='Recibir exactamente el total'
-              onClick={() => emitReceived(toReceivedText(checkout.total), 'exact')}
+              title={(checkout.rounding ?? 0) < 0 ? 'Recibir exactamente lo que se cobra' : 'Recibir exactamente el total'}
+              onClick={() => emitReceived(toReceivedText(checkout.payable ?? checkout.total), 'exact')}
             >
               <Icon
                 icon='IconExactPayment'
@@ -166,7 +172,7 @@ export const CashPaymentFields = ({
               />
               Pago exacto
             </button>
-            {suggestCashAmounts(checkout.total).map(amount => {
+            {suggestCashAmounts(checkout.payable ?? checkout.total).map(amount => {
               const active = !exact && checkout.received === amount
               return (
                 <button

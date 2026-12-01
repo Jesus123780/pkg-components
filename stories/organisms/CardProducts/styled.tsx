@@ -151,7 +151,7 @@ export const CardProductsContent = styled.div`
     color: var(--color-text-gray-light);
     cursor: pointer;
     display: -webkit-box;
-    font-family: SulSans, Helvetica, sans-serif;
+    font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
     font-size: 0.975rem;
     font-weight: lighter;
     line-height: 1.25rem;

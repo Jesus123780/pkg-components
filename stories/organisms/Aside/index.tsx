@@ -415,6 +415,16 @@ const MemoAside: React.FC<MemoAsideProps> = ({
           >
             <div className={styles.top}>
               <div className={clsx(styles['sidebar-header'], { [styles.headerCollapsed]: isCollapsedMenu })}>
+                {!isCollapsedMenu && hasStore && (
+                  <Link
+                    href={`/dashboard/${String(storeName).replace(/ /g, '-')}/${String(dataStore.idStore)}`}
+                    className={styles.headerAvatar}
+                    aria-label={`Ir al perfil de ${String(storeName)}`}
+                    title={String(storeName)}
+                  >
+                    <StoreAvatar name={String(storeName)} src={storeLogoUrl} />
+                  </Link>
+                )}
                 <button
                   type='button'
                   className={clsx(styles['sidebar-header-button'], styles.searchButton)}
@@ -529,7 +539,6 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                   href={`/dashboard/${String(storeName).replace(/ /g, '-')}/${String(dataStore.idStore)}`}
                   className={styles.storeIdentity}
                 >
-                  <StoreAvatar name={String(storeName)} src={storeLogoUrl} />
                   <Text
                     as='h2'
                     lineHeight='sm'

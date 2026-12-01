@@ -10,7 +10,7 @@ const Container = styled.div`
   justify-content: center;
   align-items: center;
   height: 100vh;
-  font-family: 'Roboto', sans-serif;
+  font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
 `
 
 const Message = styled.h1`

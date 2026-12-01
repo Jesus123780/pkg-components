@@ -1066,12 +1066,41 @@ export const IconSales: React.FC<IconProps> = ({ style = {}, size, color }: Icon
   )
 }
 
-export const IconDelete: React.FC<IconProps> = (props) => (
+export const IconDelete: React.FC<IconProps> = ({
+  size,
+  color,
+  width,
+  height,
+  style
+}: IconProps) => {
+  return (
+    <svg
+      xmlns='http://www.w3.org/2000/svg'
+      height={height ?? size ?? 24}
+      viewBox='0 0 24 24'
+      width={width ?? size ?? 24}
+      color={color}
+      style={style}
+      aria-hidden='true'
+      focusable='false'
+    >
+      <path
+        fill={color ?? '#FF4242'}
+        fillRule='evenodd'
+        d='M10.113 1.5A2.53 2.53 0 0 0 7.65 3.454L7.407 4.67a.398.398 0 0 1-.39.319H3.75a1.25 1.25 0 0 0 0 2.5h16.958a1.25 1.25 0 1 0 0-2.5h-3.267a.398.398 0 0 1-.39-.32l-.243-1.215A2.53 2.53 0 0 0 14.345 1.5h-4.232Zm4.453 3.489-.196-.977A.03.03 0 0 0 14.347 4h-4.233a.03.03 0 0 0-.025.012l-.195.977h4.673Zm4.86 3.232a1.25 1.25 0 0 1 1.145 1.347l-.024.296a905.298 905.298 0 0 1-.288 3.432c-.174 2.037-.39 4.445-.55 5.88-.1.905-.446 1.746-1.112 2.365-.67.622-1.539.905-2.465.922-2.623.047-5.252.05-7.878-.005-.916-.019-1.768-.315-2.42-.937-.647-.616-.987-1.447-1.085-2.337-.16-1.449-.376-3.859-.55-5.894a815.2 815.2 0 0 1-.287-3.427l-.024-.295a1.25 1.25 0 0 1 2.492-.2l.024.292a738.821 738.821 0 0 0 .285 3.417c.175 2.039.388 4.418.544 5.832.049.44.194.677.325.803.126.12.344.238.748.247 2.589.054 5.185.051 7.78.005.445-.009.68-.135.81-.255.131-.122.279-.357.329-.808l.544-5.819.31-3.715a1.25 1.25 0 0 1 1.346-1.146Z'
+        clipRule='evenodd'
+      />
+    </svg>
+  )
+}
+
+/** Ampliar / ver más grande: flechas hacia las cuatro esquinas. */
+export const IconExpand: React.FC<IconProps> = (props) => (
   <LineIcon {...props}>
-    <path d='M4 6.5h16' />
-    <path d='M9.5 6.5V5A1.5 1.5 0 0 1 11 3.5h2A1.5 1.5 0 0 1 14.5 5v1.5' />
-    <path d='m6 6.5.8 12.6a2 2 0 0 0 2 1.9h6.4a2 2 0 0 0 2-1.9L18 6.5' />
-    <path d='M10 11v5.5M14 11v5.5' />
+    <path d='M15 3.5h5.5V9M20.5 3.5 14 10' />
+    <path d='M9 20.5H3.5V15M3.5 20.5 10 14' />
+    <path d='M3.5 9V3.5H9M3.5 3.5 10 10' />
+    <path d='M20.5 15v5.5H15M20.5 20.5 14 14' />
   </LineIcon>
 )
 

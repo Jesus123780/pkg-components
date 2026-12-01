@@ -5,7 +5,7 @@
   border-radius: 4px;
   margin-right: 0.625rem; /* Original: 10px, Updated: 15px */
   line-height: 1.15;
-  font-family: PFont-Regular; /* Assumes a custom font named PFont-Regular */
+  font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif; /* Assumes a custom font named PFont-Regular */
   font-size: 1rem;
 }
 

@@ -14,7 +14,7 @@
 .label {
     background-color: var(--color-base-white);
     color: var(--color-neutral-gray-dark);
-    font-family: PFont-Light;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
     font-size: 1rem;
     left: 15px;
     pointer-events: none;

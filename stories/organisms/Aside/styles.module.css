@@ -105,6 +105,29 @@
   gap: 2px;
 }
 
+/* Avatar de la tienda: arriba a la izquierda, alineado con la lupa */
+.headerAvatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-inline-end: auto;
+  border-radius: 50%;
+  text-decoration: none;
+}
+
+.headerAvatar .storeAvatar {
+  width: 36px;
+  height: 36px;
+}
+
+.headerAvatar .storeAvatarInitials {
+  font-size: 0.8125rem;
+}
+
+.headerAvatar:focus-visible {
+  outline: 2px solid var(--color-primary-red, #ea1d2c);
+  outline-offset: 2px;
+}
+
 /* ---------- Lupa + tooltip con el atajo (⌘K / Ctrl K) ---------- */
 
 .searchButton {
@@ -175,7 +198,7 @@
 .sidebar-header-text {
   color: var(--color-text-gray-light);
   line-height: 1.3rem;
-  font-family: PFont-Light;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
   word-break: break-word;
 }
 

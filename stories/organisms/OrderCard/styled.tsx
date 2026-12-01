@@ -50,20 +50,20 @@ export const CardOrder = styled.div`
   .card-title_store {
     color: #000000;
     font-size: 13px;
-    font-family: PFont-Light;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
     font-weight: 500;
   }
   .order-number,
   .order-status {
     color: #000000;
     font-size: 20px;
-    font-family: PFont-Bold;
+    font-family: 'PFont-Bold', 'Nunito Sans', system-ui, sans-serif;
     font-weight: 800;
   }
   .order-status {
     margin-bottom: 10px;
     font-size: 16px;
-    font-family: PFont-Light;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
     color: var(--color-neutral-gray-dark);
     font-size: 20px;
     line-height: 1.2;

@@ -26,7 +26,7 @@ const Card: React.FC<CardProps> = ({
     boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
     fontSize: 14,
     color: '#fff',
-    fontFamily: 'system-ui, -apple-system, sans-serif, PFont-regular',
+    fontFamily: "'PFont-Regular', 'Nunito Sans', system-ui, sans-serif",
     cursor: 'grab',
   }}>
     <div style={{ textAlign: 'center' }}>

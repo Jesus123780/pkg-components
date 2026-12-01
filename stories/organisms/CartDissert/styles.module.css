@@ -51,7 +51,7 @@
   padding: 0;
 
   color: var(--color-text-black);
-  font-family: var(--font-family-regular);
+  font-family: var(--font-family-regular, 'Nunito Sans', system-ui, sans-serif);
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-xl);
@@ -76,7 +76,7 @@
   color: var(--color-text-black);
   background-color: var(--color-background-white);
 
-  font-family: var(--font-family-regular);
+  font-family: var(--font-family-regular, 'Nunito Sans', system-ui, sans-serif);
   font-size: var(--font-size-md);
 
   border: 1px solid var(--color-neutral-gray-silver);
@@ -226,7 +226,7 @@
   margin: 0;
 
   color: var(--color-primary-red);
-  font-family: var(--font-family-medium);
+  font-family: var(--font-family-medium, 'Nunito Sans', system-ui, sans-serif);
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-xl);

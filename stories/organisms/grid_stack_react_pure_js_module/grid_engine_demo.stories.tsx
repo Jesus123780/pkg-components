@@ -135,7 +135,7 @@ const GridItemContent = React.memo(function GridItemContent({ id, color, title }
       alignItems: 'center',
       justifyContent: 'center',
       color: '#fff',
-      fontFamily: 'system-ui, sans-serif',
+      fontFamily: "'Nunito Sans', system-ui, sans-serif",
       cursor: 'grab',
       userSelect: 'none',
     }}>
@@ -276,7 +276,7 @@ function GridEngineDemo({
   }, [layout, rowHeight, margin])
 
   return (
-    <div style={{ fontFamily: 'system-ui, sans-serif' }}>
+    <div style={{ fontFamily: "'Nunito Sans', system-ui, sans-serif" }}>
       {/* Controls */}
       <div style={{ marginBottom: 16, padding: 12, background: '#f8fafc', borderRadius: 8, fontSize: 13 }}>
         <strong>🎯 Performance Isolation Demo</strong>

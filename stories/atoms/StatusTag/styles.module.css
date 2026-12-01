@@ -1,0 +1,56 @@
+/* Palette per tone: foreground (text + icon) over a soft tint of the same hue. */
+.tag {
+  --status-fg: #4b5563;
+  --status-bg: #e5e7eb;
+
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  max-width: 100%;
+  font-family: inherit;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--status-fg);
+  background-color: var(--status-bg);
+  border-radius: 6px;
+}
+
+.md {
+  min-height: 28px;
+  padding: 5px 10px;
+  font-size: 0.8125rem;
+}
+
+.sm {
+  min-height: 22px;
+  padding: 3px 8px;
+  gap: 4px;
+  font-size: 0.71875rem;
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pending   { --status-fg: #c2410c; --status-bg: #fde8d7; }
+.progress  { --status-fg: #1d4ed8; --status-bg: #dbe6fb; }
+.submitted { --status-fg: #6d4fd8; --status-bg: #e9e3fc; }
+.review    { --status-fg: #a16207; --status-bg: #fdf2c8; }
+.success   { --status-fg: #15803d; --status-bg: #d8f2e0; }
+.failed    { --status-fg: #be123c; --status-bg: #fbdde3; }
+.expired   { --status-fg: #4b5563; --status-bg: #e5e7eb; }
+
+:global(:root[data-theme='dark']) .pending   { --status-fg: #fdba74; --status-bg: rgb(234 88 12 / 18%); }
+:global(:root[data-theme='dark']) .progress  { --status-fg: #93c5fd; --status-bg: rgb(37 99 235 / 20%); }
+:global(:root[data-theme='dark']) .submitted { --status-fg: #c4b5fd; --status-bg: rgb(124 58 237 / 20%); }
+:global(:root[data-theme='dark']) .review    { --status-fg: #fcd34d; --status-bg: rgb(202 138 4 / 18%); }
+:global(:root[data-theme='dark']) .success   { --status-fg: #86efac; --status-bg: rgb(22 163 74 / 18%); }
+:global(:root[data-theme='dark']) .failed    { --status-fg: #fda4af; --status-bg: rgb(225 29 72 / 18%); }
+:global(:root[data-theme='dark']) .expired   { --status-fg: #d1d5db; --status-bg: rgb(156 163 175 / 18%); }

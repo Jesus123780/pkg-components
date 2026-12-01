@@ -260,16 +260,13 @@ export const IconClose: React.FC<IconProps> = ({
   width = 56.923,
   height = 56.923,
   size,
-  color,
-  ...props
+  color
 }: IconProps) => (
   <svg
   viewBox='0 0 56.923 56.923'
     xmlns='http://www.w3.org/2000/svg'
     width={size ?? width}
     height={size ?? height}
-    data-name='cancel_black_24dp (1)'
-    {...props}
   >
     <path
       fill='none'

@@ -15,33 +15,102 @@
 }
 
 .summary {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(150px, 1fr));
   gap: var(--spacing-md);
   width: auto;
   margin: 0;
 }
 
-.summary > div {
+/* One KPI: tinted icon tile + label, value and a hint line. */
+.kpi {
+  --kpi-fg: var(--color-text-gray-light);
+  --kpi-bg: var(--color-neutral-gray-light);
+
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: var(--spacing-md);
+  align-items: center;
   width: auto;
-  min-width: 108px;
   padding: var(--spacing-md) var(--spacing-lg);
   border: 1px solid var(--color-neutral-gray);
   border-radius: 12px;
   background: var(--color-base-white);
 }
 
-.summary dt {
+.kpi_occupancy { --kpi-fg: #1d4ed8; --kpi-bg: #dbe6fb; }
+.kpi_occupied { --kpi-fg: #6d4fd8; --kpi-bg: #e9e3fc; }
+.kpi_pending { --kpi-fg: #c2410c; --kpi-bg: #fde8d7; }
+.kpi_guests { --kpi-fg: #15803d; --kpi-bg: #d8f2e0; }
+
+:global(:root[data-theme='dark']) .kpi_occupancy { --kpi-fg: #93c5fd; --kpi-bg: rgb(37 99 235 / 20%); }
+:global(:root[data-theme='dark']) .kpi_occupied { --kpi-fg: #c4b5fd; --kpi-bg: rgb(124 58 237 / 20%); }
+:global(:root[data-theme='dark']) .kpi_pending { --kpi-fg: #fdba74; --kpi-bg: rgb(234 88 12 / 18%); }
+:global(:root[data-theme='dark']) .kpi_guests { --kpi-fg: #86efac; --kpi-bg: rgb(22 163 74 / 18%); }
+
+.kpiIcon {
+  grid-row: 1 / span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--kpi-bg);
+  color: var(--kpi-fg);
+}
+
+.kpi dt {
   font-size: var(--font-size-xs);
   color: var(--color-text-gray-light);
 }
 
-.summary dd {
+.kpi dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--spacing-sm);
+  width: auto;
   margin: 0;
+}
+
+.kpiValue {
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
+  line-height: 1.2;
   color: var(--color-text-black);
+}
+
+.kpiHint {
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-gray-light);
+}
+
+.meter {
+  flex-basis: 100%;
+  order: 3;
+  height: 4px;
+  margin: 4px 0 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--kpi-bg);
+}
+
+.meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--kpi-fg);
+  transition: width 0.3s ease;
+}
+
+.kpi_occupancy .kpiHint { order: 4; }
+
+@media (max-width: 960px) {
+  .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .actions {
@@ -67,33 +136,46 @@
 
 .chip {
   display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  min-height: 36px;
-  padding: 0 var(--spacing-lg);
-  border: 1px solid var(--color-neutral-gray);
-  border-radius: 999px;
-  background: var(--color-base-white);
-  color: var(--color-text-black);
-  font-size: var(--font-size-md);
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   cursor: pointer;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
 }
 
+.chip:hover { transform: translateY(-1px); }
+
+/* Selected filter: full color plus a ring (never color alone). */
 .chipActive {
-  border-color: var(--color-text-primary);
-  background: var(--color-background-primary-light);
-  color: var(--color-text-primary);
-  font-weight: var(--font-weight-medium);
+  box-shadow: 0 0 0 2px var(--color-base-white), 0 0 0 4px var(--color-text-primary);
+}
+
+/* "Todas" has no status: same shape as StatusTag, neutral surface. */
+.chipAll {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 5px 10px;
+  border: 1px solid var(--color-neutral-gray);
+  border-radius: 6px;
+  background: var(--color-base-white);
+  color: var(--color-text-black);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
 }
 
 .chipCount {
-  min-width: 20px;
-  padding: 0 6px;
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 6px;
+  padding: 2px 5px;
   border-radius: 999px;
-  background: var(--color-neutral-gray-light);
-  font-size: var(--font-size-xs);
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
   text-align: center;
-  color: var(--color-text-gray-light);
 }
 
 .chip:focus-visible,
@@ -201,20 +283,8 @@
   color: var(--color-text-gray-light);
 }
 
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-}
+.status { align-self: flex-start; }
 
-.status_AVAILABLE { background: color-mix(in srgb, var(--color-text-success) 14%, transparent); color: var(--color-text-success); }
-.status_OCCUPIED { background: color-mix(in srgb, var(--color-text-warning) 16%, transparent); color: var(--color-text-warning); }
-.status_PAYMENT_PENDING { background: color-mix(in srgb, var(--color-text-secondary) 14%, transparent); color: var(--color-text-secondary); }
-.status_INACTIVE { background: var(--color-neutral-gray); color: var(--color-text-gray-light); }
 
 .amount {
   margin-top: auto;
@@ -260,4 +330,26 @@
 @media (prefers-reduced-motion: reduce) {
   .card { transition: none; }
   .card:hover { transform: none; }
+}
+
+/* Tab handled by another employee (OWN scope): visible as occupied, without detail. */
+.restricted {
+  opacity: 0.78;
+  border-style: dashed;
+}
+
+.restrictedNote {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-style: italic;
+}
+
+/* Mesa unida a la cuenta de otra mesa ("unificar mesas") */
+.linkedNote {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text-gray-light);
+  font-weight: 600;
 }

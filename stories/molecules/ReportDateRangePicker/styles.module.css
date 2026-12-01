@@ -6,7 +6,7 @@
   width: 100%;
   max-width: 360px;
   min-width: 0;
-  font-family: var(--font-family-sans), sans-serif;
+  font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
 }
 
 .label {
@@ -347,7 +347,7 @@
   width: 100%;
   background: var(--color-background-white);
   color: var(--color-text-black);
-  font-family: var(--font-family-sans), sans-serif;
+  font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
 }
 
 .calendar :global(.rdrDateRangeWrapper) {
@@ -377,7 +377,7 @@
 
 .calendar :global(.rdrMonthAndYearPickers select) {
   color: var(--color-text-black);
-  font-family: var(--font-family-sans), sans-serif;
+  font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
 }
 
 .calendar :global(.rdrNextPrevButton) {
@@ -432,29 +432,59 @@
 }
 
 .calendar :global(.rdrInRange) {
-  background: var(--color-background-primary-light);
-  color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--color-primary-red) 14%, var(--color-background-white));
+}
+
+/* react-date-range pinta en blanco el número de los días del rango: sobre el fondo claro no se lee. */
+.calendar :global(.rdrDay:not(.rdrDayPassive) .rdrInRange ~ .rdrDayNumber span) {
+  color: var(--color-primary-red-dark);
+  font-weight: var(--font-weight-semibold);
 }
 
 .calendar :global(.rdrStartEdge),
 .calendar :global(.rdrEndEdge) {
   background: var(--color-primary-red);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-primary-red) 35%, transparent);
+}
+
+.calendar :global(.rdrStartEdge) {
+  border-radius: var(--border-radius-xs) 0 0 var(--border-radius-xs);
+}
+
+.calendar :global(.rdrEndEdge) {
+  border-radius: 0 var(--border-radius-xs) var(--border-radius-xs) 0;
+}
+
+.calendar :global(.rdrStartEdge.rdrEndEdge) {
   border-radius: var(--border-radius-xs);
 }
 
 .calendar :global(.rdrStartEdge ~ .rdrDayNumber span),
 .calendar :global(.rdrEndEdge ~ .rdrDayNumber span) {
   color: var(--color-text-white);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Días del rango que caen en el mes vecino: se ocultan para no duplicar la banda. */
+.calendar :global(.rdrDayPassive .rdrInRange),
+.calendar :global(.rdrDayPassive .rdrStartEdge),
+.calendar :global(.rdrDayPassive .rdrEndEdge) {
+  display: none;
 }
 
 .calendar :global(.rdrDayStartPreview),
 .calendar :global(.rdrDayInPreview),
 .calendar :global(.rdrDayEndPreview) {
   border-color: var(--color-primary-red);
+  border-width: 1.5px;
 }
 
-.calendar :global(.rdrDayHovered) {
-  border-color: var(--color-primary-red);
+.calendar :global(.rdrDay:not(.rdrDayPassive):not(.rdrDayDisabled):hover .rdrDayNumber span) {
+  color: var(--color-primary-red-dark);
+}
+
+.calendar :global(.rdrDayToday .rdrDayNumber span) {
+  font-weight: var(--font-weight-bold);
 }
 
 .calendar :global(.rdrDayDisabled) {
@@ -495,7 +525,7 @@
   min-height: 38px;
   padding: 0.5rem 0.875rem;
   border-radius: var(--border-radius-xs);
-  font-family: var(--font-family-sans), sans-serif;
+  font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
   cursor: pointer;

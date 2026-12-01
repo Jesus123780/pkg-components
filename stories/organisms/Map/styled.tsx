@@ -32,7 +32,7 @@ export const Address = styled.div`
     margin: 10px;
     span {
       color: #a6a6a6;
-      font-family: PFont-Light;
+      font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
       line-height: 18px;
       font-size: 14px;
     }
@@ -51,7 +51,7 @@ export const Between = styled.div`
 `
 export const Span = styled.span`
     font-size: 17px;
-    font-family: PFont-Regular;
+    font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
     text-align: center;
     width: 100%;
     display: block;
@@ -77,7 +77,7 @@ export const ListTask = styled.div`
     justify-content: center;
     align-items: center;
     font-size: 16px !important;
-    font-family: PFont-Light;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
   ${({ show }) => {
     return show
       ? css` margin-left: 200px; `
@@ -171,7 +171,7 @@ ${({ modal }) => {
     color: var(--color-text-gray-light);
     font-size: 1.125rem;
     line-height: 22px;
-    font-family: PFont-Light;
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
     text-align: center;
     margin: 30px 0;
   }
@@ -191,7 +191,7 @@ ${({ modal }) => {
           margin: 30px 0;
           font-size: 24px;
           font-weight: 400;
-          font-family: PFont-Light;
+          font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
           color: ${BColor};
         }
       }
@@ -212,7 +212,7 @@ ${({ modal }) => {
 `
 export const Text = styled.span`
     width: 100%;
-    font-family: PFont-Regular;
+    font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
     color: var(--color-text-gray-light);
     font-size: ${({ size }) => { return size || '1.125rem' }};
     line-height: 22px;

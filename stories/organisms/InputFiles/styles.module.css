@@ -85,6 +85,6 @@
     z-index: var(--z-index-999);
 }
 .button_icon {
-    font-family: 'PFont-Light';
+    font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
     text-align: center;
 }

@@ -36,7 +36,7 @@ export const ButtonAction = styled.button`
   cursor: pointer;
   text-overflow: ellipsis;
   overflow: hidden;
-  font-family: PFont-Light;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
   width: 100%;
   font-size: 16px;
   line-height: 20px;
@@ -68,7 +68,7 @@ export const LabelInput = styled.label`
     const errorColor = error ? PColor : SFVColor
     return value ? SFColor : errorColor
   }};
-  font-family: PFont-Light;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
   pointer-events: none;
   white-space: nowrap;
   width: min-content;
@@ -88,7 +88,7 @@ export const LabelInput = styled.label`
         top: 13px;
         font-size: 15px;
         color: ${BColor};
-        font-family: PFont-Regular;
+        font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
         background-color: transparent;
       `
     )
@@ -188,7 +188,7 @@ export const MainButton = styled.button`
   outline: none;
   text-overflow: ellipsis;
   overflow: hidden;
-  font-family: PFont-Light;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
   color: ${({ color }) => {
     return color || SFColor
   }};
@@ -249,7 +249,7 @@ export const CustomButtonS = styled.button`
   border-radius: 2px;
   /* text-overflow: ellipsis;
     overflow: hidden; */
-  font-family: PFont-Light;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
   color: ${({ color }) => {
     return color || SFColor
   }};

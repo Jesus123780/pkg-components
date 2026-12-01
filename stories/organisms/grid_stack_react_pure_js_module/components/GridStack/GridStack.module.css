@@ -198,7 +198,7 @@
 
 .title {
   flex: 1;
-  font-family: var(--font-family-sans, system-ui, -apple-system, "Segoe UI", Roboto);
+  font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
   font-weight: var(--font-weight-semibold, 600);
   font-size: var(--font-size-md, 0.875rem);
   color: var(--color-text-black, #0f172a);

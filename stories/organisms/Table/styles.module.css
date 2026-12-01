@@ -4,7 +4,7 @@
   width: 100%;
   min-width: 0;
   overflow: hidden;
-  font-family: var(--font-family-sans, sans-serif);
+  font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
 }
 
 .tableInner {
@@ -113,7 +113,7 @@
   word-break: normal;
   letter-spacing: -0.01em;
   color: var(--color-text-gray-light, #666);
-  font-family: var(--font-family-regular, inherit);
+  font-family: var(--font-family-regular, 'Nunito Sans', system-ui, sans-serif);
   font-weight: var(--font-weight-semibold, 600);
   line-height: var(--line-height-md, 20px);
 }
@@ -313,7 +313,7 @@
   border-radius: var(--border-radius-full, 999px);
   background: var(--color-base-black, #282828);
   color: var(--color-base-white, #fff);
-  font-family: var(--font-family-sans, sans-serif);
+  font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
   font-size: 0.625rem;
   font-weight: var(--font-weight-semibold, 600);
   font-variant-numeric: tabular-nums;
@@ -459,7 +459,7 @@
   opacity: 0.98;
   transform-origin: center;
   will-change: transform, opacity;
-  font-family: var(--font-family-sans, sans-serif);
+  font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
   font-size: var(--font-size-md, 0.875rem);
 }
 
@@ -550,7 +550,7 @@
   border-radius: var(--border-radius-2xs, 6px);
   background: var(--color-background-white, #fff);
   color: var(--color-text-black, #282828);
-  font-family: var(--font-family-sans, sans-serif);
+  font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
   box-shadow:
     0 18px 40px rgba(0, 0, 0, 0.16),
     0 4px 12px rgba(0, 0, 0, 0.08);

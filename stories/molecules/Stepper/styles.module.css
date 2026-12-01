@@ -56,7 +56,7 @@
 .text {
   overflow: hidden;
   color: inherit;
-  font-family: var(--font-family-regular, inherit);
+  font-family: var(--font-family-regular, 'Nunito Sans', system-ui, sans-serif);
   font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.25rem;

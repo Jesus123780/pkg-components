@@ -1,9 +1,10 @@
 'use client'
 
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { getGlobalStyle, numberFormat } from '../../../utils'
 import { Icon } from '../../atoms/Icon'
+import { StatusTag } from '../../atoms/StatusTag'
 import { LateralModal } from '../../molecules/Side'
 import { elapsedLabel, type FloorTableView, STATUS_META } from '../TableFloor/helpers'
 import styles from './styles.module.css'
@@ -25,12 +26,14 @@ export interface SessionItemView {
 
 export interface SessionDetailView {
   sessionId: string
-  status: 'OPEN' | 'PAYMENT_PENDING' | 'CLOSED' | 'CANCELLED'
+  status: 'OPEN' | 'PAYMENT_PENDING' | 'CLOSED' | 'CANCELLED' | 'MERGED'
   guests?: number | null
   note?: string | null
   version: number
   openedAt: string
   openedBy?: string | null
+  /** Employee that handles the tab (user id); null/omitted on old tabs. */
+  assignedTo?: string | null
   orderCount: number
   itemCount: number
   consumedTotal: string
@@ -38,6 +41,13 @@ export interface SessionDetailView {
   pendingTotal: string
   items: SessionItemView[]
 }
+
+/**
+ * What an action handler may return. A promise lets the panel keep its confirmation open until the
+ * result is known: it closes on success and stays (with the user's selection) when it resolves false.
+ * Any other value (e.g. a handler that returns nothing) closes it at once, as before.
+ */
+export type ActionResult = unknown
 
 export interface TableSessionPanelProps {
   open: boolean
@@ -55,9 +65,9 @@ export interface TableSessionPanelProps {
   onReopen: () => void
   /** Opens the POS with the tab loaded to charge it. */
   onCharge: () => void
-  onTransfer: (toTableId: string) => void
-  onCancel: (reason: string) => void
-  onVoidItem: (itemId: string, reason: string) => void
+  onTransfer: (toTableId: string) => ActionResult
+  onCancel: (reason: string) => ActionResult
+  onVoidItem: (itemId: string, reason: string) => ActionResult
   onUpdateGuests: (guests: number) => void
   /** Thermal printing: pre-bill of the whole tab and kitchen order of one order. */
   onPrintBill?: () => void
@@ -68,10 +78,28 @@ export interface TableSessionPanelProps {
   history?: Array<{ sessionId: string, status: string, openedAt: string, closedAt?: string | null, settledTotal?: string | null, saleReference?: string | null, cancelReason?: string | null }>
   /** Link to a sale detail (e.g. `/orders/REF`). */
   saleHref?: (saleReference: string) => string
+  /** Members who can take over the tab. With `onAssign` and `can.update`, shows "Asignar". */
+  assignees?: Array<{ userId: string, name: string | null }>
+  onAssign?: (userId: string) => ActionResult
+  /**
+   * Unificar mesas: tables that can join this tab (free, or with their own tab that gets merged).
+   * With `onJoinTables` and `can.update`, shows "Unir mesas".
+   */
+  joinCandidates?: Array<{ tableId: string, tableName: string, occupied: boolean, pendingTotal?: string | null }>
+  onJoinTables?: (tableIds: string[]) => ActionResult
+  /** Tables served by this tab, own table first. More than one shows the group (joined ones can be separated). */
+  groupTables?: Array<{ tableId: string, tableName: string }>
+  onUnlinkTable?: (tableId: string) => ActionResult
+  /** Separar: tables outside this tab where lines can go (a free one opens a new tab). Defaults to `joinCandidates`. */
+  moveTargets?: Array<{ tableId: string, tableName: string, occupied: boolean, linkedTo?: { tableId: string, tableName: string } | null }>
+  onMoveItems?: (itemIds: string[], toTableId: string) => ActionResult
   children?: React.ReactNode
 }
 
-type Confirm = { kind: 'cancel' } | { kind: 'transfer' } | { kind: 'void', itemId: string } | null
+type Confirm = { kind: 'cancel' } | { kind: 'transfer' } | { kind: 'assign' } | { kind: 'join' } | { kind: 'move' } | { kind: 'void', itemId: string } | null
+
+/** Adds or removes an id from a selection list. */
+const toggleId = (list: string[], id: string): string[] => (list.includes(id) ? list.filter(value => value !== id) : [...list, id])
 
 const timeOf = (iso: string): string => {
   const date = new Date(iso)
@@ -79,13 +107,21 @@ const timeOf = (iso: string): string => {
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
 }
 
-/** Selected optionals as "Group: option, option" (same fields the receipt prints). */
-const optionalsText = (optionals: unknown): string[] => {
+/**
+ * Selected optionals as "Group: option, option" (same fields the receipt prints).
+ * Shared with the POS waitlist so both show an order line the same way.
+ * @param optionals Optional groups of a line (unchecked options are ignored).
+ * @returns One text per group with selected options.
+ */
+export const optionalsText = (optionals: unknown): string[] => {
   if (!Array.isArray(optionals)) { return [] }
 
   return optionals.flatMap(group => {
-    const record = group as { OptionalProName?: string, ExtProductFoodsSubOptionalAll?: Array<{ OptionalSubProName?: string }> }
-    const names = (record.ExtProductFoodsSubOptionalAll ?? []).map(sub => sub.OptionalSubProName).filter((name): name is string => typeof name === 'string' && name !== '')
+    const record = group as { OptionalProName?: string, ExtProductFoodsSubOptionalAll?: Array<{ OptionalSubProName?: string, check?: boolean }> }
+    const names = (record.ExtProductFoodsSubOptionalAll ?? [])
+      .filter(sub => sub?.check !== false)
+      .map(sub => sub.OptionalSubProName)
+      .filter((name): name is string => typeof name === 'string' && name !== '')
     if (names.length === 0) { return [] }
 
     return [`${record.OptionalProName ?? 'Opciones'}: ${names.join(', ')}`]
@@ -101,19 +137,44 @@ const money = (value: string): string => String(numberFormat(Number(value)))
  */
 export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
   open, onClose, table, session, freeTables, can, pending = {}, onOpenSession, onAddProducts, onRequestBill, onReopen,
-  onCharge, onTransfer, onCancel, onVoidItem, onUpdateGuests, onPrintBill, onPrintOrder, onReprice, history = [], saleHref, children
+  onCharge, onTransfer, onCancel, onVoidItem, onUpdateGuests, onPrintBill, onPrintOrder, onReprice, history = [], saleHref, assignees = [], onAssign,
+  joinCandidates = [], onJoinTables, groupTables = [], onUnlinkTable, moveTargets, onMoveItems, children
 }) => {
   const [guests, setGuests] = useState(2)
   const [note, setNote] = useState('')
   const [confirm, setConfirm] = useState<Confirm>(null)
   const [reason, setReason] = useState('')
   const [target, setTarget] = useState('')
+  const [assignee, setAssignee] = useState('')
+  const [joinSelection, setJoinSelection] = useState<string[]>([])
+  // `occupied` of each table when it was ticked: a change before confirming must be reviewed.
+  const [joinSnapshot, setJoinSnapshot] = useState<Record<string, boolean>>({})
+  const [moveSelection, setMoveSelection] = useState<string[]>([])
+  const [moveTarget, setMoveTarget] = useState('')
+  const [moveTargetOccupied, setMoveTargetOccupied] = useState(false)
   const [now, setNow] = useState(() => Date.now())
+  const joinHintId = useId()
+  const moveHintId = useId()
+  // Focus lands here after removing a table from the group (its "×" disappears with it).
+  const toolsRef = useRef<HTMLDivElement>(null)
+  // Closes a confirmation only once its action succeeded: on failure the user keeps the selection.
+  const closeOnSuccess = (result: ActionResult): void => {
+    if (result instanceof Promise) {
+      void result.then((ok: unknown) => { if (ok !== false) { setConfirm(null) } })
+      return
+    }
+    setConfirm(null)
+  }
 
   useEffect(() => {
     setConfirm(null)
     setReason('')
     setTarget('')
+    setAssignee('')
+    setJoinSelection([])
+    setJoinSnapshot({})
+    setMoveSelection([])
+    setMoveTarget('')
     setGuests(Math.min(Math.max(table?.seats ?? 2, 1), 2))
     setNote('')
   }, [table?.tableId, table?.seats, session?.sessionId])
@@ -133,8 +194,29 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
   }, [session?.items])
 
   const busy = Object.values(pending).some(value => value === true)
+  const handlerId = session?.assignedTo ?? session?.openedBy ?? null
+  const assigneeName = (userId: string): string => assignees.find(member => member.userId === userId)?.name ?? 'Otro empleado'
+  const canAssign = can.update && onAssign !== undefined && assignees.some(member => member.userId !== handlerId)
   const active = session !== null && (session.status === 'OPEN' || session.status === 'PAYMENT_PENDING')
   const hasConsumption = (session?.itemCount ?? 0) > 0
+  const canJoin = can.update && onJoinTables !== undefined
+  const targets: NonNullable<TableSessionPanelProps['moveTargets']> = moveTargets ?? joinCandidates
+  const canMove = can.update && onMoveItems !== undefined
+  const activeItems = (session?.items ?? []).filter(item => item.status === 'ACTIVE')
+  // What joining the selected tables will do, said before confirming.
+  const joining = joinSelection.flatMap(tableId => joinCandidates.filter(candidate => candidate.tableId === tableId))
+  const merging = joining.filter(candidate => candidate.occupied)
+  const joinChanged = joining.filter(candidate => joinSnapshot[candidate.tableId] !== candidate.occupied)
+  // Only what is still offered is sent: a table that left the list or a voided line is dropped.
+  const moveTargetEntry = targets.find(entry => entry.tableId === moveTarget)
+  const moveTargetChanged = moveTargetEntry !== undefined && moveTargetEntry.occupied !== moveTargetOccupied
+  const moving = activeItems.filter(item => moveSelection.includes(item.itemId)).map(item => item.itemId)
+  const transferTarget = freeTables.some(free => free.tableId === target) ? target : ''
+  const assigneeTarget = assignees.some(member => member.userId === assignee && member.userId !== handlerId) ? assignee : ''
+  const mergingTotal = merging.reduce((sum, candidate) => sum + Number(candidate.pendingTotal ?? 0), 0)
+  const joinHint = merging.length > 0
+    ? `Se ${merging.length === 1 ? 'une 1 cuenta' : `unen ${merging.length} cuentas`} por ${money(String(mergingTotal))}: sus productos y reservas pasan a esta cuenta y se cobra todo junto.${session?.status === 'PAYMENT_PENDING' ? ' La precuenta impresa deja de ser válida.' : ''}`
+    : 'Las mesas libres quedan ocupadas por esta cuenta hasta cobrarla o cancelarla.'
   const meta = table !== null ? STATUS_META[table.status] : null
   const guestsNow = session?.guests ?? 0
 
@@ -166,10 +248,7 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
               </p>
             </div>
             {meta !== null && (
-              <span className={`${styles.status} ${styles[`status_${table.status}`]}`}>
-                <Icon icon={meta.icon} size={14} style={{ cursor: 'inherit' }} />
-                {meta.label}
-              </span>
+              <StatusTag className={styles.status} label={meta.label} size='sm' tone={meta.tone} />
             )}
             <button type='button' className={styles.close} onClick={onClose} aria-label='Cerrar panel'>
               <Icon icon='IconClose' size={18} style={{ cursor: 'inherit' }} />
@@ -218,7 +297,7 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
                           <strong>{money(entry.settledTotal ?? '0')}</strong>
                         </span>
                         )
-                      : <span className={styles.historyValue}>Cancelada</span>}
+                      : <span className={styles.historyValue}>{entry.status === 'MERGED' ? 'Unida a otra cuenta' : 'Cancelada'}</span>}
                   </li>
                 ))}
               </ul>
@@ -251,7 +330,29 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
                     : `${guestsNow} comensales`}
                 </span>
               </div>
+              {handlerId !== null && (
+                <p className={styles.fact} aria-label='Responsable de la cuenta'>
+                  <Icon icon='IconUser' size={14} style={{ cursor: 'inherit' }} />
+                  Atiende: {assigneeName(handlerId)}
+                </p>
+              )}
               {(session.note ?? '') !== '' && <p className={styles.note}>{session.note}</p>}
+              {groupTables.length > 1 && (
+                <div className={styles.group} role='group' aria-label='Mesas unificadas'>
+                  <span className={styles.groupLabel}>Mesas:</span>
+                  {groupTables.map((entry, index) => (
+                    <span key={entry.tableId} className={styles.groupChip}>
+                      {entry.tableName}
+                      {index > 0 && can.update && onUnlinkTable !== undefined && (
+                        <button type='button' className={styles.groupRemove} aria-label={`Quitar ${entry.tableName} del grupo`} title='Quitar del grupo'
+                          disabled={busy} onClick={() => { void onUnlinkTable(entry.tableId); toolsRef.current?.focus() }}>
+                          ×
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              )}
 
               {children}
 
@@ -276,7 +377,7 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
                 )}
               </div>
 
-              <div className={styles.tools} role='group' aria-label='Herramientas de la cuenta'>
+              <div className={styles.tools} role='group' aria-label='Herramientas de la cuenta' ref={toolsRef} tabIndex={-1}>
                 <button type='button' className={styles.tool} onClick={onPrintBill} disabled={busy || !hasConsumption || onPrintBill === undefined}>
                   <Icon icon='IconPrint' size={18} color='currentColor' style={{ cursor: 'inherit' }} />
                   {pending.printBill === true ? 'Imprimiendo…' : 'Precuenta'}
@@ -285,6 +386,25 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
                   <Icon icon='IconArrowRight' size={18} color='currentColor' style={{ cursor: 'inherit' }} />
                   Trasladar
                 </button>
+                {canJoin && (
+                  <button type='button' className={styles.tool} onClick={() => { setConfirm({ kind: 'join' }); setJoinSelection([]); setJoinSnapshot({}) }} disabled={busy || joinCandidates.length === 0}>
+                    <Icon icon='IconChair' size={18} color='currentColor' style={{ cursor: 'inherit' }} />
+                    {pending.join === true ? 'Uniendo…' : 'Unir mesas'}
+                  </button>
+                )}
+                {canMove && (
+                  <button type='button' className={styles.tool} onClick={() => { setConfirm({ kind: 'move' }); setMoveSelection([]); setMoveTarget('') }}
+                    disabled={busy || activeItems.length === 0 || targets.length === 0}>
+                    <Icon icon='IconArrowRight' size={18} color='currentColor' style={{ cursor: 'inherit' }} />
+                    {pending.moveItems === true ? 'Moviendo…' : 'Mover productos'}
+                  </button>
+                )}
+                {canAssign && (
+                  <button type='button' className={styles.tool} onClick={() => { setConfirm({ kind: 'assign' }); setAssignee('') }} disabled={busy}>
+                    <Icon icon='IconUser' size={18} color='currentColor' style={{ cursor: 'inherit' }} />
+                    {pending.assign === true ? 'Asignando…' : 'Asignar'}
+                  </button>
+                )}
                 <button type='button' className={`${styles.tool} ${styles.toolDanger}`} onClick={() => { setConfirm({ kind: 'cancel' }); setReason('') }} disabled={busy || !(can.cancel || can.approve)}>
                   <Icon icon='IconCancel' size={18} color='currentColor' style={{ cursor: 'inherit' }} />
                   Cancelar
@@ -292,18 +412,82 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
               </div>
 
               {confirm?.kind === 'transfer' && (
-                <form className={styles.confirm} onSubmit={event => { event.preventDefault(); if (target !== '') { onTransfer(target); setConfirm(null) } }}>
-                  <select className={styles.input} value={target} onChange={event => setTarget(event.target.value)} aria-label='Mesa destino' required>
+                <form className={styles.confirm} onSubmit={event => { event.preventDefault(); if (transferTarget !== '') { closeOnSuccess(onTransfer(transferTarget)) } }}>
+                  <select className={styles.input} value={transferTarget} onChange={event => setTarget(event.target.value)} aria-label='Mesa destino' required>
                     <option value=''>Mesa destino…</option>
                     {freeTables.map(free => <option key={free.tableId} value={free.tableId}>{free.tableName}</option>)}
                   </select>
-                  <button type='submit' className={styles.secondary} disabled={target === '' || busy}>Trasladar</button>
+                  <button type='submit' className={styles.secondary} disabled={transferTarget === '' || busy}>Trasladar</button>
                   <button type='button' className={styles.ghost} onClick={() => setConfirm(null)}>Volver</button>
                 </form>
               )}
 
+              {confirm?.kind === 'join' && canJoin && (
+                <form className={styles.confirm} onSubmit={event => { event.preventDefault(); if (joining.length > 0 && joinChanged.length === 0) { closeOnSuccess(onJoinTables?.(joining.map(candidate => candidate.tableId))) } }}>
+                  <fieldset className={styles.pickList}>
+                    <legend className={styles.pickLegend}>Mesas a unir a esta cuenta</legend>
+                    {joinCandidates.map((candidate, index) => (
+                      <label key={candidate.tableId} className={styles.pick}>
+                        <input type='checkbox' autoFocus={index === 0} checked={joinSelection.includes(candidate.tableId)} onChange={() => { setJoinSelection(list => toggleId(list, candidate.tableId)); setJoinSnapshot(map => ({ ...map, [candidate.tableId]: candidate.occupied })) }} />
+                        <span>{candidate.tableName}</span>
+                        <span className={styles.pickMeta}>{candidate.occupied ? `Con cuenta · ${money(candidate.pendingTotal ?? '0')}` : 'Libre'}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                  <button type='submit' className={styles.secondary} aria-describedby={joinHintId} disabled={busy || joining.length === 0 || joinChanged.length > 0}>Unificar</button>
+                  <button type='button' className={styles.ghost} onClick={() => setConfirm(null)}>Volver</button>
+                  {joinChanged.map(candidate => <p key={candidate.tableId} className={styles.notice} role='alert'>La {candidate.tableName} cambió de estado; revisa la selección.</p>)}
+                  <p className={styles.hint} id={joinHintId} aria-live='polite'>{joinHint}</p>
+                </form>
+              )}
+
+              {confirm?.kind === 'move' && canMove && (
+                <form className={styles.confirm} onSubmit={event => {
+                  event.preventDefault()
+                  if (moving.length > 0 && moveTargetEntry !== undefined && !moveTargetChanged) { closeOnSuccess(onMoveItems?.(moving, moveTargetEntry.tableId)) }
+                }}>
+                  <fieldset className={styles.pickList}>
+                    <legend className={styles.pickLegend}>Productos a mover</legend>
+                    {activeItems.map((item, index) => (
+                      <label key={item.itemId} className={styles.pick}>
+                        <input type='checkbox' autoFocus={index === 0} checked={moveSelection.includes(item.itemId)} onChange={() => setMoveSelection(list => toggleId(list, item.itemId))} />
+                        <span>{item.quantity} × {item.productName}</span>
+                        <span className={styles.pickMeta}>{money(item.lineTotal)}</span>
+                      </label>
+                    ))}
+                  </fieldset>
+                  <select className={styles.input} value={moveTargetEntry !== undefined && !moveTargetChanged ? moveTargetEntry.tableId : ''} aria-label='Mesa destino de los productos' required
+                    onChange={event => { setMoveTarget(event.target.value); setMoveTargetOccupied(targets.find(entry => entry.tableId === event.target.value)?.occupied ?? false) }}>
+                    <option value=''>Mesa destino…</option>
+                    {targets.map(entry => (
+                      <option key={entry.tableId} value={entry.tableId}>
+                        {entry.linkedTo != null ? `${entry.tableName} → cuenta de ${entry.linkedTo.tableName}` : `${entry.tableName} (${entry.occupied ? 'con cuenta' : 'libre'})`}
+                      </option>
+                    ))}
+                  </select>
+                  <button type='submit' className={styles.secondary} aria-describedby={moveHintId} disabled={busy || moving.length === 0 || moveTargetEntry === undefined || moveTargetChanged}>Mover</button>
+                  {moveTargetChanged && moveTargetEntry !== undefined && <p className={styles.notice} role='alert'>La {moveTargetEntry.tableName} cambió de estado; revisa la selección.</p>}
+                  <button type='button' className={styles.ghost} onClick={() => setConfirm(null)}>Volver</button>
+                  <p className={styles.hint} id={moveHintId}>Si la mesa está libre se abre una cuenta nueva con estos productos. Sus reservas de stock se mueven con ellos.</p>
+                </form>
+              )}
+
+              {confirm?.kind === 'assign' && canAssign && (
+                <form className={styles.confirm} onSubmit={event => { event.preventDefault(); if (assigneeTarget !== '') { closeOnSuccess(onAssign?.(assigneeTarget)) } }}>
+                  <select className={styles.input} value={assigneeTarget} onChange={event => setAssignee(event.target.value)} aria-label='Nuevo responsable' required>
+                    <option value=''>Nuevo responsable…</option>
+                    {assignees.filter(member => member.userId !== handlerId).map(member => (
+                      <option key={member.userId} value={member.userId}>{member.name ?? 'Sin nombre'}</option>
+                    ))}
+                  </select>
+                  <button type='submit' className={styles.secondary} disabled={assigneeTarget === '' || busy}>Asignar</button>
+                  <button type='button' className={styles.ghost} onClick={() => setConfirm(null)}>Volver</button>
+                  <p className={styles.hint}>La cuenta y sus reservas pasan al nuevo responsable; deja de verla quien solo ve lo suyo.</p>
+                </form>
+              )}
+
               {confirm?.kind === 'cancel' && (
-                <form className={styles.confirm} onSubmit={event => { event.preventDefault(); onCancel(reason.trim()); setConfirm(null) }}>
+                <form className={styles.confirm} onSubmit={event => { event.preventDefault(); closeOnSuccess(onCancel(reason.trim())) }}>
                   <input className={styles.input} autoFocus maxLength={500} required={hasConsumption}
                     placeholder={hasConsumption ? 'Motivo (obligatorio, queda auditado)' : 'Motivo (opcional)'} value={reason} onChange={event => setReason(event.target.value)} />
                   <button type='submit' className={styles.danger} disabled={busy || (hasConsumption && (reason.trim() === '' || !can.approve))}>Cancelar cuenta</button>
@@ -358,7 +542,7 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
                                 )
                               : <span aria-hidden='true' />}
                             {confirm?.kind === 'void' && confirm.itemId === item.itemId && (
-                              <form className={`${styles.confirm} ${styles.lineConfirm}`} onSubmit={event => { event.preventDefault(); if (reason.trim() !== '') { onVoidItem(item.itemId, reason.trim()); setConfirm(null) } }}>
+                              <form className={`${styles.confirm} ${styles.lineConfirm}`} onSubmit={event => { event.preventDefault(); if (reason.trim() !== '') { closeOnSuccess(onVoidItem(item.itemId, reason.trim())) } }}>
                                 <input className={styles.input} autoFocus required maxLength={500} placeholder='Motivo de la anulación' value={reason} onChange={event => setReason(event.target.value)} />
                                 <button type='submit' className={styles.danger} disabled={reason.trim() === '' || busy}>Anular</button>
                                 <button type='button' className={styles.ghost} onClick={() => setConfirm(null)}>Volver</button>

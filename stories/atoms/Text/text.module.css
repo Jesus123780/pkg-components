@@ -5,7 +5,7 @@
   color: var(--color-neutral-black, #111111);
   letter-spacing: var(--letter-spacing-normal, normal);
   font-weight: var(--font-weight-normal, 400);
-  font-family: 'PFont-Regular', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
 }
 
 /* Colors: preserve the project's existing design tokens. */
@@ -19,11 +19,11 @@
 .color-black { color: var(--color-neutral-black, #111111); }
 
 /* Font families. Keep existing font names and also support light/semibold. */
-.font-regular { font-family: 'PFont-Regular', 'Plus Jakarta Sans', system-ui, sans-serif; }
-.font-bold { font-family: 'PFont-Bold', 'Plus Jakarta Sans', system-ui, sans-serif; }
-.font-semibold { font-family: 'PFont-Medium', 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: var(--font-weight-semibold, 600); }
-.font-medium { font-family: 'PFont-Medium', 'Plus Jakarta Sans', system-ui, sans-serif; }
-.font-light { font-family: 'PFont-Light', 'Plus Jakarta Sans', system-ui, sans-serif; }
+.font-regular { font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif; }
+.font-bold { font-family: 'PFont-Bold', 'Nunito Sans', system-ui, sans-serif; }
+.font-semibold { font-family: 'PFont-Medium', 'Nunito Sans', system-ui, sans-serif; font-weight: var(--font-weight-semibold, 600); }
+.font-medium { font-family: 'PFont-Medium', 'Nunito Sans', system-ui, sans-serif; }
+.font-light { font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif; }
 
 /* Weight tokens from the existing design system. */
 .weight-bold { font-weight: var(--font-weight-bold, 700); }

@@ -2,7 +2,7 @@
     max-width: 750px; /* Ajusta según tu diseño */
     margin: auto;
     padding: 1.25rem;
-    font-family: Arial, sans-serif; /* Ajusta la fuente según tu preferencia */
+    font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif); /* Ajusta la fuente según tu preferencia */
   }
   
   .title {

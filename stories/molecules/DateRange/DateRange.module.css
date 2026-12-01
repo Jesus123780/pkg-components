@@ -1,7 +1,7 @@
 .dateRange {
     color: var(--color-neutral-gray-dark);
     display: flex;
-    font-family: PFont-Regular;
+    font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
     font-size: 1rem;
     line-height: 1.5;
     margin-left: 0.625rem;
@@ -24,7 +24,7 @@
 
 .date {
     color: var(--color-text-gray-light);
-    font-family: PFont-Regular;
+    font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
     line-height: 1.5;
     margin: 0;
 }

@@ -9,7 +9,7 @@ export const ContainerQuantity = styled.div<QuantityButtonProps>`
   border-radius: 4px;
   margin-right: 10px;
   line-height: 1.15;
-  font-family: PFont-Regular;
+  font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
   font-size: 16px;
   box-sizing: border-box;
   display: inline-flex;

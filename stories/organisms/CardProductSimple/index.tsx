@@ -84,6 +84,10 @@ export const MemoCardProductSimple: React.FC<CardProductSimpleProps> = ({
     }
   ].filter(Boolean) as IButton[]
 
+  // Las imágenes locales (vista previa recién cargada) no pasan por el proxy.
+  const isLocalImage = /^(data|blob):/.test(ProImage)
+  const imageSrc = isLocalImage ? ProImage : `/api/images/${encodeURIComponent(ProImage)}`
+
   return (
     <>
       <input
@@ -205,12 +209,12 @@ export const MemoCardProductSimple: React.FC<CardProductSimpleProps> = ({
           >
             <Image
               alt={pName !== '' ? pName : ''}
-              blurDataURL={`/api/images/${encodeURIComponent(ProImage)}`}
+              blurDataURL={imageSrc}
               className='store_image'
               height={275}
               objectFit='contain'
               width={300}
-              src={`/api/images/${encodeURIComponent(ProImage)}`}
+              src={imageSrc}
               unoptimized
               style={{
                 objectFit: 'contain',

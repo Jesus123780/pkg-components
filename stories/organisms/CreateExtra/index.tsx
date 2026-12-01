@@ -1,4 +1,4 @@
-import React, { useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import clsx from 'clsx'
 
 import { AwesomeModal } from '..'
@@ -22,7 +22,26 @@ import {
   ToggleSwitch
 } from '../../molecules'
 
+import { isExtraSaveConfirmed } from './save'
 import styles from './styles.module.css'
+
+export { isExtraSaveConfirmed } from './save'
+
+export interface CreateExtraLine {
+  exPid?: string | number | null
+  extraName?: string
+  extraPrice?: number | string
+  forEdit?: boolean
+  exState?: boolean
+  manageStock?: boolean
+  stock?: number
+  error?: boolean
+  errorName?: boolean
+  errorPrice?: boolean
+  messageError?: string
+  /** Stock already persisted; saved rows cannot go below it (only inventory entries). */
+  persistedStock?: number
+}
 
 interface ICreateExtra {
   LineItems?: {
@@ -34,6 +53,7 @@ interface ICreateExtra {
       exState?: boolean
       manageStock?: boolean
       stock?: number
+      persistedStock?: number
       error?: boolean
       errorName?: boolean
       errorPrice?: boolean
@@ -63,8 +83,18 @@ interface ICreateExtra {
       | React.ChangeEvent<HTMLInputElement>
   ) => void
   handleRemove?: (i: number, exPid: any) => void
-  onSubmitUpdate?: ({ pId }: { pId: any }) => void
+  /**
+   * Saves the new rows. The modal closes only when it resolves to a confirmed
+   * success (`true`, `{ success: true }` or the `updateMultipleExtProduct`
+   * mutation result); validation or backend errors keep it open.
+   */
+  onSubmitUpdate?: ({ pId }: { pId: any }) => unknown
   setModal?: () => void
+  /**
+   * Optional image slot rendered at the start of each row (e.g. the
+   * complement's image with upload / crop / remove). The app owns the logic.
+   */
+  renderImage?: (line: CreateExtraLine, index: number) => React.ReactNode
 }
 
 export const CreateExtra: React.FC<ICreateExtra> = ({
@@ -87,9 +117,36 @@ export const CreateExtra: React.FC<ICreateExtra> = ({
   handleLineChange = (i, field, value) => { return { i, field, value } },
   handleRemove = (i, exPid) => { return { i, exPid } },
   onSubmitUpdate = ({ pId }) => { return pId },
-  setModal = () => { }
+  setModal = () => { },
+  renderImage
 }) => {
   const endOfListRef = useRef<HTMLDivElement | null>(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  /** Saves and closes only on a confirmed success; errors keep the modal open. */
+  const handleSave = async (): Promise<void> => {
+    if (submitting) return
+    setSubmitting(true)
+    try {
+      const result = await onSubmitUpdate({ pId })
+      if (isExtraSaveConfirmed(result)) setModal()
+    } catch {
+      // The save handler already notified the error; keep the rows to fix them.
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  /**
+   * Stock of each saved complement when the modal opened. Editing a saved
+   * complement can only RAISE its stock (an inventory entry); lowering it must go
+   * through a sale or an inventory adjustment so the kardex and accounting stay
+   * consistent. Captured on the first render of each open, reset on close.
+   */
+  const stockFloorsRef = useRef<Map<string, number>>(new Map())
+  useEffect(() => {
+    if (!modal) stockFloorsRef.current = new Map()
+  }, [modal])
 
   const lines = LineItems?.Lines ?? []
 
@@ -97,6 +154,7 @@ export const CreateExtra: React.FC<ICreateExtra> = ({
 
   const disabledButtonSave =
     loading ||
+    submitting ||
     lines.length === 0 ||
     !lines.some(
       item =>
@@ -121,11 +179,12 @@ export const CreateExtra: React.FC<ICreateExtra> = ({
   const handleStockChange = (
     index: number,
     currentStock: number,
-    operation: 'increment' | 'decrement'
+    operation: 'increment' | 'decrement',
+    floor = 1
   ) => {
     const nextStock = operation === 'increment'
       ? currentStock + 1
-      : Math.max(1, currentStock - 1)
+      : Math.max(floor, currentStock - 1)
 
     handleLineChange(index, 'stock', nextStock)
   }
@@ -214,6 +273,16 @@ export const CreateExtra: React.FC<ICreateExtra> = ({
 
             const stock = getStock(extra?.stock)
 
+            // Saved rows: the stock they had when the modal opened is the floor.
+            const savedId = exPid === null || exPid === '' ? null : String(exPid)
+            if (savedId !== null && !stockFloorsRef.current.has(savedId)) {
+              stockFloorsRef.current.set(savedId, getStock(extra?.persistedStock ?? extra?.stock))
+            }
+            const stockFloor = savedId !== null && manageStock
+              ? stockFloorsRef.current.get(savedId) ?? 1
+              : 1
+            const atFloor = stock <= stockFloor
+
             return (
               <div
                 key={extra?.exPid ?? i}
@@ -228,7 +297,17 @@ export const CreateExtra: React.FC<ICreateExtra> = ({
                       NAME AND PRICE
                   ===================================================== */}
 
-                  <div className={styles['field-row']}>
+                  <div
+                    className={clsx(
+                      styles['field-row'],
+                      renderImage != null && styles['field-row--image']
+                    )}
+                  >
+                    {renderImage != null && (
+                      <div className={styles['field-image']}>
+                        {renderImage(extra, i)}
+                      </div>
+                    )}
 
                     <div className={styles['field-name']}>
                       <InputHooks
@@ -326,19 +405,23 @@ export const CreateExtra: React.FC<ICreateExtra> = ({
                         styles['stock-control-body--hidden']
                       )}
                       title={
-                        manageStock
-                          ? 'Define la cantidad disponible del complemento para controlar sus existencias.'
-                          : undefined
+                        !manageStock
+                          ? undefined
+                          : savedId !== null
+                            ? `Solo puedes aumentar el stock (entrada de inventario). Para bajarlo de ${stockFloor} usa una venta o un ajuste de inventario.`
+                            : 'Define la cantidad disponible del complemento para controlar sus existencias.'
                       }
                       aria-hidden={!manageStock}
                     >
                       <QuantityButton
                         handleDecrement={() => {
-                          handleStockChange(i, stock, 'decrement')
+                          handleStockChange(i, stock, 'decrement', stockFloor)
                         }}
                         handleIncrement={() => {
-                          handleStockChange(i, stock, 'increment')
+                          handleStockChange(i, stock, 'increment', stockFloor)
                         }}
+                        // Disables «−» at the floor (no stock decrease from here).
+                        showNegativeButton={atFloor}
                         quantity={stock}
                       />
                     </div>
@@ -508,11 +591,10 @@ export const CreateExtra: React.FC<ICreateExtra> = ({
             }}
             disabled={disabledButtonSave}
             primary={true}
-            loading={loading}
+            loading={loading || submitting}
             onClick={e => {
               e.preventDefault()
-              onSubmitUpdate({ pId })
-              setModal()
+              void handleSave()
             }}
           >
             Guardar

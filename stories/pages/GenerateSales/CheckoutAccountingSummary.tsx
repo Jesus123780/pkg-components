@@ -13,12 +13,17 @@ export function CheckoutAccountingSummary({ checkout, accounting }: {
   const cash = checkout.kind === 'cash' && checkout.total > 0
   const received = checkout.received !== null && Number.isFinite(checkout.received)
   const money = formatCheckoutMoney
+  // Redondeo aceptado: el vuelto se calcula sobre lo que se cobra en efectivo, no sobre el total.
+  const rounding = cash && (checkout.rounding ?? 0) < 0 ? checkout.rounding ?? 0 : 0
+  const payable = rounding < 0 ? checkout.payable ?? checkout.total : checkout.total
   return <dl className={styles.accounting} aria-label='Resumen contable de la venta'>
     {hasDiscount && <><div><dt>Subtotal bruto</dt><dd>{money(accounting.gross)}</dd></div>
       <div><dt>Descuento</dt><dd>− {money(accounting.discount)}</dd></div></>}
     <div><dt>Mercancía neta</dt><dd>{money(checkout.subtotal)}</dd></div>
     {checkout.delivery > 0 && <div><dt>Domicilio cobrado en POS</dt><dd>{money(checkout.delivery)}</dd></div>}
+    {rounding < 0 && <><div><dt>Redondeo de efectivo</dt><dd>− {money(Math.abs(rounding))}</dd></div>
+      <div><dt>A cobrar en efectivo</dt><dd>{money(payable)}</dd></div></>}
     {cash && <><div><dt>Efectivo recibido</dt><dd>{received ? money(checkout.received!) : '—'}</dd></div>
-      <div><dt>{checkout.missing > 0 ? 'Faltante por recibir' : 'Vuelto'}</dt><dd>{checkout.missing > 0 ? money(checkout.missing) : received && checkout.received! >= checkout.total ? money(checkout.change) : '—'}</dd></div></>}
+      <div><dt>{checkout.missing > 0 ? 'Faltante por recibir' : 'Vuelto'}</dt><dd>{checkout.missing > 0 ? money(checkout.missing) : received && checkout.received! >= payable ? money(checkout.change) : '—'}</dd></div></>}
   </dl>
 }

@@ -2,7 +2,7 @@
     max-width: 800px;
     margin: 2.5rem auto;
     padding: 1.25rem;
-    font-family: Arial, sans-serif;
+    font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
   }
   
   .faqTitle {

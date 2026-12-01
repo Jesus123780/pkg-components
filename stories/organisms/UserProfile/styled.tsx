@@ -15,7 +15,7 @@ export const Container = styled.div`
 
 export const UserInfo = styled.div`
   margin-left: 20px;
-  font-family: 'PFont-Light', sans-serif;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
 `
 
 export const Avatar = styled.div`
@@ -49,7 +49,7 @@ export const ReadOnlyText = styled.p`
   font-size: 1rem;
   margin: 0;
   color: #777777;
-  font-family: 'PFont-Light', sans-serif;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
   padding: 1rem;
   margin-bottom: 0.5rem;
 `
@@ -69,7 +69,7 @@ export const EditButton = styled.button`
   display: flex;
   align-items: center;
   margin: 0 0 0 auto;
-  font-family: 'PFont-Light', sans-serif;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
 
   svg {
     width: 1rem;
@@ -83,14 +83,14 @@ export const Title = styled.h2`
   font-size: 1.5rem;
   margin-bottom: 2rem;
   color: #333333;
-  font-family: 'PFont-Light', sans-serif;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
 `
 
 export const Label = styled.label`
   font-size: 1rem;
   font-weight: bold;
   color: #555555;
-  font-family: 'PFont-Light', sans-serif;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
 `
 
 export const ContainerColumn = styled.div`
@@ -115,7 +115,7 @@ export const Input = styled.input`
   margin-bottom: 0.5rem; /* Ajusta el margen inferior para una transición más suave */
   border: 1px solid #ccc;
   border-radius: 0.5rem;
-  font-family: 'PFont-Light', sans-serif;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
   font-size: 1rem; /* Ajusta el tamaño de fuente para que coincida con ReadOnlyText */
 `
 
@@ -137,7 +137,7 @@ export const Button = styled.button`
       css`
         background-color: #ff000068;
         color: var(--color-base-white);
-        font-family: 'PFONT-LIGHT';
+        font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
       `
     )
   }}
@@ -238,7 +238,7 @@ export const Form = styled.form`
 export const ButtonSubmit = styled.button`
   outline: none;
   cursor: pointer;
-  font-family: PFont-Regular;
+  font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
   color: #fff;
   margin: 0 5px;
   padding: 12px 10px;
@@ -280,7 +280,7 @@ export const Text = styled.span`
   font-size: ${({ fSize }) => {
     return fSize ? fSize : '16px'
   }};
-  font-family: PFont-Regular;
+  font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
   ${({ margin }) => {
     return (
       margin &&

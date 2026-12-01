@@ -20,10 +20,7 @@
 
   background: var(--color-base-white, #fff);
 
-  font-family:
-    var(--font-family-regular, 'Open Sans'),
-    system-ui,
-    sans-serif;
+  font-family: var(--font-family-regular, 'Nunito Sans', system-ui, sans-serif);
 }
 
 /* Header */

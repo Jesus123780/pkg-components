@@ -216,7 +216,7 @@ const CounterAnimationImpl = forwardRef<HTMLOutputElement, CounterAnimationProps
       '--counter-gap': typeof gap === 'number' ? `${gap}px` : gap,
       '--counter-font-weight': weight,
       '--counter-letter-spacing': letterSpacing,
-      fontFamily,
+      fontFamily: typeof fontFamily === 'string' && fontFamily !== '' ? `${fontFamily}, 'Nunito Sans', system-ui, sans-serif` : undefined,
       fontSize: size,
       ...style
     } as CSSProperties

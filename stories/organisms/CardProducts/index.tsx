@@ -1,4 +1,3 @@
-
 'use client'
 
 import Image from 'next/image'
@@ -9,8 +8,6 @@ import {
   CtnBox,
   WrapperCard
 } from './styled'
-
-import { IconEdit, IconDelete } from '../../../assets'
 
 import {
   getGlobalStyle,
@@ -464,7 +461,7 @@ export const CardProductsComponent: React.FC<CardProductsProps> = ({
             aria-label='Editar producto'
             title='Editar producto'
           >
-            <IconEdit size={20} />
+            <Icon icon='IconEdit' size={18} color={getGlobalStyle('--color-icons-black')} />
           </button>
 
           <button
@@ -474,7 +471,7 @@ export const CardProductsComponent: React.FC<CardProductsProps> = ({
             aria-label='Eliminar producto'
             title='Eliminar producto'
           >
-            <IconDelete size={20} />
+            <Icon icon='IconDelete' size={18} color={getGlobalStyle('--color-icons-primary')} />
           </button>
         </div>
       )}

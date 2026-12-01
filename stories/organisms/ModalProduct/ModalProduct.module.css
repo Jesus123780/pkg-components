@@ -12,7 +12,7 @@
 .content_header {
     line-height: 1.15;
     text-rendering: optimizelegibility;
-    font-family: PFont-Regular, sans-serif;
+    font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
     font-size: 1rem;
     box-sizing: border-box;
     align-items: center;
@@ -162,4 +162,24 @@
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
     }
+}
+/* Adicionales: imagen del complemento (si tiene) + nombre y precio. */
+.extraIdentity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.extraThumb {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+.extraCopy {
+  min-width: 0;
 }

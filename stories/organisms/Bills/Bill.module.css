@@ -1,13 +1,13 @@
 .container {
   width: 100%;
-  font-family: 'PFont-Regular', 'Courier New', monospace;
+  font-family: 'PFont-Regular', 'Nunito Sans', 'Courier New', monospace;
   font-size: 0.625rem;
   background-color: #ffffff;
 }
 
 .title {
   text-align: center;
-  font-family: 'PFont-Bold';
+  font-family: 'PFont-Bold', 'Nunito Sans', system-ui, sans-serif;
   margin-bottom: 0em;
 }
 
@@ -24,7 +24,7 @@
 }
 
 .message {
-  font-family: 'PFont-Light';
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
   text-align: center;
 }
 

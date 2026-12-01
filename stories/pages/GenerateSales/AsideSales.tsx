@@ -21,6 +21,7 @@ import { getGlobalStyle } from '../../../utils'
 import styles from './AsideSales.module.css'
 import { CheckoutDisclosure } from './CheckoutDisclosure'
 import { CashPaymentFields, type CashCheckoutView } from './CashPaymentFields'
+import { CashRoundingNotice, type CashRoundingView } from './CashRoundingNotice'
 import { CheckoutAccountingSummary } from './CheckoutAccountingSummary'
 import { formatCheckoutMoney, type CheckoutAccounting, type CheckoutAction } from './checkout-accounting'
 import { getCurrencySymbol } from '../../../utils/numberLocale'
@@ -47,6 +48,8 @@ interface AsideProps {
   financialNoticeSection?: React.ReactNode
   checkoutBlocker?: string
   cashCheckout?: CashCheckoutView
+  /** Redondeo de efectivo que el cajero puede aceptar (solo efectivo). */
+  cashRounding?: CashRoundingView | null
   accountingSummary?: CheckoutAccounting
   requiredAction?: CheckoutAction
   onReturnToCart?: () => void
@@ -113,6 +116,7 @@ export const AsideSales: React.FC<AsideProps> = ({
   financialNoticeSection,
   checkoutBlocker,
   cashCheckout,
+  cashRounding = null,
   accountingSummary,
   requiredAction,
   onReturnToCart,
@@ -230,7 +234,11 @@ export const AsideSales: React.FC<AsideProps> = ({
   const blocked = disabled || isSubmittingSale || Boolean(cashCheckout && !cashCheckout.canSubmit)
   const message = requiredAction?.message || (disabled ? 'Agrega productos al carrito.' : isSubmittingSale ? 'Procesando operación…' : checkoutBlocker || cashCheckout?.message || '')
   // The confirmation itself is the actionable instruction; retain other blockers.
-  const footerMessage = paymentConfirmationSection && (message === 'Confirma que recibiste el pago.' || message === 'Confirma la venta sin cobro.') ? '' : message
+  // El aviso de redondeo ya explica el bloqueo junto a su acción; no se repite abajo.
+  const confirmationPending = paymentConfirmationSection !== undefined && paymentConfirmationSection !== null && paymentConfirmationSection !== false &&
+    (message === 'Confirma que recibiste el pago.' || message === 'Confirma la venta sin cobro.')
+  const roundingExplained = cashRounding !== null && message === cashRounding.message
+  const footerMessage = confirmationPending || roundingExplained ? '' : message
   const customerFieldsRef = React.useRef<HTMLFieldSetElement>(null)
   const contentRef = React.useRef<HTMLDivElement>(null)
   const nextFieldFrame = React.useRef<number | null>(null)
@@ -341,6 +349,7 @@ export const AsideSales: React.FC<AsideProps> = ({
               )}
             </CheckoutDisclosure></div>
             <div className={styles.cashFields} {...targetProps('cash-received')}>
+              {cashRounding !== null && <CashRoundingNotice rounding={cashRounding} disabled={isSubmittingSale} />}
               {cashCheckout && onCashReceivedChange
                 ? (
                   <CashPaymentFields checkout={cashCheckout} onReceivedChange={onCashReceivedChange} disabled={isSubmittingSale} tabIndex={0} compact />
@@ -470,6 +479,8 @@ export const AsideSales: React.FC<AsideProps> = ({
               <div className={styles.messageRegion} role='status' aria-live='polite' aria-atomic='true'>
                 {footerMessage && <p className={styles.message}>{footerMessage}</p>}
               </div>
+              {/* Siempre a la vista junto al cobro: tras un descuento o cambio de total hay que volver a aceptar. */}
+              {cashRounding !== null && !cashRounding.active && <CashRoundingNotice rounding={cashRounding} disabled={isSubmittingSale} compact />}
               {requiredAction && blocked && (!disabled || requiredAction.target === 'recovery') && (
                 <button type='button' className={styles.actionButton} onClick={goToRequiredAction}>
                   <span>{requiredAction.label}</span><span aria-hidden='true'>↗</span>

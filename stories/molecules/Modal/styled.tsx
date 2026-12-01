@@ -184,7 +184,7 @@ export const ModalTitle = styled.h4`
   width: auto;
   font-weight: 500;
   color: var(--color-neutral-white);
-  font-family: PFont-Regular;
+  font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
   font-size: 25px;
   margin-left: 60px;
 `
@@ -246,7 +246,7 @@ export const ModalBody = styled.div<ModalBodyProps>`
     width: 300px;
     z-index: 1000;
     h2 {
-      font-family: PFont-Regular;
+      font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
       font-size: 15px;
       font-weight: 300;
       margin-bottom: 20px;

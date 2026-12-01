@@ -268,12 +268,12 @@ export function KanbanDnd<T extends KanbanItem> ({
               className={styles.info}
               tabIndex={0}
               role="note"
-              title={column.description}
               aria-label={`Ayuda de ${column.title}`}
               aria-describedby={descriptionId}
             >
               <span aria-hidden="true">i</span>
-              <span id={descriptionId} className={styles.srOnly}>{column.description}</span>
+              {/* Shown on hover/focus; also read by screen readers through aria-describedby. */}
+              <span id={descriptionId} className={styles.infoPopover}>{column.description}</span>
             </span>
           )}
           <Text className={styles.count} aria-label={`${count} elementos`} customSize='var(--font-size-sm, 0.75rem)' weight={700}>{count}</Text>

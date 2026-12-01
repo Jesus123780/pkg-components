@@ -22,7 +22,16 @@ import {
   DisRestaurant,
   GarnishChoicesHeader
 } from './styled'
+import { describeListRule, toListRule } from '../OptionalExtraProducts/selectionRule'
 import styles from './ModalProduct.module.css'
+
+/** URL of a complement's image (served by the app at /api/images), or null. */
+const extraImageSrc = (extra: unknown): string | null => {
+  const name = (extra as { extraImage?: unknown } | null)?.extraImage
+  return typeof name === 'string' && name.trim() !== ''
+    ? `/api/images/${encodeURIComponent(name)}`
+    : null
+}
 import { getGlobalStyle } from '../../../helpers'
 
 /**
@@ -222,7 +231,16 @@ export const ModalProduct = ({
                 extra.extraPrice === 0 && extra.quantity == 0
               return (
                 <CardsComponent key={extra.exPid}>
-                  <div>
+                  <div className={styles.extraIdentity}>
+                    {extraImageSrc(extra) !== null && (
+                      <img
+                        src={extraImageSrc(extra) ?? undefined}
+                        alt=''
+                        loading='lazy'
+                        className={styles.extraThumb}
+                      />
+                    )}
+                    <div className={styles.extraCopy}>
                     <h3 className='title_card'>{extra.extraName}</h3>
                     <h3
                       className={`price ${!contentPrice ? 'price' : ''}`.trim()}
@@ -235,6 +253,7 @@ export const ModalProduct = ({
                         : 'Gratis'}
                     </h3>
                     {extra.exState === 1 && <Tag label='OBLIGATORIO' />}
+                    </div>
                   </div>
                   <QuantityButton
                     border='none'
@@ -256,12 +275,17 @@ export const ModalProduct = ({
               )
             })}
           {dataOptional?.map((itemOptional) => {
+            const rule = toListRule({
+              min: (itemOptional as { numbersOptionalMin?: number }).numbersOptionalMin,
+              max: itemOptional.numbersOptionalOnly,
+              required: itemOptional.required
+            })
             return (
               <div key={itemOptional.opExPid}>
                 <ChoicesHeader
                   title={itemOptional.OptionalProName !== '' ? itemOptional.OptionalProName : 'Opciones'}
-                  description={`Escoge hasta ${itemOptional.numbersOptionalOnly} opciones.`}
-                  label={itemOptional?.numbersOptionalOnly > 0 ? itemOptional?.numbersOptionalOnly : ''}
+                  description={describeListRule(rule)}
+                  label={rule.min >= 1 ? 'Obligatorio' : ''}
                 />
 
                 {itemOptional?.ExtProductFoodsSubOptionalAll?.map((x) => {

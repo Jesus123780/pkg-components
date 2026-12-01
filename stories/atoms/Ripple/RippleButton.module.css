@@ -10,7 +10,7 @@
   padding: var(--rb-padding, 1em);
   background-color: var(--rb-bg-color, var(--color-primary-red));
   color: var(--rb-color, #ffffff);
-  font-family: var(--rb-font-family, 'PFont-Light');
+  font-family: var(--rb-font-family, 'PFont-Light', 'Nunito Sans', system-ui, sans-serif);
   margin: var(--rb-margin, 0);
   border: var(--rb-border, none);
   border-radius: var(--rb-radius, 0);

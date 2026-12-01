@@ -49,7 +49,7 @@ export const Option = styled.option`
 export const Text = styled.span`
     text-align: ${ ({ tAlign }) => {return tAlign ? tAlign : 'left'} };
     font-size: ${ ({ fSize }) => {return fSize ? fSize : '16px'} };
-    font-family: PFont-Regular;
+    font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
     ${ ({ margin }) => {return margin && css`margin: ${ margin }`} };
     color: ${ ({ theme }) => {return theme.InvTColor} };
     ${ ({ tit }) => {return tit && css`
@@ -71,7 +71,7 @@ export const TextButton = styled.span`
 export const Title = styled.span`
     text-align: ${ ({ tAlign }) => {return tAlign ? tAlign : 'left'} };
     font-size: ${ ({ fSize }) => {return fSize ? fSize : '16px'} };
-    font-family: PFont-Regular;
+    font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
     color: ${ ({ theme }) => {return theme.SFColor} };
     font-weight: ${ ({ fontWeight }) => {return fontWeight ? fontWeight : '700'} };
     ${ ({ margin }) => {return margin && css`margin: ${ margin };`} };
@@ -84,7 +84,7 @@ export const ButtonStatus = styled.button`
     border: none;
     outline: none;
     cursor: pointer;
-    font-family: PFont-Regular;
+    font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
     color: #fff;
     margin-bottom: 10px;
     padding:10px 15px;
@@ -98,7 +98,7 @@ export const ButtonSave = styled.button`
     border: none;
     outline: none;
     cursor: pointer;
-    font-family: PFont-Regular;
+    font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
     color: #fff;
     padding: ${ ({ padding }) => {return padding ? padding : '15px 30px'} };
     font-weight: 600;

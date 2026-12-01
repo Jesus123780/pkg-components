@@ -19,7 +19,7 @@ const Wrapper = styled.span`
         width: min-content;
         font-size: calc(32px + (80 - 32) * ((100vw - 320px) / (1600 - 320)));
         line-height: calc(32px + (80 - 32) * ((100vw - 320px) / (1600 - 320)));
-        font-family: PFont-Regular;
+        font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
         animation: ${Animation} 6s ease;
         animation-timing-function: cubic-bezier(0.075, 0.82, 0.165, 1);
         animation-iteration-count: infinite;

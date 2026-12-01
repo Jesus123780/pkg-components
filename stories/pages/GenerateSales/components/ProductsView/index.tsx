@@ -58,6 +58,10 @@ export interface ProductsViewProps {
   ) => void
   handleRedirectCreateProduct: (
   ) => void
+  /** Permiso para ver/editar el producto desde la tarjeta del catálogo. */
+  canEditProduct?: boolean
+  /** "N en pedidos" abre el localizador de unidades comprometidas. */
+  onShowCommitments?: (pId: string, pName: string) => void
 }
 
 export const ProductsView: React.FC<
@@ -70,7 +74,9 @@ ProductsViewProps
   handleAddProduct,
   sendNotification,
   handleComment,
-  handleRedirectCreateProduct
+  handleRedirectCreateProduct,
+  canEditProduct = false,
+  onShowCommitments
 }) => {
   /**
      * Índice del único producto seleccionado.
@@ -609,6 +615,8 @@ ProductsViewProps
             }
 
             withStock
+            canEditProduct={canEditProduct}
+            onShowCommitments={onShowCommitments}
           />
         </div>
     )
@@ -674,9 +682,11 @@ ProductsViewProps
           }}
         >
           <Row
+            alignItems='center'
             style={{
               position: 'relative',
-              width: 'fit-content'
+              width: 'fit-content',
+              gap: 'var(--spacing-xs)'
             }}
           >
             <QuantityButtonFloat
@@ -747,8 +757,9 @@ ProductsViewProps
             />
 
             <Button
-              padding='0 0 10px 10px'
+              padding='6px'
               border='none'
+              aria-label='Quitar del carrito'
               onClick={(event) => {
                 event.stopPropagation()
 
@@ -772,7 +783,9 @@ ProductsViewProps
             </Button>
 
             <Button
+              padding='6px'
               border='none'
+              aria-label='Comentario del producto'
               onClick={(event) => {
                 event.stopPropagation()
 
@@ -788,7 +801,7 @@ ProductsViewProps
             >
               <Icon
                 icon='IconComment'
-                size={30}
+                size={20}
                 color='red'
               />
             </Button>
@@ -827,10 +840,15 @@ ProductsViewProps
               ProPrice
             ) ?? 0
 
+        // createdAt llega como 'YYYY-MM-DD HH:mm:ss.SSS ±zz'; se muestra 'DD/MM/YYYY HH:mm'.
+        const dateParts =
+            /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(createdAt ?? '')
         const formattedDate =
-            createdAt !== ''
-              ? createdAt
-              : '-'
+            dateParts !== null
+              ? `${dateParts[3]}/${dateParts[2]}/${dateParts[1]} ${dateParts[4]}:${dateParts[5]}`
+              : createdAt !== ''
+                ? createdAt
+                : '-'
 
         const isExistInSale =
             Boolean(
@@ -941,9 +959,9 @@ ProductsViewProps
                       }
                     >
                       <Text
-                        size='xl'
+                        size='md'
                         color='black'
-                        weight='medium'
+                        weight='semibold'
                         font='regular'
                       >
                         {pName}
@@ -955,6 +973,9 @@ ProductsViewProps
                       alignItems='center'
                     >
                       <CopyToClipboard
+                        compact
+                        label='Copiar ID'
+                        copiedMessage='ID copiado'
                         showText={true}
                         text={String(
                           pId
@@ -985,7 +1006,7 @@ ProductsViewProps
                     styles.product__price
                   }
                 >
-                  <Text>
+                  <Text weight='bold'>
                     {
                       formattedPrice
                     }
@@ -1014,7 +1035,7 @@ ProductsViewProps
                     manageStock ??
                     false
                   )
-                    ? `${sellable}${committed > 0 ? ` · ${committed} en mesas` : ''}`
+                    ? `${sellable}${committed > 0 ? ` · ${committed} en pedidos` : ''}`
                     : 'No aplica'}
                 </Text>
               </TableCell>
