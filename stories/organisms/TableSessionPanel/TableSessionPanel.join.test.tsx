@@ -1,12 +1,12 @@
 import React from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 
-import { TableSessionPanel, type TableSessionPanelProps } from './index'
+import { type SessionItemView, TableSessionPanel, type TableSessionPanelProps } from './index'
 
 jest.mock('../../molecules/Side', () => ({ LateralModal: ({ open, children }: { open: boolean, children: React.ReactNode }) => open ? <div>{children}</div> : null }))
 jest.mock('../../atoms/Icon', () => ({ Icon: () => null }))
 
-const item = (itemId: string, productName: string, quantity: number, lineTotal: string) => ({
+const item = (itemId: string, productName: string, quantity: number, lineTotal: string): SessionItemView => ({
   itemId, orderNumber: 1, productName, quantity, unitPrice: lineTotal, lineTotal, extras: [], status: 'ACTIVE' as const, addedAt: '2026-11-30T10:00:00.000Z'
 })
 
@@ -74,7 +74,8 @@ describe('TableSessionPanel — unificar mesas', () => {
 
   it('si la cuenta ya pidió la cuenta, avisa que la precuenta deja de valer', () => {
     const base = props()
-    render(<TableSessionPanel {...base} session={{ ...base.session!, status: 'PAYMENT_PENDING' }} />)
+    if (base.session === null || base.session === undefined) { throw new Error('sin cuenta') }
+    render(<TableSessionPanel {...base} session={{ ...base.session, status: 'PAYMENT_PENDING' }} />)
     fireEvent.click(screen.getByRole('button', { name: 'Unir mesas' }))
     fireEvent.click(screen.getByRole('checkbox', { name: /Mesa 2/ }))
     expect(screen.getByText(/La precuenta impresa deja de ser válida/)).toBeTruthy()
@@ -222,6 +223,23 @@ describe('TableSessionPanel — unificar mesas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Unificar' }))
     await act(async () => { finish(true) })
     expect(screen.queryByRole('button', { name: 'Unificar' })).toBeNull()
+  })
+
+  it('si la acción se rechaza, el formulario sigue abierto y el rechazo no queda sin manejar', async () => {
+    const unhandled = jest.fn()
+    process.on('unhandledRejection', unhandled)
+    try {
+      const onJoinTables = jest.fn(async () => { throw new Error('Sin conexión') })
+      render(<TableSessionPanel {...props({ onJoinTables })} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Unir mesas' }))
+      fireEvent.click(screen.getByRole('checkbox', { name: /Mesa 4/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'Unificar' }))
+      await act(async () => { await new Promise(resolve => { setTimeout(resolve, 0) }) })
+      expect(screen.getByRole('checkbox', { name: /Mesa 4/ })).toBeChecked()
+      expect(unhandled).not.toHaveBeenCalled()
+    } finally {
+      process.off('unhandledRejection', unhandled)
+    }
   })
 
   it('accesibilidad: foco en la primera opción, resumen anunciado y foco a las herramientas al quitar una mesa', () => {

@@ -448,8 +448,9 @@
    Queda sobre el "+" (sin tocarlo) y dentro del margen de la tarjeta: no invade a la vecina en ningún ancho. */
 .product_edit_float {
   position: absolute;
-  top: calc(-1 * var(--spacing-xs) - 1px);
-  left: calc(100% - 1.3125rem);
+  /* Dentro del borde superior: el contenedor del grid recorta lo que sobresale. */
+  top: 2px;
+  left: calc(100% - 1.625rem);
   /* Sobre el contenido de la tarjeta (z-index-5), que va después en el DOM. */
   z-index: var(--z-index-10);
   display: inline-flex;
@@ -490,4 +491,10 @@
   white-space: normal;
   text-overflow: clip;
   text-align: center;
+}
+
+/* La caja de stock cuelga sobre el borde inferior de la imagen: reserva su alto
+   para que el precio y el nombre no queden debajo de ella. */
+.with_stock .product-card-image__container {
+  margin-bottom: var(--spacing-md, 12px);
 }

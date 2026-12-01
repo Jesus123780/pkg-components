@@ -46,6 +46,8 @@ import type {
 } from '../../organisms/CategorieProducts/types'
 
 import { HeaderInfo } from './HeaderInfo'
+import { SaleOverview, type SaleOverviewView } from './SaleOverview'
+export { SaleOverview, type SaleOverviewLink, type SaleOverviewView } from './SaleOverview'
 import styles from './styles.module.css'
 
 import { ProductsSales } from './components/products-sales'
@@ -124,6 +126,8 @@ interface GenerateSalesProps {
   tableMode?: GenerateSalesTableMode | null
   /** Normal sale: sends the cart to a table tab instead of charging it ("Enviar a mesa"). */
   onSendToTable?: () => void
+  /** Sale context above the actions (cash shift, shortcuts); optional. */
+  saleOverview?: SaleOverviewView | null
   productsFood?: ProductFood[]
 
   pagination?: {
@@ -417,6 +421,7 @@ const normalizeDividerPositions = (
 ========================================================= */
 
 export const GenerateSales: React.FC<GenerateSalesProps> = ({
+  saleOverview = null,
   productsFood = [],
   dataClientes = [],
   storeTables = [],
@@ -1213,6 +1218,15 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                       )
                     : (
                 <div className={styles.saleActions} role='group' aria-label='Acciones de la venta'>
+                  <SaleOverview
+                    overview={saleOverview}
+                    lines={data?.PRODUCT?.length ?? 0}
+                    units={Number(data?.counter ?? 0)}
+                    paymentMethod={paymentMethods.find(method => method.id === data?.payId)?.name ?? null}
+                    discountType={data?.discountType ?? 'PERCENT'}
+                    discountPercent={Number(data?.discountPercent ?? 0)}
+                    discountAmount={Number(data?.discountAmount ?? 0)}
+                  />
                   {/* Secondary actions on one aligned row; the primary action below, full width. */}
                   <div className={styles.saleActionsRow}>
                     <div className={`${styles['content__action-button']} ${styles.saleActionIcon}`}>
@@ -1258,7 +1272,12 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                         iconSize={16}
                         styles={CENTERED_CONTENT}
                       >
-                        {`En espera (${pendingOrdersCount})`}
+                        <span className={styles.saleActionLabel}>
+                          En espera
+                          <span className={`${styles.saleActionCount} ${pendingOrdersCount > 0 ? styles.saleActionCountActive : ''}`} aria-label={`${pendingOrdersCount} ventas en espera`}>
+                            {pendingOrdersCount > 99 ? '99+' : pendingOrdersCount}
+                          </span>
+                        </span>
                       </Button>
                     </div>
                   </div>

@@ -68,6 +68,17 @@ describe('CheckoutAccountingSummary con redondeo', () => {
     expect(summary).toHaveTextContent('Vuelto$0')
   })
 
+  it('muestra una línea compacta de impuestos: incluido informativo o excluido que suma', () => {
+    const accounting = { gross: 899, discount: 0, net: 899 }
+    const { rerender } = render(<CheckoutAccountingSummary checkout={checkout} accounting={{ ...accounting, tax: { label: 'INC 8%', amount: 66.59, included: true } }} />)
+    const summary = screen.getByLabelText('Resumen contable de la venta')
+    expect(summary).toHaveTextContent('Incluye INC 8%$66.59')
+    rerender(<CheckoutAccountingSummary checkout={checkout} accounting={{ ...accounting, tax: { label: 'impuestos', amount: 190, included: false } }} />)
+    expect(summary).toHaveTextContent('+ Impuestos$190')
+    rerender(<CheckoutAccountingSummary checkout={checkout} accounting={{ ...accounting, tax: { label: 'INC 8%', amount: 0, included: true } }} />)
+    expect(summary).not.toHaveTextContent('Incluye')
+  })
+
   it('sin redondeo no agrega líneas', () => {
     render(<CheckoutAccountingSummary checkout={{ ...checkout, total: 900, subtotal: 900, received: 1000, change: 100 }} />)
     expect(screen.queryByText('Redondeo de efectivo')).not.toBeInTheDocument()

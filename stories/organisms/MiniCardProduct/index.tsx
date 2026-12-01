@@ -18,38 +18,9 @@ import { getGlobalStyle } from '../../../utils'
 import { PercentBadge } from '../../molecules'
 import styles from './styles.module.css'
 
-// Nombre del placeholder que administra el backend.
-const defaultImage = 'placeholder-image.webp'
+import { defaultImage, normalizeImageName } from './normalizeImageName'
 
-/**
- * Normaliza el nombre de la imagen para consumir correctamente
- * el endpoint /api/images/[...filename].
- *
- * Ejemplos:
- * producto.png                    -> producto.png
- * /producto.png                   -> producto.png
- * /images/producto.png            -> producto.png
- * images/producto.png             -> producto.png
- * /images/placeholder-image.webp  -> placeholder-image.webp
- */
-export const normalizeImageName = (value?: string | null): string => {
-  const image = String(value ?? '').trim()
-
-  if (
-    !image ||
-    image === 'null' ||
-    image === 'undefined'
-  ) {
-    return defaultImage
-  }
-
-  const normalizedImage = image
-    .replace(/\\/g, '/')
-    .replace(/^\/+/, '')
-    .replace(/^(?:images\/)+/i, '')
-
-  return normalizedImage || defaultImage
-}
+export { normalizeImageName }
 
 /**
  * Helper: shallow compare arrays by a key.
@@ -244,7 +215,7 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
           position: 'relative',
           width: 'min-content'
         }}
-        className={styles['product-card']}
+        className={`${styles['product-card']} ${withStock && manageStock ? styles.with_stock : ''}`}
       >
         {/* Ver/editar el producto: insignia flotante en la esquina de la imagen (no tapa el "+" ni el stock). */}
         {/* Solo con permiso de edición; abre en otra pestaña para no perder la venta en curso. */}

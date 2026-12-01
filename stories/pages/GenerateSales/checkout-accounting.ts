@@ -3,6 +3,15 @@ export interface CheckoutAccounting {
   gross: number
   discount: number
   net: number
+  /** Impuestos del carrito (informativo si van incluidos; suma si son excluidos). */
+  tax?: CheckoutTaxLine | null
+}
+
+export interface CheckoutTaxLine {
+  /** Tarifa única ("INC 8%") o "impuestos" si hay varias. */
+  label: string
+  amount: number
+  included: boolean
 }
 
 export type CheckoutActionTarget = 'payment' | 'cash-session' | 'delivery' | 'cash-received' | 'confirmation' | 'recovery' | 'discount'

@@ -127,23 +127,20 @@ export const IconChair: React.FC<IconProps> = ({
     viewBox='0 0 24 24'
     fill='none'
     stroke={color}
-    strokeWidth='1.2'
+    strokeWidth='1.75'
     strokeLinecap='round'
     strokeLinejoin='round'
+    aria-hidden='true'
+    focusable='false'
   >
-    {/* Respaldo elegante con curva continua */}
-    <path d='M7 11.5V6.8C7 4.7 8.7 3 10.8 3H13.2C15.3 3 17 4.7 17 6.8V11.5' />
-
-    {/* Reposabrazos minimalistas */}
-    <rect x='4' y='10' width='2.5' height='6.5' rx='1.25' />
-    <rect x='17.5' y='10' width='2.5' height='6.5' rx='1.25' />
-
-    {/* Asiento estilizado */}
-    <rect x='6.5' y='12' width='11' height='3' rx='1' />
-
-    {/* Patas con ángulo refinado */}
-    <path d='M7 16.5L5.5 21' />
-    <path d='M17 16.5L18.5 21' />
+    {/* Respaldo redondeado con listón */}
+    <path d='M7 11V6.5A3.5 3.5 0 0 1 10.5 3h3A3.5 3.5 0 0 1 17 6.5V11' />
+    <path d='M10 7h4' />
+    {/* Asiento acolchado */}
+    <path d='M5.5 11h13a1.5 1.5 0 0 1 1.5 1.5v.5a2 2 0 0 1 -2 2H6a2 2 0 0 1 -2 -2v-.5A1.5 1.5 0 0 1 5.5 11z' />
+    {/* Patas abiertas */}
+    <path d='M7 15l-1.5 6' />
+    <path d='M17 15l1.5 6' />
   </svg>
 )
 

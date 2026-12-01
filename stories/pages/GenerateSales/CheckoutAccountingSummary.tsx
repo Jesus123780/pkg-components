@@ -1,7 +1,11 @@
 import React from 'react'
 import type { CashCheckoutView } from './CashPaymentFields'
-import { formatCheckoutMoney, type CheckoutAccounting } from './checkout-accounting'
+import { formatCheckoutMoney, type CheckoutAccounting, type CheckoutTaxLine } from './checkout-accounting'
 import styles from './AsideSales.module.css'
+
+/** Línea compacta del impuesto: "Incluye INC 8%" / "+ Impuestos". */
+const checkoutTaxLabel = (tax: CheckoutTaxLine): string =>
+  tax.included ? `Incluye ${tax.label}` : `+ ${tax.label.charAt(0).toUpperCase()}${tax.label.slice(1)}`
 
 /** Display only: all amounts come from the checkout hook, never from UI arithmetic. */
 export function CheckoutAccountingSummary({ checkout, accounting }: {
@@ -20,6 +24,7 @@ export function CheckoutAccountingSummary({ checkout, accounting }: {
     {hasDiscount && <><div><dt>Subtotal bruto</dt><dd>{money(accounting.gross)}</dd></div>
       <div><dt>Descuento</dt><dd>− {money(accounting.discount)}</dd></div></>}
     <div><dt>Mercancía neta</dt><dd>{money(checkout.subtotal)}</dd></div>
+    {accounting?.tax != null && accounting.tax.amount > 0 && <div data-tax={accounting.tax.included ? 'included' : 'added'}><dt>{checkoutTaxLabel(accounting.tax)}</dt><dd>{money(accounting.tax.amount)}</dd></div>}
     {checkout.delivery > 0 && <div><dt>Domicilio cobrado en POS</dt><dd>{money(checkout.delivery)}</dd></div>}
     {rounding < 0 && <><div><dt>Redondeo de efectivo</dt><dd>− {money(Math.abs(rounding))}</dd></div>
       <div><dt>A cobrar en efectivo</dt><dd>{money(payable)}</dd></div></>}
