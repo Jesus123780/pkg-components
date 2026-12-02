@@ -136,6 +136,11 @@ export interface InputHooksProps {
   onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => void
   validateOn?: 'change' | 'blur' | 'paste'
   debounceMs?: number
+  /**
+     * Muestra el botón para ver/ocultar el valor cuando `type='password'`.
+     * Por defecto `true`.
+     */
+  revealable?: boolean
 }
 /**
  * InputHooks
@@ -145,7 +150,7 @@ export interface InputHooksProps {
  * - Component is memoized and supports forwarding refs to the underlying input/textarea.
  */
 export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, InputHooksProps>((props, forwardedRef) => {
-  const { autoComplete = 'off', border = '', autoFocus = false, disabled = false, email = false, error = false, letters = false, maxWidth = '', marginBottom, name = '', nit = false, numeric = false, paddingInput = '', pass = false, passConfirm, placeholder = '', range = null, containerRef, required = false, title = '', cc = false, messageError = 'El campo no debe estar vacío', type = 'text', as = 'input', value = '', width = '100%', info = '', max = Infinity, step = undefined, tabIndex, onChange = () => undefined, onFocus = () => undefined, onBlur = () => undefined, onKeyDown = () => undefined, validateOn = 'change', debounceMs = 0, ...rest } = props
+  const { autoComplete = 'off', border = '', autoFocus = false, disabled = false, email = false, error = false, letters = false, maxWidth = '', marginBottom, name = '', nit = false, numeric = false, paddingInput = '', pass = false, passConfirm, placeholder = '', range = null, containerRef, required = false, title = '', cc = false, messageError = 'El campo no debe estar vacío', type = 'text', as = 'input', value = '', width = '100%', info = '', max = Infinity, step = undefined, tabIndex, onChange = () => undefined, onFocus = () => undefined, onBlur = () => undefined, onKeyDown = () => undefined, validateOn = 'change', debounceMs = 0, revealable = true, ...rest } = props
   // Internal refs
   const internalRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null)
   // expose internalRef to parent (keeps parity with previous implementation)
@@ -154,6 +159,9 @@ export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, Inp
   const [errors, setErrors] = useState<string | boolean>(error || false)
   const [message, setMessage] = useState<string>(messageError)
   const [focused, setFocused] = useState(false)
+  const [revealed, setRevealed] = useState(false)
+  const canReveal = revealable && type === 'password' && as !== 'textarea'
+  const inputType = canReveal && revealed ? 'text' : type
   // stable validators object (memoized)
   const validationRules = useMemo(() => ({
     required: {
@@ -232,8 +240,9 @@ export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, Inp
   }), [errors, focused, border, maxWidth, marginBottom, paddingInput, width, as])
   const inputStyle = useMemo<React.CSSProperties>(() => ({
     maxHeight: 'auto',
-    minHeight: 'auto'
-  }), [as])
+    minHeight: 'auto',
+    ...(canReveal ? { paddingRight: '3rem' } : {})
+  }), [as, canReveal])
   /**
      * Build a small synthetic event-compatible object for async callbacks.
      * This avoids using React's pooled synthetic event asynchronously.
@@ -369,7 +378,19 @@ export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, Inp
   }, [])
   const Component = as === 'textarea' ? 'textarea' : 'input'
   return (<div ref={containerRef} style={containerStyle} className={styles.wrap_input}>
-    <Component {...(rest as any)} ref={setRef} autoFocus={autoFocus} tabIndex={tabIndex} data-required={Boolean(required)} disabled={Boolean(disabled)} data-required-step={step} name={name} max={typeof range?.max === 'number' ? range.max : undefined} min={typeof range?.min === 'number' ? range.min : undefined} onFocus={handleFocus} onChange={handleChange} onPaste={handlePaste} onBlur={handleBlur} placeholder={placeholder} autoComplete={autoComplete} value={value} aria-invalid={errors === true} onKeyDown={handleKeyDown as any} className={styles.input} type={type} style={inputStyle} />
+    <Component {...(rest as any)} ref={setRef} autoFocus={autoFocus} tabIndex={tabIndex} data-required={Boolean(required)} disabled={Boolean(disabled)} data-required-step={step} name={name} max={typeof range?.max === 'number' ? range.max : undefined} min={typeof range?.min === 'number' ? range.min : undefined} onFocus={handleFocus} onChange={handleChange} onPaste={handlePaste} onBlur={handleBlur} placeholder={placeholder} autoComplete={autoComplete} value={value} aria-invalid={errors === true} onKeyDown={handleKeyDown as any} className={styles.input} type={inputType} style={inputStyle} />
+    {canReveal && (<button
+      type='button'
+      className={styles.reveal}
+      aria-label={revealed ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+      aria-pressed={revealed}
+      data-revealed={revealed}
+      disabled={Boolean(disabled)}
+      onMouseDown={(e) => { e.preventDefault() }}
+      onClick={() => { setRevealed(v => !v) }}
+    >
+      <Icon icon={revealed ? 'IconNoShow' : 'IconShowEye'} size={20} color='currentColor' />
+    </button>)}
     <button type="button" className={styles['label-input']} tabIndex={0} onClick={focusInput} onKeyDown={(e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()

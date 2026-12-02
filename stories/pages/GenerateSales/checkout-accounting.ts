@@ -10,6 +10,8 @@ export interface CheckoutAccounting {
 export interface CheckoutTaxLine {
   /** Tarifa única ("INC 8%") o "impuestos" si hay varias. */
   label: string
+  /** D-14: impuesto de la cortesía (bolsa regalada) a cargo del comercio; no suma a lo cobrado. */
+  borne?: number
   amount: number
   included: boolean
 }

@@ -302,19 +302,25 @@ const MemoAside: React.FC<MemoAsideProps> = ({
   const startsWith = (prefix: string): boolean =>
     String(pathname) === prefix || String(pathname).startsWith(`${prefix}/`)
   const railItems: AppRailItem[] = [
-    { id: 'home', label: 'Inicio', icon: 'home', href: '/dashboard', active: startsWith('/dashboard') },
+    ...(can.viewDashboard
+      ? [{ id: 'home', label: 'Inicio', icon: 'home', href: '/dashboard', active: startsWith('/dashboard') }]
+      : []),
     ...(can.createSale
       ? [{ id: 'sale', label: 'Crear venta', icon: 'IconPlus', onClick: () => setSalesOpen(true), active: salesOpen === true }]
       : []),
-    { id: 'orders', label: 'Pedidos', icon: 'IconTicket', href: '/orders', active: startsWith('/orders') },
+    ...(can.viewOrders
+      ? [{ id: 'orders', label: 'Pedidos', icon: 'IconTicket', href: '/orders', active: startsWith('/orders') }]
+      : []),
     { id: 'search', label: 'Buscar', icon: 'IconSearch', onClick: () => setSearchOpen(true), shortcut: shortcutLabel, active: searchOpen },
-    {
-      id: 'settings',
-      label: 'Configuración',
-      icon: 'IconConfig',
-      href: settingsHref ?? '/configuration',
-      active: startsWith(settingsHref ?? '/configuration')
-    }
+    ...(can.viewSettings
+      ? [{
+          id: 'settings',
+          label: 'Configuración',
+          icon: 'IconConfig',
+          href: settingsHref ?? '/configuration',
+          active: startsWith(settingsHref ?? '/configuration')
+        }]
+      : [])
   ]
 
   const handleSearchSelect = (item: AsideSearchItem): void => {
@@ -397,7 +403,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                 <UserMenu
                   user={user}
                   compact
-                  settingsHref={settingsHref}
+                  settingsHref={can.viewSettings ? settingsHref : null}
                   profileHref={profileHref}
                   onLogout={onLogout}
                   accountGroups={accountGroups}
@@ -761,7 +767,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
             <UserMenu
               user={user}
               compact={isCollapsedMenu}
-              settingsHref={settingsHref}
+              settingsHref={can.viewSettings ? settingsHref : null}
               profileHref={profileHref}
               onLogout={onLogout}
               accountGroups={accountGroups}
@@ -784,6 +790,12 @@ export interface AsideActions {
   editDeliveryTime: boolean
   /** "?goals=true" entry (daily goals). */
   editGoals: boolean
+  /** "Inicio" shortcut in the rail. */
+  viewDashboard: boolean
+  /** "Pedidos" shortcut in the rail. */
+  viewOrders: boolean
+  /** "Configuración" in the rail and the account menu. */
+  viewSettings: boolean
 }
 
 const ALL_ACTIONS: AsideActions = {
@@ -792,7 +804,10 @@ const ALL_ACTIONS: AsideActions = {
   createSale: true,
   editModules: true,
   editDeliveryTime: true,
-  editGoals: true
+  editGoals: true,
+  viewDashboard: true,
+  viewOrders: true,
+  viewSettings: true
 }
 
 export const Aside = memo(MemoAside)

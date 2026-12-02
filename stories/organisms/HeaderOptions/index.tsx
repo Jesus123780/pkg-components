@@ -40,8 +40,14 @@ interface OptionsProps {
   onOpenSale?: (saleReference: string) => void
   /** Scopes the "seen" mark per store and user on this device. */
   activitySeenKey?: string
-  /** Destination of the "Configuración" shortcut. */
-  settingsHref?: string
+  /** Destination of the "Configuración" shortcut; `null` hides it (no access). */
+  settingsHref?: string | null
+  /** Orders bell (pending orders panel). Hide it when the role cannot read orders. */
+  showOrders?: boolean
+  /** Activity center (push setup + financial activity). Hide it when the role sees neither. */
+  showActivity?: boolean
+  /** Financial activity list inside the activity center. */
+  showFinancialActivity?: boolean
 }
 
 type PushState = 'unsupported' | 'blocked' | 'active' | 'pending' | 'inactive'
@@ -84,14 +90,17 @@ export const Options = ({
   financialActivityLoading = false,
   onOpenSale,
   activitySeenKey = 'venty:financial-activity:seen',
-  settingsHref = '/configuration'
+  settingsHref = '/configuration',
+  showOrders = true,
+  showActivity = true,
+  showFinancialActivity = true
 }: OptionsProps) => {
   const [openIndex, setOpenIndex] = useState<number | false>(false)
   const [confirmLogout, setConfirmLogout] = useState(false)
   const [seenUntil, setSeenUntil] = useState(0)
   useEffect(() => { setSeenUntil(readSeen(activitySeenKey)) }, [activitySeenKey])
-  const unseenIds = useMemo(() => new Set(financialActivity
-    .filter(item => Date.parse(item.occurredAt) > seenUntil).map(item => item.id)), [financialActivity, seenUntil])
+  const unseenIds = useMemo(() => new Set((showFinancialActivity ? financialActivity : [])
+    .filter(item => Date.parse(item.occurredAt) > seenUntil).map(item => item.id)), [financialActivity, seenUntil, showFinancialActivity])
   // Opening the panel marks everything shown as seen (the "Nuevo" marks stay visible until it closes).
   useEffect(() => {
     if (openIndex !== 2 || financialActivity.length === 0) return
@@ -176,7 +185,7 @@ export const Options = ({
     <div className={styles.container}>
       <Overline show={Boolean(openIndex)} onClick={() => setOpenIndex(false)} />
 
-      <button
+      {showOrders && <button
         type='button'
         className={styles.buttonOption}
         onClick={() => setIsOpenOrder(true)}
@@ -188,7 +197,7 @@ export const Options = ({
             {countOrders}
           </span>
         )}
-      </button>
+      </button>}
 
       <button
         type='button'
@@ -208,7 +217,7 @@ export const Options = ({
         }}
       />
 
-      <button
+      {showActivity && <button
         type='button'
         className={styles.buttonOption}
         onClick={() => handleToggle(2)}
@@ -223,7 +232,7 @@ export const Options = ({
         {unseenIds.size > 0 && (
           <span className={styles.notificationCount} aria-hidden='true'>{unseenIds.size}</span>
         )}
-      </button>
+      </button>}
 
       {/* Use a div instead of nesting a button if ThemeToggle renders its own button. */}
       <div className={styles.buttonOption}>
@@ -297,7 +306,7 @@ export const Options = ({
           )}
         </section>
 
-        <section className={styles.activity} aria-labelledby='activity-title'>
+        {showFinancialActivity && <section className={styles.activity} aria-labelledby='activity-title'>
           <div className={styles.sectionHeader}>
             <h3 id='activity-title' className={styles.cardTitle}>Actividad financiera</h3>
             {unseenIds.size > 0 && <span className={styles.pill} data-state='new'>{unseenIds.size} nuevas</span>}
@@ -308,13 +317,13 @@ export const Options = ({
             onOpenSale={onOpenSale === undefined ? undefined : (reference) => { setOpenIndex(false); onOpenSale(reference) }}
             unseenIds={unseenIds}
           />
-        </section>
+        </section>}
 
-        <Link className={styles.footerLink} href={settingsHref} onClick={() => setOpenIndex(false)}>
+        {settingsHref != null && <Link className={styles.footerLink} href={settingsHref} onClick={() => setOpenIndex(false)}>
           <Icon icon='IconConfig' size={18} color={getGlobalStyle('--color-icons-primary')} />
           <span>Configuración</span>
           <span className={styles.chevron} aria-hidden='true'>›</span>
-        </Link>
+        </Link>}
       </div>
     </div>
   )

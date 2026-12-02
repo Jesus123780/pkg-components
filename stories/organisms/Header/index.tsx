@@ -52,8 +52,14 @@ export interface HeaderProps {
   financialActivityLoading?: boolean
   onOpenSale?: (saleReference: string) => void
   activitySeenKey?: string
-  /** Destination of the "Configuración" shortcut in the activity panel. */
-  settingsHref?: string
+  /** Destination of the "Configuración" shortcut in the activity panel; `null` hides it. */
+  settingsHref?: string | null
+  /** Orders bell; hide it when the role cannot read orders. */
+  showOrders?: boolean
+  /** Activity center button and panel. */
+  showActivity?: boolean
+  /** Financial activity inside the activity center. */
+  showFinancialActivity?: boolean
   /** Slot junto al logo para el selector de comercio (u otro contenido de contexto). */
   storeSlot?: React.ReactNode
 }
@@ -91,6 +97,9 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenSale,
   activitySeenKey,
   settingsHref,
+  showOrders,
+  showActivity,
+  showFinancialActivity,
   storeSlot
 }) => {
   return (
@@ -170,6 +179,9 @@ export const Header: React.FC<HeaderProps> = ({
             onOpenSale={onOpenSale}
             activitySeenKey={activitySeenKey}
             settingsHref={settingsHref}
+            showOrders={showOrders}
+            showActivity={showActivity}
+            showFinancialActivity={showFinancialActivity}
           />
         )}
 

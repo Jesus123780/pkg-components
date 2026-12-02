@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom'
+import React from 'react'
 
 import { Options } from './index'
 
@@ -8,7 +9,7 @@ jest.mock('../../molecules', () => ({
   ThemeToggle: () => null
 }))
 
-const renderOptions = () => render(
+const renderOptions = (extra: Partial<React.ComponentProps<typeof Options>> = {}) => render(
   <Options
     countOrders={0}
     onClickLogout={jest.fn()}
@@ -17,6 +18,7 @@ const renderOptions = () => render(
     settingsHref='/configuration'
     theme='light'
     toggleTheme={jest.fn()}
+    {...extra}
   />
 )
 
@@ -36,5 +38,19 @@ describe('HeaderOptions activity panel', () => {
   it('links the settings shortcut to settingsHref', () => {
     renderOptions()
     expect(screen.getByRole('link', { hidden: true, name: /Configuración/ })).toHaveAttribute('href', '/configuration')
+  })
+
+  it('hides orders, activity center and settings when the role has no access', () => {
+    renderOptions({ showOrders: false, showActivity: false, settingsHref: null })
+    expect(screen.queryByRole('button', { name: /Abrir pedidos/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Abrir notificaciones/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { hidden: true, name: /Configuración/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+  })
+
+  it('keeps the activity center without the financial list', () => {
+    renderOptions({ showFinancialActivity: false })
+    expect(screen.getByRole('button', { name: /Abrir pedidos/ })).toBeInTheDocument()
+    expect(screen.queryByText('Actividad financiera')).not.toBeInTheDocument()
   })
 })
