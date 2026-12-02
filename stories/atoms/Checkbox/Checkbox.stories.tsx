@@ -1,5 +1,5 @@
 import React from 'react'
-import { Meta } from '@storybook/react'
+import { type Meta } from '@storybook/react'
 import { CheckboxCube } from './index'
 
 export default {
@@ -7,26 +7,26 @@ export default {
   component: CheckboxCube,
   argTypes: {
     checked: {
-      control: 'boolean',
+      control: 'boolean'
     },
     disabled: {
-      control: 'boolean',
+      control: 'boolean'
     },
     indeterminate: {
-      control: 'boolean',
+      control: 'boolean'
     },
     label: {
-      control: 'text',
+      control: 'text'
     },
-    onChange: { action: 'CheckboxCube Changed' },
-  },
+    onChange: { action: 'CheckboxCube Changed' }
+  }
 } as Meta
 
 export const Default = (args: any) => (
   <CheckboxCube
     label="Default CheckboxCube"
     checked={false}
-    onChange={(event: React.ChangeEvent<HTMLInputElement>, id?: any) => {}}
+    onChange={() => {}}
     {...args}
   />
 )
@@ -35,7 +35,7 @@ export const Checked = (args: any) => (
   <CheckboxCube
     label="Checked CheckboxCube"
     checked={true}
-    onChange={(event: React.ChangeEvent<HTMLInputElement>, id?: any) => {}}
+    onChange={() => {}}
     {...args}
   />
 )

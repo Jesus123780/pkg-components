@@ -27,9 +27,22 @@ const actionStyle: React.CSSProperties = {
   fontWeight: 600
 }
 
-const rightActions = <button type="button" style={actionStyle} onClick={() => {}}>Eliminar</button>
+const rightActions = (
+  <button
+    type="button"
+    style={actionStyle}
+    onClick={(): void => {}}
+  >
+    Eliminar
+  </button>
+)
+
 const leftActions = (
-  <button type="button" style={{ ...actionStyle, background: '#059669' }} onClick={() => {}}>
+  <button
+    type="button"
+    style={{ ...actionStyle, background: '#059669' }}
+    onClick={(): void => {}}
+  >
     Archivar
   </button>
 )
@@ -37,11 +50,13 @@ const leftActions = (
 const content = (
   <div style={tile}>
     <strong>Pedido #2456</strong>
-    <p style={{ margin: '6px 0 0', color: '#64748b' }}>Desliza para descubrir acciones</p>
+    <p style={{ margin: '6px 0 0', color: '#64748b' }}>
+      Desliza para descubrir acciones
+    </p>
   </div>
 )
 
-const demo = (args: SwipeableCardProps) => (
+const demo = (args: SwipeableCardProps): React.ReactElement => (
   <div style={{ padding: 32, maxWidth: '100%', background: '#f8fafc', borderRadius: 16 }}>
     <SwipeableCard {...args} />
   </div>
@@ -75,10 +90,22 @@ El componente no elimina elementos de una lista por sí solo: el consumidor actu
     children: { control: false },
     rightActions: { control: false },
     leftActions: { control: false },
-    swipeDirections: { control: 'select', options: ['left', 'right', 'both', 'none'] },
-    verticalSwipe: { control: 'select', options: ['up', 'down', 'both', 'none'] },
-    motion: { control: 'select', options: ['spring', 'smooth', 'snappy', 'none'] },
-    defaultOpen: { control: 'select', options: [null, 'left', 'right'] },
+    swipeDirections: {
+      control: 'select',
+      options: ['left', 'right', 'both', 'none']
+    },
+    verticalSwipe: {
+      control: 'select',
+      options: ['up', 'down', 'both', 'none']
+    },
+    motion: {
+      control: 'select',
+      options: ['spring', 'smooth', 'snappy', 'none']
+    },
+    defaultOpen: {
+      control: 'select',
+      options: [null, 'left', 'right']
+    },
     open: { control: false },
     style: { control: false },
     wrapperStyle: { control: false },
@@ -100,29 +127,45 @@ El componente no elimina elementos de una lista por sí solo: el consumidor actu
 } satisfies Meta<typeof SwipeableCard>
 
 export default meta
+
 type Story = StoryObj<typeof meta>
 
 /** Legado: desliza a la izquierda, suelta y luego arrastra de regreso. */
-export const Primary: Story = { args: {} }
+export const Primary: Story = {
+  args: {}
+}
 
 /** Una tarjeta puede ser desplazable aunque no reciba acciones laterales. */
 export const WithoutActions: Story = {
-  args: { rightActions: undefined, onDelete: undefined }
+  args: {
+    rightActions: undefined,
+    onDelete: undefined
+  }
 }
 
 /** La zona de acciones crece con el deslizamiento, sin desaparecer. */
 export const Sticky: Story = {
-  args: { sticky: true, gradientAnimation: true, shake: true }
+  args: {
+    sticky: true,
+    gradientAnimation: true,
+    shake: true
+  }
 }
 
 /** Se cierra 3 segundos después de abrir. */
 export const AutoClose: Story = {
-  args: { autoClose: true, autoCloseDelay: 3000 }
+  args: {
+    autoClose: true,
+    autoCloseDelay: 3000
+  }
 }
 
 /** Destaca el cruce del umbral de acción completa. */
 export const Shake: Story = {
-  args: { shake: true, gradientAnimation: true }
+  args: {
+    shake: true,
+    gradientAnimation: true
+  }
 }
 
 /** Desliza a ambos lados: eliminar a la izquierda y archivar a la derecha. */
@@ -157,10 +200,18 @@ export const RichMotion: Story = {
   }
 }
 
-export const Disabled: Story = { args: { disabled: true } }
+export const Disabled: Story = {
+  args: {
+    disabled: true
+  }
+}
 
 /** Mantiene la API legacy `delay`. */
-export const DelayedActions: Story = { args: { delay: 750 } }
+export const DelayedActions: Story = {
+  args: {
+    delay: 750
+  }
+}
 
 /** Evita abrir el panel accidentalmente al pulsar botones internos. */
 export const InteractiveContent: Story = {
@@ -168,47 +219,108 @@ export const InteractiveContent: Story = {
     children: (
       <div style={tile}>
         <strong>Pedido interactivo</strong>
+
         <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-          <button type="button" onClick={fn()}>Ver detalle</button>
-          <a href="#detalles" onClick={(event) => event.preventDefault()}>Ir al detalle</a>
+          <button type="button" onClick={fn()}>
+            Ver detalle
+          </button>
+
+          <a
+            href="#detalles"
+            onClick={(event: React.MouseEvent<HTMLAnchorElement>): void => {
+              event.preventDefault()
+            }}
+          >
+            Ir al detalle
+          </a>
         </div>
       </div>
     )
   }
 }
 
-const ControlledExample = (props: SwipeableCardProps) => {
+const ControlledExample = (
+  props: SwipeableCardProps
+): React.ReactElement => {
   const [side, setSide] = useState<SwipeSide | null>(null)
+
   return (
     <div style={{ display: 'grid', gap: 16, padding: 32 }}>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={() => setSide('right')}>Abrir derecha</button>
-        <button onClick={() => setSide('left')}>Abrir izquierda</button>
-        <button onClick={() => setSide(null)}>Cerrar</button>
+        <button onClick={(): void => setSide('right')}>
+          Abrir derecha
+        </button>
+
+        <button onClick={(): void => setSide('left')}>
+          Abrir izquierda
+        </button>
+
+        <button onClick={(): void => setSide(null)}>
+          Cerrar
+        </button>
       </div>
-      <SwipeableCard {...props} leftActions={leftActions} swipeDirections="both" open={side} onOpenChange={setSide} />
+
+      <SwipeableCard
+        {...props}
+        leftActions={leftActions}
+        swipeDirections="both"
+        open={side}
+        onOpenChange={setSide}
+      />
     </div>
   )
 }
 
 /** El estado `open` lo controla el padre; ideal para cerrar otras tarjetas abiertas. */
 export const Controlled: Story = {
-  render: (args) => <ControlledExample {...args} />,
-  args: { leftActions, swipeDirections: 'both' }
+  render: (args): React.ReactElement => (
+    <ControlledExample {...args} />
+  ),
+  args: {
+    leftActions,
+    swipeDirections: 'both'
+  }
 }
 
 /** Verificación interactiva en Storybook: swipe corto y cierre por Escape. */
 export const InteractionSwipeLeft: Story = {
-  args: { onDelete: fn() },
-  play: async ({ canvasElement, args, userEvent }) => {
+  args: {
+    onDelete: fn()
+  },
+  play: async ({ canvasElement, args, userEvent }): Promise<void> => {
     const canvas = within(canvasElement)
     const card = canvas.getByTestId('swipeable-card')
-    fireEvent.pointerDown(card, { pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, clientX: 240, clientY: 80 })
-    fireEvent.pointerMove(card, { pointerId: 1, pointerType: 'mouse', isPrimary: true, clientX: 150, clientY: 81 })
-    fireEvent.pointerUp(card, { pointerId: 1, pointerType: 'mouse', isPrimary: true, clientX: 150, clientY: 81 })
+
+    await fireEvent.pointerDown(card, {
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true,
+      button: 0,
+      clientX: 240,
+      clientY: 80
+    })
+
+    await fireEvent.pointerMove(card, {
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true,
+      clientX: 150,
+      clientY: 81
+    })
+
+    await fireEvent.pointerUp(card, {
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true,
+      clientX: 150,
+      clientY: 81
+    })
+
     await expect(card).toHaveAttribute('data-state', 'open-right')
     await expect(args.onOpenChange).toHaveBeenCalledWith('right')
+
     card.focus()
+
     await userEvent.keyboard('{Escape}')
     await expect(card).toHaveAttribute('data-state', 'closed')
   }
@@ -216,12 +328,18 @@ export const InteractionSwipeLeft: Story = {
 
 /** Verificación interactiva: el panel izquierdo se abre con teclado. */
 export const InteractionKeyboard: Story = {
-  args: { leftActions, swipeDirections: 'both' },
-  play: async ({ canvasElement, userEvent }) => {
+  args: {
+    leftActions,
+    swipeDirections: 'both'
+  },
+  play: async ({ canvasElement, userEvent }): Promise<void> => {
     const card = within(canvasElement).getByTestId('swipeable-card')
+
     card.focus()
+
     await userEvent.keyboard('{ArrowRight}')
     await expect(card).toHaveAttribute('data-state', 'open-left')
+
     await userEvent.keyboard('{Home}')
     await expect(card).toHaveAttribute('data-state', 'closed')
   }
@@ -229,53 +347,167 @@ export const InteractionKeyboard: Story = {
 
 /** Verificación interactiva: no se dispara el swipe cuando está deshabilitado. */
 export const InteractionDisabled: Story = {
-  args: { disabled: true },
-  play: async ({ canvasElement }) => {
+  args: {
+    disabled: true
+  },
+  play: async ({ canvasElement }): Promise<void> => {
     const card = within(canvasElement).getByTestId('swipeable-card')
-    fireEvent.pointerDown(card, { pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, clientX: 230, clientY: 70 })
-    fireEvent.pointerMove(card, { pointerId: 1, pointerType: 'mouse', isPrimary: true, clientX: 80, clientY: 70 })
-    fireEvent.pointerUp(card, { pointerId: 1, pointerType: 'mouse', isPrimary: true })
+
+    await fireEvent.pointerDown(card, {
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true,
+      button: 0,
+      clientX: 230,
+      clientY: 70
+    })
+
+    await fireEvent.pointerMove(card, {
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true,
+      clientX: 80,
+      clientY: 70
+    })
+
+    await fireEvent.pointerUp(card, {
+      pointerId: 1,
+      pointerType: 'mouse',
+      isPrimary: true
+    })
+
     await expect(card).toHaveAttribute('data-state', 'closed')
   }
 }
 
 /** Test automatizado en Storybook: el full swipe ejecuta la acción al terminar la salida. */
 export const InteractionFullSwipe: Story = {
-  args: { onDelete: fn(), exitDuration: 180 },
-  play: async ({ canvasElement, args }) => {
+  args: {
+    onDelete: fn(),
+    exitDuration: 180
+  },
+  play: async ({ canvasElement, args }): Promise<void> => {
     const card = within(canvasElement).getByTestId('swipeable-card')
-    fireEvent.pointerDown(card, { pointerId: 2, pointerType: 'mouse', isPrimary: true, button: 0, clientX: 290, clientY: 75 })
-    fireEvent.pointerMove(card, { pointerId: 2, pointerType: 'mouse', isPrimary: true, clientX: 80, clientY: 75 })
-    fireEvent.pointerUp(card, { pointerId: 2, pointerType: 'mouse', isPrimary: true, clientX: 80, clientY: 75 })
+
+    await fireEvent.pointerDown(card, {
+      pointerId: 2,
+      pointerType: 'mouse',
+      isPrimary: true,
+      button: 0,
+      clientX: 290,
+      clientY: 75
+    })
+
+    await fireEvent.pointerMove(card, {
+      pointerId: 2,
+      pointerType: 'mouse',
+      isPrimary: true,
+      clientX: 80,
+      clientY: 75
+    })
+
+    await fireEvent.pointerUp(card, {
+      pointerId: 2,
+      pointerType: 'mouse',
+      isPrimary: true,
+      clientX: 80,
+      clientY: 75
+    })
+
     await expect(card).toHaveAttribute('data-state', 'leaving')
-    await waitFor(() => expect(args.onDelete).toHaveBeenCalledTimes(1))
+
+    await waitFor(async (): Promise<void> => {
+      await expect(args.onDelete).toHaveBeenCalledTimes(1)
+    })
+
     await expect(card).toHaveAttribute('data-state', 'closed')
   }
 }
 
 /** Test automatizado: hacia arriba dispara onSwipeUp; el reposo devuelve la tarjeta. */
 export const InteractionVerticalUp: Story = {
-  args: { onSwipeUp: fn(), verticalSwipe: 'up', exitDuration: 180 },
-  play: async ({ canvasElement, args }) => {
+  args: {
+    onSwipeUp: fn(),
+    verticalSwipe: 'up',
+    exitDuration: 180
+  },
+  play: async ({ canvasElement, args }): Promise<void> => {
     const card = within(canvasElement).getByTestId('swipeable-card')
-    fireEvent.pointerDown(card, { pointerId: 3, pointerType: 'mouse', isPrimary: true, button: 0, clientX: 175, clientY: 250 })
-    fireEvent.pointerMove(card, { pointerId: 3, pointerType: 'mouse', isPrimary: true, clientX: 176, clientY: 110 })
-    fireEvent.pointerUp(card, { pointerId: 3, pointerType: 'mouse', isPrimary: true, clientX: 176, clientY: 110 })
-    await waitFor(() => expect(args.onSwipeUp).toHaveBeenCalledTimes(1))
+
+    await fireEvent.pointerDown(card, {
+      pointerId: 3,
+      pointerType: 'mouse',
+      isPrimary: true,
+      button: 0,
+      clientX: 175,
+      clientY: 250
+    })
+
+    await fireEvent.pointerMove(card, {
+      pointerId: 3,
+      pointerType: 'mouse',
+      isPrimary: true,
+      clientX: 176,
+      clientY: 110
+    })
+
+    await fireEvent.pointerUp(card, {
+      pointerId: 3,
+      pointerType: 'mouse',
+      isPrimary: true,
+      clientX: 176,
+      clientY: 110
+    })
+
+    await waitFor(async (): Promise<void> => {
+      await expect(args.onSwipeUp).toHaveBeenCalledTimes(1)
+    })
+
     await expect(card).toHaveAttribute('data-state', 'closed')
   }
 }
 
 /** Test automatizado: cierre automático sin borrar el elemento. */
 export const InteractionAutoClose: Story = {
-  args: { autoClose: true, autoCloseDelay: 350, onDelete: fn() },
-  play: async ({ canvasElement, args }) => {
+  args: {
+    autoClose: true,
+    autoCloseDelay: 350,
+    onDelete: fn()
+  },
+  play: async ({ canvasElement, args }): Promise<void> => {
     const card = within(canvasElement).getByTestId('swipeable-card')
-    fireEvent.pointerDown(card, { pointerId: 4, pointerType: 'mouse', isPrimary: true, button: 0, clientX: 230, clientY: 75 })
-    fireEvent.pointerMove(card, { pointerId: 4, pointerType: 'mouse', isPrimary: true, clientX: 150, clientY: 75 })
-    fireEvent.pointerUp(card, { pointerId: 4, pointerType: 'mouse', isPrimary: true, clientX: 150, clientY: 75 })
+
+    await fireEvent.pointerDown(card, {
+      pointerId: 4,
+      pointerType: 'mouse',
+      isPrimary: true,
+      button: 0,
+      clientX: 230,
+      clientY: 75
+    })
+
+    await fireEvent.pointerMove(card, {
+      pointerId: 4,
+      pointerType: 'mouse',
+      isPrimary: true,
+      clientX: 150,
+      clientY: 75
+    })
+
+    await fireEvent.pointerUp(card, {
+      pointerId: 4,
+      pointerType: 'mouse',
+      isPrimary: true,
+      clientX: 150,
+      clientY: 75
+    })
+
     await expect(card).toHaveAttribute('data-state', 'open-right')
-    await waitFor(() => expect(card).toHaveAttribute('data-state', 'closed'))
+
+    await waitFor(async (): Promise<void> => {
+      await expect(card).toHaveAttribute('data-state', 'closed')
+    })
+
     await expect(args.onDelete).not.toHaveBeenCalled()
   }
 }

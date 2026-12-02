@@ -94,7 +94,7 @@ export const DecreaseBorrow = () => {
     </div>
     <p style={{ maxWidth: 380, textAlign: 'center', fontSize: 12 }}>
       Al decrementar, los cilindros deben bajar. El escalonamiento empieza por la derecha.
-      Al volver a 200, direction="decrease" fuerza el movimiento visual hacia abajo.
+      Al volver a 200, direction=&quot;decrease&quot; fuerza el movimiento visual hacia abajo.
     </p>
   </div>
 }

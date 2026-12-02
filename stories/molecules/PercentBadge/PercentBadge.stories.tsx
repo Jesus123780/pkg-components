@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import { PercentBadge, type PercentBadgeProps } from './index'
+import { PercentBadge } from './index'
 
 const meta: Meta<typeof PercentBadge> = {
   component: PercentBadge,

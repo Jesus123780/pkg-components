@@ -75,7 +75,7 @@ npm install pkg-components
 | `npm run build` | Construye Storybook para producción |
 | `npm run build-storybook` | Alias de build Storybook |
 | `npm run build:components` | Compila stories/compontes con Babel hacia `dist` |
-| `npm run build:tokens` | Genera tokens desde `scripts/build-tokens.js` |
+| `npm run build:tokens` | Genera tokens desde `scripts/build-tokens.ts` |
 | `npm run lint` | Ejecuta ESLint en todo el proyecto |
 | `npm run lint:fix` | Corrige automáticamente problemas de lint |
 | `npm run check:types` | Valida tipos con TypeScript |
@@ -85,6 +85,10 @@ npm install pkg-components
 | `npm run chromatic` | Publica el build para Chromatic |
 | `npm run semantic-release` | Genera releases automáticos |
 | `npm run update:version` | Incrementa versión y prepara commit |
+
+### Lint y tipos
+
+Ejecuta `npm run lint` para revisar el código con ESLint y `npm run check:types` para validar TypeScript. `npm run check:te` ejecuta ambos. Los ejemplos de Storybook permiten tipos inferidos para callbacks y argumentos dinámicos; las utilidades JavaScript de GridStack no reciben reglas que requieren información de tipos de TypeScript. ESLint omite además los artefactos generados de Storybook y la copia vendorizada de Cropper.js.
 
 ---
 
