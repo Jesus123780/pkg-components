@@ -1,14 +1,16 @@
-export const linkRedirect = () => {
-  global.window = Object.create(window)
+export const linkRedirect = (): void => {
+  globalThis.window = Object.create(window)
+
   Object.defineProperty(window, 'location', {
     value: {
       href: 'localhost'
-    },
+    } satisfies Pick<Location, 'href'>,
     writable: true
   })
+
   Object.defineProperty(window, 'crypto', {
     value: {
-      getRandomValues: () => { return 10 }
+      getRandomValues: (): number => 10
     }
   })
 }
