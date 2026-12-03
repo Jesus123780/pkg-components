@@ -1350,47 +1350,25 @@ export const IconEdit: React.FC<IconProps> = ({ size = 24, color }: IconProps) =
   )
 }
 
-export const IconSendMessage: React.FC<IconProps> = ({ size, color }: IconProps) => {
+export const IconSendMessage: React.FC<IconProps> = ({
+  size,
+  color
+}) => {
   return (
     <svg
-      height={size}
-      viewBox='0 0 47.02 39.35'
       width={size}
+      height={size}
+      viewBox='0 0 24 24'
+      fill='none'
+      stroke={color}
+      strokeWidth={1.5}
+      strokeLinecap='round'
+      strokeLinejoin='round'
       xmlns='http://www.w3.org/2000/svg'
+      aria-hidden='true'
     >
-      <defs></defs>
-      <title>Asset 8</title>
-      <g data-name='Layer 2' id='Layer_2'>
-        <g data-name='Layer 2' id='Layer_2-2'>
-          <path
-            d='M45.84,1.13,17.26,26.45l12.08,3.14a1,1,0,0,0,1.17-.51L46,1.26A.1.1,0,0,0,45.84,1.13Z'
-            fill='none'
-            stroke={color}
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            strokeWidth='1px'
-          />
-          <path
-            d='M9.62,23.15l-7.83-2a1,1,0,0,1-.15-2L45.62,1a.06.06,0,0,1,.05.11l-36.05,22,4.86,14.57a1,1,0,0,0,2-.31l.79-11'
-            fill='none'
-            stroke={color}
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            strokeWidth='1px'
-          />
-          <line
-            fill='none'
-            stroke={color}
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            strokeWidth='1px'
-            x1='16.06'
-            x2='23.65'
-            y1='38.35'
-            y2='28.11'
-          />
-        </g>
-      </g>
+      <path d='M19.8 3.4C20.8 3 21.6 3.9 21.2 4.9L15.5 20C15.2 20.9 14 21 13.5 20.2L9.5 14.5L3.8 10.5C3 10 3.1 8.8 4 8.5L19.8 3.4Z' />
+      <path d='M9.5 14.5L16.5 7.5' />
     </svg>
   )
 }

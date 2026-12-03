@@ -7,8 +7,12 @@ import { Column } from '../Column'
 import styles from './styles.module.css'
 
 interface QRCodeProps {
+  excavateImage?: boolean
+  imageSize?: number
   value: string
   innerImg?: string
+  level?: 'L' | 'M' | 'Q' | 'H'
+  marginSize?: number
   size?: number
   withImage?: boolean
 }
@@ -16,7 +20,11 @@ interface QRCodeProps {
 export const ImageQRCode: React.FC<QRCodeProps> = ({
   value = '',
   size = 100,
+  excavateImage = true,
+  imageSize = 60,
   innerImg = '/images/3dstore.png',
+  level = 'Q',
+  marginSize,
   withImage = false
 }): JSX.Element => {
   if (value?.trim() === '') return <></>
@@ -56,7 +64,8 @@ export const ImageQRCode: React.FC<QRCodeProps> = ({
         value={value}
         size={qrSize}
         style={{ width: '100%', height: '100%' }}
-        level="Q" // Nivel de corrección
+        level={level}
+        marginSize={marginSize}
         bgColor={getGlobalStyle('--color-base-white')}
         fgColor={getGlobalStyle('--color-base-black')}
         imageSettings={withImage
@@ -64,9 +73,9 @@ export const ImageQRCode: React.FC<QRCodeProps> = ({
             src: innerImg, // Ruta del logo (puede ser URL o local public/)
             x: undefined, // auto-center
             y: undefined, // auto-center
-            height: 60, // ajusta según tamaño
-            width: 60,
-            excavate: true // crea un fondo blanco detrás de la imagen para legibilidad
+            height: imageSize,
+            width: imageSize,
+            excavate: excavateImage
           }
           : undefined
         }

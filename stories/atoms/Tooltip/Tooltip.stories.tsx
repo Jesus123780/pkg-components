@@ -9,7 +9,7 @@ const meta: Meta<typeof Tooltip> = {
   },
   args: {
     text: 'Tooltip at the top',
-    position: ''
+    position: 'top'
   }
 }
 
@@ -20,7 +20,7 @@ type Story = StoryObj<typeof Tooltip>
 export const Primary: Story = {
   args: {
     text: 'Tooltip',
-    position: ''
+    position: 'top'
   }
 }
 

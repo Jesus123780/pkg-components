@@ -5,129 +5,184 @@ import styled, { css } from 'styled-components'
 
 export * from './PositionTooltip'
 
+type TooltipPosition = 'top' | 'bottom' | 'left' | 'right'
+
 interface TooltipProps {
   text: string
-  position: 'top' | 'bottom' | 'left' | 'right'
+  position?: TooltipPosition
   bottom?: string
   left?: string
   showArrow?: boolean
+  /** Show on hover and keyboard focus. False keeps the tooltip visible. */
   hover?: boolean
-  arrowOffset?: 'top' | 'bottom' | 'left' | 'right'
+  arrowOffset?: TooltipPosition
   rotate?: string
   borderRadius?: string
-  children: React.ReactNode
+  children: React.ReactElement<{ 'aria-describedby'?: string }>
 }
 
-const TooltipContainer = styled.div`
+interface TooltipTextProps {
+  $position: TooltipPosition
+  $bottom?: string
+  $left?: string
+  $showArrow: boolean
+  $hover: boolean
+  $arrowOffset?: TooltipPosition
+  $rotate?: string
+  $borderRadius?: string
+}
+
+const TooltipContainer = styled.span<{ $hover: boolean }>`
   position: relative;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+
+  ${({ $hover }) => $hover && css`
+    &:hover > [role='tooltip'],
+    &:focus-within > [role='tooltip'] {
+      opacity: 1;
+      visibility: visible;
+    }
+  `}
 `
 
-const TooltipText = styled.span<TooltipProps>`
-  background-color: rgba(0, 0, 0, 0.8);
-  color: #fff;
-  text-align: center;
-  border-radius: ${({ borderRadius }) => borderRadius || '4px'};
-  padding: 5px;
+const TooltipText = styled.span<TooltipTextProps>`
   position: absolute;
-  z-index: 99;
-  opacity: ${({ hover }) => (hover ? 0 : 1)};
-  transition: opacity 0.3s, visibility 0.3s;
-  font-size: var(--font-size-base);
-  line-height: 1.4;
-  border-radius: ${({ borderRadius }) => borderRadius || '4px'};
-  border: 1px solid var(--color-primary-red);
-  background-color: var(--color-primary-red);
+  z-index: 1000;
+  display: block;
+  width: max-content;
+  max-width: 220px;
+  padding: 6px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: ${({ $borderRadius }) => $borderRadius ?? '6px'};
+  background: #262626;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   color: #fff;
-  padding: 5px 10px;
-  white-space: nowrap;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  pointer-events: none;
+  opacity: ${({ $hover }) => ($hover ? 0 : 1)};
+  visibility: ${({ $hover }) => ($hover ? 'hidden' : 'visible')};
+  transition: opacity 140ms ease, transform 140ms ease, visibility 140ms ease;
 
-  ${({ position, left, bottom, rotate }) => {
-    if (position === 'top') {
+  ${({ $position, $bottom, $left }) => {
+    if ($position === 'bottom') {
       return css`
-        bottom: ${bottom || '90%'};
-        left: ${left || '80%'};
-        transform: rotate(${rotate || '35deg'});
+        top: calc(100% + 8px);
+        left: ${$left ?? '50%'};
+        transform: translateX(-50%) translateY(-4px);
       `
-    } else if (position === 'bottom') {
-      return css`
-        top: 100%;
-        left: 50%;
-        transform: translateX(-50%);
-      `
-    } else if (position === 'left') {
+    }
+    if ($position === 'left') {
       return css`
         top: 50%;
-        right: 100%;
-        transform: translateY(-50%);
-      `
-    } else if (position === 'right') {
-      return css`
-        top: 50%;
-        left: 100%;
+        right: calc(100% + 8px);
         transform: translateY(-50%);
       `
     }
-  }};
+    if ($position === 'right') {
+      return css`
+        top: 50%;
+        left: calc(100% + 8px);
+        transform: translateY(-50%);
+      `
+    }
+    return css`
+      bottom: ${$bottom ?? 'calc(100% + 8px)'};
+      left: ${$left ?? '50%'};
+      transform: translateX(-50%) translateY(4px);
+    `
+  }}
 
-  ${({ arrowOffset, showArrow, position }) =>
-    showArrow &&
-    css`
-      &:before {
-        content: '';
-        position: absolute;
-        width: 0;
-        height: 0;
-        border-style: solid;
-        border-width: 6px;
-        border-color: transparent;
-        ${arrowOffset && `margin-${arrowOffset}: -6px;`}
-        ${arrowOffset === 'top' || arrowOffset === 'bottom'
-          ? 'border-bottom-color: var(--color-primary-red);'
-          : 'border-right-color: var(--color-primary-red);'}
-        ${position === 'top' && 'top: 100%;'}
-        ${position === 'bottom' && 'bottom: 100%;'}
-        ${position === 'left' && 'right: 100%;'}
-        ${position === 'right' && 'left: 100%;'}
-        transform: translate${arrowOffset === 'top' || arrowOffset === 'bottom'
-          ? 'X'
-          : 'Y'}(-50%);
+  ${({ $showArrow, $position }) => $showArrow && css`
+    &::after {
+      content: '';
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      background: #262626;
+      transform: rotate(45deg);
+    }
+
+    ${$position === 'top' && css`
+      &::after {
+        bottom: -4px;
+        left: calc(50% - 4px);
+        border-right: 1px solid rgba(255, 255, 255, 0.12);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
       }
     `}
 
-  ${({ hover }) =>
-    hover &&
-    css`
-      ${TooltipContainer}:hover & {
-        opacity: 1;
+    ${$position === 'bottom' && css`
+      &::after {
+        top: -4px;
+        left: calc(50% - 4px);
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        border-left: 1px solid rgba(255, 255, 255, 0.12);
       }
     `}
+
+    ${$position === 'left' && css`
+      &::after {
+        top: calc(50% - 4px);
+        right: -4px;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        border-right: 1px solid rgba(255, 255, 255, 0.12);
+      }
+    `}
+
+    ${$position === 'right' && css`
+      &::after {
+        top: calc(50% - 4px);
+        left: -4px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        border-left: 1px solid rgba(255, 255, 255, 0.12);
+      }
+    `}
+  `}
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 `
 
 export const Tooltip: React.FC<TooltipProps> = ({
   text,
-  position,
+  position = 'top',
   bottom,
   left,
   showArrow = true,
-  hover = false,
-  arrowOffset,
-  rotate,
+  hover = true,
+  arrowOffset: _arrowOffset,
+  rotate: _rotate,
   borderRadius,
   children
 }) => {
+  const tooltipId = React.useId()
+  const describedBy = children.props['aria-describedby']
+  const trigger = React.cloneElement(children, {
+    'aria-describedby': [describedBy, tooltipId].filter(Boolean).join(' ')
+  })
+
   return (
-    <TooltipContainer>
-      {children}
+    <TooltipContainer $hover={hover}>
+      {trigger}
       <TooltipText
-        arrowOffset={arrowOffset}
-        borderRadius={borderRadius}
-        bottom={bottom}
-        hover={hover}
-        left={left}
-        position={position}
-        rotate={rotate}
-        showArrow={showArrow}
+        $arrowOffset={_arrowOffset}
+        $borderRadius={borderRadius}
+        $bottom={bottom}
+        $hover={hover}
+        $left={left}
+        $position={position}
+        $rotate={_rotate}
+        $showArrow={showArrow}
+        id={tooltipId}
+        role='tooltip'
       >
         {text}
       </TooltipText>

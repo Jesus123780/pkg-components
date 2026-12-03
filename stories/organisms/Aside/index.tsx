@@ -12,12 +12,12 @@ import React, {
   useState
 } from 'react'
 import { useRouter } from 'next/navigation'
+import { createPortal } from 'react-dom'
 import {
   Button,
   Column,
   Icon,
   Icons,
-  Overline,
   Text
 } from '../../atoms'
 import {
@@ -130,13 +130,40 @@ const MemoAside: React.FC<MemoAsideProps> = ({
   onSelectAccount,
   onAddAccount
 }) => {
+  const panelCollapsed = !isMobile && isCollapsedMenu
+  const mobileOpen = isMobile && collapsed
+  const drawerRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const [portalReady, setPortalReady] = useState(false)
+  const closeMobile = (): void => { setCollapsed?.(false) }
+
+  useEffect(() => { setPortalReady(true) }, [])
+
+  useEffect(() => {
+    if (!mobileOpen || !portalReady) return
+    const previousFocus = document.activeElement
+    const previousOverflow = document.body.style.overflow
+    const previousDrawerState = document.body.getAttribute('data-venty-mobile-aside')
+    document.body.setAttribute('data-venty-mobile-aside', 'open')
+    document.body.style.overflow = 'hidden'
+    closeRef.current?.focus()
+    return () => {
+      document.body.style.overflow = previousOverflow
+      if (previousDrawerState == null) document.body.removeAttribute('data-venty-mobile-aside')
+      else document.body.setAttribute('data-venty-mobile-aside', previousDrawerState)
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+        previousFocus.focus({ preventScroll: true })
+      }
+    }
+  }, [mobileOpen, portalReady])
+
   const can: AsideActions = { ...ALL_ACTIONS, ...canProp }
   const hasQuickActions = can.createProduct || can.createCategory || can.createSale
   const [show, setShow] = useState(false)
   const quickId = useId()
   const quickRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLDivElement>(null)
-  const quickOpen = show && !salesOpen && !isMobile && !isCollapsedMenu
+  const quickOpen = show && !salesOpen && !isMobile && !panelCollapsed
   // Anchored to the "Agregar nuevo" button (not a fixed top/left), so it
   // stays aligned whatever the height of the aside header above it.
   const [quickPos, setQuickPos] = useState<{ top: number, left: number } | null>(null)
@@ -158,7 +185,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
 
   useEffect(() => {
     setShow(false)
-  }, [pathname, salesOpen, isMobile, isCollapsedMenu])
+  }, [pathname, salesOpen, isMobile, panelCollapsed])
 
   useEffect(() => {
     if (!quickOpen) return
@@ -185,10 +212,10 @@ const MemoAside: React.FC<MemoAsideProps> = ({
   }, [isEditingModules, setIsDragDisabled])
   // Reordenar solo tiene sentido con el menú expandido (en colapsado el asa desplazaría los iconos).
   useEffect(() => {
-    if (isCollapsedMenu) setIsEditingModules(false)
-  }, [isCollapsedMenu])
-  const [active, setActive] = useState<boolean | number>(false)
-  const [closedActiveGroup, setClosedActiveGroup] = useState<number | null>(null)
+    if (panelCollapsed || (isMobile && !mobileOpen)) setIsEditingModules(false)
+  }, [panelCollapsed, isMobile, mobileOpen])
+  const [active, setActive] = useState<string | false>(false)
+  const [closedActiveGroup, setClosedActiveGroup] = useState<string | null>(null)
   useEffect(() => { setClosedActiveGroup(null) }, [pathname])
 
   interface DataStore {
@@ -236,21 +263,28 @@ const MemoAside: React.FC<MemoAsideProps> = ({
     }
   }, [setSalesOpen])
 
-  const handleMenu = (index: boolean | number): void => {
-    setActive((prev: boolean | number) => {
-      return index === prev ? false : index
+  const handleMenu = (id: string): void => {
+    setActive(prev => {
+      return id === prev ? false : id
     })
   }
 
   // ---------- Búsqueda en el menú (⌘K / Ctrl K) ----------
   const router = useRouter()
   const [searchOpen, setSearchOpen] = useState(false)
+  const lastLocation = useRef(`${pathname}?${search}`)
+  useEffect(() => {
+    const location = `${pathname}?${search}`
+    if (lastLocation.current !== location && isMobile) setCollapsed?.(false)
+    lastLocation.current = location
+  }, [pathname, search, isMobile, setCollapsed])
+
   const [isMac, setIsMac] = useState(true)
   // Posición fija del tooltip: el Aside recorta (overflow hidden) cualquier cosa absoluta.
   const [tipStyle, setTipStyle] = useState<React.CSSProperties>({})
   const placeTip = (event: React.SyntheticEvent<HTMLButtonElement>): void => {
     const rect = event.currentTarget.getBoundingClientRect()
-    setTipStyle(isCollapsedMenu
+    setTipStyle(panelCollapsed
       ? { left: rect.right + 8, top: rect.top + rect.height / 2 }
       : { right: window.innerWidth - rect.right, top: rect.bottom + 8 })
   }
@@ -329,6 +363,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
       return
     }
     router.push(`/${item.path.replace(/^\/+/, '')}`)
+    if (isMobile) closeMobile()
   }
 
   const handleClickAction = (path: string): void => {
@@ -337,14 +372,17 @@ const MemoAside: React.FC<MemoAsideProps> = ({
       '?goals=true': can.editGoals ? handleOpenGoal : () => {}
     }
 
-    action[path]?.()
+    if ((path === '?time=true' && can.editDeliveryTime) || (path === '?goals=true' && can.editGoals)) {
+      action[path]?.()
+      if (isMobile) closeMobile()
+    }
   }
 
   /** Menu paths may carry a query (`products/products?all=true`); the pathname never does. */
   const isCurrent = (path?: string | null): boolean => {
     if (!path || String(path).startsWith('?')) return false
     const [entryPath, entryQuery = ''] = String(path).split('?')
-    if (`/${entryPath}` !== pathname) return false
+    if (`/${entryPath.replace(/^\/+/, '')}` !== pathname) return false
     if (!entryQuery) return true
     // Entries sharing a pathname (management?tab=roles|employees) also match their query.
     const current = new URLSearchParams(search)
@@ -361,7 +399,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
     const paths = items.map(item => String(item?.smPath ?? '')).filter(path => path && !path.startsWith('?'))
     const exact = paths.find(path => isCurrent(path))
     if (exact) return exact
-    return paths.find(path => `/${path.split('?')[0]}` === pathname && !search) ?? null
+    return paths.find(path => `/${path.split('?')[0].replace(/^\/+/, '')}` === pathname && !search) ?? null
   }
 
   const isDashboardRoute = (currentPathname: DashboardPath | string): boolean => {
@@ -370,32 +408,48 @@ const MemoAside: React.FC<MemoAsideProps> = ({
 
   const hidden = isDashboardRoute(pathname)
 
-  return (
+  const asideContent = (
     <>
-      {isMobile && (
-        <Overline
-          bgColor={getGlobalStyle('--color-background-overline')}
-          onClick={() => setCollapsed?.(!collapsed)}
-          show={collapsed}
-          zIndex={getGlobalStyle('--z-index-99999')}
-        />
+      {mobileOpen && (
+        <div className={styles.mobileBackdrop} aria-hidden='true' onClick={closeMobile} />
       )}
-
       <div
-        className={clsx(styles.containerAside, { [styles.collapsed]: isMobile && collapsed, [styles.rail]: isCollapsedMenu && !isMobile, [styles.withRail]: showRail, [styles.panelHidden]: showRail && isCollapsedMenu })}
-        style={
-          isMobile
-            ? {
-                width: isCollapsedMenu ? '40px' : '80%',
-                zIndex: getGlobalStyle('--z-index-99999')
-              }
-            : {}
-        }
+        ref={drawerRef}
+        className={clsx(styles.containerAside, {
+          [styles.mobileDrawer]: isMobile,
+          [styles.mobileOpen]: mobileOpen,
+          [styles.rail]: panelCollapsed,
+          [styles.withRail]: showRail,
+          [styles.panelHidden]: showRail && panelCollapsed
+        })}
+        role={isMobile ? 'dialog' : undefined}
+        aria-label={isMobile ? 'Menú de navegación' : undefined}
+        aria-hidden={isMobile && !mobileOpen ? true : undefined}
+        onKeyDown={event => {
+          if (!mobileOpen || searchOpen || event.defaultPrevented || !drawerRef.current?.contains(event.target as Node)) return
+          if (event.key === 'Escape') {
+            event.stopPropagation()
+            closeMobile()
+          }
+          if (event.key === 'Tab') {
+            const items = Array.from(drawerRef.current.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, summary, [tabindex]'))
+              .filter(item => item.tabIndex >= 0 && !item.matches(':disabled') && !item.closest('[inert], [aria-hidden="true"]') && item.getClientRects().length > 0 && getComputedStyle(item).visibility !== 'hidden')
+            const first = items[0]
+            const last = items[items.length - 1]
+            if (event.shiftKey && document.activeElement === first && last != null) {
+              event.preventDefault()
+              last.focus()
+            } else if (!event.shiftKey && document.activeElement === last && first != null) {
+              event.preventDefault()
+              first.focus()
+            }
+          }
+        }}
       >
         {showRail && (
           <AppRail
             items={railItems}
-            collapsed={isCollapsedMenu}
+            collapsed={panelCollapsed}
             onTogglePanel={() => handleCollapsedMenu()}
             connected={connected}
             footer={user != null
@@ -420,15 +474,20 @@ const MemoAside: React.FC<MemoAsideProps> = ({
             className={styles.sidebarBody}
           >
             <div className={styles.top}>
-              <div className={clsx(styles['sidebar-header'], { [styles.headerCollapsed]: isCollapsedMenu })}>
-                {!isCollapsedMenu && hasStore && (
+              <div className={clsx(styles['sidebar-header'], { [styles.headerCollapsed]: panelCollapsed })}>
+                {!panelCollapsed && hasStore && (
                   <Link
                     href={`/dashboard/${String(storeName).replace(/ /g, '-')}/${String(dataStore.idStore)}`}
-                    className={styles.headerAvatar}
+                    className={styles.storeIdentity}
                     aria-label={`Ir al perfil de ${String(storeName)}`}
                     title={String(storeName)}
+                    onClick={() => { if (isMobile) closeMobile() }}
                   >
                     <StoreAvatar name={String(storeName)} src={storeLogoUrl} />
+                    <span className={styles.storeIdentityText}>
+                      <span className={styles.storeEyebrow}>Comercio</span>
+                      <span className={styles['sidebar-header-text']}>{storeName}</span>
+                    </span>
                   </Link>
                 )}
                 <button
@@ -452,20 +511,26 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                     </span>
                   </span>
                 </button>
-                <button
-                  type='button'
-                  className={styles['sidebar-header-button']}
-                  aria-label={isCollapsedMenu ? 'Expandir menú' : 'Contraer menú'}
-                  aria-expanded={!isCollapsedMenu}
-                  title={isCollapsedMenu ? 'Expandir menú' : 'Contraer menú'}
-                  onClick={() => handleCollapsedMenu()}
-                >
-                  <Icon
-                    color={getGlobalStyle('--color-icons-gray')}
-                    icon='IconAside'
-                    size={21}
-                  />
-                </button>
+                {isMobile
+                  ? (
+                  <button ref={closeRef} type='button' className={styles['sidebar-header-button']} aria-label='Cerrar menú' onClick={closeMobile}>
+                    <svg aria-hidden='true' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.6' strokeLinecap='round'>
+                      <path d='m6 6 12 12M18 6 6 18' />
+                    </svg>
+                  </button>
+                    )
+                  : (
+                  <button
+                    type='button'
+                    className={styles['sidebar-header-button']}
+                    aria-label={panelCollapsed ? 'Expandir menú' : 'Contraer menú'}
+                    aria-expanded={!panelCollapsed}
+                    title={panelCollapsed ? 'Expandir menú' : 'Contraer menú'}
+                    onClick={handleCollapsedMenu}
+                  >
+                    <Icon color={getGlobalStyle('--color-icons-gray')} icon='IconAside' size={21} />
+                  </button>
+                    )}
               </div>
 
               {isElectron && <NavigationButtons />}
@@ -489,7 +554,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                   className={clsx(styles.quick_options, {
                     [styles.visible]: quickOpen,
                     [styles.hidden]: !quickOpen,
-                    [styles['quick_options--colapsed']]: isCollapsedMenu
+                    [styles['quick_options--colapsed']]: panelCollapsed
                   })}
                 >
                   <p className={styles.quick_title} id={`${quickId}-title`}>Crear nuevo</p>
@@ -540,24 +605,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                 </div>
               </Portal>
 
-              {!isCollapsedMenu && hasStore && (
-                <Link
-                  href={`/dashboard/${String(storeName).replace(/ /g, '-')}/${String(dataStore.idStore)}`}
-                  className={styles.storeIdentity}
-                >
-                  <Text
-                    as='h2'
-                    lineHeight='sm'
-                    className={styles['sidebar-header-text']}
-                    size='3xl'
-                    align='center'
-                  >
-                    {storeName}
-                  </Text>
-                </Link>
-              )}
-
-              {uState === '1' && (
+              {uState === '1' && !panelCollapsed && (
                 <Column>
                   <Text size='sm' align='center'>
                     En pausa programada
@@ -565,7 +613,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                 </Column>
               )}
 
-              {!isCollapsedMenu && hasQuickActions && (
+              {!isMobile && !panelCollapsed && hasQuickActions && (
                 <div ref={triggerRef}>
                   <Button
                     onClick={() => setShow(previous => !previous)}
@@ -577,8 +625,11 @@ const MemoAside: React.FC<MemoAsideProps> = ({
               )}
             </div>
 
-            <Column className={styles['sidebar-header-router']}>
-              {isEditingModules && !isCollapsedMenu && (
+            <div className={styles['sidebar-header-router']} onClickCapture={event => {
+              if (!isMobile || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+              if (event.target instanceof Element && event.target.closest('a[href]')) closeMobile()
+            }}>
+              {isEditingModules && !panelCollapsed && (
                 <p className={styles.editHint}>
                   <Icon icon='IconDragHandle' size={14} />
                   Arrastra desde el asa para reordenar
@@ -597,7 +648,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                       {...provided.droppableProps}
                       ref={provided.innerRef}
                       className={clsx(styles.modulesContainer, {
-                        [styles.modulesEditing]: isEditingModules && !isCollapsedMenu,
+                        [styles.modulesEditing]: isEditingModules && !panelCollapsed,
                         [styles.modulesDraggingOver]: Boolean(dropSnapshot?.isDraggingOver)
                       })}
                     >
@@ -616,14 +667,14 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                             key={draggableId}
                             draggableId={draggableId}
                             index={index}
-                            isDragDisabled={!isEditingModules || isCollapsedMenu}
+                            isDragDisabled={!isEditingModules || panelCollapsed}
                           >
                             {(dragProvided: any, dragSnapshot: any) => (
                               <div
                                 ref={dragProvided.innerRef}
                                 {...dragProvided.draggableProps}
                                 className={clsx(styles.containerOption, {
-                                  [styles.editing]: isEditingModules && !isCollapsedMenu,
+                                  [styles.editing]: isEditingModules && !panelCollapsed,
                                   [styles.dragging]: Boolean(dragSnapshot?.isDragging),
                                   [styles.optionActive]: isActive || hasActiveChild
                                 })}
@@ -653,13 +704,13 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                                     action={action}
                                     mIcon={module?.mIcon}
                                     mName={module?.mName}
-                                    collapsed={isCollapsedMenu}
+                                    collapsed={panelCollapsed}
                                     motion={!isEditingModules}
                                   />
                                 )}
 
                                 {/* Colapsado: los submódulos se muestran como iconos para no perder accesos. */}
-                                {existSubModules && isCollapsedMenu && (
+                                {existSubModules && panelCollapsed && (
                                   <div className={styles.collapsedGroup} role='group' aria-label={module?.mName}>
                                     {subModules.map((item: any, subIndex: number) => {
                                       const subPath = String(item?.smPath ?? '')
@@ -682,19 +733,19 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                                 )}
 
                                 <div>
-                                  {existSubModules && !isCollapsedMenu && (
+                                  {existSubModules && !panelCollapsed && (
                                     <Options
                                       size={10}
-                                      active={index === active || (active === false && hasActiveChild && closedActiveGroup !== index)}
+                                      active={draggableId === active || (active === false && hasActiveChild && closedActiveGroup !== draggableId)}
                                       handleClick={() => {
-                                        if (active === false && hasActiveChild && closedActiveGroup !== index) {
-                                          setClosedActiveGroup(index)
+                                        if (active === false && hasActiveChild && closedActiveGroup !== draggableId) {
+                                          setClosedActiveGroup(draggableId)
                                         } else {
-                                          setClosedActiveGroup(hasActiveChild && active === index ? index : null)
-                                          handleMenu(index)
+                                          setClosedActiveGroup(hasActiveChild && active === draggableId ? draggableId : null)
+                                          handleMenu(draggableId)
                                         }
                                       }}
-                                      index={active}
+                                      index={index}
                                       icon={module?.mIcon && module.mIcon in Icons ? module.mIcon : 'IconTicket'}
                                       label={module.mName}
                                       className={styles.navGroup}
@@ -733,40 +784,41 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                 </Droppable>
               </DragDropContext>
 
-              {!isCollapsedMenu && !isEditingModules && (
-                <AsideRecents entries={navEntries} pathname={String(pathname)} scope={String(dataStore?.idStore ?? 'default')} />
+              {!panelCollapsed && !isEditingModules && (
+                <AsideRecents entries={navEntries} pathname={String(pathname)} scope={String(dataStore?.idStore ?? 'default')} collapsible={isMobile} />
               )}
 
-              {can.editModules && !isCollapsedMenu && (
-                <div className={styles.editToggle}>
+            </div>
+          </div>
+
+          <div className={styles.footerMeta}>
+            {can.editModules && !panelCollapsed && (
+              <div className={styles.editToggle}>
                 <ToggleSwitch
                   size='small'
                   checked={isEditingModules}
-                  id='edit_modules'
-                  label={isCollapsedMenu ? '' : 'Editar menú'}
-                  onChange={() => setIsEditingModules((previous) => !previous)}
+                  id={`edit_modules_${quickId}`}
+                  label='Editar menú'
+                  onChange={setIsEditingModules}
                   successColor='green'
                 />
-                </div>
-              )}
-            </Column>
-          </div>
-
-          <div className={styles.status}>
-            <Pulse active={connected} />
-          </div>
-
-          {!isCollapsedMenu && (
-            <div className={styles['sidebar-footer']}>
-              <span>Versión {version} · UI {packageJson.version}</span>
-              <span>Lógica {logicalVersion}</span>
+              </div>
+            )}
+            <div className={styles.status}>
+              <Pulse active={connected} />
             </div>
-          )}
+            {!panelCollapsed && (
+              <details className={styles['sidebar-footer']}>
+                <summary>Versión {version}</summary>
+                <span>UI {packageJson.version} · Lógica {logicalVersion}</span>
+              </details>
+            )}
+          </div>
 
-          {user != null && !showRail && (
+          {user != null && !showRail && mobileOpen && (
             <UserMenu
               user={user}
-              compact={isCollapsedMenu}
+              compact={panelCollapsed}
               settingsHref={can.viewSettings ? settingsHref : null}
               profileHref={profileHref}
               onLogout={onLogout}
@@ -779,6 +831,10 @@ const MemoAside: React.FC<MemoAsideProps> = ({
       </div>
     </>
   )
+
+  return isMobile
+    ? portalReady ? createPortal(asideContent, document.body) : null
+    : asideContent
 }
 
 export interface AsideActions {

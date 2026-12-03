@@ -146,16 +146,9 @@ export const Match = (dato1: any, dato2: any) => {
 }
 
 export const isEmail = (email: string) => {
-  const validar = /^[-\w.%+]{1,64}@[a-z0-9-]{1,63}\.[a-z]{2,63}$/
-  if (
-    !validar.test(email) &&
-    email !== '' &&
-    email !== undefined &&
-    email !== null
-  ) {
-    return true
-  }
-  return email !== email.toLowerCase()
+  const value = email?.trim()
+  const emailPattern = /^[-\w.%+]{1,64}@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i
+  return Boolean(value && !emailPattern.test(value))
 }
 
 export const passwordConfirm = (value: string, valueConfirm: string) => { return !(value === valueConfirm) }
