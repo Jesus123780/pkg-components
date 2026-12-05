@@ -183,10 +183,6 @@ export const BannerStore: React.FC<IBannerStore> = ({
 
   const categoryName = store?.cateStore?.cName || ''
 
-  const bannerTitle = isEmtySchedules
-    ? `${categoryName} - ${storeName}`
-    : `${categoryName} - ${open || ''}`
-
   // --------------------------------------------------
   // RENDER
   // --------------------------------------------------
@@ -216,9 +212,11 @@ export const BannerStore: React.FC<IBannerStore> = ({
       )}
 
       {/* BANNER */}
-      {isLoading ? (
+      {isLoading
+        ? (
         <Skeleton height={isMobile ? 118 : 250} />
-      ) : (
+          )
+        : (
         <div
           className={`
             ${styles['merchant-banner__status']}
@@ -254,11 +252,22 @@ export const BannerStore: React.FC<IBannerStore> = ({
               className={styles['merchant-banner__status-title']}
               color='white'
             >
-              {bannerTitle}
+              <span className={styles['merchant-banner__title-line']}>
+                {categoryName}
+              </span>
+              <span className={styles['merchant-banner__title-line']}>
+                {storeName}
+              </span>
+              {!isEmtySchedules && (
+                <span className={styles['merchant-banner__title-line']}>
+                  <Icon icon='time' size={16} color='currentColor' />
+                  {open}
+                </span>
+              )}
             </Text>
           </div>
         </div>
-      )}
+          )}
 
       {/* BANNER ACTIONS */}
       {isEdit && (

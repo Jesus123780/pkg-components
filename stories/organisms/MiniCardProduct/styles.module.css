@@ -11,6 +11,46 @@
   transition: .5s cubic-bezier(.175,.885,.32,1.275);
 }
 
+.productCardHighlighted::before,
+.productCardHighlighted::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: '';
+  pointer-events: none;
+  border-left: 2px solid var(--color-background-primary, #ea1d2c);
+  border-bottom: 2px solid var(--color-background-primary, #ea1d2c);
+  border-radius: inherit;
+  animation: drawProductCardBorder 380ms linear both;
+}
+
+.productCardHighlighted::after {
+  transform: rotate(180deg);
+}
+
+@keyframes drawProductCardBorder {
+  0% {
+    clip-path: inset(
+      var(--border-radius-sm, 8px)
+      calc(100% - var(--border-radius-sm, 8px))
+      calc(100% - var(--border-radius-sm, 8px))
+      0
+    );
+  }
+
+  12% {
+    clip-path: inset(0 calc(100% - var(--border-radius-sm, 8px)) 82% 0);
+  }
+
+  72% {
+    clip-path: inset(0 calc(100% - var(--border-radius-sm, 8px)) 0 0);
+  }
+
+  100% {
+    clip-path: inset(0);
+  }
+}
+
 .product-card-content {
   position: relative;
   display: flex;
@@ -128,22 +168,20 @@
 }
 
 .stock_container {
-  position: absolute;
-  top: 85px;
-  left: 50%;
-  transform: translateX(-50%);
+  /* Keep the overlap on the image while letting wrapped stock text reserve its own height. */
+  position: relative;
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 87%;
+  box-sizing: border-box;
+  width: 100%;
   min-height: 32px;
+  margin-top: calc(-20px - var(--spacing-sm, 8px));
   padding: 0.1875rem 0.5rem;
-  width: 89%;
-  left: 49%;
   background: var(--color-base-white);
   border: var(--border-width-xs) solid var(--color-neutral-gray);
   border-radius: 0 0 var(--border-radius-sm) var(--border-radius-sm);
-  z-index: var(--z-index-50);
 }
 
 .stock_row {
@@ -476,6 +514,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .productCardHighlighted::before,
+  .productCardHighlighted::after {
+    animation: none;
+  }
+
   .product_edit_float { transition: none; }
   .product_edit_float:hover { transform: none; }
 }
@@ -491,10 +534,4 @@
   white-space: normal;
   text-overflow: clip;
   text-align: center;
-}
-
-/* La caja de stock cuelga sobre el borde inferior de la imagen: reserva su alto
-   para que el precio y el nombre no queden debajo de ella. */
-.with_stock .product-card-image__container {
-  margin-bottom: var(--spacing-md, 12px);
 }

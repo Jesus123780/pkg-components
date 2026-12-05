@@ -88,6 +88,7 @@ import {
   IconMasterCardSimple,
   IconDollar,
   IconTransfer,
+  IconTransferStore,
   IconDrink,
   IconSandwich,
   IconLunch,
@@ -127,12 +128,23 @@ import {
   IconShield,
   IconLock,
   IconActivity,
+  IconMenu,
   IconReload,
   IconDelivery,
   IconCashRegister,
   IconSalesReconciliation,
   IconRefund,
-  IconArrowUpRight
+  IconRounding,
+  IconChange,
+  IconSplitPayment,
+  IconLedgerEntry,
+  IconDotsVertical,
+  IconArrowUpRight,
+  IconBanknote,
+  IconCreditCard,
+  IconGlobe,
+  IconPower,
+  IconRestore
 } from '../../../assets'
 
 type IconMap = Record<string, FC<IconProps>>
@@ -212,6 +224,7 @@ export const Icons: IconMap = {
   IconEditComment,
   IconMasterCardSimple,
   IconTransfer,
+  IconTransferStore,
   IconCancel,
   IconDollar,
   IconArrowBottom,
@@ -268,13 +281,24 @@ export const Icons: IconMap = {
   IconSendMessageV2,
   IconShield,
   IconLock,
+  IconPower,
+  IconRestore,
   IconActivity,
+  IconMenu,
   IconReload,
   IconDelivery,
   IconCashRegister,
   IconSalesReconciliation,
   IconRefund,
-  IconArrowUpRight
+  IconRounding,
+  IconChange,
+  IconSplitPayment,
+  IconLedgerEntry,
+  IconDotsVertical,
+  IconArrowUpRight,
+  IconBanknote,
+  IconCreditCard,
+  IconGlobe
 }
 
 const GetIcon = (key: string): FC<IconProps> | null => {

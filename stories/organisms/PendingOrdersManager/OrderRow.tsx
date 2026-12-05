@@ -15,6 +15,7 @@ export const STATUS_TAG: Record<PendingOrderStatus, { label: string, background:
 interface OrderRowProps {
   order: PendingOrderListItem
   selected: boolean
+  focusable?: boolean
   now: number
   onSelect: (orderId: string) => void
   onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => void
@@ -26,7 +27,7 @@ interface OrderRowProps {
  * @param props Orden y estado de selección.
  * @returns Opción del listbox.
  */
-export const OrderRow: React.FC<OrderRowProps> = ({ order, selected, now, onSelect, onKeyDown }) => {
+export const OrderRow: React.FC<OrderRowProps> = ({ order, selected, focusable, now, onSelect, onKeyDown }) => {
   const status = STATUS_TAG[order.status]
   const locked = order.lockedByOther === true
   const units = unitsOf(order.products)
@@ -39,7 +40,7 @@ export const OrderRow: React.FC<OrderRowProps> = ({ order, selected, now, onSele
       role='option'
       id={`pending-order-${order.id}`}
       aria-selected={selected}
-      tabIndex={selected ? 0 : -1}
+      tabIndex={selected || focusable ? 0 : -1}
       className={styles.row}
       data-selected={selected}
       onClick={() => { onSelect(order.id) }}

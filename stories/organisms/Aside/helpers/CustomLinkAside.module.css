@@ -54,7 +54,7 @@
 }
 
 /* Label: fades/slides when the menu collapses */
-.link > span:last-child {
+.link > span:nth-child(2) {
   flex: 1 1 auto;
   min-width: 0;
   max-width: 220px;
@@ -121,7 +121,7 @@
   padding: 0;
 }
 
-.collapsed .link > span:last-child {
+.collapsed .link > span:nth-child(2) {
   flex: 0 0 auto;
   max-width: 0;
   opacity: 0;
@@ -146,20 +146,17 @@
 .noMotion .link,
 .noMotion .link > span { transition: none; }
 
-.containerOption_count--notification {
-  position: absolute;
-  top: 4px;
-  right: 8px;
-  display: grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background-color: var(--color-primary-red);
-  color: var(--color-text-white);
-  font-size: 11px;
-  font-weight: var(--font-weight-semibold);
+/* ---------- Badge (counter) ----------
+   Inline: a flex item after the label, so it can never be clipped and the
+   label truncates before it. Corner: over the icon of the collapsed button. */
+
+.link > .badge[data-placement='inline'] {
+  margin-inline-start: auto;
+}
+
+.collapsed .link > .badge[data-placement='corner'] {
+  top: -2px;
+  right: -2px;
 }
 
 @keyframes navIndicator {
@@ -170,7 +167,7 @@
 @media (prefers-reduced-motion: reduce) {
   .link,
   .link > span,
-  .collapsed .link > span:last-child { transition: none; }
+  .collapsed .link > span:nth-child(2) { transition: none; }
   .wrapperActive .link::before { animation: none; }
   .wrapper .link:hover > span:first-child { transform: none; }
 }

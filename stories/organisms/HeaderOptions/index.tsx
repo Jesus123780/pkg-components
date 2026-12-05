@@ -1,19 +1,19 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   Icon,
-  Overline,
-  Text
+  Overline
 } from '../../atoms'
-import { FinancialActivityList, type FinancialActivityEntry, ThemeToggle } from '../../molecules'
+import { FinancialActivityList, type FinancialActivityEntry, ToggleSwitch } from '../../molecules'
 import { getGlobalStyle } from '../../../helpers'
 import { LogoutConfirmDialog } from '../Aside/LogoutConfirmDialog'
 import { type AsideUser, getDisplayName, getInitials } from '../Aside/UserMenu'
 import styles from './styles.module.css'
 
 interface OptionsProps {
+  compact?: boolean
   userConsent?: NotificationPermission
   pushNotificationSupported: boolean
   userSubscription?: PushSubscription | null
@@ -68,6 +68,7 @@ const writeSeen = (key: string, value: number): void => {
 }
 
 export const Options = ({
+  compact = false,
   userConsent,
   pushNotificationSupported,
   userSubscription,
@@ -95,21 +96,27 @@ export const Options = ({
   showActivity = true,
   showFinancialActivity = true
 }: OptionsProps) => {
-  const [openIndex, setOpenIndex] = useState<number | false>(false)
+  const [panelOpen, setPanelOpen] = useState(false)
+  const panelId = useId()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const closePanel = useCallback(() => {
+    setPanelOpen(false)
+    triggerRef.current?.focus()
+  }, [])
   const [confirmLogout, setConfirmLogout] = useState(false)
   const [seenUntil, setSeenUntil] = useState(0)
   useEffect(() => { setSeenUntil(readSeen(activitySeenKey)) }, [activitySeenKey])
-  const unseenIds = useMemo(() => new Set((showFinancialActivity ? financialActivity : [])
-    .filter(item => Date.parse(item.occurredAt) > seenUntil).map(item => item.id)), [financialActivity, seenUntil, showFinancialActivity])
+  const unseenIds = useMemo(() => new Set((showActivity && showFinancialActivity ? financialActivity : [])
+    .filter(item => Date.parse(item.occurredAt) > seenUntil).map(item => item.id)), [financialActivity, seenUntil, showActivity, showFinancialActivity])
   // Opening the panel marks everything shown as seen (the "Nuevo" marks stay visible until it closes).
   useEffect(() => {
-    if (openIndex !== 2 || financialActivity.length === 0) return
+    if (!panelOpen || !showActivity || !showFinancialActivity || financialActivity.length === 0) return
     const newest = Math.max(...financialActivity.map(item => Date.parse(item.occurredAt) || 0))
     if (newest > readSeen(activitySeenKey)) writeSeen(activitySeenKey, newest)
-  }, [openIndex, financialActivity, activitySeenKey])
-  useEffect(() => { if (openIndex !== 2) setSeenUntil(readSeen(activitySeenKey)) }, [openIndex, activitySeenKey])
-  const toggleIndex = (current: number | false, next: number): number | false =>
-    current === next ? false : next
+  }, [panelOpen, financialActivity, activitySeenKey, showActivity, showFinancialActivity])
+  useEffect(() => { if (!panelOpen) setSeenUntil(readSeen(activitySeenKey)) }, [panelOpen, activitySeenKey])
   const isConsentGranted = userConsent === 'granted'
   const hasBrowserSubscription = Boolean(userSubscription)
   const hasServerSubscription = Boolean(pushServerSubscriptionId)
@@ -120,20 +127,35 @@ export const Options = ({
       ? 'blocked'
       : canSendTest ? 'active' : isConsentGranted ? 'pending' : 'inactive'
 
-  // Escape closes the panel wherever the focus is (usually still on the trigger).
   useEffect(() => {
-    if (openIndex === false) return
+    if (!panelOpen) return
+    if (!showActivity && !compact) {
+      setPanelOpen(false)
+      return
+    }
+    closeRef.current?.focus()
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setOpenIndex(false)
+      if (event.defaultPrevented) return
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        closePanel()
+      } else if (event.key === 'Tab') {
+        const controls = Array.from(panelRef.current?.querySelectorAll<HTMLElement>('button, input, a[href], [tabindex]') ?? [])
+          .filter(control => !control.matches(':disabled') && control.tabIndex >= 0 && control.getClientRects().length > 0)
+        const first = controls[0]
+        const last = controls[controls.length - 1]
+        if (event.shiftKey && (document.activeElement === first || !panelRef.current?.contains(document.activeElement))) {
+          event.preventDefault()
+          last?.focus()
+        } else if (!event.shiftKey && (document.activeElement === last || !panelRef.current?.contains(document.activeElement))) {
+          event.preventDefault()
+          first?.focus()
+        }
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [openIndex])
-
-  const handleToggle = useCallback(
-    (index: number) => setOpenIndex(previous => toggleIndex(previous, index)),
-    []
-  )
+  }, [closePanel, compact, panelOpen, showActivity])
 
   const handleEnableNotifications = async (): Promise<void> => {
     if (loadingPush) return
@@ -181,13 +203,32 @@ export const Options = ({
               ? 'El permiso está concedido. Completa la suscripción para registrar este dispositivo.'
               : 'Activa las notificaciones para recibir novedades y actualizaciones.'
 
+  const themeControl = (
+    <ToggleSwitch
+      checked={theme === 'dark'}
+      label='Tema oscuro'
+      onChange={toggleTheme}
+      successColor='white'
+      iconLeft='IconSun'
+      iconRight='IconMoon'
+      size={compact ? 'small' : 'medium'}
+    />
+  )
+  const settingsLink = settingsHref != null && (
+    <Link className={styles.footerLink} href={settingsHref} onClick={closePanel}>
+      <Icon icon='IconConfig' size={18} color='var(--color-icons-primary)' />
+      <span>Configuración</span>
+      <span className={styles.chevron} aria-hidden='true'>›</span>
+    </Link>
+  )
+
   return (
-    <div className={styles.container}>
-      <Overline show={Boolean(openIndex)} onClick={() => setOpenIndex(false)} />
+    <div className={`${styles.container} ${compact ? styles.compact : ''}`}>
+      <Overline show={panelOpen} onClick={closePanel} />
 
       {showOrders && <button
         type='button'
-        className={styles.buttonOption}
+        className={`${styles.buttonOption} ${styles.inlineOrders}`}
         onClick={() => setIsOpenOrder(true)}
         aria-label={`Abrir pedidos${countOrders ? ` (${countOrders} pendientes)` : ''}`}
       >
@@ -199,15 +240,18 @@ export const Options = ({
         )}
       </button>}
 
-      <button
-        type='button'
-        className={styles.buttonOption}
-        onClick={() => setConfirmLogout(true)}
-        aria-label='Cerrar sesión'
-        aria-haspopup='dialog'
-      >
-        <Icon icon='IconLogout' size={20} color={getGlobalStyle('--color-icons-primary')} />
-      </button>
+      {!compact && (
+        <button
+          type='button'
+          className={styles.buttonOption}
+          onClick={() => setConfirmLogout(true)}
+          aria-label='Cerrar sesión'
+          aria-haspopup='dialog'
+        >
+          <Icon icon='IconLogout' size={20} color={getGlobalStyle('--color-icons-primary')} />
+        </button>
+      )}
+
       <LogoutConfirmDialog
         open={confirmLogout}
         user={logoutUser != null ? { displayName: getDisplayName(logoutUser), email: logoutUser.email, avatar: logoutUser.avatar, initials: getInitials(getDisplayName(logoutUser)) } : null}
@@ -217,15 +261,19 @@ export const Options = ({
         }}
       />
 
-      {showActivity && <button
+      {(showActivity || compact) && <button
         type='button'
         className={styles.buttonOption}
-        onClick={() => handleToggle(2)}
-        aria-label={`Abrir notificaciones${unseenIds.size ? ` (${unseenIds.size} nuevas)` : ''}`}
-        aria-expanded={openIndex === 2}
+        ref={triggerRef}
+        onClick={() => { if (panelOpen) closePanel(); else setPanelOpen(true) }}
+        aria-label={showActivity ? `Abrir notificaciones y acciones${unseenIds.size ? ` (${unseenIds.size} nuevas)` : ''}` : 'Abrir acciones del encabezado'}
+        aria-haspopup='dialog'
+        aria-controls={panelId}
+        title={showActivity ? 'Centro de actividad y acciones' : 'Acciones del encabezado'}
+        aria-expanded={panelOpen}
       >
         <Icon
-          icon='IconShopping'
+          icon='IconDotsVertical'
           size={20}
           color={getGlobalStyle('--color-icons-primary')}
         />
@@ -234,37 +282,58 @@ export const Options = ({
         )}
       </button>}
 
-      {/* Use a div instead of nesting a button if ThemeToggle renders its own button. */}
-      <div className={styles.buttonOption}>
-        <ThemeToggle defaultDark={theme === 'dark'} onChange={toggleTheme} />
-      </div>
+      {!compact && <div className={`${styles.buttonOption} ${styles.inlineTheme}`}>{themeControl}</div>}
 
       <div
-        className={`${styles.panel} ${openIndex === 2 ? styles.show : styles.hidden}`}
+        className={styles.panel}
+        id={panelId}
+        hidden={!panelOpen}
+        ref={panelRef}
         role='dialog'
-        aria-label='Centro de actividad'
-        aria-hidden={openIndex !== 2}
+        aria-modal='true'
+        aria-labelledby={`${panelId}-title`}
       >
         <header className={styles.panelHeader}>
-          <Text as='h2' weight='semibold' size='lg'>Centro de actividad</Text>
+          <h2 id={`${panelId}-title`} className={styles.panelTitle}>{showActivity ? 'Centro de actividad' : 'Acciones del encabezado'}</h2>
           <button
             type='button'
             className={styles.iconButton}
-            onClick={() => setOpenIndex(false)}
-            aria-label='Cerrar'
+            ref={closeRef}
+            onClick={closePanel}
+            aria-label='Cerrar panel'
           >
             <Icon icon='IconCancel' size={14} color={getGlobalStyle('--color-icons-gray')} />
           </button>
         </header>
 
-        <section className={styles.card} aria-labelledby='push-title'>
+        {compact && <div className={styles.panelActions}>
+          {showOrders && (
+            <button type='button' className={`${styles.footerLink} ${styles.panelOrders}`} onClick={() => { closePanel(); setIsOpenOrder(true) }}>
+              <Icon icon='IconNotification' size={18} color='var(--color-icons-primary)' />
+              <span>Abrir pedidos{countOrders > 0 ? ` (${countOrders} pendientes)` : ''}</span>
+            </button>
+          )}
+          <div className={styles.footerLink}>{themeControl}</div>
+          {settingsLink}
+          <button
+            type='button'
+            className={styles.footerLink}
+            aria-haspopup='dialog'
+            onClick={() => { closePanel(); setConfirmLogout(true) }}
+          >
+            <Icon icon='IconLogout' size={18} color='var(--color-icons-primary)' />
+            <span>Cerrar sesión</span>
+          </button>
+        </div>}
+
+        {showActivity && <section className={styles.card} aria-labelledby={`${panelId}-push`}>
           <div className={styles.cardHead}>
             <span className={styles.iconBubble} aria-hidden='true'>
               <Icon icon='IconNotification' size={18} color={getGlobalStyle('--color-icons-primary')} />
             </span>
             <div className={styles.cardText}>
               <div className={styles.cardTitleRow}>
-                <h3 id='push-title' className={styles.cardTitle}>Notificaciones push</h3>
+                <h3 id={`${panelId}-push`} className={styles.cardTitle}>Notificaciones push</h3>
                 <span className={styles.pill} data-state={pushState} role='status'>{PUSH_STATE_LABEL[pushState]}</span>
               </div>
               <p className={styles.cardDescription}>{permissionDescription}</p>
@@ -304,26 +373,21 @@ export const Options = ({
               )}
             </div>
           )}
-        </section>
+        </section>}
 
-        {showFinancialActivity && <section className={styles.activity} aria-labelledby='activity-title'>
+        {showActivity && showFinancialActivity && <section className={styles.activity} aria-labelledby={`${panelId}-activity`}>
           <div className={styles.sectionHeader}>
-            <h3 id='activity-title' className={styles.cardTitle}>Actividad financiera</h3>
+            <h3 id={`${panelId}-activity`} className={styles.cardTitle}>Actividad financiera</h3>
             {unseenIds.size > 0 && <span className={styles.pill} data-state='new'>{unseenIds.size} nuevas</span>}
           </div>
           <FinancialActivityList
             items={financialActivity}
             loading={financialActivityLoading}
-            onOpenSale={onOpenSale === undefined ? undefined : (reference) => { setOpenIndex(false); onOpenSale(reference) }}
+            onOpenSale={onOpenSale === undefined ? undefined : (reference) => { closePanel(); onOpenSale(reference) }}
             unseenIds={unseenIds}
           />
         </section>}
-
-        {settingsHref != null && <Link className={styles.footerLink} href={settingsHref} onClick={() => setOpenIndex(false)}>
-          <Icon icon='IconConfig' size={18} color={getGlobalStyle('--color-icons-primary')} />
-          <span>Configuración</span>
-          <span className={styles.chevron} aria-hidden='true'>›</span>
-        </Link>}
+        {!compact && settingsLink}
       </div>
     </div>
   )

@@ -18,11 +18,15 @@ export interface ActiveLinkProps {
   action?: boolean
   disabled?: boolean
   title?: string
+  /** Accessible name when it differs from the visible `name` (e.g. with a counter). */
+  ariaLabel?: string
+  /** Content after the label, inside the link (e.g. a counter). */
+  trailing?: React.ReactNode
 }
 
 export const ActiveLink: React.FC<ActiveLinkProps> = ({
   activeClassName, className, href, name, currentPath = false,
-  mIcon = '', onClick, action = false, disabled = false, title
+  mIcon = '', onClick, action = false, disabled = false, title, ariaLabel, trailing
 }) => {
   const active = currentPath && !action
   const color = getGlobalStyle(active ? '--color-icons-primary' : '--color-icons-gray')
@@ -45,7 +49,7 @@ export const ActiveLink: React.FC<ActiveLinkProps> = ({
       aria-current={active ? 'page' : undefined}
       aria-disabled={disabled || undefined}
       tabIndex={disabled ? -1 : undefined}
-      aria-label={name}
+      aria-label={ariaLabel ?? name}
       title={title}
       style={className ? undefined : { color }}
     >
@@ -53,6 +57,7 @@ export const ActiveLink: React.FC<ActiveLinkProps> = ({
         <Icon size={20} width={20} height={20} color={color} icon={mIcon} />
       </span>
       <span className={styles['ellipsis-text']}>{name}</span>
+      {trailing}
     </Link>
   )
 }

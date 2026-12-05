@@ -1,7 +1,7 @@
 import styled from 'styled-components'
 import { type QuantityButtonProps } from './types'
 
-export const ContainerQuantity = styled.div<QuantityButtonProps>`
+export const ContainerQuantity = styled.div<Pick<QuantityButtonProps, 'border' | 'margin' | 'width'>>`
   display: inline-flex;
   border: ${({ border }) => {
     return border ?? '1px solid #dcdcdc'

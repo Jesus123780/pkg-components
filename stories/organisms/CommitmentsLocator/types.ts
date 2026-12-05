@@ -1,12 +1,7 @@
 export type CommitmentLocationSource = 'TABLE' | 'WAITLIST'
 export type CommitmentLocationAccess = 'ALLOWED' | 'DENIED'
 export type CommitmentLocationReason = 'HANDLER' | 'CREATOR' | 'FULL_ACCESS' | 'OTHER_HANDLER' | 'UNKNOWN_HANDLER' | 'ANOMALY_REVIEW'
-export type CommitmentLocationAnomaly =
-  | 'ORPHAN_RESERVATION'
-  | 'CLOSED_TABLE_WITH_ACTIVE_RESERVATIONS'
-  | 'COMPLETED_SALE_WITH_ACTIVE_RESERVATIONS'
-  | 'INVALID_RESERVATION_REFERENCE'
-  | 'UNKNOWN_OWNER'
+export type CommitmentLocationAnomaly = 'ORPHAN_RESERVATION' | 'CLOSED_TABLE_WITH_ACTIVE_RESERVATIONS' | 'COMPLETED_SALE_WITH_ACTIVE_RESERVATIONS' | 'INVALID_RESERVATION_REFERENCE' | 'UNKNOWN_OWNER'
 
 export interface CommitmentLocation {
   key: string
@@ -15,7 +10,6 @@ export interface CommitmentLocation {
   since: string
   access: CommitmentLocationAccess
   reason: CommitmentLocationReason
-  /** Reservation without a live origin (administrative review). */
   anomaly?: CommitmentLocationAnomaly | null
   detail: {
     tableId: string | null
@@ -25,6 +19,9 @@ export interface CommitmentLocation {
     customerName: string | null
     reference: string | null
     status: string | null
+    createdAt?: string | null
+    updatedAt?: string | null
+    channel?: string | null
     handlers: Array<{ userId: string, name: string | null }>
   } | null
 }
@@ -33,9 +30,7 @@ export interface CommitmentLocatorData {
   totalOutstanding: number
   deniedOutstanding: number
   viewerIsSuperAdmin: boolean
-  /** Full scope on tabs and waitlist (owner or read_all on both). */
   viewerHasFullAccess?: boolean
-  /** Physical / committed / onHand − reserved (not clamped) of the unit. */
   onHand?: number
   reserved?: number
   available?: number
@@ -48,21 +43,16 @@ export interface CommitmentsLocatorProps {
   show: boolean
   onHide: () => void
   productName?: string
-  /** Server answer (access already decided there). */
   locator: CommitmentLocatorData | null
   loading?: boolean
-  /** Human message when the request failed. */
   error?: string | null
   onRetry?: () => void
-  /** Link to the floor with the table selected. */
   tableHref?: (tableId: string) => string
-  /** Opens the POS waitlist. */
-  onOpenPending?: () => void
-  /** Reference time (tests). */
+  onOpenPending?: (orderId: string) => void
   now?: number
-  /**
-   * Administrative release of anomalous reservations (full scope only). dryRun=true previews.
-   * Without it the action is not shown.
-   */
   onReleaseAnomalies?: (dryRun: boolean) => Promise<{ success: boolean, message: string, released: number, origins: unknown[] }>
+  /** Optional: only true when the caller has confirmed a live subscription. */
+  liveConnected?: boolean
+  /** Optional: server/client timestamp of last successful data fetch, ISO 8601. */
+  lastUpdatedAt?: string | null
 }

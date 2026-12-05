@@ -55,6 +55,7 @@ export interface PendingOrderEdit {
 
 export interface PendingOrdersManagerProps {
   show: boolean
+  initialOrderId?: string | null
   onHide: () => void
   orders?: PendingOrderListItem[]
   pendingOrdersCount?: number

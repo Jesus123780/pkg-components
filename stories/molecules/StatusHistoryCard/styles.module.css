@@ -1,0 +1,78 @@
+.from { color: var(--color-text-gray-light); font-weight: var(--font-weight-regular); }
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-xl);
+  width: auto;
+  color: var(--color-text-error);
+  font-size: var(--font-size-sm);
+}
+
+.link,
+.more {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.link:focus-visible,
+.more:focus-visible { outline: 2px solid var(--color-secondary-blue); outline-offset: 2px; }
+.more:disabled { color: var(--color-text-gray-light); cursor: default; }
+
+.actor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+  width: auto;
+  min-width: 0;
+  color: var(--color-text-gray-light);
+  font-size: var(--font-size-sm);
+}
+
+.actor[data-disabled='true'] .name,
+.actor[data-disabled='true'] .profile { color: var(--color-text-gray-light); }
+
+.name { min-width: 0; overflow-wrap: anywhere; color: var(--color-text-black); }
+
+.profile {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.profile:hover { text-decoration: underline; }
+.profile:focus-visible { outline: 2px solid var(--color-secondary-blue); outline-offset: 2px; }
+
+.transition {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+  min-width: 0;
+}
+
+.arrow { display: inline-flex; color: var(--color-text-gray-light); }

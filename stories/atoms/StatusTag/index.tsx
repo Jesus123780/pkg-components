@@ -11,6 +11,7 @@ import styles from './styles.module.css'
  * - success:   done / healthy (activo, pagado, entregado, completado)
  * - failed:    error / rejected / cancelled (anulado, rechazado, fallido)
  * - expired:   no longer in play (archivado, vencido, cerrado, eliminado)
+ * - refunded:  money returned to the customer (devolución total o parcial confirmada)
  */
 export type StatusTone =
   | 'pending'
@@ -20,6 +21,7 @@ export type StatusTone =
   | 'success'
   | 'failed'
   | 'expired'
+  | 'refunded'
 
 export type StatusTagSize = 'sm' | 'md'
 
@@ -32,6 +34,10 @@ export interface StatusTagProps {
   /** Accessible text when `label` is not plain text. */
   title?: string
   className?: string
+  /** Configured text/icon color (e.g. saved in the database). Ignored unless it is a plain CSS color. */
+  color?: string | null
+  /** Configured background color. Ignored unless it is a plain CSS color. */
+  backgroundColor?: string | null
 }
 
 const ICON_PATHS: Record<StatusTone, React.ReactNode> = {
@@ -72,6 +78,12 @@ const ICON_PATHS: Record<StatusTone, React.ReactNode> = {
       <path d='M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0' />
       <path d='M12 7v5l3 3' />
     </>
+  ),
+  refunded: (
+    <>
+      <path d='M9 14l-4 -4l4 -4' />
+      <path d='M5 10h11a4 4 0 1 1 0 8h-1' />
+    </>
   )
 }
 
@@ -80,14 +92,29 @@ const ICON_PATHS: Record<StatusTone, React.ReactNode> = {
  * cash, employees…). Map each domain state to a {@link StatusTone} once, next
  * to the domain, and render it with this component.
  */
+const SAFE_COLOR = /^(#[0-9a-f]{3,8}|(rgb|hsl)a?\([\d\s.,%/-]+\)|var\(--[\w-]+\))$/i
+
+/** Accepts only plain CSS colors so stored values can never inject other declarations. */
+export const safeStatusColor = (value?: string | null): string | undefined => {
+  const color = value?.trim()
+  return color != null && SAFE_COLOR.test(color) ? color : undefined
+}
+
 export const StatusTag: React.FC<StatusTagProps> = ({
   tone,
   label,
   size = 'md',
   hideIcon = false,
   title,
-  className
+  className,
+  color,
+  backgroundColor
 }) => {
+  const fg = safeStatusColor(color)
+  const bg = safeStatusColor(backgroundColor)
+  const custom = fg !== undefined || bg !== undefined
+    ? { ...(fg !== undefined && { '--status-fg': fg }), ...(bg !== undefined && { '--status-bg': bg }) } as React.CSSProperties
+    : undefined
   const iconSize = size === 'sm' ? 13 : 16
 
   return (
@@ -95,6 +122,7 @@ export const StatusTag: React.FC<StatusTagProps> = ({
       className={[styles.tag, styles[tone], styles[size], className].filter(Boolean).join(' ')}
       data-tone={tone}
       title={title}
+      style={custom}
     >
       {!hideIcon && (
         <svg

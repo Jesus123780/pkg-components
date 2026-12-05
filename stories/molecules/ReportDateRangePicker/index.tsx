@@ -2,7 +2,7 @@
 
 import { format, subMonths } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type FC } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FC } from 'react'
 import { DateRange, type Range } from 'react-date-range'
 
 import { getGlobalStyle } from '../../../helpers'
@@ -78,7 +78,7 @@ const PRESET_LABELS = PRESETS.reduce<Record<ReportDatePresetKey, string>>(
     labels[preset.key] = preset.label
     return labels
   },
-  {} as Record<ReportDatePresetKey, string>
+  {}
 )
 
 /** Returns true when the provided value is a valid JavaScript Date. */
@@ -212,6 +212,39 @@ const fitRangeToBounds = (
 }
 
 /** Reusable date-range selector with presets and a staged custom calendar range. */
+const POPOVER_MAX_WIDTH = 760
+const POPOVER_VIEWPORT_MARGIN = 12
+
+/**
+ * Horizontal offset (px, relative to the trigger wrapper) that keeps the popover fully
+ * visible. 0 when it already fits; negative when it must shift left.
+ * Mirrors the CSS width: min(760px, 100vw - 24px).
+ */
+export const resolvePopoverLeft = (wrapperLeft: number, viewportWidth: number): number => {
+  const width = Math.min(POPOVER_MAX_WIDTH, viewportWidth - POPOVER_VIEWPORT_MARGIN * 2)
+  const overflow = wrapperLeft + width - (viewportWidth - POPOVER_VIEWPORT_MARGIN)
+  if (overflow <= 0) return 0
+  // Never shift past the left margin of the viewport.
+  return -Math.min(overflow, Math.max(wrapperLeft - POPOVER_VIEWPORT_MARGIN, 0))
+}
+
+const POPOVER_TRIGGER_GAP = 10
+const POPOVER_MIN_HEIGHT = 320
+
+/**
+ * Max height (px) so the popover ends inside the viewport when opened below the trigger.
+ * Never below a usable minimum: on very short viewports the page scrolls instead.
+ */
+export const resolvePopoverMaxHeight = (wrapperBottom: number, viewportHeight: number): number =>
+  Math.max(viewportHeight - wrapperBottom - POPOVER_TRIGGER_GAP - POPOVER_VIEWPORT_MARGIN, POPOVER_MIN_HEIGHT)
+
+type PopoverStyle = CSSProperties & Partial<Record<'--popover-left' | '--popover-max-height', string>>
+
+interface PopoverPlacement {
+  left: number
+  maxHeight: number | null
+}
+
 export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
   value,
   onChange,
@@ -225,6 +258,31 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
   const [draftValue, setDraftValue] = useState<ReportDateRangeValue>(() => normalizeValue(value))
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const [popoverPlacement, setPopoverPlacement] = useState<PopoverPlacement>({ left: 0, maxHeight: null })
+  // Read only by the desktop layout; the small-screen layout is a centered sheet.
+  const popoverStyle: PopoverStyle = {
+    '--popover-left': `${popoverPlacement.left}px`,
+    ...(popoverPlacement.maxHeight !== null
+      ? { '--popover-max-height': `${popoverPlacement.maxHeight}px` }
+      : {})
+  }
+
+  // Keep the popover inside the viewport: it is anchored to the trigger's left edge, so a
+  // trigger placed near the right side would push it off-screen.
+  useLayoutEffect(() => {
+    if (!open) return undefined
+    const place = (): void => {
+      const wrapper = containerRef.current?.getBoundingClientRect()
+      if (wrapper === undefined) return
+      setPopoverPlacement({
+        left: resolvePopoverLeft(wrapper.left, window.innerWidth),
+        maxHeight: resolvePopoverMaxHeight(wrapper.bottom, window.innerHeight)
+      })
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => { window.removeEventListener('resize', place) }
+  }, [open])
   const dialogId = useId()
   const dialogTitleId = useId()
   const presetListId = useId()
@@ -463,6 +521,7 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
           <section
             id={dialogId}
             className={styles.popover}
+            style={popoverStyle}
             role='dialog'
             aria-modal='false'
             aria-labelledby={dialogTitleId}

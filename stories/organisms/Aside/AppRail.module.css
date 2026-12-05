@@ -25,6 +25,7 @@
 }
 
 .item {
+  position: relative;
   display: grid;
   place-items: center;
   width: 40px;
@@ -82,6 +83,11 @@
 }
 
 /* Tooltip con posición fija (el Aside recorta lo absoluto). */
+.tipDetail {
+  font-weight: 500;
+  opacity: 0.78;
+}
+
 .tooltip {
   position: fixed;
   z-index: 1000;

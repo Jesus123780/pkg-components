@@ -1,6 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import React, { useState } from 'react'
+import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime'
 import { Aside } from './index'
+
+// Storybook usa react-vite: sin este contexto `useRouter` de next/navigation lanza
+// «invariant expected app router to be mounted».
+const storyRouter = {
+  back: () => {},
+  forward: () => {},
+  refresh: () => {},
+  prefetch: () => {},
+  push: (href: string) => { console.info('[story] push', href) },
+  replace: (href: string) => { console.info('[story] replace', href) }
+}
 
 const meta: Meta<typeof Aside> = {
   component: Aside,
@@ -17,6 +29,13 @@ const meta: Meta<typeof Aside> = {
       }
     }
   },
+  decorators: [
+    Story => (
+      <AppRouterContext.Provider value={storyRouter as any}>
+        <Story />
+      </AppRouterContext.Provider>
+    )
+  ],
   tags: ['autodocs'],
   argTypes: {
     isElectron: {
@@ -66,26 +85,26 @@ const sampleModules = [
     mId: '1',
     mName: 'Dashboard',
     mPath: 'dashboard',
-    mIcon: 'IconDashboard',
+    mIcon: 'IconChart',
     subModules: []
   },
   {
     mId: '2',
     mName: 'Pedidos',
     mPath: 'orders',
-    mIcon: 'IconOrders',
+    mIcon: 'IconTicket',
     subModules: [
       {
         smId: '2-1',
         smName: 'Pendientes',
         smPath: 'orders/pending',
-        smIcon: 'IconClock'
+        smIcon: 'IconTicket'
       },
       {
         smId: '2-2',
         smName: 'Completados',
         smPath: 'orders/completed',
-        smIcon: 'IconCheck'
+        smIcon: 'IconTicket'
       }
     ]
   },
@@ -93,14 +112,14 @@ const sampleModules = [
     mId: '3',
     mName: 'Configuración',
     mPath: '?time=true',
-    mIcon: 'IconSettings',
+    mIcon: 'IconConfig',
     subModules: []
   },
   {
     mId: '4',
     mName: 'Metas',
     mPath: '?goals=true',
-    mIcon: 'IconTarget',
+    mIcon: 'IconGoal',
     subModules: []
   }
 ]
@@ -232,6 +251,20 @@ export const DifferentRoute: Story = {
   args: {
     ...baseArgs,
     pathname: '/dashboard/mi-tienda/store-123/orders'
+  },
+  render: (args) => <InteractiveTemplate {...args} />
+}
+
+/** Contadores en tiempo real: entrada, grupo cerrado (suma), rail y menú colapsado. */
+export const WithBadges: Story = {
+  args: {
+    ...baseArgs,
+    badges: {
+      orders: { count: 3, tone: 'brand', label: 'pedidos nuevos' },
+      'orders/pending': { count: 3, tone: 'brand', label: 'pedidos nuevos' },
+      'orders/completed': { count: 128, tone: 'neutral', label: 'ventas hoy' },
+      dashboard: { dot: true, tone: 'warning', label: 'Meta diaria sin configurar' }
+    }
   },
   render: (args) => <InteractiveTemplate {...args} />
 }

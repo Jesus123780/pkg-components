@@ -1,6 +1,6 @@
 'use client'
 
-import React, { JSX, useEffect } from 'react'
+import React, { type JSX, useEffect } from 'react'
 import { QRCodeSVG } from 'qrcode.react' // <- nuevo import correcto
 import { getGlobalStyle } from '../../../utils'
 import { Column } from '../Column'
@@ -70,13 +70,13 @@ export const ImageQRCode: React.FC<QRCodeProps> = ({
         fgColor={getGlobalStyle('--color-base-black')}
         imageSettings={withImage
           ? {
-            src: innerImg, // Ruta del logo (puede ser URL o local public/)
-            x: undefined, // auto-center
-            y: undefined, // auto-center
-            height: imageSize,
-            width: imageSize,
-            excavate: excavateImage
-          }
+              src: innerImg, // Ruta del logo (puede ser URL o local public/)
+              x: undefined, // auto-center
+              y: undefined, // auto-center
+              height: imageSize,
+              width: imageSize,
+              excavate: excavateImage
+            }
           : undefined
         }
       />

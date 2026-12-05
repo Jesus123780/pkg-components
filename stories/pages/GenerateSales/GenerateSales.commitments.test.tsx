@@ -26,7 +26,7 @@ interface LocatorDoubleProps {
   error?: string | null
   onRetry?: () => void
   tableHref?: (tableId: string) => string
-  onOpenPending?: () => void
+  onOpenPending?: (orderId: string) => void
 }
 // El doble expone todas las props que GenerateSales cablea, para que borrar una haga fallar un test.
 jest.mock('../../organisms/CommitmentsLocator', () => ({
@@ -37,14 +37,14 @@ jest.mock('../../organisms/CommitmentsLocator', () => ({
           <span data-testid='table-href'>{tableHref?.('t-1') ?? 'sin tableHref'}</span>
           <button type='button' onClick={onHide}>cerrar</button>
           {onRetry != null && <button type='button' onClick={onRetry}>reintentar</button>}
-          {onOpenPending != null && <button type='button' onClick={onOpenPending}>abrir pendientes</button>}
+          {onOpenPending != null && <button type='button' onClick={() => onOpenPending('order-1')}>abrir pendientes</button>}
         </div>
         )
       : null
   )
 }))
 jest.mock('../../organisms/PendingOrdersManager/PendingOrdersManager', () => ({
-  PendingOrdersManager: ({ show }: { show: boolean }) => (show ? <div role='region' aria-label='Pedidos pendientes' /> : null)
+  PendingOrdersManager: ({ show, initialOrderId }: { show: boolean, initialOrderId?: string }) => (show ? <div role='region' aria-label='Pedidos pendientes' data-order-id={initialOrderId} /> : null)
 }))
 
 const renderSales = (props: Record<string, unknown> = {}): ReturnType<typeof render> =>
@@ -100,6 +100,6 @@ describe('GenerateSales: localizador "N en pedidos"', () => {
     fireEvent.click(screen.getByRole('button', { name: 'abrir pendientes' }))
     expect(onLocateCommitments).toHaveBeenLastCalledWith(null)
     expect(screen.queryByRole('dialog', { name: 'Combo' })).toBeNull()
-    expect(screen.getByRole('region', { name: 'Pedidos pendientes' })).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Pedidos pendientes' }).getAttribute('data-order-id')).toBe('order-1')
   })
 })

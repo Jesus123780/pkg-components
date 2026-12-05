@@ -14,7 +14,7 @@ export interface SaleOverviewLink {
 /** Context of the sale supplied by the container (cash shift, shortcuts). */
 export interface SaleOverviewView {
   /** Cash shift state, e.g. `{ label: 'Caja abierta', tone: 'success', detail: 'Caja 1' }`. */
-  cash?: { label: string, tone: StatusTone, detail?: string | null } | null
+  cash?: { label: string, tone: StatusTone, detail?: string | null, href?: string | null } | null
   /** Shortcuts opened in another tab so the cart is never lost. */
   links?: SaleOverviewLink[]
 }
@@ -58,7 +58,7 @@ export const SaleOverview: React.FC<SaleOverviewProps> = ({
       <ul className={styles.tags}>
         {hasPercent && (
           <li className={styles.discount} title='Descuento aplicado'>
-            <PercentBadge percentOverride={-percent} precision={percent % 1 === 0 ? 0 : 2} size='small' showArrow />
+            <PercentBadge percentOverride={-percent} precision={percent % 1 === 0 ? 0 : 2} size='small' showSign={false} />
           </li>
         )}
         {hasAmount && (
@@ -72,15 +72,29 @@ export const SaleOverview: React.FC<SaleOverviewProps> = ({
             ? <span className={styles.paymentValue}>{paymentMethod}</span>
             : <span className={styles.paymentMissing}>Sin seleccionar</span>}
         </li>
-        {overview?.cash != null && (
-          <li>
-            <StatusTag
-              size='sm'
-              tone={overview.cash.tone}
-              label={overview.cash.detail != null && overview.cash.detail !== '' ? `${overview.cash.label} · ${overview.cash.detail}` : overview.cash.label}
-            />
-          </li>
-        )}
+        {overview?.cash != null && (() => {
+          const cashLabel = overview.cash.detail != null && overview.cash.detail !== '' ? `${overview.cash.label} · ${overview.cash.detail}` : overview.cash.label
+          const tag = <StatusTag size='sm' tone={overview.cash.tone} label={cashLabel} />
+          return (
+            <li>
+              {overview.cash.href != null && overview.cash.href !== ''
+                ? (
+                  <a
+                    className={styles.cashLink}
+                    href={overview.cash.href}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    aria-label={`${cashLabel}. Abrir caja (se abre en otra pestaña)`}
+                    title='Abrir caja'
+                  >
+                    {tag}
+                    <Icon icon='IconLink' size={14} color='currentColor' style={{ cursor: 'inherit' }} />
+                  </a>
+                  )
+                : tag}
+            </li>
+          )
+        })()}
       </ul>
       {links.length > 0 && (
         <nav className={styles.links} aria-label='Accesos de la venta'>

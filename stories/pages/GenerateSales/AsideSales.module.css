@@ -150,9 +150,9 @@
 .accounting > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 0.625rem; align-items: baseline; }
 .accounting dt { color: var(--pos-muted); overflow-wrap: anywhere; }
 .accounting dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.total { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; border-top: 1px solid var(--pos-border); padding-top: 0.5rem; }
+.total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.5rem; border-top: 1px solid var(--pos-border); padding-top: 0.5rem; }
 .total span { color: var(--pos-muted); font-size: 0.75rem; }
-.total strong { min-width: 0; font-size: 1.5625rem; font-weight: 680; letter-spacing: -.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: right; }
+.total strong { margin-left: auto; font-size: 1.75rem; line-height: 1.15; font-weight: 680; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
 .confirmation { border: 1px solid var(--pos-border); border-radius: 10px; font-size: 0.8125rem; overflow: hidden; }
 .confirmation label { display: flex; align-items: center; gap: 0.625rem; box-sizing: border-box; min-height: 48px; padding: 0.5rem 0.625rem; cursor: pointer; line-height: 1.35; font-weight: 600; }
 .confirmation label:has(input:checked) { background: color-mix(in srgb, #16803d 7%, var(--pos-surface)); }
@@ -167,9 +167,13 @@
 .panel [data-attention='true'] { outline: 2px solid var(--pos-accent); outline-offset: 2px; animation: attention 520ms ease-out 2; }
 @keyframes attention { 0%,100% { outline-offset: 2px; } 50% { outline-offset: 5px; } }
 .panel button:focus-visible, .panel input:focus-visible, .panel select:focus-visible, .sectionHeader:focus-visible, .panel [data-checkout-target]:focus-visible { outline: 2px solid var(--pos-accent); outline-offset: 2px; }
+/* Referencia de autorización: el foco se dibuja una sola vez, en el borde del campo (no un aro interno). */
+.referenceField > div { transition: border-color .15s ease, box-shadow .15s ease; }
+.referenceField > div:focus-within { border-color: var(--pos-accent); box-shadow: 0 0 0 1px var(--pos-accent); }
+.referenceField input:focus-visible { outline: none; }
 .footer > button { min-height: 44px; }
 @media (hover: hover) { .sectionHeader:hover { background: color-mix(in srgb, var(--pos-text) 3%, var(--pos-surface)); } }
-@media (max-width: 360px) { .content, .footer, .header { padding-inline: 0.625rem; } .sectionHeader, .sectionBody { padding: 0.75rem; } .sectionHeader small { max-width: 105px; } .total strong { font-size: 1.375rem; } }
+@media (max-width: 360px) { .content, .footer, .header { padding-inline: 0.625rem; } .sectionHeader, .sectionBody { padding: 0.75rem; } .sectionHeader small { max-width: 105px; } .total strong { font-size: 1.375rem; letter-spacing: -.03em; } }
 @media (max-height: 600px) { .header { padding-block: 0.375rem; } .header p { display: none; } .footer { gap: 0.3125rem; padding-block: 0.4375rem; max-height: 65dvh; } .footerAccounting { max-height: 80px; } }
 @media (max-height: 390px) { .header h2 { font-size: 1rem; margin: 2px 0; } .eyebrow { display: none; } .footer { max-height: 72dvh; } .footerAccounting { max-height: 50px; } .total strong { font-size: 1.3125rem; } }
 @media (prefers-reduced-motion: reduce) { .section, .sectionHeader, .section[open] .sectionBody, .panel [data-attention='true'], .chevron { animation: none; transition: none; } }

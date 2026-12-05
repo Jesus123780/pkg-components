@@ -34,7 +34,6 @@ import { LAYOUT_TYPES } from '../../constants'
 import styles from './styles.module.css'
 import { QuantityButtonFloat } from '../../../../molecules/QuantityButtonFloat'
 import { numberFormat } from '../../../../../utils'
-import { getGlobalStyle } from '../../../../../helpers'
 
 type SendNotificationFn = (params: {
   description: string
@@ -62,6 +61,8 @@ export interface ProductsViewProps {
   canEditProduct?: boolean
   /** "N en pedidos" abre el localizador de unidades comprometidas. */
   onShowCommitments?: (pId: string, pName: string) => void
+  /** Bloquea el teclado y limpia la selección (p. ej. con el aside de cobro abierto). */
+  keyboardLocked?: boolean
 }
 
 export const ProductsView: React.FC<
@@ -76,7 +77,8 @@ ProductsViewProps
   handleComment,
   handleRedirectCreateProduct,
   canEditProduct = false,
-  onShowCommitments
+  onShowCommitments,
+  keyboardLocked = false
 }) => {
   /**
      * Índice del único producto seleccionado.
@@ -321,12 +323,23 @@ ProductsViewProps
   ])
 
   /**
+     * Con el aside abierto no debe quedar producto seleccionado ni foco en la lista.
+     */
+  useEffect(() => {
+    if (!keyboardLocked) return
+    setSelectedProductIndex(null)
+    const active = document.activeElement
+    if (active instanceof HTMLElement && productsViewRef.current?.contains(active)) active.blur()
+  }, [keyboardLocked])
+
+  /**
      * Navegación global de cantidades.
      */
   useEffect(() => {
     const handleKeyboardQuantity = (
       event: KeyboardEvent
     ) => {
+      if (keyboardLocked) return
       /**
          * No existe producto seleccionado.
          */
@@ -432,6 +445,7 @@ ProductsViewProps
       )
     }
   }, [
+    keyboardLocked,
     selectedProductIndex,
     productsFood,
     handleAddProduct,
@@ -523,18 +537,8 @@ ProductsViewProps
                 : {}
             }
 
-            /**
-             * SHADOW EXCLUSIVO:
-             * solamente true para el índice
-             * seleccionado.
-             */
-            shadow={
-              isSelected
-                ? `inset ${getGlobalStyle(
-                  '--box-shadow-red-rose'
-                )}`
-                : 'none'
-            }
+            highlighted={isSelected}
+            shadow='none'
 
             ProDescription={
               product.ProDescription
@@ -878,27 +882,9 @@ ProductsViewProps
         return (
             <Section
               key={`${pId}-${rowIndex}`}
+              className={styles.productRow}
               columnWidth={titles}
-              style={{
-                height: '80px',
-
-                transition:
-                  'background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease',
-
-                borderRadius: '10px',
-
-                /**
-                 * Solamente la fila cuyo índice
-                 * coincide con selectedProductIndex
-                 * puede tener shadow.
-                 */
-                boxShadow:
-                  isSelected
-                    ? `inset ${getGlobalStyle(
-                      '--box-shadow-red-rose'
-                    )}`
-                    : 'none'
-              }}
+              data-selected={isSelected}
             >
               {/* Producto */}
               <TableCell
@@ -1112,9 +1098,9 @@ ProductsViewProps
                 }
                 viewHeight='auto'
                 grid
-                columns={15}
+                columns={undefined}
                 minColumnWidth={130}
-                columnGap={15}
+                columnGap={10}
                 itemHeight={250}
                 observeResize
                 className={

@@ -1,3 +1,6 @@
+/* ========================================
+   DESIGN TOKENS
+======================================== */
 
 .container {
   --copy-bg: var(--color-background-gray-light, #f7f7f8);
@@ -6,6 +9,7 @@
 
   --copy-button-bg: var(--color-neutral-gray-white, #ffffff);
   --copy-button-hover: var(--color-background-gray-light, #f7f7f8);
+  --copy-hover-border: var(--color-neutral-gray-silver, #d1d5db);
 
   --copy-success-bg: var(--color-feedback-success-dark, #16803c);
   --copy-error-bg: var(--color-feedback-error-dark, #c62828);
@@ -13,6 +17,9 @@
   --copy-text-inverse: var(--color-base-white, #ffffff);
 
   --copy-radius: var(--border-radius-xs, 6px);
+  --copy-button-size: 44px;
+  --copy-icon-size: 18px;
+
   --copy-transition: 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
   display: flex;
@@ -23,6 +30,7 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
+
   box-sizing: border-box;
 }
 
@@ -51,19 +59,22 @@
 }
 
 .textWrapper:hover {
-  background-color: var(--color-neutral-gray-white, #ffffff);
-  border-color: var(--color-neutral-gray-silver, #d1d5db);
+  background-color: var(--copy-button-bg);
+  border-color: var(--copy-hover-border);
 }
 
-.text {
+.textWrapper .text {
   display: block;
+
   width: 100%;
   min-width: 0;
 
   margin: 0;
+
   padding: var(--spacing-md, 0.5rem) var(--spacing-lg, 0.75rem);
 
   overflow: hidden;
+
   color: var(--copy-text);
 
   font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
@@ -85,17 +96,18 @@
 
   display: inline-flex;
   flex: 0 0 auto;
+
   align-items: center;
   justify-content: center;
+
   gap: var(--spacing-md, 0.5rem);
 
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--copy-button-size);
+  min-height: var(--copy-button-size);
 
-  padding:
-    var(--spacing-md, 0.5rem)
-    var(--spacing-lg, 0.75rem);
+  padding: var(--spacing-md, 0.5rem) var(--spacing-lg, 0.75rem);
 
+  box-sizing: border-box;
   overflow: hidden;
 
   border: var(--border-width-xs, 1px) solid var(--copy-border);
@@ -120,97 +132,10 @@
     border-color var(--copy-transition),
     color var(--copy-transition),
     box-shadow var(--copy-transition),
+    filter var(--copy-transition),
     transform 160ms ease;
 
   -webkit-tap-highlight-color: transparent;
-}
-
-/* ========================================
-   IDLE
-======================================== */
-
-.button[data-status='idle']:hover {
-  background-color: var(--copy-button-hover);
-  border-color: var(--color-neutral-gray-silver, #d1d5db);
-}
-
-.button[data-status='idle']:active {
-  transform: scale(0.97);
-}
-
-/* ========================================
-   SUCCESS
-======================================== */
-
-.button[data-status='success'] {
-  background-color: var(--copy-success-bg);
-  border-color: var(--copy-success-bg);
-  color: var(--copy-text-inverse);
-
-  box-shadow:
-    0 2px 8px rgb(0 0 0 / 8%);
-}
-
-.button[data-status='success'] .buttonLabel {
-  color: var(--copy-text-inverse);
-}
-
-.button[data-status='success']:hover {
-  background-color: var(--copy-success-bg);
-  border-color: var(--copy-success-bg);
-
-  filter: brightness(1.06);
-}
-
-.button[data-status='success'] .icon {
-  animation: copySuccessPop 350ms cubic-bezier(0.2, 0.9, 0.2, 1.2);
-}
-
-/* ========================================
-   ERROR
-======================================== */
-
-.button[data-status='error'] {
-  background-color: var(--copy-error-bg);
-  border-color: var(--copy-error-bg);
-  color: var(--copy-text-inverse);
-
-  box-shadow:
-    0 2px 8px rgb(0 0 0 / 8%);
-}
-
-.button[data-status='error'] .buttonLabel {
-  color: var(--copy-text-inverse);
-}
-
-.button[data-status='error']:hover {
-  background-color: var(--copy-error-bg);
-  border-color: var(--copy-error-bg);
-
-  filter: brightness(1.06);
-}
-
-.button[data-status='error'] .icon {
-  animation: copyErrorShake 320ms ease;
-}
-
-/* ========================================
-   BUTTON INTERACTIONS
-======================================== */
-
-.button:active {
-  transform: scale(0.97);
-}
-
-.button:focus-visible {
-  outline: 2px solid var(--color-secondary-blue, #0062ff);
-  outline-offset: 3px;
-}
-
-.button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  pointer-events: none;
 }
 
 /* ========================================
@@ -220,11 +145,12 @@
 .icon {
   display: inline-flex;
   flex: 0 0 auto;
+
   align-items: center;
   justify-content: center;
 
-  width: 18px;
-  height: 18px;
+  width: var(--copy-icon-size);
+  height: var(--copy-icon-size);
 
   color: inherit;
 
@@ -233,8 +159,9 @@
     color var(--copy-transition);
 }
 
-.button[data-status='idle']:hover .icon {
-  transform: translateY(-1px);
+.icon svg {
+  display: block;
+  flex-shrink: 0;
 }
 
 /* ========================================
@@ -243,6 +170,7 @@
 
 .buttonLabel {
   display: inline-block;
+
   min-width: 0;
 
   overflow: hidden;
@@ -260,6 +188,176 @@
 }
 
 /* ========================================
+   COMPACT VARIANT
+
+   La variante controla dimensiones.
+   No modifica los colores de feedback.
+======================================== */
+
+.compact {
+  --copy-button-size: 24px;
+  --copy-icon-size: 14px;
+
+  align-items: center;
+
+  gap: var(--spacing-xs, 0.25rem);
+}
+
+.compact .textWrapper {
+  flex: 0 1 auto;
+
+  border: none;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.compact .textWrapper:hover {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.compact .textWrapper .text {
+  padding: 0;
+
+  color: var(--color-text-gray-light, #717171);
+
+  font-size: var(--font-size-xs, 0.6875rem);
+  font-weight: var(--font-weight-normal, 400);
+
+  font-variant-numeric: tabular-nums;
+
+  line-height: 1.4;
+}
+
+.compact .button {
+  width: var(--copy-button-size);
+  height: var(--copy-button-size);
+
+  min-width: var(--copy-button-size);
+  min-height: var(--copy-button-size);
+
+  padding: 0;
+  gap: 0;
+}
+
+.compact .buttonLabel {
+  display: none;
+}
+
+/* ========================================
+   IDLE STATE
+======================================== */
+
+.button[data-status='idle'] {
+  background-color: var(--copy-button-bg);
+  border-color: var(--copy-border);
+  color: var(--copy-text);
+}
+
+/*
+ * IMPORTANTE:
+ * El fondo transparente solamente se aplica
+ * cuando el botón compacto está en idle.
+ */
+
+.compact .button[data-status='idle'] {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* ========================================
+   SUCCESS STATE
+======================================== */
+
+.button[data-status='success'] {
+  background-color: var(--copy-success-bg);
+  border-color: var(--copy-success-bg);
+  color: var(--copy-text-inverse);
+
+  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+}
+
+.button[data-status='success'] .buttonLabel,
+.button[data-status='success'] .icon {
+  color: var(--copy-text-inverse);
+}
+
+.button[data-status='success'] .icon {
+  animation: copySuccessPop 350ms cubic-bezier(0.2, 0.9, 0.2, 1.2) both;
+}
+
+/* ========================================
+   ERROR STATE
+======================================== */
+
+.button[data-status='error'] {
+  background-color: var(--copy-error-bg);
+  border-color: var(--copy-error-bg);
+  color: var(--copy-text-inverse);
+
+  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+}
+
+.button[data-status='error'] .buttonLabel,
+.button[data-status='error'] .icon {
+  color: var(--copy-text-inverse);
+}
+
+.button[data-status='error'] .icon {
+  animation: copyErrorShake 320ms ease both;
+}
+
+/* ========================================
+   HOVER INTERACTIONS
+
+   Solo dispositivos con soporte real
+   para hover.
+======================================== */
+
+@media (hover: hover) and (pointer: fine) {
+  .button[data-status='idle']:hover {
+    background-color: var(--copy-button-hover);
+    border-color: var(--copy-hover-border);
+  }
+
+  .compact .button[data-status='idle']:hover {
+    background-color: var(--copy-button-hover);
+    border-color: transparent;
+  }
+
+  .button[data-status='idle']:hover .icon {
+    transform: translateY(-1px);
+  }
+
+  .button[data-status='success']:hover,
+  .button[data-status='error']:hover {
+    filter: brightness(1.06);
+  }
+}
+
+/* ========================================
+   BUTTON INTERACTIONS
+======================================== */
+
+.button:active {
+  transform: scale(0.95);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--color-secondary-blue, #0062ff);
+  outline-offset: 3px;
+}
+
+.button:disabled {
+  opacity: 0.55;
+
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* ========================================
    ANIMATIONS
 ======================================== */
 
@@ -269,7 +367,11 @@
   }
 
   55% {
-    transform: scale(1.2);
+    transform: scale(1.18);
+  }
+
+  80% {
+    transform: scale(0.96);
   }
 
   100% {
@@ -305,6 +407,7 @@
 
   width: 1px;
   height: 1px;
+
   padding: 0;
   margin: -1px;
 
@@ -322,22 +425,33 @@
 ======================================== */
 
 @media (max-width: 640px) {
-  .container {
+  .container:not(.compact) {
     align-items: stretch;
   }
 
-  .textWrapper {
-    min-width: 0;
-  }
+  .container:not(.compact) .button {
+    width: var(--copy-button-size);
+    min-width: var(--copy-button-size);
 
-  .button {
-    width: 44px;
-    min-width: 44px;
-    padding: var(--spacing-md, 0.5rem);
+    padding: 0;
   }
 
   .buttonLabel {
     display: none;
+  }
+}
+
+/* ========================================
+   TOUCH DEVICES
+
+   Mejora el área táctil en móviles
+   y tablets sin afectar desktop.
+======================================== */
+
+@media (pointer: coarse) {
+  .compact {
+    --copy-button-size: 44px;
+    --copy-icon-size: 14px;
   }
 }
 
@@ -358,34 +472,4 @@
   .button:hover .icon {
     transform: none;
   }
-}
-
-/* ========================================
-   COMPACT (filas de tabla)
-======================================== */
-
-.compact {
-  gap: var(--spacing-xs, 0.25rem);
-}
-
-.compact .textWrapper {
-  flex: 0 1 auto;
-  border: none;
-  background-color: transparent;
-}
-
-.compact .text {
-  padding: 0;
-  color: var(--color-text-gray-light, #717171);
-  font-size: var(--font-size-xs, 0.6875rem);
-  font-weight: var(--font-weight-normal, 400);
-  font-variant-numeric: tabular-nums;
-}
-
-.compact .button {
-  min-width: 24px;
-  min-height: 24px;
-  padding: 0.25rem;
-  border-color: transparent;
-  background-color: transparent;
 }

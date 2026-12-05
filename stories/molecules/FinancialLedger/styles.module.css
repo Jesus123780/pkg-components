@@ -1,0 +1,35 @@
+/* Financial hierarchy: muted < normal < strong < total. One weight per level, never colour alone. */
+.ledger { display: grid; gap: 0.3125rem; margin: 0; min-width: 0; }
+/* The label never shrinks below its longest word: a long text value wraps instead of crushing the label. */
+.row { display: grid; grid-template-columns: minmax(min-content, 1fr) auto; gap: 0.75rem; align-items: baseline; width: auto; min-width: 0; max-width: 100%; font-size: var(--font-size-sm, 0.8125rem); line-height: 1.45; }
+.row dt { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; width: auto; min-width: 0; margin: 0; color: var(--color-text-gray-light, #666); }
+.row dd { width: auto; margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.label { overflow-wrap: break-word; }
+
+.money { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.text { overflow-wrap: anywhere; }
+.unavailable { font-size: var(--font-size-xs, 0.6875rem); color: var(--color-text-gray-light, #666); font-style: italic; }
+
+.row[data-emphasis='muted'] { opacity: 0.72; }
+.row[data-emphasis='normal'] dd { font-family: var(--font-family-medium, inherit); }
+.row[data-emphasis='strong'] dt { color: var(--color-text-black, #282828); }
+.row[data-emphasis='strong'] dd { font-weight: 600; }
+.row[data-emphasis='total'] { align-items: center; margin-top: 0.25rem; padding-top: 0.5rem; border-top: 1px solid var(--color-neutral-gray, #e5e5e5); font-size: var(--font-size-md, 0.9375rem); }
+.row[data-emphasis='total'] dt { color: var(--color-text-black, #282828); font-weight: 700; }
+.row[data-emphasis='total'] dd { font-size: var(--font-size-xl, 1.125rem); font-weight: 700; line-height: 1.2; }
+.row[data-effect='SUBTRACT'] dd { color: var(--color-text-success, #50a773); }
+
+.hint { display: inline-grid; place-items: center; width: 1.125rem; min-width: 1.125rem; height: 1.125rem; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--color-text-gray-light, #666); cursor: help; }
+.hint:hover { color: var(--color-text-black, #282828); }
+.hint:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.hint > * { width: auto; }
+
+.heading { display: flex; align-items: center; gap: 0.5rem; min-width: 0; width: auto; }
+.heading h5 { margin: 0; }
+.heading_icon { display: inline-grid; place-items: center; width: 1.5rem; min-width: 1.5rem; height: 1.5rem; border-radius: 999px; background: var(--color-background-gray-light, #f5f5f5); color: var(--color-text-gray-light, #666); }
+.heading_icon > * { width: auto; }
+.row[data-level='1'] { padding-left: 0.875rem; font-size: var(--font-size-xs, 0.75rem); }
+
+/* The badge ships horizontal margins and a full-width reset; inside a ledger it sizes to its text. */
+.percent { display: inline-flex; width: auto; }
+.percent > * { width: auto; max-width: 100%; margin: 0; }

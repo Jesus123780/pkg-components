@@ -1,3 +1,5 @@
+'use client'
+
 import React, {
   useCallback,
   useEffect,
@@ -5,10 +7,11 @@ import React, {
   useState
 } from 'react'
 
-import { Icon } from '../Icon'
 import { getGlobalStyle } from '../../../helpers'
-import styles from './CopyToClipboard.module.css'
+import { Icon } from '../Icon'
 import { Text } from '../Text'
+
+import styles from './CopyToClipboard.module.css'
 
 type CopyStatus = 'idle' | 'success' | 'error'
 
@@ -17,7 +20,7 @@ export interface CopyToClipboardProps {
   label?: string
   copiedMessage?: string
   showText?: boolean
-  /** Variante compacta: texto pequeño y botón solo icono (para filas de tablas). */
+  /** Variante compacta para tablas y espacios reducidos. */
   compact?: boolean
   errorMessage?: string
   onCopySuccess?: () => void
@@ -54,7 +57,7 @@ export const CopyToClipboard: React.FC<CopyToClipboardProps> = ({
   const copyingRef = useRef(false)
 
   const clearFeedbackTimeout = useCallback(() => {
-    if (timeoutRef.current) {
+    if (timeoutRef.current !== null) {
       clearTimeout(timeoutRef.current)
       timeoutRef.current = null
     }
@@ -80,6 +83,7 @@ export const CopyToClipboard: React.FC<CopyToClipboardProps> = ({
     const activeElement = document.activeElement
 
     textarea.value = value
+
     textarea.setAttribute('readonly', '')
     textarea.setAttribute('aria-hidden', 'true')
 
@@ -98,10 +102,12 @@ export const CopyToClipboard: React.FC<CopyToClipboardProps> = ({
 
       return document.execCommand('copy')
     } finally {
-      document.body.removeChild(textarea)
+      textarea.remove()
 
       if (activeElement instanceof HTMLElement) {
-        activeElement.focus()
+        activeElement.focus({
+          preventScroll: true
+        })
       }
     }
   }, [])
@@ -136,6 +142,7 @@ export const CopyToClipboard: React.FC<CopyToClipboardProps> = ({
         navigator.clipboard?.writeText
       ) {
         await navigator.clipboard.writeText(text)
+
         copiedSuccessfully = true
       } else {
         copiedSuccessfully = copyWithFallback(text)
@@ -187,16 +194,28 @@ export const CopyToClipboard: React.FC<CopyToClipboardProps> = ({
         ? 'IconError'
         : 'IconCopy'
 
+  const isFeedbackStatus = status !== 'idle'
+
   const iconColor = getGlobalStyle(
-    status === 'success' || status === 'error'
+    isFeedbackStatus
       ? '--color-icons-white'
       : '--color-icons-black'
+  ) || (
+    isFeedbackStatus
+      ? '#ffffff'
+      : 'currentColor'
   )
+
+  const containerClassName = [
+    styles.container,
+    compact && styles.compact
+  ].filter(Boolean).join(' ')
 
   return (
     <div
-      className={compact ? `${styles.container} ${styles.compact}` : styles.container}
+      className={containerClassName}
       data-status={status}
+      data-compact={compact}
       onClick={(event) => {
         event.stopPropagation()
       }}
@@ -206,7 +225,10 @@ export const CopyToClipboard: React.FC<CopyToClipboardProps> = ({
           className={styles.textWrapper}
           title={text}
         >
-          <Text className={styles.text}>
+          <Text
+            className={styles.text}
+            truncate
+          >
             {text}
           </Text>
         </div>
@@ -223,7 +245,10 @@ export const CopyToClipboard: React.FC<CopyToClipboardProps> = ({
         aria-label={buttonLabel}
         title={buttonLabel}
       >
-        <span className={styles.icon}>
+        <span
+          className={styles.icon}
+          aria-hidden="true"
+        >
           <Icon
             icon={buttonIcon}
             size={compact ? 14 : 18}
@@ -240,6 +265,7 @@ export const CopyToClipboard: React.FC<CopyToClipboardProps> = ({
 
       <span
         className={styles.srOnly}
+        role="status"
         aria-live="polite"
         aria-atomic="true"
       >

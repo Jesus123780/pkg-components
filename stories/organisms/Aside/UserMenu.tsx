@@ -221,7 +221,6 @@ export const UserMenu: React.FC<UserMenuProps> = ({
     }
   }, [open, position])
 
-
   const openAccounts = (focusFirst = false): void => {
     setAccountsOpen(true)
     if (focusFirst) {
@@ -236,7 +235,6 @@ export const UserMenu: React.FC<UserMenuProps> = ({
     if (option.selected === true) return
     onSelectAccount?.(option.value)
   }
-
 
   const renderAvatar = (size: 'md' | 'lg' = 'md'): React.ReactElement => (
     <span className={clsx(styles.avatar, size === 'lg' && styles.avatarLg)} aria-hidden='true'>

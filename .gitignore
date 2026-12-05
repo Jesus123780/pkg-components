@@ -10,3 +10,6 @@ yarn-error.log
 yarn.lock
 
 
+
+# Secretos locales: no versionar ni publicar
+.env

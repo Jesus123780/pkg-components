@@ -104,18 +104,48 @@
 }
 
 .merchant-banner__status-description {
+    width: min(100%, 1000px);
+    min-width: 0;
     line-height: 1.15;
     font-size: 1rem;
 }
 
 .merchant-banner__status-title {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
     font-weight: 400;
-    line-height: 20px;
-    margin: 0 0 0.25rem;
-    font-size: 1.5625rem;
-    margin-bottom: 1rem;
+    line-height: 1.2;
+    margin: 0;
+    font-size: clamp(1rem, 2vw, 1.5rem);
     text-align: left;
-    width: 90%;
+    width: min(90%, 1000px);
+}
+
+.merchant-banner__title-line {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 0.4rem;
+}
+
+.merchant-banner__title-line svg {
+  flex: 0 0 auto;
+}
+
+.merchant-banner__title-line:first-child {
+  font-size: 0.68em;
+  opacity: 0.92;
+}
+
+.merchant-banner__title-line:nth-child(2) {
+  font-size: 1em;
+}
+
+.merchant-banner__title-line:last-child:not(:first-child) {
+  font-size: 0.62em;
+  opacity: 0.9;
 }
 
 .merchant-banner__icon-container {
@@ -213,6 +243,7 @@
     .merchant-banner__status-title {
         font-size: 1rem;
         margin-left: 1rem;
+        width: 100%;
     }
 
     .merchant-banner__title_merchant {

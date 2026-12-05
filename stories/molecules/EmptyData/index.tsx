@@ -1,140 +1,194 @@
 import { getGlobalStyle } from '../../../helpers'
 import { Button, Column, Divider, Text } from '../../atoms'
 
+export type EmptyDataVariant = 'sleeping' | 'surprised' | 'empty' | 'lost'
+
 interface EmptyDataProps extends React.SVGProps<SVGSVGElement> {
   height?: number
   width?: number
-  onClick?: () => {}
+  onClick?: () => void
   showAction?: boolean
+  /**
+   * Ilustración según el motivo del vacío:
+   * - 'sleeping' (default): aún no hay registros; la bolsita duerme.
+   * - 'surprised': hay registros pero la búsqueda o los filtros no coinciden.
+   * - 'empty': caja vacía; catálogo sin productos.
+   * - 'lost': 404; página o recurso inexistente.
+   */
+  variant?: EmptyDataVariant
+  title?: string
+  description?: string
+  actionLabel?: string
 }
 export const EmptyData: React.FC<EmptyDataProps> = ({
   height = 590,
   width = 489,
   onClick = () => { },
   showAction = false,
+  variant = 'sleeping',
+  title = 'No hay datos disponibles',
+  description,
+  actionLabel = 'Ir a crear',
   ...props
 }) => {
   return (
     <Column>
       <div style={{ justifyContent: 'center', display: 'flex', alignContent: 'center' }}>
+        {variant !== 'sleeping'
+          ? renderIllustration(variant, { height, width, ...props })
+          : (
         <svg
           height={height}
-          viewBox='0 0 489 590'
+          viewBox='0 0 300 260'
           width={width}
           xmlns='http://www.w3.org/2000/svg'
+          fill='none'
+          role='img'
+          aria-label='Bolsita dormida'
           {...props}
         >
+          <style>{`
+            .ed-halo{transform-box:fill-box;transform-origin:center;animation:ed-halo 5s ease-in-out infinite}
+            .ed-cloud{animation:ed-cloud 6s ease-in-out infinite}
+            .ed-bubble{transform-box:fill-box;transform-origin:center;animation:ed-bubble 3s ease-in-out infinite}
+            .ed-bubble-2{animation-delay:.6s}
+            .ed-float{transform-box:fill-box;transform-origin:center;animation:ed-float 3.6s ease-in-out infinite}
+            .ed-blink{transform-box:fill-box;transform-origin:center;animation:ed-blink 4.5s infinite}
+            .ed-z{transform-box:fill-box;transform-origin:center;animation:ed-z 3.2s ease-in-out infinite}
+            .ed-z-2{animation-delay:1.07s}
+            .ed-z-3{animation-delay:2.14s}
+            .ed-breathe{transform-box:fill-box;transform-origin:50% 100%;animation:ed-breathe 4s ease-in-out infinite}
+            .ed-shadow{transform-box:fill-box;transform-origin:center;animation:ed-shadow 4s ease-in-out infinite}
+            .ed-handle{transform-box:view-box;transform-origin:177px 151px;animation:ed-handle 4s ease-in-out infinite}
+            @keyframes ed-halo{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:1;transform:scale(1.03)}}
+            @keyframes ed-cloud{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+            @keyframes ed-bubble{0%,100%{opacity:.7;transform:scale(.9)}50%{opacity:1;transform:scale(1.08)}}
+            @keyframes ed-float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(4deg)}}
+            @keyframes ed-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+            @keyframes ed-z{0%{opacity:0;transform:translate(0,6px) scale(.8)}30%{opacity:1}100%{opacity:0;transform:translate(-8px,-16px) scale(1.1)}}
+            @keyframes ed-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,1.035)}}
+            @keyframes ed-shadow{0%,100%{transform:scale(1)}50%{transform:scale(.94)}}
+            @keyframes ed-handle{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(3deg)}}
+            @media (prefers-reduced-motion:reduce){.ed-halo,.ed-cloud,.ed-bubble,.ed-float,.ed-blink,.ed-z,.ed-breathe,.ed-shadow,.ed-handle{animation:none}}
+          `}</style>
           <defs>
-            <linearGradient
+            <radialGradient
+              id='halo'
+              cx={0}
+              cy={0}
+              r={1}
+              gradientTransform='translate(151 172) rotate(90) scale(82 120)'
               gradientUnits='userSpaceOnUse'
-              id='grd1'
-              x1={255.689}
-              x2={255.689}
-              y1={659.422}
-              y2={141.154}
             >
-              <stop offset={0} stopColor='#fbdde9' />
-              <stop
-                offset={1}
-                stopColor='#ffeef5'
-                stopOpacity={0}
-              />
+              <stop stopColor='#FCE7E7' stopOpacity='.6' />
+              <stop offset={1} stopColor='#FDF2F4' stopOpacity={0} />
+            </radialGradient>
+            <linearGradient
+              id='ground'
+              x1={150}
+              y1={182}
+              x2={150}
+              y2={241}
+              gradientUnits='userSpaceOnUse'
+            >
+              <stop stopColor='#FCECEF' stopOpacity={0} />
+              <stop offset={1} stopColor='#FCECEF' stopOpacity='.65' />
+            </linearGradient>
+            <linearGradient
+              id='paper'
+              x1={143}
+              y1={145}
+              x2={177}
+              y2={207}
+              gradientUnits='userSpaceOnUse'
+            >
+              <stop stopColor='#F4DBD6' />
+              <stop offset={1} stopColor='#FBEDE8' />
+            </linearGradient>
+            <linearGradient
+              id='side'
+              x1={125}
+              y1={151}
+              x2={150}
+              y2={204}
+              gradientUnits='userSpaceOnUse'
+            >
+              <stop stopColor='#D6AAA8' />
+              <stop offset={1} stopColor='#E8C8C4' />
+            </linearGradient>
+            <linearGradient
+              id='dream'
+              x1={130}
+              y1={40}
+              x2={190}
+              y2={101}
+              gradientUnits='userSpaceOnUse'
+            >
+              <stop stopColor='#FDF0ED' />
+              <stop offset={1} stopColor='#FDF4F3' />
             </linearGradient>
           </defs>
-          <style>
-            {
-              '.svg-empty-cart-variant-3-shp2{fill:#771212}.svg-empty-cart-variant-3-shp4{fill:#d9b3b3}.svg-empty-cart-variant-3-shp5{fill:#d06060}.svg-empty-cart-variant-3-shp6{fill:#ffc4c0}.svg-empty-cart-variant-3-shp7{fill:#fff4f2}.svg-empty-cart-variant-3-shp8{fill:#ff9595}'
-            }
-          </style>
+
+          {/* Soft background; the canvas itself is transparent. */}
+          <ellipse className='ed-halo' cx={150} cy={170} rx={115} ry={81} fill='url(#halo)' />
           <path
-            d='M49.64 495.81c70.97 85.82 120.22 93.72 212.26 94.18 134.17.65 206.51-55.7 216.77-178.08 42.6-236.15-60.31-337.7-60.31-337.7-53.37-49.04-104.78-111.35-283.92-46.12C29.95 66.14-59.17 364.38 49.64 495.81z'
-            fill='url(#grd1)'
-            opacity={0.502}
+            d='M46 185C64 213 103 224 150 224C198 224 235 211 254 185C243 224 205 241 150 241C95 241 57 224 46 185Z'
+            fill='url(#ground)'
           />
-          <path
-            d='M237 503c-49.22 0-89-9.16-89-20.5s39.78-20.5 89-20.5 89 9.16 89 20.5-39.78 20.5-89 20.5z'
-            fill='#feecec'
-          />
-          <path
-            className='svg-empty-cart-variant-3-shp2'
-            d='M245.29 335l62.81 33.68c1.36.77 2.58 1.69 3.49 3.06l36.26 46.39-74.65-14.85L245.29 335z'
-            fillRule='evenodd'
-          />
-          <path
-            d='M273.36 380.93l74.64 37.2-47.49 19.6s3.64 4.13-5.01 10.26l4.1 39.19c.3 2.15-1.36 4.14-3.64 4.14l-78.13 1.83-17.3-73.48 28.68-32.16 44.15-6.58z'
-            fill='#f0dfdc'
-            fillRule='evenodd'
-          />
-          <path
-            className='svg-empty-cart-variant-3-shp4'
-            d='M167.15 477.23c2.13-3.21 9.26-14.09 10.01-15.31l.16-.15 3.64-11.33v-.31l-2.13-51.29c-.15-4.28 1.67-8.26 4.86-11.02l60.84-52.21c.45-.3 1.06-.3 1.36.16l27.16 44.55c.15.3.15.92-.15 1.07l-28.52 24.5c-.46.3-.46 1.07 0 1.37l3.03 2.3c.46.31.46 1.23 0 1.53l-19.72 11.64c-.31.15-.46.3-.46.61l-9.25 68.74c0 .46-.61.92-1.07.77-5.46-1.23-33.52-7.66-49.45-14.24-.46-.31-.61-.92-.31-1.38z'
-            fillRule='evenodd'
-          />
-          <path
-            className='svg-empty-cart-variant-3-shp5'
-            d='M320.08 451.05c-.6 0-1.36 0-1.97-.15-8.65-.92-13.35-9.04-15.78-15.62-2.43-6.58-3.03-12.86-3.03-13.17v-.46c.15-7.5.15-15.3-.61-21.12-.76-6.59-2.12-8.58-2.88-9.19-.15-.15-.76-.61-2.28-.15-1.82.46-3.79-.77-4.24-2.61-.46-1.83.75-3.82 2.57-4.28 3.95-.92 6.68.31 8.35 1.53 5.46 4.44 6.37 15.46 6.07 35.67.6 6.13 4.09 21.28 12.59 22.2 4.7.46 9.1-1.84 11.53-6.12 1.97-3.37 5.31-13.02-6.07-29.25-1.06-1.53-.76-3.82.91-4.89 1.52-1.08 3.8-.77 4.86.92 9.71 13.77 11.98 27.25 6.37 36.89-3.49 6.28-9.71 9.8-16.39 9.8z'
-          />
-          <path
-            className='svg-empty-cart-variant-3-shp2'
-            d='M261.98 455.34c-.16-2.15-3.49-2.15-3.19 0 .3 3.06.3 5.97 0 9.03-.15 1.68-.15 5.36-1.97 6.43-1.82 1.22-3.49-3.37-3.95-4.59-.91-2.76-1.21-5.67-1.06-8.58.15-2.14-3.03-2.14-3.19 0-.3 3.68.31 7.51 1.67 11.03 1.22 2.75 3.34 6.43 6.83 5.51 2.88-.77 3.94-3.98 4.4-6.59.76-3.97.91-8.11.46-12.24zM279.57 458.55c0-2.14-3.33-2.14-3.18 0 0 2.3-.15 4.59-.76 6.89-.45 1.53-1.06 3.98-2.73 4.9-1.67.92-2.73-2.29-3.03-3.52-.46-1.99-.46-3.98.45-5.82.91-1.83-1.97-3.52-2.88-1.68-1.22 2.75-1.52 5.82-.61 8.88.76 2.6 2.58 5.82 5.61 5.66 2.89-.15 4.56-2.91 5.47-5.2 1.21-3.22 1.66-6.59 1.66-10.11zM255.6 491.47c-5 .3-10.16.77-15.32 1.07-.3 0-.46-.15-.61-.15-1.21.61-3.03-.31-2.27-1.84 2.12-4.29 6.22-7.19 10.92-7.5 4.25-.31 9.1 2.14 9.1 6.89 0 .92-.91 1.38-1.82 1.53zm-2.42-3.98c0 .31-.16.61-.31.76h.91c-.15-.3-.3-.45-.6-.76z'
-            fillRule='evenodd'
-          />
-          <path
-            className='svg-empty-cart-variant-3-shp5'
-            d='M272.6 343.11c-.91-.76-1.98-1.07-3.04-1.07-.3-.3-.76-.46-1.21-.61-3.34-1.07-5.31 2.3-6.22 4.9-.15.46-.15.92.15 1.22.15 2 1.82 3.83 3.79 4.14.91.15 1.82.15 2.73-.31.76.31 1.82-.15 2.13-1.07 0-.15.15-.31.15-.46.3.31.61.46.91.46.61.31 1.37-.15 1.67-.76 1.21-2 .91-4.91-1.06-6.44zM299.6 359.19c-.6-1.53-1.97-2.45-3.64-2.6a3.47 3.47 0 00-3.64 2.45c-.61 1.83.45 3.52 1.67 4.59.15.15.3.31.45.31.31.76.91 1.53 1.82 1.68 1.37.31 2.74-.46 3.19-1.84.45-1.38.76-3.06.15-4.59z'
-          />
-          <path
-            className='z-2 svg-empty-cart-variant-3-shp6'
-            d='M176.2 336.44c2.05 1.34 4 2.71 6.16 3.81-.52.19-1.09.34-1.41.5-1.13.5-2.2 1.05-3.3 1.61-2.06 1.06-4.13 2.23-6.32 2.97-1.27.44-1.2 1.94-.31 2.54 3.38 2.27 7.23 3.73 10.82 5.63 1.48.79 2.81-1.71 1.33-2.5-2.79-1.47-5.72-2.66-8.47-4.2 1.57-.74 3.09-1.58 4.6-2.35 1.12-.56 2.25-1.13 3.41-1.57 1.36-.55 2.79-.93 3.48-2.41.3-.66.18-1.56-.52-1.82-3-1.17-5.49-2.97-8.15-4.71-1.4-.91-2.71 1.57-1.32 2.5z'
-          />
-          <path
-            className='svg-empty-cart-variant-3-shp7'
-            d='M217 313c-14.67 0-14.67 22 0 22s14.67-22 0-22zM171.5 253c-23.33 0-23.33 37 0 37s23.33-37 0-37z'
-          />
-          <path
-            className='svg-empty-cart-variant-3-shp7'
-            d='M375.97 176.48c.7 15.61-10.83 29.46-25.16 34.19-2.44 16.65-18.69 29.98-35.46 29.98-2.97 0-5.94-.53-8.73-1.23-6.47 10.52-18.52 17.7-30.93 17.7-13.1 0-23.93-6.83-30.22-17.18-6.46 10.7-18.52 18.06-31.1 18.06-20.09 0-34.94-16.48-35.81-35.94-.17-4.91.7-9.64 2.62-14.02-2.27.52-4.89.87-7.34.87-20.09 0-34.94-16.47-35.81-35.93-.87-19.46 17.12-35.94 35.81-35.94 11.18 0 20.62 5.09 27.08 12.97-.35-1.92-.52-3.85-.7-5.96-.87-19.46 17.12-35.93 35.82-35.93 11 0 20.26 4.9 26.72 12.44C268.53 107.94 281.98 99 295.78 99c20.09 0 34.94 16.48 35.82 35.94 0 2.45-.18 4.73-.53 7.01 3.15-.88 6.29-1.4 9.44-1.4 20.09 0 34.94 16.48 35.46 35.93zm-165.61-8.06c-.35-.53-.88-.88-1.23-1.4.18.87.18 1.57.35 2.28.35-.18.53-.53.88-.88z'
-            fillRule='evenodd'
-          />
-          <path
-            className='svg-empty-cart-variant-3-shp6'
-            d='M116.43 323.95c3.6-.57 7.11-1.01 10.58-1.96-.38.71-.87 1.42-1.06 1.89-.74 1.62-1.38 3.24-2.03 4.89-1.22 3.1-2.34 6.34-4.02 9.24-.96 1.68.61 3.2 2.19 2.97 5.98-.88 11.68-3.07 17.54-4.56 2.41-.6 1.38-4.51-1.04-3.91-4.53 1.15-8.94 2.73-13.51 3.78 1-2.29 1.84-4.65 2.74-6.91.67-1.69 1.35-3.38 2.18-4.96.97-1.89 2.16-3.67 1.45-5.9-.32-.98-1.35-1.82-2.38-1.42-4.47 1.69-9.01 2.2-13.67 2.94-2.45.4-1.42 4.28 1.03 3.91z'
-          />
-          <path
-            className='svg-empty-cart-variant-3-shp8'
-            d='M167.99 373.3c-.21-1.8-1.37-2.58-3.07-2.9-1.97-.35-3.97-.59-5.96-.81-3.89-.43-7.8-.61-11.71-.59-2.59.03-2.62 4.06 0 4.03 3.05-.03 6.07.08 9.12.35 1.48.13 2.94.27 4.39.45.06 0 .11.03.16.03-3.31 2.07-6.44 4.43-9.57 6.71-2.05 1.51-4.1 3.01-6.15 4.51-.7.51-1.38 1-2.08 1.48-.21.13-.43.27-.65.43-.02.03-.08.05-.1.08-1.87.54-1.81 3.36.08 3.87 6.71 1.77 13.35 4.59 19.5 7.81 2.29 1.21 4.34-2.28 2.05-3.49-5.15-2.71-10.68-5.15-16.32-6.98 1.83-1.32 3.64-2.66 5.45-4 4.45-3.25 8.93-6.69 13.86-9.21.57-.32 1.08-1.13 1-1.77z'
-          />
-          <g>
+          <ellipse className='ed-shadow' cx={156} cy={200} rx={42} ry={6} fill='#DFA9A9' opacity='.12' />
+
+          {/* Dream cloud */}
+          <g className='ed-cloud'>
             <path
-              className='svg-empty-cart-variant-3-shp4'
-              d='M250.17 167.47c-8.06 7.84-15.94 15.5-24.17 23.34-2.06 2.22.34 7.84 2.57 9.54 19.37 14.14 40.63 21.97 64.29 24.87 5.48.68 18-3.24 10.97-10.56-11.14-11.93-21.09-28.28-25.2-44.12-1.2-4.94-4.12-24.87-9.77-26.23-6.17 7.66-12.17 15.16-18.35 22.65-.17.34-.17.34-.34.51z'
+              d='M132 97C122 97 117 91 117 83C108 79 107 67 114 59C120 52 127 51 135 54C135 44 143 38 153 39C159 39 164 42 167 46C173 34 187 32 196 40C200 44 202 49 202 54C212 57 215 65 212 74C210 82 204 87 195 88C193 99 184 104 175 103C168 103 163 100 159 96C151 103 140 104 132 97Z'
+              fill='url(#dream)'
             />
-            <path
-              className='svg-empty-cart-variant-3-shp4'
-              d='M269.54 157.25c-2.05 1.37-4.63 1.88-6.85 1.03.68 5.79-.86 13.11-6 16.69-1.89 1.36-3.95 1.87-6.18 1.87-.51 2.05-1.37 4.09-2.74 5.62-2.57 3.24-6.17 4.6-9.77 4.26 0 1.88-.17 3.75-.86 5.28-2.74 6.65-11.65 6.31-16.28 2.39-4.97-4.26-8.57-13.46-6-20.1 1.37-3.58 4.63-4.77 8.23-4.09-1.2-4.94-1.2-10.9 1.88-14.99 2.23-2.9 6-3.92 10.12-2.9.17-3.57 2.22-8.34 5.48-10.22 4.12-2.55 9.43-1.7 13.2 1.03.17-3.24 1.54-6.31 3.94-7.84 4.8-3.07 11.66 0 14.23 5.11 2.57 5.11 2.92 13.12-2.4 16.86z'
-            />
-            <path
-              className='svg-empty-cart-variant-3-shp4'
-              d='M269.54 157.25c-2.05 1.37-4.63 1.88-6.85 1.03.68 5.79-.86 13.11-6 16.69-1.89 1.36-3.95 1.87-6.18 1.87-.51 2.05-1.37 4.09-2.74 5.62-2.57 3.24-6.17 4.6-9.77 4.26 0 1.88-.17 3.75-.86 5.28-2.74 6.65-11.65 6.31-16.28 2.39-4.97-4.26-8.57-13.46-6-20.1 1.37-3.58 4.63-4.77 8.23-4.09-1.2-4.94-1.2-10.9 1.88-14.99 2.23-2.9 6-3.92 10.12-2.9.17-3.57 2.22-8.34 5.48-10.22 4.12-2.55 9.43-1.7 13.2 1.03.17-3.24 1.54-6.31 3.94-7.84 4.8-3.07 11.66 0 14.23 5.11 2.57 5.11 2.92 13.12-2.4 16.86zM266.97 196.6c.17-5.79-4.8-11.58-10.8-10.9-6 .68-10.46 5.28-11.14 11.41-.69 6.65 3.77 11.76 10.46 11.24 6.51-.16 11.31-5.28 11.48-11.75zM288.91 203.93c0-3.75-3.08-7.5-7.02-7.16-3.95.34-6.69 3.41-7.2 7.5-.52 4.43 2.4 7.66 6.85 7.32 4.12-.17 7.37-3.58 7.37-7.66z'
-            />
-            <path
-              className='svg-empty-cart-variant-3-shp6'
-              d='M254.29 163.39c-8.06 7.83-15.95 15.5-24.18 23.33-2.05 2.22.35 7.84 2.58 9.54 19.2 14.14 40.45 21.98 64.28 24.87 5.49.68 18-3.24 10.97-10.56-11.14-11.92-21.08-28.28-25.2-44.12-1.2-5.11-4.11-24.87-9.77-26.23-6.17 7.67-12.17 15.16-18.34 22.66 0 .17-.17.34-.34.51z'
-            />
-            <path
-              className='svg-empty-cart-variant-3-shp8'
-              d='M273.66 153.17c-2.06 1.36-4.63 1.87-6.86 1.02.69 5.79-.86 13.11-6 16.69-1.89 1.36-3.94 1.87-6.17 1.87-.52 2.05-1.37 4.09-2.74 5.63-2.58 3.23-6.18 4.59-9.78 4.25 0 1.88-.17 3.75-.85 5.28-2.75 6.65-11.66 6.31-16.29 2.39-4.97-4.26-8.57-13.46-6-20.1 1.37-3.58 4.63-4.77 8.23-4.09-1.2-4.94-1.2-10.9 1.89-14.99 2.22-2.89 6-3.92 10.11-2.89.17-3.58 2.23-8.35 5.49-10.22 4.11-2.56 9.42-1.71 13.2 1.02.17-3.24 1.54-6.31 3.94-7.84 4.8-3.06 11.66 0 14.23 5.11 2.57 5.11 2.91 13.12-2.4 16.87z'
-            />
-            <path
-              className='svg-empty-cart-variant-3-shp5'
-              d='M271.09 192.51c.17-5.79-4.8-11.58-10.8-10.9-6 .68-10.46 5.28-11.15 11.42-.68 6.64 3.77 11.75 10.46 11.24 6.51-.17 11.31-5.28 11.49-11.76zM293.03 199.84c0-3.75-3.09-7.5-7.03-7.16-3.94.35-6.69 3.41-7.2 7.5-.51 4.43 2.4 7.66 6.86 7.32 4.28-.17 7.37-3.57 7.37-7.66z'
-            />
-            <path
-              className='svg-empty-cart-variant-3-shp6'
-              d='M264.4 207.16s3.94 5.62-2.4 18.06c-1.37 2.72-2.06 16.01 9.43 8.18 1.37-1.03 2.74-1.71 3.77-2.56 2.91-1.87 6.17 1.53 4.29 4.43l-4.12 5.79s-1.71 10.39 8.74 1.02l24.52-24.36-31.2-2.04-13.03-8.52zM255.49 208.53l-15.09 10.56c-4.11 2.89-9.43-1.54-7.37-6.13l6.86-14.99 15.6 10.56z'
-            />
+            <circle className='ed-bubble' cx={126} cy={107} r={7} fill='#FDF1EF' />
+            <circle className='ed-bubble ed-bubble-2' cx={134} cy={119} r={4} fill='#FDF3F2' />
+
+            {/* The little shopping bag in the dream */}
+            <g className='ed-float'>
+            <g transform='translate(161 72) rotate(-19)'>
+              <path d='M-9-13V-19C-9-32 8-32 8-19V-13' stroke='#E99599' strokeWidth={3} strokeLinecap='round' />
+              <path d='M-20-15L15-15L21-7L19 19Q18 22 15 22H-15Q-19 22-19 18L-23-7Z' fill='#EFA5A8' />
+              <path d='M-20-15L15-15L18-8H-23Z' fill='#F48F95' />
+              <path d='M-14-10L19-8L16 22H-13Q-16 22-16 18Z' fill='#F6B8B8' />
+              <path d='M-20-10L-14-10L-13 22L-19 18L-23-7Z' fill='#E99A9D' />
+              <path d='M-6-6V-10M8-6V-10' stroke='#D98287' strokeWidth={2} strokeLinecap='round' />
+              <circle className='ed-blink' cx={-5} cy={5} r={2.6} fill='#B95B61' />
+              <circle className='ed-blink' cx={7} cy={5} r={2.6} fill='#B95B61' />
+              <path d='M-2 11Q1 15 5 11' stroke='#B95B61' strokeWidth={1.7} strokeLinecap='round' />
+              <ellipse cx={-10} cy={10} rx={3} ry={1.6} fill='#F28F99' opacity='.65' />
+              <ellipse cx={12} cy={10} rx={3} ry={1.6} fill='#F28F99' opacity='.65' />
+            </g>
+            </g>
+          </g>
+
+          {/* Sleep marks */}
+          <g stroke='#ECA3A5' strokeLinecap='round' strokeLinejoin='round' fill='none'>
+            <path className='ed-z' d='M115 147L124 150L115 155L123 158' strokeWidth={1.8} />
+            <path className='ed-z ed-z-2' d='M104 125L111 128L104 132L110 134' strokeWidth={1.5} />
+            <path className='ed-z ed-z-3' d='M127 132L132 135L126 138L131 141' strokeWidth={1.2} />
+          </g>
+
+          {/* Main sleeping paper bag */}
+          <g className='ed-breathe'>
+            <path d='M126 193L130 160L157 133L177 145L186 193L175 200L145 200Z' fill='url(#side)' />
+            <path d='M145 173L177 145L185 158L183 193Q183 198 178 199L145 200Z' fill='url(#paper)' />
+            <path d='M126 193L145 200V173L130 160Z' fill='#D7ACA9' opacity='.48' />
+            <path d='M157 133L167 137L174 139L181 146L197 166L184 159L177 145L167 146Z' fill='#A52F36' />
+            <path d='M157 133L169 140L177 145L184 155L197 166L182 158L173 151L167 146Z' fill='#85282E' />
+            <path className='ed-handle' d='M177 151C180 159 180 181 190 180C200 178 194 165 189 160' stroke='#BE5158' strokeWidth={2.7} strokeLinecap='round' />
+            <path className='ed-handle' d='M180 155C182 167 182 177 189 178' stroke='#DC8586' strokeWidth={1.05} strokeLinecap='round' opacity='.8' />
+
+            {/* Sleepy expression */}
+            <path d='M158 185C158 192 163 192 163 185M167 185C167 192 172 191 172 185' stroke='#90383F' strokeWidth={1.65} strokeLinecap='round' />
+            <path d='M155 198C155 194 163 194 163 198Z' fill='#99353C' />
+            <ellipse cx={154} cy={191} rx={3.1} ry={1.4} fill='#ECA3A5' opacity='.55' />
+            <ellipse cx={175} cy={191} rx={3.1} ry={1.4} fill='#ECA3A5' opacity='.55' />
           </g>
         </svg>
+            )}
       </div>
       <Divider marginTop={getGlobalStyle('--spacing-2xl')} />
       <Column
@@ -142,20 +196,372 @@ export const EmptyData: React.FC<EmptyDataProps> = ({
         justifyContent='center'
       >
         <Text
+          align='center'
           size='3xl'
           weight='bold'
           color='primary'
         >
-          No hay datos disponibles
+          {title}
         </Text>
+        {description !== undefined && description !== '' &&
+          <Text
+            align='center'
+            as='p'
+            customSize='0.875rem'
+            color='gray-dark'
+            styles={{ maxWidth: '36rem' }}
+          >
+            {description}
+          </Text>
+        }
         <Divider marginTop={getGlobalStyle('--spacing-2xl')} />
 
         {showAction &&
           <Button onClick={onClick}>
-            Ir a crear
+            {actionLabel}
           </Button>
         }
       </Column>
     </Column>
   )
+}
+
+/** Persona sorprendida; la bolsa de compra escapa asustada flotando. Variante 'surprised'. */
+const SurprisedIllustration: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
+  <svg
+    viewBox='70 60 730 660'
+    xmlns='http://www.w3.org/2000/svg'
+    fill='none'
+    preserveAspectRatio='xMidYMid meet'
+    role='img'
+    aria-label='Persona sorprendida con bolsa asustada'
+    focusable='false'
+    {...props}
+  >
+    <style>{`
+      .ec-blob{transform-box:fill-box;transform-origin:center;animation:ec-blob 7s ease-in-out infinite}
+      .ec-body{transform-box:fill-box;transform-origin:50% 60%;animation:ec-bob 3s ease-in-out infinite}
+      .ec-hand{transform-box:view-box;transform-origin:470px 160px;animation:ec-wave 1.4s ease-in-out infinite}
+      .ec-hand-2{transform-box:view-box;transform-origin:535px 430px;animation:ec-reach 2s ease-in-out infinite}
+      .ec-head{transform-box:view-box;transform-origin:300px 310px;animation:ec-head 3s ease-in-out infinite}
+      .ec-eye{transform-box:fill-box;transform-origin:center;animation:ec-blink 4s infinite}
+      .ec-foot{transform-box:view-box;transform-origin:303px 584px;animation:ec-foot 3s ease-in-out infinite}
+      .ec-sandal{transform-box:fill-box;transform-origin:center;animation:ec-tumble 3.2s ease-in-out infinite}
+      .ec-float{animation:ec-float 3.6s ease-in-out infinite}
+      .ec-scared{transform-box:fill-box;transform-origin:50% 100%;animation:ec-shake 2.2s ease-in-out infinite}
+      .ec-bag-eye{transform-box:fill-box;transform-origin:center;animation:ec-blink 3s infinite}
+      .ec-sweat{animation:ec-sweat 2.2s ease-in infinite}
+      @keyframes ec-blob{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.03) rotate(2deg)}}
+      @keyframes ec-bob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-12px) rotate(1.5deg)}}
+      @keyframes ec-wave{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(10deg)}}
+      @keyframes ec-reach{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(6deg)}}
+      @keyframes ec-head{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+      @keyframes ec-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+      @keyframes ec-foot{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
+      @keyframes ec-tumble{0%,100%{transform:translate(0,0) rotate(-12deg)}50%{transform:translate(-14px,-22px) rotate(14deg)}}
+      @keyframes ec-float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-16px) rotate(2deg)}}
+      @keyframes ec-shake{0%,55%,100%{transform:translateX(0) rotate(0)}60%{transform:translateX(-1.5px) rotate(-5deg)}65%{transform:translateX(1.5px) rotate(5deg)}70%{transform:translateX(-1.5px) rotate(-4deg)}75%{transform:translateX(1px) rotate(3deg)}80%{transform:translateX(0) rotate(0)}}
+      @keyframes ec-sweat{0%{opacity:0;transform:translateY(-2px)}25%{opacity:1}100%{opacity:0;transform:translateY(5px)}}
+      @media (prefers-reduced-motion:reduce){.ec-blob,.ec-body,.ec-hand,.ec-hand-2,.ec-head,.ec-eye,.ec-foot,.ec-sandal,.ec-float,.ec-scared,.ec-bag-eye,.ec-sweat{animation:none}}
+    `}</style>
+
+    {/* Fondo */}
+    <path className='ec-blob' fill='#ffeef7' d='M266 236 C252 172 303 125 365 124 C403 121 432 132 454 144 C478 156 519 149 548 151 C608 143 660 174 680 232 C697 273 691 313 701 357 C713 427 684 485 632 513 C601 530 568 523 549 532 C517 548 508 569 484 592 C441 631 369 642 311 607 C278 588 248 563 220 535 C189 504 176 462 178 424 C177 380 195 344 220 308 C241 281 265 262 266 236 Z' />
+
+    {/* Persona */}
+    <g className='ec-body'>
+      <path fill='#d986a9' d='M299 443 C322 439 356 457 376 490 C374 525 349 551 313 568 C275 587 238 577 209 557 L190 543 C184 539 181 550 175 554 L162 565 C157 570 157 577 148 579 C141 580 136 574 136 568 C130 568 126 562 128 558 C121 558 118 552 121 547 C114 544 115 537 121 532 C135 517 146 495 164 483 C180 473 194 476 212 482 C232 490 246 495 260 493 C280 490 290 470 293 452 Z' />
+      <path fill='#d986a9' d='M456 450 C480 468 499 504 514 533 C532 568 526 590 498 615 C475 636 444 643 409 644 C389 644 382 650 375 665 C371 675 372 685 363 691 C357 696 349 696 344 690 C338 684 335 672 337 660 C338 643 339 625 336 608 C331 591 333 578 344 573 C356 567 369 571 378 574 C397 577 421 564 435 553 C439 550 435 546 431 542 L390 499 C390 482 424 455 456 450 Z' />
+      <path fill='#9e7e8b' d='M299 415 C335 415 364 432 405 430 C428 428 447 425 450 434 L468 459 C444 459 417 476 397 493 C390 500 380 504 373 498 C349 475 326 454 292 453 C291 438 293 424 299 415 Z' />
+      <path d='M401 433 C401 446 403 457 402 470 Q400 475 390 477 L390 498' stroke='#67434f' strokeWidth={1.3} strokeLinecap='round' strokeLinejoin='round' />
+
+      <g className='ec-hand'>
+        <path fill='#d986a9' d='M442 169 C432 165 421 159 416 156 C412 153 414 148 421 146 L433 145 C434 141 426 128 420 120 C415 114 419 109 424 111 L434 118 C428 108 425 102 430 99 C437 95 450 108 459 118 L482 145 C472 156 456 166 442 169 Z' />
+        <path d='M432 100 Q440 107 445 116 M440 102 Q448 108 455 121 M425 113 Q437 121 443 130' stroke='#a65075' strokeWidth={1.05} strokeLinecap='round' strokeLinejoin='round' />
+      </g>
+
+      <g className='ec-hand-2'>
+        <path fill='#d986a9' d='M538 407 C554 410 574 408 590 418 C601 423 608 428 607 433 C606 436 601 435 596 433 C606 439 614 445 610 450 C607 455 600 452 594 451 L567 446 C561 446 571 456 576 464 C580 470 574 474 565 470 L540 455 C532 452 527 442 527 427 Z' />
+        <path d='M579 420 Q593 423 603 430 M579 431 Q593 434 603 441' stroke='#a65075' strokeWidth={1.2} strokeLinecap='round' strokeLinejoin='round' />
+        <path fill='#e2afc0' d='M439 370 C464 378 485 389 504 394 L534 399 C545 402 542 413 542 432 L540 453 C536 462 520 468 500 465 C472 464 449 453 434 440 L419 407 Z' />
+      </g>
+
+      <g className='ec-head'>
+        <path fill='#d986a9' d='M307 275 C322 279 335 286 349 290 L332 313 C323 323 311 326 302 318 L290 302 Z' />
+        <path fill='#b5617e' d='M320 277 C329 281 339 285 348 290 C337 300 321 309 306 303 L299 296 Z' />
+        <path fill='#7d3353' d='M244 270 C239 257 240 245 252 241 C262 237 270 242 281 237 C294 230 308 238 315 250 C322 260 324 270 319 283 L294 309 C289 322 275 327 261 321 C248 316 239 306 242 292 C245 283 246 279 244 270 Z' />
+        <path fill='#d986a9' d='M276 278 C286 273 292 268 300 262 C310 258 321 269 326 277 C331 288 322 297 306 304 C299 308 293 310 288 310 C280 308 273 300 278 296 L282 292 C281 287 273 281 276 278 Z' />
+        <ellipse className='ec-eye' cx={289.5} cy={281} rx={1.8} ry={1.8} fill='#4b192d' />
+        <ellipse className='ec-eye' cx={297} cy={273.5} rx={1.7} ry={1.7} fill='#4b192d' />
+        <path d='M299 290 L299 285 L306 285 L306 278' stroke='#4b192d' strokeWidth={1.5} strokeLinecap='round' strokeLinejoin='round' />
+      </g>
+
+      <path fill='#ffccdd' d='M343 288 C363 279 380 276 402 275 C427 273 445 263 451 248 C459 229 455 211 448 196 C443 184 437 175 443 168 L479 145 C488 138 497 145 505 153 C534 182 541 207 541 235 C542 264 530 293 512 313 C490 338 462 349 435 363 C449 375 452 393 448 405 L442 427 C421 433 403 438 380 439 C350 439 323 430 299 424 C289 423 291 413 293 402 C299 380 300 356 299 341 C298 332 303 325 308 322 C322 324 337 310 343 288 Z' />
+      <g stroke='#fa6e9d' strokeWidth={5.5} strokeLinecap='round' strokeLinejoin='round'>
+        <path d='M477 158 C472 171 487 178 476 195' />
+        <path d='M510 154 C514 168 512 179 507 185' />
+        <path d='M491 222 Q498 214 505 208' />
+        <path d='M441 235 Q456 226 465 214' />
+        <path d='M524 248 C536 242 531 223 537 215' />
+        <path d='M411 288 C423 290 438 294 450 279 C456 266 462 255 475 254' />
+        <path d='M491 282 Q500 268 511 255' />
+        <path d='M374 297 Q381 280 384 265' />
+        <path d='M337 337 Q351 318 370 314' />
+        <path d='M369 341 C386 340 405 333 423 313' />
+        <path d='M446 319 Q460 309 467 297' />
+        <path d='M473 330 Q485 325 493 315' />
+        <path d='M299 339 Q308 344 317 342' />
+        <path d='M277 371 Q291 375 310 374' />
+        <path d='M334 371 Q349 364 365 348' />
+        <path d='M430 348 L443 348' />
+        <path d='M448 369 Q456 358 478 358' />
+        <path d='M348 400 Q371 390 399 364' />
+        <path d='M292 400 Q315 410 335 406' />
+        <path d='M308 430 Q333 426 361 429' />
+        <path d='M377 424 Q388 405 405 400' />
+        <path d='M422 393 Q439 391 451 377' />
+        <path d='M472 381 Q488 380 493 370' />
+        <path d='M440 421 Q449 415 455 407' />
+        <path d='M501 411 Q503 395 521 383' />
+        <path d='M491 453 Q517 442 522 417' />
+        <path d='M517 471 Q534 470 540 458' />
+      </g>
+
+      <g className='ec-foot'>
+        <path d='M303 584 C318 605 320 637 326 662 L332 698' stroke='#e32b2b' strokeWidth={10} strokeLinecap='round' strokeLinejoin='round' />
+        <path d='M326 619 C350 615 361 635 354 656 C351 669 343 677 335 680 C354 676 371 665 382 654' stroke='#4b192d' strokeWidth={7.4} strokeLinecap='round' strokeLinejoin='round' />
+      </g>
+      <g stroke='#b5617e' strokeWidth={1.2} strokeLinecap='round' strokeLinejoin='round'>
+        <path d='M119 542 Q124 547 130 542' />
+        <path d='M123 553 Q130 558 136 553' />
+        <path d='M134 564 Q140 568 144 563' />
+        <path d='M347 686 Q350 693 354 689' />
+        <path d='M356 682 Q360 688 363 684' />
+      </g>
+      <ellipse cx={147.5} cy={569.5} rx={5.7} ry={4.7} fill='#b5617e' transform='rotate(-27 147.5 569.5)' />
+    </g>
+
+    {/* Chancla voladora */}
+    <g className='ec-sandal'>
+      <path fill='#85161b' d='M96 432 C109 410 151 367 184 364 C199 362 212 373 210 391 C209 412 192 429 167 437 L117 455 C103 461 89 450 96 432 Z' />
+      <path fill='#e32b2b' d='M95 426 C108 404 151 366 180 363 C197 359 208 371 207 387 C204 407 190 421 163 432 L115 452 C98 458 87 445 95 426 Z' />
+      <path d='M125 435 C125 417 153 402 173 397 L185 400 M135 389 C138 377 147 380 155 385 L176 397' stroke='#4b192d' strokeWidth={7} strokeLinecap='round' strokeLinejoin='round' />
+    </g>
+
+    {/* Bolsa asustada flotando */}
+    <g className='ec-float'>
+    <g transform='translate(650 285) scale(4.2) rotate(-12)'>
+      <g className='ec-scared'>
+        <path d='M-9-13V-19C-9-32 8-32 8-19V-13' stroke='#E99599' strokeWidth={3} strokeLinecap='round' />
+        <path d='M-20-15L15-15L21-7L19 19Q18 22 15 22H-15Q-19 22-19 18L-23-7Z' fill='#EFA5A8' />
+        <path d='M-20-15L15-15L18-8H-23Z' fill='#F48F95' />
+        <path d='M-14-10L19-8L16 22H-13Q-16 22-16 18Z' fill='#F6B8B8' />
+        <path d='M-20-10L-14-10L-13 22L-19 18L-23-7Z' fill='#E99A9D' />
+        <path d='M-6-6V-10M8-6V-10' stroke='#D98287' strokeWidth={2} strokeLinecap='round' />
+        {/* Cara asustada */}
+        <path d='M-9 -1L-3 -3M5 -3L11 -1' stroke='#B95B61' strokeWidth={1.4} strokeLinecap='round' />
+        <ellipse className='ec-bag-eye' cx={-5} cy={4} rx={2.4} ry={3.2} fill='#B95B61' />
+        <ellipse className='ec-bag-eye' cx={7} cy={4} rx={2.4} ry={3.2} fill='#B95B61' />
+        <circle cx={-4.3} cy={3} r={0.8} fill='#FFFFFF' />
+        <circle cx={7.7} cy={3} r={0.8} fill='#FFFFFF' />
+        <ellipse cx={1} cy={13} rx={2.4} ry={3} fill='#B95B61' />
+        <ellipse cx={-11} cy={10} rx={3} ry={1.6} fill='#F28F99' opacity='.65' />
+        <ellipse cx={13} cy={10} rx={3} ry={1.6} fill='#F28F99' opacity='.65' />
+        <path className='ec-sweat' d='M19 -6Q22 -1 19 1Q16 -1 19 -6Z' fill='#CFE8F7' />
+      </g>
+    </g>
+    </g>
+  </svg>
+)
+
+/** Caja abierta y vacía con polilla: aún no hay productos. Variante 'empty'. */
+const EmptyBoxIllustration: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
+  <svg
+    viewBox='0 0 300 260'
+    xmlns='http://www.w3.org/2000/svg'
+    fill='none'
+    role='img'
+    aria-label='Caja vacía'
+    focusable='false'
+    {...props}
+  >
+    <style>{`
+      .eb-halo{transform-box:fill-box;transform-origin:center;animation:eb-halo 5s ease-in-out infinite}
+      .eb-box{transform-box:fill-box;transform-origin:50% 100%;animation:eb-sigh 4s ease-in-out infinite}
+      .eb-flap-l{transform-box:view-box;transform-origin:106px 148px;animation:eb-flap-l 3s ease-in-out infinite}
+      .eb-flap-r{transform-box:view-box;transform-origin:194px 148px;animation:eb-flap-r 3s ease-in-out infinite}
+      .eb-tag{transform-box:view-box;transform-origin:214px 132px;animation:eb-tag 2.6s ease-in-out infinite}
+      .eb-eye{transform-box:fill-box;transform-origin:center;animation:eb-blink 4.2s infinite}
+      .eb-moth{animation:eb-moth 6s ease-in-out infinite}
+      .eb-wing{transform-box:fill-box;transform-origin:100% 50%;animation:eb-wing .25s ease-in-out infinite alternate}
+      .eb-wing-r{transform-origin:0 50%}
+      .eb-dust{transform-box:fill-box;transform-origin:center;animation:eb-dust 3s ease-out infinite}
+      .eb-dust-2{animation-delay:1s}
+      .eb-dust-3{animation-delay:2s}
+      .eb-shadow{transform-box:fill-box;transform-origin:center;animation:eb-shadow 4s ease-in-out infinite}
+      @keyframes eb-halo{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:1;transform:scale(1.03)}}
+      @keyframes eb-sigh{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.97)}}
+      @keyframes eb-flap-l{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg)}}
+      @keyframes eb-flap-r{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}}
+      @keyframes eb-tag{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(8deg)}}
+      @keyframes eb-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+      @keyframes eb-moth{0%,100%{transform:translate(0,0)}25%{transform:translate(18px,-14px)}50%{transform:translate(4px,-26px)}75%{transform:translate(-16px,-10px)}}
+      @keyframes eb-wing{from{transform:scaleX(1)}to{transform:scaleX(.35)}}
+      @keyframes eb-dust{0%{opacity:0;transform:translateY(0) scale(.6)}30%{opacity:.9}100%{opacity:0;transform:translateY(-22px) scale(1.2)}}
+      @keyframes eb-shadow{0%,100%{transform:scale(1)}50%{transform:scale(1.04,.9)}}
+      @media (prefers-reduced-motion:reduce){.eb-halo,.eb-box,.eb-flap-l,.eb-flap-r,.eb-tag,.eb-eye,.eb-moth,.eb-wing,.eb-dust,.eb-shadow{animation:none}}
+    `}</style>
+
+    {/* Fondo */}
+    <ellipse className='eb-halo' cx='150' cy='170' rx='115' ry='81' fill='#FCE7E7' opacity='.6'/>
+    <path d='M46 185C64 213 103 224 150 224C198 224 235 211 254 185C243 224 205 241 150 241C95 241 57 224 46 185Z' fill='#FCECEF' opacity='.65'/>
+    <ellipse className='eb-shadow' cx='150' cy='214' rx='56' ry='6' fill='#DFA9A9' opacity='.18'/>
+
+    {/* Polvo */}
+    <circle className='eb-dust' cx='132' cy='132' r='3' fill='#F7D3E2'/>
+    <circle className='eb-dust eb-dust-2' cx='154' cy='128' r='4' fill='#F7D3E2'/>
+    <circle className='eb-dust eb-dust-3' cx='170' cy='134' r='2.500' fill='#F7D3E2'/>
+
+    {/* Caja */}
+    <g className='eb-box'>
+      <path d='M116 114H184L190 140H110Z' fill='#E99A9D'/>
+      <path d='M110 140H190L196 150H104Z' fill='#B95B61' opacity='.55'/>
+      <path d='M106 148C106 146 107 145 109 145H191C193 145 194 146 194 148L190 204C190 209 187 212 182 212H118C113 212 110 209 110 204Z' fill='#F6B8B8'/>
+      <path d='M106 148C106 146 107 145 109 145H122L124 212H118C113 212 110 209 110 204Z' fill='#EFA5A8'/>
+      <path d='M144 145H156V168C156 170 155 171 153 171H147C145 171 144 170 144 168Z' fill='#FDE3E6'/>
+
+      <ellipse className='eb-eye' cx='139' cy='182' rx='2.600' ry='3' fill='#B95B61'/>
+      <ellipse className='eb-eye' cx='163' cy='182' rx='2.600' ry='3' fill='#B95B61'/>
+      <path d='M144 196C147 192 155 192 158 196' stroke='#B95B61' strokeWidth='2' strokeLinecap='round'/>
+      <ellipse cx='131' cy='190' rx='4' ry='2' fill='#F28F99' opacity='.6'/>
+      <ellipse cx='171' cy='190' rx='4' ry='2' fill='#F28F99' opacity='.6'/>
+
+      <path className='eb-flap-l' d='M106 148L78 132C76 131 76 129 78 128L100 120C102 119 104 120 105 121L116 140Z' fill='#F48F95'/>
+      <path className='eb-flap-r' d='M194 148L222 132C224 131 224 129 222 128L200 120C198 119 196 120 195 121L184 140Z' fill='#EFA5A8'/>
+
+      <g className='eb-tag'>
+        <path d='M214 132V146' stroke='#D98287' strokeWidth='1.500' strokeLinecap='round'/>
+        <path d='M207 150L214 145L221 150V166C221 168 220 169 218 169H210C208 169 207 168 207 166Z' fill='#FFFFFF' stroke='#E99599' strokeWidth='1.500' strokeLinejoin='round'/>
+        <circle cx='214' cy='150' r='1.500' fill='#E99599'/>
+        <path d='M211 160C211 156 217 156 217 160C217 164 211 164 211 160Z' stroke='#B95B61' strokeWidth='1.500'/>
+      </g>
+    </g>
+
+    {/* Polilla */}
+    <g transform='translate(206 84)'>
+      <g className='eb-moth'>
+        <ellipse className='eb-wing' cx='-5' cy='0' rx='6' ry='4.500' fill='#F7D3E2' stroke='#E99599' strokeWidth='1'/>
+        <ellipse className='eb-wing eb-wing-r' cx='5' cy='0' rx='6' ry='4.500' fill='#F7D3E2' stroke='#E99599' strokeWidth='1'/>
+        <ellipse cx='0' cy='0' rx='1.800' ry='5' fill='#B95B61'/>
+        <path d='M-1 -5L-3 -8M1 -5L3 -8' stroke='#B95B61' strokeWidth='1' strokeLinecap='round'/>
+      </g>
+    </g>
+  </svg>
+)
+
+/** 404 con la bolsa mareada como el cero y un cable desconectado. Variante 'lost'. */
+const LostIllustration: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
+  <svg
+    viewBox='0 0 300 260'
+    xmlns='http://www.w3.org/2000/svg'
+    fill='none'
+    role='img'
+    aria-label='Página no encontrada'
+    focusable='false'
+    {...props}
+  >
+    <style>{`
+      .el-halo{transform-box:fill-box;transform-origin:center;animation:el-halo 5s ease-in-out infinite}
+      .el-four{transform-box:fill-box;transform-origin:50% 100%;animation:el-wobble 3s ease-in-out infinite}
+      .el-four-2{animation-delay:-1.5s}
+      .el-bag{transform-box:fill-box;transform-origin:50% 100%;animation:el-bounce 1.8s ease-in-out infinite}
+      .el-shadow{transform-box:fill-box;transform-origin:center;animation:el-shadow 1.8s ease-in-out infinite}
+      .el-orbit{transform-box:view-box;transform-origin:150px 104px;animation:el-orbit 3s linear infinite}
+      .el-ask{transform-box:fill-box;transform-origin:center;animation:el-ask 2.6s ease-in-out infinite}
+      .el-spiral{transform-box:fill-box;transform-origin:center;animation:el-spin 1.6s linear infinite}
+      .el-plug{transform-box:fill-box;transform-origin:0 50%;animation:el-plug 2.4s ease-in-out infinite}
+      .el-spark{transform-box:fill-box;transform-origin:center;animation:el-spark 1.2s ease-in-out infinite}
+      .el-spark-2{animation-delay:.4s}
+      .el-spark-3{animation-delay:.8s}
+      @keyframes el-halo{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:1;transform:scale(1.03)}}
+      @keyframes el-wobble{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+      @keyframes el-bounce{0%,100%{transform:translateY(0) scale(1.04,.96)}15%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-14px) scale(.98,1.03)}85%{transform:translateY(0) scale(1,1)}}
+      @keyframes el-shadow{0%,100%{transform:scale(1);opacity:.2}50%{transform:scale(.75);opacity:.1}}
+      @keyframes el-orbit{to{transform:rotate(360deg)}}
+      @keyframes el-ask{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-8px) rotate(8deg)}}
+      @keyframes el-spin{to{transform:rotate(360deg)}}
+      @keyframes el-plug{0%,100%{transform:translateX(0) rotate(0)}50%{transform:translateX(-4px) rotate(-6deg)}}
+      @keyframes el-spark{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1)}}
+      @media (prefers-reduced-motion:reduce){.el-halo,.el-four,.el-bag,.el-shadow,.el-orbit,.el-ask,.el-spiral,.el-plug,.el-spark{animation:none}}
+    `}</style>
+
+    {/* Fondo */}
+    <ellipse className='el-halo' cx='150' cy='170' rx='115' ry='81' fill='#FCE7E7' opacity='.6'/>
+    <path d='M46 185C64 213 103 224 150 224C198 224 235 211 254 185C243 224 205 241 150 241C95 241 57 224 46 185Z' fill='#FCECEF' opacity='.65'/>
+
+    {/* Digitos 4 */}
+    <g className='el-four' stroke='#F48F95' strokeWidth='15' strokeLinecap='round' strokeLinejoin='round'>
+      <path d='M78 116L56 166H102M88 130V196'/>
+    </g>
+    <g className='el-four el-four-2' stroke='#F48F95' strokeWidth='15' strokeLinecap='round' strokeLinejoin='round'>
+      <path d='M222 116L200 166H246M232 130V196'/>
+    </g>
+
+    {/* Sombra de la bolsa */}
+    <ellipse className='el-shadow' cx='150' cy='204' rx='30' ry='5' fill='#DFA9A9' opacity='.2'/>
+
+    {/* Bolsa mareada (el 0) */}
+    <g transform='translate(150 166) scale(1.55)'>
+      <g className='el-bag'>
+        <path d='M-9-13V-19C-9-32 8-32 8-19V-13' stroke='#E99599' strokeWidth='3' strokeLinecap='round'/>
+        <path d='M-20-15L15-15L21-7L19 19Q18 22 15 22H-15Q-19 22-19 18L-23-7Z' fill='#EFA5A8'/>
+        <path d='M-20-15L15-15L18-8H-23Z' fill='#F48F95'/>
+        <path d='M-14-10L19-8L16 22H-13Q-16 22-16 18Z' fill='#F6B8B8'/>
+        <path d='M-20-10L-14-10L-13 22L-19 18L-23-7Z' fill='#E99A9D'/>
+        <path d='M-6-6V-10M8-6V-10' stroke='#D98287' strokeWidth='2' strokeLinecap='round'/>
+        <path className='el-spiral' d='M-5 4.500C-5 3.700-4.300 3.300-3.700 3.700C-2.900 4.300-3.300 5.700-4.500 5.900C-5.900 6.100-6.800 4.700-6.300 3.300C-5.700 1.800-3.700 1.400-2.400 2.500C-1.200 3.600-1.300 5.800-2.700 6.900' stroke='#B95B61' strokeWidth='1.200' strokeLinecap='round'/>
+        <path className='el-spiral' d='M8 4.500C8 3.700 8.700 3.300 9.300 3.700C10.100 4.300 9.700 5.700 8.500 5.900C7.100 6.100 6.200 4.700 6.700 3.300C7.300 1.800 9.300 1.400 10.600 2.500C11.800 3.600 11.700 5.800 10.300 6.900' stroke='#B95B61' strokeWidth='1.200' strokeLinecap='round'/>
+        <path d='M-3 13C-2 11.500-1 11.500 0 13C1 14.500 2 14.500 3 13C4 11.500 5 11.500 6 13' stroke='#B95B61' strokeWidth='1.400' strokeLinecap='round'/>
+        <ellipse cx='-11' cy='10' rx='3' ry='1.600' fill='#F28F99' opacity='.65'/>
+        <ellipse cx='14' cy='10' rx='3' ry='1.600' fill='#F28F99' opacity='.65'/>
+      </g>
+    </g>
+
+    {/* Estrellas orbitando */}
+    <g className='el-orbit'>
+      <path d='M150 78L152 83L157 85L152 87L150 92L148 87L143 85L148 83Z' fill='#E32B2B'/>
+      <path d='M124 106L125.500 109.500L129 111L125.500 112.500L124 116L122.500 112.500L119 111L122.500 109.500Z' fill='#FA6E9D'/>
+      <path d='M177 108L178.500 111.500L182 113L178.500 114.500L177 118L175.500 114.500L172 113L175.500 111.500Z' fill='#F48F95'/>
+    </g>
+
+    {/* Signo de pregunta */}
+    <g className='el-ask'>
+      <path d='M186 56C186 48 192 44 198 44C205 44 210 49 210 55C210 61 205 63 202 65C199 67 198 69 198 73' stroke='#E32B2B' strokeWidth='5' strokeLinecap='round'/>
+      <circle cx='198' cy='82' r='3' fill='#E32B2B'/>
+    </g>
+
+    {/* Cable desconectado */}
+    <path d='M30 226C52 218 70 230 92 222C100 219 106 216 112 214' stroke='#D98287' strokeWidth='3' strokeLinecap='round'/>
+    <g className='el-plug'>
+      <path d='M112 208H124C126 208 127 209 127 211V217C127 219 126 220 124 220H112Z' fill='#B95B61'/>
+      <path d='M127 211H132M127 217H132' stroke='#B95B61' strokeWidth='2' strokeLinecap='round'/>
+    </g>
+    <path className='el-spark' d='M140 206L142 211L147 213L142 215L140 220L138 215L133 213L138 211Z' fill='#E32B2B'/>
+    <circle className='el-spark el-spark-2' cx='146' cy='222' r='1.800' fill='#FA6E9D'/>
+    <circle className='el-spark el-spark-3' cx='137' cy='203' r='1.500' fill='#FA6E9D'/>
+    <path d='M188 214H200C202 214 203 215 203 217V222C203 224 202 225 200 225H188C186 225 185 224 185 222V217C185 215 186 214 188 214Z' fill='#EFA5A8'/>
+    <path d='M190 218V221M197 218V221' stroke='#B95B61' strokeWidth='1.600' strokeLinecap='round'/>
+    <path d='M203 220C222 222 240 214 268 222' stroke='#D98287' strokeWidth='3' strokeLinecap='round'/>
+  </svg>
+)
+
+const ILLUSTRATIONS: Record<Exclude<EmptyDataVariant, 'sleeping'>, React.FC<React.SVGProps<SVGSVGElement>>> = {
+  surprised: SurprisedIllustration,
+  empty: EmptyBoxIllustration,
+  lost: LostIllustration
+}
+
+function renderIllustration (variant: Exclude<EmptyDataVariant, 'sleeping'>, props: React.SVGProps<SVGSVGElement>): React.ReactElement {
+  const Illustration = ILLUSTRATIONS[variant]
+  return <Illustration {...props} />
 }

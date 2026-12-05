@@ -1,0 +1,112 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm, 6px);
+  width: 100%;
+}
+
+.title {
+  margin: 0;
+  font-family: PFont-Bold, 'Nunito Sans', system-ui, sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-gray-dark, #656565);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-neutral-gray, #e4e4e7);
+  border-radius: 10px;
+  list-style: none;
+}
+
+.item {
+  width: 100%;
+}
+
+.item + .item {
+  border-top: 1px solid var(--color-neutral-gray, #e4e4e7);
+}
+
+.button,
+.buttonDanger {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md, 12px);
+  width: 100%;
+  padding: 12px 14px;
+  border: none;
+  background: var(--color-neutral-white, #fff);
+  color: var(--color-text-black, #282828);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.buttonDanger {
+  color: var(--color-primary-red-dark, #b3121e);
+}
+
+.button:hover:not(:disabled) {
+  background: var(--color-neutral-gray-light, #f5f5f5);
+}
+
+.buttonDanger:hover:not(:disabled) {
+  background: var(--color-primary-red-bg, #fdecec);
+}
+
+.button:focus-visible,
+.buttonDanger:focus-visible {
+  outline: 2px solid var(--color-text-primary, #ea1d2c);
+  outline-offset: -2px;
+}
+
+.button:disabled,
+.buttonDanger:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--color-neutral-gray-light, #f5f5f5);
+}
+
+.buttonDanger .icon {
+  background: var(--color-primary-red-bg, #fdecec);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  width: auto;
+  min-width: 0;
+}
+
+.label {
+  font-family: PFont-Bold, 'Nunito Sans', system-ui, sans-serif;
+  font-size: 14px;
+}
+
+.description {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--color-text-gray-dark, #656565);
+}
+
+.chevron {
+  flex: none;
+  width: auto;
+  color: var(--color-text-gray-dark, #9a9a9a);
+}

@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { createPortal } from 'react-dom'
 import styled, { css } from 'styled-components'
 
 export * from './PositionTooltip'
@@ -18,6 +19,11 @@ interface TooltipProps {
   arrowOffset?: TooltipPosition
   rotate?: string
   borderRadius?: string
+  /**
+   * Renders the tooltip in `document.body` with fixed positioning. Use it inside containers
+   * that clip their content (tables, scroll areas, sticky headers). Default: false.
+   */
+  portal?: boolean
   children: React.ReactElement<{ 'aria-describedby'?: string }>
 }
 
@@ -151,6 +157,24 @@ const TooltipText = styled.span<TooltipTextProps>`
   }
 `
 
+/** Zero-size fixed anchor placed on the trigger edge; the tooltip positions itself against it. */
+const PortalAnchor = styled.span`
+  position: fixed;
+  z-index: 100000;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+`
+
+interface AnchorPoint { top: number, left: number }
+
+const anchorFor = (rect: DOMRect, position: TooltipPosition): AnchorPoint => {
+  if (position === 'bottom') return { top: rect.bottom, left: rect.left + rect.width / 2 }
+  if (position === 'left') return { top: rect.top + rect.height / 2, left: rect.left }
+  if (position === 'right') return { top: rect.top + rect.height / 2, left: rect.right }
+  return { top: rect.top, left: rect.left + rect.width / 2 }
+}
+
 export const Tooltip: React.FC<TooltipProps> = ({
   text,
   position = 'top',
@@ -161,13 +185,67 @@ export const Tooltip: React.FC<TooltipProps> = ({
   arrowOffset: _arrowOffset,
   rotate: _rotate,
   borderRadius,
+  portal = false,
   children
 }) => {
   const tooltipId = React.useId()
+  const containerRef = React.useRef<HTMLSpanElement>(null)
+  const [anchor, setAnchor] = React.useState<AnchorPoint | null>(null)
+
+  const show = React.useCallback(() => {
+    const rect = containerRef.current?.getBoundingClientRect()
+    if (rect !== undefined) setAnchor(anchorFor(rect, position))
+  }, [position])
+  const hide = React.useCallback(() => setAnchor(null), [])
+
+  // A fixed tooltip would drift from its trigger while scrolling: close it instead.
+  React.useEffect(() => {
+    if (!portal || anchor === null) return undefined
+    window.addEventListener('scroll', hide, true)
+    window.addEventListener('resize', hide)
+    return () => {
+      window.removeEventListener('scroll', hide, true)
+      window.removeEventListener('resize', hide)
+    }
+  }, [anchor, hide, portal])
   const describedBy = children.props['aria-describedby']
   const trigger = React.cloneElement(children, {
     'aria-describedby': [describedBy, tooltipId].filter(Boolean).join(' ')
   })
+
+  if (portal) {
+    return (
+      <TooltipContainer
+        $hover={false}
+        onBlur={hide}
+        onFocus={show}
+        onMouseEnter={show}
+        onMouseLeave={hide}
+        ref={containerRef}
+      >
+        {trigger}
+        {anchor !== null && typeof document !== 'undefined' && createPortal(
+          <PortalAnchor style={{ top: anchor.top, left: anchor.left }}>
+            <TooltipText
+              $arrowOffset={_arrowOffset}
+              $borderRadius={borderRadius}
+              $bottom={bottom}
+              $hover={false}
+              $left={left}
+              $position={position}
+              $rotate={_rotate}
+              $showArrow={showArrow}
+              id={tooltipId}
+              role='tooltip'
+            >
+              {text}
+            </TooltipText>
+          </PortalAnchor>,
+          document.body
+        )}
+      </TooltipContainer>
+    )
+  }
 
   return (
     <TooltipContainer $hover={hover}>

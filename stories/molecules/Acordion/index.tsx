@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useId, useEffect, useRef } from 'react'
+import React, { useId, useLayoutEffect, useRef } from 'react'
 import { Icon } from '../../atoms'
 import styles from './styles.module.css'
 
@@ -9,6 +9,8 @@ export interface OptionsProps {
   children?: React.ReactNode
   handleClick: (index: number) => void
   icon?: React.ReactNode
+  /** Non-interactive status or metadata displayed before the chevron. */
+  endAdornment?: React.ReactNode
   index?: number | string | boolean
   label: string
   size?: number
@@ -16,12 +18,16 @@ export interface OptionsProps {
   motion?: boolean
   className?: string
   hasActiveChild?: boolean
+  /** Use navigation for an indented panel with a hierarchy guide. */
+  variant?: 'default' | 'ghost' | 'bordered' | 'navigation'
+  /** Compact headers retain a full touch target on touch devices. */
+  density?: 'default' | 'compact'
 }
 
 export const Options: React.FC<OptionsProps> = ({
-  active = false, children, handleClick, icon = 'none', index = 0,
-  label, size = 15, disabled = false, motion = true, className,
-  hasActiveChild = false
+  active = false, children, handleClick, icon = 'none', endAdornment, index = 0,
+  label, size = 16, disabled = false, motion = true, className,
+  hasActiveChild = false, variant = 'default', density = 'default'
 }) => {
   const id = useId()
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -31,9 +37,9 @@ export const Options: React.FC<OptionsProps> = ({
   const triggerId = `options-trigger-${id}`
   const contentId = `options-content-${id}`
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const content = contentRef.current
-    if (!content) return
+    if (content == null) return
     if (!isOpen && content.contains(document.activeElement)) {
       buttonRef.current?.focus()
     }
@@ -43,17 +49,20 @@ export const Options: React.FC<OptionsProps> = ({
   const handleToggle = (): void => {
     if (disabled) return
     const parsedIndex = typeof index === 'number' || typeof index === 'string'
-      ? Number(index) : 0
+      ? Number(index)
+      : 0
     handleClick(Number.isFinite(parsedIndex) ? parsedIndex : 0)
   }
 
   return (
     <div
-      id={`menu-id__${index}`}
-      className={[styles.optionMenu, isOpen && styles.active, disabled && styles.disabled,
-        !motion && styles.noMotion, hasActiveChild && styles.hasActiveChild, className].filter(Boolean).join(' ')}
+      className={[styles.optionMenu, className].filter(Boolean).join(' ')}
       data-state={isOpen ? 'open' : 'closed'}
       data-disabled={disabled}
+      data-active-child={hasActiveChild}
+      data-motion={motion}
+      data-variant={variant}
+      data-density={density}
     >
       <button ref={buttonRef} id={triggerId} type='button' className={styles.row}
         aria-expanded={hasChildren ? isOpen : undefined}
@@ -62,20 +71,21 @@ export const Options: React.FC<OptionsProps> = ({
         <span className={styles.rowContent}>
           {icon !== 'none' && icon != null && (
             <span className={styles.iconContainer} aria-hidden='true'>
-              {typeof icon === 'string' ? <Icon icon={icon} width={20} height={20} size={20} /> : icon}
+              {typeof icon === 'string' ? <Icon icon={icon} width={18} height={18} size={18} color='currentColor' /> : icon}
             </span>
           )}
           <span className={styles.span}>{label}</span>
         </span>
+        {endAdornment != null && <span className={styles.adornment}>{endAdornment}</span>}
         {hasChildren && (
           <span className={styles.containerBurger} aria-hidden='true'>
-            <span className={styles.burgerMenuContainer}><Icon icon='IconArrowBottom' size={size} /></span>
+            <Icon icon='IconArrowBottom' size={size} color='currentColor' />
           </span>
         )}
       </button>
       {hasChildren && (
         <div ref={contentRef} id={contentId}
-          className={[styles.menuContent, isOpen && styles.menuContentOpen].filter(Boolean).join(' ')}
+          className={styles.menuContent}
           aria-hidden={!isOpen} aria-labelledby={triggerId} role='group'>
           <div className={styles.menuInner}><div className={styles.menuBody}>{children}</div></div>
         </div>

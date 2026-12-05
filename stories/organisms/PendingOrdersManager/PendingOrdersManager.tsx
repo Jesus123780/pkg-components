@@ -55,6 +55,7 @@ type Confirm = 'resume' | 'discard' | null
  */
 export const PendingOrdersManager: React.FC<PendingOrdersManagerProps> = ({
   show,
+  initialOrderId,
   onHide,
   orders = [],
   totalStoredOrdersCount = 0,
@@ -91,13 +92,21 @@ export const PendingOrdersManager: React.FC<PendingOrdersManagerProps> = ({
     return () => { clearInterval(timer) }
   }, [show])
 
+  useEffect(() => {
+    if (!show || !initialOrderId) return
+    setSearch('')
+    setSelectedId(initialOrderId)
+    setMobileView('detail')
+  }, [show, initialOrderId])
+
   const visibleOrders = useMemo(() => {
     const found = searchPendingOrders !== undefined ? searchPendingOrders(search) : orders.filter(order => matchesSearch(order, search))
     return sortOrders(found, sort)
   }, [orders, search, searchPendingOrders, sort])
 
   // La selección se conserva por id aunque la lista cambie en tiempo real.
-  const selected = visibleOrders.find(order => order.id === selectedId) ?? visibleOrders[0] ?? null
+  const targeted = initialOrderId != null && initialOrderId === selectedId
+  const selected = visibleOrders.find(order => order.id === selectedId) ?? (targeted ? null : visibleOrders[0] ?? null)
   useEffect(() => { setConfirm(null); setFeedback(null); setEditingReference(null) }, [selected?.id])
 
   const draft = selected !== null ? drafts[selected.id] : undefined
@@ -227,6 +236,7 @@ export const PendingOrdersManager: React.FC<PendingOrdersManagerProps> = ({
         <aside className={styles.sidebar} aria-label='Órdenes'>
           <div className={styles.sidebarTop}>
             <SearchBar
+              key={initialOrderId ?? 'list'}
               width='100%'
               padding='0'
               placeholder='Ticket, cliente, teléfono o producto'
@@ -269,9 +279,9 @@ export const PendingOrdersManager: React.FC<PendingOrdersManagerProps> = ({
                 )
               : (
                 <ul className={styles.list} role='listbox' aria-label='Órdenes en espera'>
-                  {visibleOrders.map(order => (
+                  {visibleOrders.map((order, index) => (
                     <li key={order.id} className={styles.listItem}>
-                      <OrderRow order={order} selected={order.id === selected?.id} now={now} onSelect={select} onKeyDown={handleListKey} />
+                      <OrderRow order={order} selected={order.id === selected?.id} focusable={selected === null && index === 0} now={now} onSelect={select} onKeyDown={handleListKey} />
                     </li>
                   ))}
                 </ul>
@@ -287,8 +297,10 @@ export const PendingOrdersManager: React.FC<PendingOrdersManagerProps> = ({
                 : (
                   <>
                     <EmptyData height={150} width={150} />
-                    <Text as='p' size='md' weight='semibold'>Sin orden seleccionada</Text>
-                    <Text as='p' size='sm' color='gray-dark'>Las ventas en espera aparecen aquí para retomarlas desde cualquier dispositivo.</Text>
+                    <Text as='p' size='md' weight='semibold'>{targeted ? 'El pedido ya no está disponible' : 'Sin orden seleccionada'}</Text>
+                    {targeted
+                      ? <Button onClick={() => { setSelectedId(null); setMobileView('list') }} type='button'>Volver a la lista</Button>
+                      : <Text as='p' size='sm' color='gray-dark'>Las ventas en espera aparecen aquí para retomarlas desde cualquier dispositivo.</Text>}
                   </>
                   )}
             </div>

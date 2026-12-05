@@ -15,8 +15,15 @@ import { CashRoundingNotice, type CashRoundingView } from './CashRoundingNotice'
 import { CheckoutAccountingSummary } from './CheckoutAccountingSummary'
 
 const offer = (patch: Partial<CashRoundingView> = {}): CashRoundingView => ({
-  message: 'El total $899 no se puede pagar exacto en efectivo', total: 899, payable: 850, rounding: -49, unit: 50,
-  active: false, accept: jest.fn(), clear: jest.fn(), ...patch
+  message: 'El total $899 no se puede pagar exacto en efectivo',
+  total: 899,
+  payable: 850,
+  rounding: -49,
+  unit: 50,
+  active: false,
+  accept: jest.fn(),
+  clear: jest.fn(),
+  ...patch
 })
 
 describe('CashRoundingNotice', () => {

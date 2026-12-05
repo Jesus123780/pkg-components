@@ -6,7 +6,7 @@ import { Options } from './index'
 
 jest.mock('../../molecules', () => ({
   FinancialActivityList: () => null,
-  ThemeToggle: () => null
+  ToggleSwitch: ({ label }: { label: string }) => <input type='checkbox' aria-label={label} />
 }))
 
 const renderOptions = (extra: Partial<React.ComponentProps<typeof Options>> = {}) => render(
@@ -23,29 +23,45 @@ const renderOptions = (extra: Partial<React.ComponentProps<typeof Options>> = {}
 )
 
 describe('HeaderOptions activity panel', () => {
-  it('opens from the trigger and closes with Escape while focus stays on it', () => {
-    const { container } = renderOptions()
-    const dialog = container.querySelector('[role="dialog"][aria-label="Centro de actividad"]') as HTMLElement
-    expect(dialog).toHaveAttribute('aria-hidden', 'true')
+  it('moves focus into the panel and restores it on Escape', () => {
+    renderOptions()
+    const trigger = screen.getByRole('button', { name: /Abrir notificaciones/ })
+    expect(screen.queryByRole('dialog', { name: 'Centro de actividad' })).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: /Abrir notificaciones/ }))
-    expect(dialog).toHaveAttribute('aria-hidden', 'false')
+    fireEvent.click(trigger)
+    expect(screen.getByRole('dialog', { name: 'Centro de actividad' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Cerrar panel' })).toHaveFocus()
 
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(dialog).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.queryByRole('dialog', { name: 'Centro de actividad' })).not.toBeInTheDocument()
+    expect(trigger).toHaveFocus()
   })
 
-  it('links the settings shortcut to settingsHref', () => {
-    renderOptions()
-    expect(screen.getByRole('link', { hidden: true, name: /Configuración/ })).toHaveAttribute('href', '/configuration')
-  })
-
-  it('hides orders, activity center and settings when the role has no access', () => {
-    renderOptions({ showOrders: false, showActivity: false, settingsHref: null })
-    expect(screen.queryByRole('button', { name: /Abrir pedidos/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Abrir notificaciones/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { hidden: true, name: /Configuración/ })).not.toBeInTheDocument()
+  it('places settings, theme and sign-out in the compact activity panel', () => {
+    renderOptions({ compact: true })
+    fireEvent.click(screen.getByRole('button', { name: /Abrir notificaciones/ }))
+    expect(screen.getByRole('link', { name: /Configuración/ })).toHaveAttribute('href', '/configuration')
+    expect(screen.getByRole('checkbox', { name: 'Tema oscuro' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+  })
+
+  it('keeps theme and sign-out available without exposing restricted actions', () => {
+    renderOptions({ compact: true, showOrders: false, showActivity: false, settingsHref: null })
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir acciones del encabezado' }))
+    expect(screen.queryByRole('button', { name: /Abrir pedidos/ })).not.toBeInTheDocument()
+    expect(screen.queryByText('Notificaciones push')).not.toBeInTheDocument()
+    expect(screen.queryByText('Actividad financiera')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Configuración/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+  })
+
+  it('keeps theme and sign-out in the desktop header', () => {
+    renderOptions()
+    expect(screen.getByRole('checkbox', { name: 'Tema oscuro' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: /Abrir notificaciones/ }))
+    const panel = screen.getByRole('dialog', { name: 'Centro de actividad' })
+    expect(panel).not.toHaveTextContent('Cerrar sesión')
   })
 
   it('keeps the activity center without the financial list', () => {

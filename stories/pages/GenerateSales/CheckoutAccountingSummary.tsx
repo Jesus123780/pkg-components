@@ -8,7 +8,7 @@ const checkoutTaxLabel = (tax: CheckoutTaxLine): string =>
   tax.included ? `Incluye ${tax.label}` : `+ ${tax.label.charAt(0).toUpperCase()}${tax.label.slice(1)}`
 
 /** Display only: all amounts come from the checkout hook, never from UI arithmetic. */
-export function CheckoutAccountingSummary({ checkout, accounting }: {
+export function CheckoutAccountingSummary ({ checkout, accounting }: {
   checkout?: CashCheckoutView
   accounting?: CheckoutAccounting
 }) {

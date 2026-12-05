@@ -16,6 +16,7 @@ import { Options } from '../../organisms/HeaderOptions'
 import { Burger } from './Burger'
 import { getGlobalStyle } from '../../../helpers'
 import { MODAL_SIZES } from '../AwesomeModal/constanst'
+import type { AsideUser } from '../Aside/UserMenu'
 import styles from './styles.module.css'
 
 export interface HeaderProps {
@@ -42,7 +43,7 @@ export interface HeaderProps {
   loadingCount?: boolean
   onClickLogout?: () => Promise<void> | void
   /** Identity shown in the logout confirmation. */
-  logoutUser?: import('../Aside/UserMenu').AsideUser | null
+  logoutUser?: AsideUser | null
   setIsOpenOrder?: (open: boolean) => void
   handleOpenMenu?: () => void
   setSalesOpen?: (open: boolean) => void
@@ -62,6 +63,8 @@ export interface HeaderProps {
   showFinancialActivity?: boolean
   /** Slot junto al logo para el selector de comercio (u otro contenido de contexto). */
   storeSlot?: React.ReactNode
+  /** Merchant level indicator (Rewards); rendered before the header options. */
+  levelSlot?: React.ReactNode
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -100,7 +103,8 @@ export const Header: React.FC<HeaderProps> = ({
   showOrders,
   showActivity,
   showFinancialActivity,
-  storeSlot
+  storeSlot,
+  levelSlot
 }) => {
   return (
     <div className={styles.header_container} style={style}>
@@ -139,9 +143,9 @@ export const Header: React.FC<HeaderProps> = ({
         </Column>
       </AwesomeModal>
 
-      <Row alignItems='center'>
+      <Row alignItems='center' className={styles.header_brand}>
         {isMobile && <Burger handleOpenMenu={handleOpenMenu} />}
-        <Link href='/dashboard' aria-label='Ir al dashboard'>
+        <Link className={styles.header_logo} href='/dashboard' aria-label='Ir al dashboard'>
           <Icon
             icon='IconLogo'
             size={100}
@@ -154,66 +158,61 @@ export const Header: React.FC<HeaderProps> = ({
       </Row>
 
       <div className={styles.header_options}>
-        {!isMobile && (
-          <Options
-            countOrders={countOrders}
-            theme={theme}
-            toggleTheme={toggleTheme}
-            onClickLogout={onClickLogout}
-            logoutUser={logoutUser}
-            setIsOpenOrder={setIsOpenOrder}
-            userConsent={userConsent}
-            pushNotificationSupported={pushNotificationSupported}
-            userSubscription={userSubscription}
-            pushServerSubscriptionId={pushServerSubscriptionId}
-            loadingPush={loadingPush}
-            errorPush={errorPush}
-            onClickAskUserPermission={onClickAskUserPermission}
-            onClickSubscribeToPushNotification={onClickSubscribeToPushNotification}
-            onClickSusbribeToPushNotification={onClickSusbribeToPushNotification}
-            onClickSendSubscriptionToPushServer={onClickSendSubscriptionToPushServer}
-            onClickSendNotification={onClickSendNotification}
-            onClickEnablePushNotifications={onClickEnablePushNotifications}
-            financialActivity={financialActivity}
-            financialActivityLoading={financialActivityLoading}
-            onOpenSale={onOpenSale}
-            activitySeenKey={activitySeenKey}
-            settingsHref={settingsHref}
-            showOrders={showOrders}
-            showActivity={showActivity}
-            showFinancialActivity={showFinancialActivity}
-          />
-        )}
+        {levelSlot}
+        <Options
+          compact={isMobile}
+          countOrders={countOrders}
+          theme={theme}
+          toggleTheme={toggleTheme}
+          onClickLogout={onClickLogout}
+          logoutUser={logoutUser}
+          setIsOpenOrder={setIsOpenOrder}
+          userConsent={userConsent}
+          pushNotificationSupported={pushNotificationSupported}
+          userSubscription={userSubscription}
+          pushServerSubscriptionId={pushServerSubscriptionId}
+          loadingPush={loadingPush}
+          errorPush={errorPush}
+          onClickAskUserPermission={onClickAskUserPermission}
+          onClickSubscribeToPushNotification={onClickSubscribeToPushNotification}
+          onClickSusbribeToPushNotification={onClickSusbribeToPushNotification}
+          onClickSendSubscriptionToPushServer={onClickSendSubscriptionToPushServer}
+          onClickSendNotification={onClickSendNotification}
+          onClickEnablePushNotifications={onClickEnablePushNotifications}
+          financialActivity={financialActivity}
+          financialActivityLoading={financialActivityLoading}
+          onOpenSale={onOpenSale}
+          activitySeenKey={activitySeenKey}
+          settingsHref={settingsHref}
+          showOrders={showOrders}
+          showActivity={showActivity}
+          showFinancialActivity={showFinancialActivity}
+        />
 
-        {canCreateSale && <div
+        {canCreateSale && <button
           className={styles.button_action_sale}
+          type='button'
+          aria-label='Crear una venta'
+          title='Crear una venta'
           onClick={() => setSalesOpen(!salesOpen)}
-          role='button'
-          tabIndex={0}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault()
-              setSalesOpen(!salesOpen)
-            }
-          }}
         >
           <Icon
             color={getGlobalStyle('--color-primary-red')}
             icon='IconSales'
             size={40}
           />
-          <div className='info-sales'>
-            <Text size='md' font='regular'>Crear una venta</Text>
-            <Divider marginTop={getGlobalStyle('--spacing-xs')} />
+          <span className={styles.sale_info}>
+            <Text as='span' size='md' font='regular'>Crear una venta</Text>
+            <span aria-hidden='true' className={styles.sale_divider} />
             {loadingCount
-              ? <Text font='light' size='sm'>Cargando...</Text>
+              ? <Text as='span' font='light' size='sm'>Cargando...</Text>
               : (
-                <Text font='light' color='gray-dark' size='sm'>
+                <Text as='span' font='light' color='gray-dark' size='sm'>
                   Total de ventas hoy {count}
                 </Text>
                 )}
-          </div>
-        </div>}
+          </span>
+        </button>}
       </div>
     </div>
   )

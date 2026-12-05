@@ -1,148 +1,563 @@
+/* =========================================
+   DESIGN TOKENS
+========================================= */
+
 .container {
+  --button-background: var(--color-background-success, #16803c);
+
+  --button-error: var(--color-feedback-error-dark, #c62828);
+
+  --button-foreground: var(--color-base-white, #ffffff);
+
+  --button-progress-color: var(--color-loaders-background, #000000);
+
+  --button-focus-color: var(--color-secondary-blue, #0062ff);
+
+  --button-height: 40px;
+  --button-radius: var(--border-radius-xs, 6px);
+  --button-progress: 0%;
+
+  --button-motion: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --button-progress-motion: cubic-bezier(0, 0.56, 0.76, 0.96);
+
   display: flex;
-  justify-content: center;
   align-items: center;
-  width: max-content;
+  justify-content: center;
+
+  position: relative;
+
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+
+  min-height: var(--button-height);
+
+  box-sizing: border-box;
 }
+
+/* =========================================
+   BUTTON BASE
+========================================= */
 
 .button {
+  --fill-duration: 300ms;
+  --shape-duration: 350ms;
+  --shape-delay: 0ms;
+  --content-delay: 0ms;
+
   position: relative;
-  border: none;
-  cursor: pointer;
-  background: var(--color-background-success);
-  border-radius: 5px;
+  isolation: isolate;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  min-width: 0;
+
+  height: var(--button-height);
+
+  padding: 0 var(--spacing-lg, 0.75rem);
+
   overflow: hidden;
-  padding: var(--spacing-md) var(--spacing-lg);
-  width: 150px;
-  height: 40px;
+  box-sizing: border-box;
+
+  border: none;
+  border-radius: var(--button-radius);
+
+  background-color: var(--button-background);
+  color: var(--button-foreground);
+
+  outline: none;
+  appearance: none;
+
+  cursor: pointer;
+  user-select: none;
+
+  font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
+
+  -webkit-tap-highlight-color: transparent;
+
   transition:
-    border-radius 0.3s ease,
-    width 0.3s ease,
-    height 0.3s ease,
-    padding 0.3s ease,
-    opacity 0.3s ease;
+    width var(--shape-duration) var(--button-motion) var(--shape-delay),
+    border-radius var(--shape-duration) var(--button-motion) var(--shape-delay),
+    padding var(--shape-duration) var(--button-motion) var(--shape-delay),
+    background-color 200ms ease,
+    opacity 200ms ease,
+    filter 200ms ease,
+    transform 160ms ease,
+    box-shadow 200ms ease;
 }
 
-.button.loading {
-  padding: 0;
-  animation: roundify 0.3s ease-in 4.8s forwards;
-}
+/* =========================================
+   HORIZONTAL PROGRESS
 
-/* Oculta texto durante el loading */
-.button.loading .content {
-    animation: fadeout-content 0.2s ease-in 4.8s forwards;
-}
+   El fondo completo se llena de izquierda
+   a derecha, sin segmentos ni líneas.
+========================================= */
 
-.text {
-    flex-wrap: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
+.progress {
+  position: absolute;
+  z-index: 0;
 
-.button.finished {
-  width: 150px;
-  height: 40px;
-  padding: var(--spacing-md) var(--spacing-lg);
-  border-radius: 5px;
-  opacity: 1;
+  inset: 0 auto 0 0;
+
+  width: var(--button-progress);
+  height: 100%;
+
+  background-color: var(--button-progress-color);
+
+  opacity: 0.2;
+
+  pointer-events: none;
+
   transition:
-    border-radius 0.5s ease,
-    width 0.5s ease,
-    height 0.5s ease,
-    padding 0.5s ease,
-    opacity 0.5s ease;
+    width var(--fill-duration) var(--button-progress-motion),
+    opacity 300ms ease,
+    background-color 300ms ease;
 }
 
-.button.finished .content {
-  animation: fadein-content 0.5s ease-in forwards;
-}
-
-@keyframes fadein-content {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-
-@keyframes fadeout-content {
-    from {
-        opacity: 1;
-    }
-    to {
-        opacity: 0;
-    }
-}
+/* =========================================
+   CONTENT
+========================================= */
 
 .content {
   position: relative;
   z-index: 2;
-  display: inline-block;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: var(--spacing-xs, 0.25rem);
+
+  width: 100%;
+  min-width: 0;
+
+  opacity: 1;
+  transform: translateY(0) scale(1);
+
+  pointer-events: none;
+
+  transition:
+    opacity 180ms ease var(--content-delay),
+    transform 250ms var(--button-motion) var(--content-delay);
 }
 
-.button.loading::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  background-color: var(--color-loaders-background);
-  z-index: 1;
-  opacity: 0.2;
-  animation: progress-bar-animation 4s cubic-bezier(0, 0.56, 0.76, 0.96) forwards;
+.content .text {
+  display: block;
+
+  min-width: 0;
+
+  overflow: hidden;
+
+  color: var(--button-foreground);
+
+  font-size: var(--font-size-md, 0.875rem);
+  font-weight: var(--font-weight-semibold, 600);
+  line-height: 1.3;
+
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.button.loading::before {
-  content: '';
+/* =========================================
+   PHASE: IDLE
+========================================= */
+
+.button[data-phase='idle'] {
+  --fill-duration: 200ms;
+
+  background-color: var(--button-background);
+}
+
+.button[data-phase='idle'] .progress {
+  opacity: 0;
+}
+
+/* =========================================
+   PHASE: SUBMITTING
+========================================= */
+
+.button[data-phase='submitting'] {
+  --fill-duration: 500ms;
+
+  cursor: progress;
+}
+
+/* =========================================
+   PHASE: PROCESSING
+
+   Conserva el movimiento lento y progresivo
+   de la animación original.
+========================================= */
+
+.button[data-phase='processing'] {
+  --fill-duration: 4000ms;
+
+  cursor: progress;
+}
+
+/* =========================================
+   PHASE: AWAITING CONFIRMATION
+
+   Permanece aquí hasta recibir el evento
+   definitivo del backend.
+========================================= */
+
+.button[data-phase='awaiting-confirmation'] {
+  --fill-duration: 800ms;
+
+  cursor: progress;
+}
+
+/* =========================================
+   WAITING INDICATOR
+========================================= */
+
+.waitingIndicator {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%) scale(0);
+  z-index: 3;
+
+  inset: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  opacity: 0;
+  transform: scale(0.7);
+
+  pointer-events: none;
+
+  transition:
+    opacity 200ms ease,
+    transform 300ms var(--button-motion);
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+
+  box-sizing: border-box;
+
+  border: 2px solid rgb(255 255 255 / 25%);
+  border-top-color: var(--button-foreground);
+  border-radius: 50%;
+
+  animation: none;
+}
+
+/* =========================================
+   ORIGINAL ROUNDIFY TRANSITION
+
+   La transformación circular es únicamente
+   visual. No modifica el estado del botón.
+========================================= */
+
+.button[data-collapsed='true'] {
+  --shape-delay: 800ms;
+  --content-delay: 720ms;
+
+  width: var(--button-height);
+
+  padding: 0;
+
+  border-radius: 50%;
+}
+
+.button[data-collapsed='true'] .content {
+  opacity: 0;
+  transform: scale(0.85);
+}
+
+.button[data-collapsed='true'] .waitingIndicator {
+  opacity: 1;
+  transform: scale(1);
+
+  transition-delay: 950ms;
+}
+
+.button[data-collapsed='true'] .spinner {
+  animation: waitingSpin 850ms linear infinite;
+}
+
+/* =========================================
+   PHASE: SUCCESS
+========================================= */
+
+.button[data-phase='success'] {
+  --fill-duration: 350ms;
+  --shape-duration: 400ms;
+
+  width: 100%;
+
+  background-color: var(--button-background);
+
+  cursor: default;
+}
+
+.button[data-phase='success'] .content {
+  animation: successContentIn 350ms var(--button-motion) both;
+}
+
+.button[data-phase='success'] .progress {
+  background-color: var(--button-progress-color);
+  opacity: 0.15;
+}
+
+/* =========================================
+   SUCCESS ICON
+========================================= */
+
+.successIcon {
+  flex: 0 0 auto;
+
+  width: 18px;
+  height: 18px;
+
+  color: var(--button-foreground);
+
+  animation: successPop 450ms var(--button-motion) both;
+}
+
+.successIcon path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+
+  animation: drawCheck 400ms ease 80ms forwards;
+}
+
+/* =========================================
+   PHASE: ERROR
+========================================= */
+
+.button[data-phase='error'] {
+  --fill-duration: 200ms;
+
+  background-color: var(--button-error);
+
+  cursor: pointer;
+}
+
+.button[data-phase='error'] .progress {
+  opacity: 0;
+}
+
+.button[data-phase='error'] .content {
+  animation: errorShake 350ms ease both;
+}
+
+.errorIcon {
+  flex: 0 0 auto;
+
+  width: 16px;
+  height: 16px;
+
+  color: var(--button-foreground);
+}
+
+/* =========================================
+   INTERACTIONS
+========================================= */
+
+@media (hover: hover) and (pointer: fine) {
+  .button:not(:disabled):hover {
+    filter: brightness(1.06);
+  }
+}
+
+.button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--button-focus-color);
+  outline-offset: 3px;
+}
+
+/*
+ * Un estado pendiente o exitoso no debe
+ * perder contraste por estar deshabilitado.
+ */
+
+.button:disabled {
+  cursor: default;
+}
+
+.button:disabled[aria-busy='true'] {
+  cursor: progress;
+}
+
+.button:disabled[data-phase='idle'],
+.button:disabled[data-phase='error'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   ANIMATIONS
+========================================= */
+
+@keyframes waitingSpin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes successContentIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes successPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+
+  55% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+
+  80% {
+    transform: scale(0.95);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes drawCheck {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes errorShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20% {
+    transform: translateX(-3px);
+  }
+
+  40% {
+    transform: translateX(3px);
+  }
+
+  60% {
+    transform: translateX(-2px);
+  }
+
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+.srOnly {
+  position: absolute;
+
   width: 1px;
   height: 1px;
-  border-radius: 50%;
-  background: var(--color-background-success);
-  z-index: 2;
-  pointer-events: none;
-  animation: expand-shadow 0.8s ease-out 4s forwards;
+
+  padding: 0;
+  margin: -1px;
+
+  overflow: hidden;
+
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+
+  white-space: nowrap;
+  border: 0;
 }
 
-@keyframes roundify {
-  from {
-    border-radius: 5px;
-    width: 100%;
-  }
-  to {
-    border-radius: 50%;
-    width: 40px;
-    height: 40px;
+/* =========================================
+   INDETERMINATE
+   Sin progreso real: un barrido indica actividad,
+   nunca un porcentaje de avance.
+========================================= */
+
+.button[data-indeterminate='true'] .progress {
+  overflow: hidden;
+  opacity: 0.12;
+  transition: none;
+}
+
+.button[data-indeterminate='true'] .progress::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background-color: var(--button-progress-color);
+  opacity: 0.6;
+  transform: translateX(-100%);
+  animation: indeterminateSweep 1.2s var(--button-motion) infinite;
+}
+
+@keyframes indeterminateSweep {
+  to { transform: translateX(250%); }
+}
+
+/* =========================================
+   TOUCH DEVICES
+========================================= */
+
+@media (pointer: coarse) {
+  .container {
+    --button-height: 44px;
   }
 }
 
-@keyframes expand-shadow {
-  from {
-    transform: translate(-50%, -50%) scale(0);
-  }
-  to {
-    transform: translate(-50%, -50%) scale(200);
-  }
-}
-
-@keyframes progress-bar-animation {
-  0% {
-    width: 0%;
-  }
-  100% {
-    width: 100%;
-  }
-}
+/* =========================================
+   REDUCED MOTION
+========================================= */
 
 @media (prefers-reduced-motion: reduce) {
-  .button.loading::after {
-    animation: none;
-    width: 100%;
+  .button,
+  .progress,
+  .progress::after,
+  .content,
+  .waitingIndicator,
+  .spinner,
+  .successIcon,
+  .successIcon path,
+  .errorIcon {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .button:not(:disabled):active {
+    transform: none;
+  }
+
+  .successIcon path {
+    stroke-dashoffset: 0;
   }
 }

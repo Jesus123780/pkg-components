@@ -72,9 +72,9 @@ const toValueString = (
 const legacyGetOptionValue = <
   T extends SelectRecord
 >(
-  option: T,
-  preferredKey?: string
-): SelectValue => {
+    option: T,
+    preferredKey?: string
+  ): SelectValue => {
   if (
     preferredKey &&
     Object.prototype.hasOwnProperty.call(
@@ -134,19 +134,19 @@ const legacyGetOptionValue = <
 const legacyGetOptionLabel = <
   T extends SelectRecord
 >(
-  option: T,
-  optionName:
+    option: T,
+    optionName:
     | string
     | string[]
     | undefined,
-  accessor?: string
-): string => {
+    accessor?: string
+  ): string => {
   if (!optionName) {
     return ''
   }
 
   let source:
-    | SelectRecord =
+  | SelectRecord =
     option
 
   if (accessor) {
@@ -155,24 +155,24 @@ const legacyGetOptionLabel = <
         .split('.')
         .filter(Boolean)
         .reduce<unknown>(
-          (
-            current,
-            key
-          ) => {
-            if (
-              current === null ||
+        (
+          current,
+          key
+        ) => {
+          if (
+            current === null ||
               current === undefined ||
               typeof current !== 'object'
-            ) {
-              return undefined
-            }
+          ) {
+            return undefined
+          }
 
-            return (
-              current as SelectRecord
-            )[key]
-          },
-          option
-        )
+          return (
+            current as SelectRecord
+          )[key]
+        },
+        option
+      )
 
     if (
       nested &&
@@ -234,12 +234,12 @@ const valueEquals = (
 const findOption = <
   T extends SelectRecord
 >(
-  options: T[],
-  value: SelectValue,
-  getValue: (
-    option: T
-  ) => SelectValue
-): T | null => {
+    options: T[],
+    value: SelectValue,
+    getValue: (
+      option: T
+    ) => SelectValue
+  ): T | null => {
   if (
     value === null ||
     value === undefined
@@ -261,12 +261,12 @@ const findOption = <
 const findOptionIndex = <
   T extends SelectRecord
 >(
-  options: T[],
-  value: SelectValue,
-  getValue: (
-    option: T
-  ) => SelectValue
-): number => {
+    options: T[],
+    value: SelectValue,
+    getValue: (
+      option: T
+    ) => SelectValue
+  ): number => {
   if (
     value === null ||
     value === undefined
@@ -286,11 +286,11 @@ const findOptionIndex = <
 const firstEnabledIndex = <
   T extends SelectRecord
 >(
-  options: T[],
-  isDisabled: (
-    option: T
-  ) => boolean
-): number => {
+    options: T[],
+    isDisabled: (
+      option: T
+    ) => boolean
+  ): number => {
   for (
     let index = 0;
     index < options.length;
@@ -311,11 +311,11 @@ const firstEnabledIndex = <
 const lastEnabledIndex = <
   T extends SelectRecord
 >(
-  options: T[],
-  isDisabled: (
-    option: T
-  ) => boolean
-): number => {
+    options: T[],
+    isDisabled: (
+      option: T
+    ) => boolean
+  ): number => {
   for (
     let index =
       options.length - 1;
@@ -337,13 +337,13 @@ const lastEnabledIndex = <
 const nextEnabledIndex = <
   T extends SelectRecord
 >(
-  options: T[],
-  currentIndex: number,
-  delta: number,
-  isDisabled: (
-    option: T
-  ) => boolean
-): number => {
+    options: T[],
+    currentIndex: number,
+    delta: number,
+    isDisabled: (
+      option: T
+    ) => boolean
+  ): number => {
   const total =
     options.length
 
@@ -566,6 +566,8 @@ export interface NewSelectProps<
   disabled?: boolean
   error?: boolean
   errorMessage?: React.ReactNode
+  /** Ids of extra descriptions (e.g. a visible hint) linked to the input. */
+  ariaDescribedBy?: string
 
   placeholder?: string
 
@@ -628,19 +630,19 @@ export interface NewSelectProps<
 
   handleClean?: (
     dataForm?: Record<
-      string,
-      unknown
+    string,
+    unknown
     >
   ) => void
 
   dataForm?: Record<
-    string,
-    unknown
+  string,
+  unknown
   >
 
   optionName?:
-    | string
-    | string[]
+  | string
+  | string[]
 
   accessor?: string
 
@@ -669,7 +671,7 @@ export interface NewSelectProps<
 
 export function NewSelect<
   TOption extends SelectRecord
->({
+> ({
   options = [],
   value,
   defaultValue,
@@ -692,13 +694,14 @@ export function NewSelect<
   disabled = false,
   error = false,
   errorMessage = null,
+  ariaDescribedBy,
   placeholder = 'Buscar',
   autoComplete = 'off',
   loading = false,
   loadingMessage =
-    'Cargando...',
+  'Cargando...',
   emptyMessage =
-    'No hay resultados.',
+  'No hay resultados.',
   clearable,
   canDelete = false,
   onChange = NOOP,
@@ -760,7 +763,7 @@ export function NewSelect<
 
   const optionRefs =
     useRef<
-      Array<HTMLDivElement | null>
+    Array<HTMLDivElement | null>
     >([])
 
   const userInteractedRef =
@@ -997,7 +1000,7 @@ export function NewSelect<
 
       for (
         const option of
-          safeOptions
+        safeOptions
       ) {
         /**
          * An empty query means that the user has just opened/focused
@@ -1009,14 +1012,14 @@ export function NewSelect<
             ? true
             : filterOption
               ? filterOption(
-                  option,
-                  normalizedQuery
-                )
+                option,
+                normalizedQuery
+              )
               : normalizeText(
-                  getLabel(option)
-                ).includes(
-                  normalizedQuery
-                )
+                getLabel(option)
+              ).includes(
+                normalizedQuery
+              )
 
         if (!matches) {
           continue
@@ -1071,8 +1074,8 @@ export function NewSelect<
     highlightedIndex <
       filtered.length
       ? filtered[
-          highlightedIndex
-        ]
+        highlightedIndex
+      ]
       : null
 
   const activeOptionId =
@@ -1081,9 +1084,9 @@ export function NewSelect<
       : undefined
 
   const describedBy =
-    errorMessage
-      ? errorId
-      : undefined
+    [errorMessage ? errorId : undefined, ariaDescribedBy]
+      .filter(Boolean)
+      .join(' ') || undefined
 
   const accessibleLabel =
     ariaLabel ||
@@ -1356,8 +1359,8 @@ export function NewSelect<
     const nextValue =
       first >= 0
         ? getValue(
-            filtered[first]
-          )
+          filtered[first]
+        )
         : null
 
     highlightedValueRef.current =
@@ -1417,8 +1420,8 @@ export function NewSelect<
         option =>
           defaultOptionKey
             ? option[
-                defaultOptionKey
-              ] === true
+              defaultOptionKey
+            ] === true
             : option.default === true
       )
 
@@ -1810,7 +1813,7 @@ export function NewSelect<
     useCallback(
       (
         event:
-          React.ChangeEvent<HTMLInputElement>
+        React.ChangeEvent<HTMLInputElement>
       ) => {
         if (disabled) {
           return
@@ -1921,7 +1924,7 @@ export function NewSelect<
     useCallback(
       (
         event:
-          React.KeyboardEvent<HTMLInputElement>
+        React.KeyboardEvent<HTMLInputElement>
       ) => {
         if (disabled) {
           return
@@ -2179,12 +2182,9 @@ export function NewSelect<
              */
             restoreOrCommitInput()
             closeDropdown()
-
-            return
           }
 
           default:
-            return
         }
       },
       [
@@ -2255,7 +2255,7 @@ export function NewSelect<
     useCallback(
       (
         event:
-          React.MouseEvent<HTMLDivElement>
+        React.MouseEvent<HTMLDivElement>
       ) => {
         if (disabled) {
           return
@@ -2294,7 +2294,7 @@ export function NewSelect<
     useCallback(
       (
         event:
-          React.FocusEvent<HTMLDivElement>
+        React.FocusEvent<HTMLDivElement>
       ) => {
         const relatedTarget =
           event.relatedTarget
@@ -2435,14 +2435,14 @@ export function NewSelect<
               >
                 {renderOption
                   ? renderOption(
-                      option,
-                      {
-                        selected:
+                    option,
+                    {
+                      selected:
                           optionSelected,
-                        highlighted:
+                      highlighted:
                           optionHighlighted
-                      }
-                    )
+                    }
+                  )
                   : (
                     <>
                       <span
@@ -2470,7 +2470,7 @@ export function NewSelect<
                         sideLabel
                       }
                     </>
-                  )}
+                    )}
               </div>
             )
           }
@@ -2653,7 +2653,7 @@ export function NewSelect<
                   )}
                 />
               </button>
-            )}
+          )}
 
           {icon && (
             <button
@@ -2679,7 +2679,7 @@ export function NewSelect<
               {loading
                 ? (
                   <LoadingButton />
-                )
+                  )
                 : (
                   <Icon
                     color={getGlobalStyle(
@@ -2692,7 +2692,7 @@ export function NewSelect<
                     }
                     size={20}
                   />
-                )}
+                  )}
             </button>
           )}
         </div>
@@ -2790,17 +2790,17 @@ export function NewSelect<
                 {actionLoading
                   ? (
                     <LoadingButton />
-                  )
+                    )
                   : (
                     <Icon
                       icon="IconPlus"
                     />
-                  )}
+                    )}
 
                 {actionLabel
                   ? actionLabel(
-                      trimmedInputValue
-                    )
+                    trimmedInputValue
+                  )
                   : `Agregar ${trimmedInputValue}`}
               </button>
             </div>

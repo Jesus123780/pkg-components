@@ -141,6 +141,8 @@ export interface InputHooksProps {
      * Por defecto `true`.
      */
   revealable?: boolean
+  /** Nombre accesible del campo cuando no hay `title` visible (se aplica al input/textarea). */
+  'aria-label'?: string
 }
 /**
  * InputHooks

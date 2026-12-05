@@ -1,4 +1,8 @@
 .quick-add {
+    /* Una sola tipografía para el número, se muestre o se edite (Nunito Sans, cifras tabulares). */
+    --quantity-font-family: var(--font-family-sans, 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
+    --quantity-font-size: var(--font-size-md, 0.875rem);
+    --quantity-font-weight: var(--font-weight-semibold, 600);
     align-items: center;
     background-color: var(--color-base-white);
     border-radius: 8px;
@@ -49,26 +53,36 @@
     background-color: var(--color-base-white);
   }
   
-  .quantity {
-    display: inline-block;
-    height: 30px;
-    line-height: 34px;
-    text-align: center;
-    font-weight: 500;
-    margin: 0.1875rem 0;
-    min-width: 24px;
-    font-size: var(--font-size-xs);
-    cursor: pointer;
+  /* `.quick-add .quantity` supera los estilos base del átomo Text, que fijaban otro tamaño y familia. */
+  .quick-add .quantity,
+  .quick-add input {
+    font-family: var(--quantity-font-family);
+    font-size: var(--quantity-font-size);
+    font-weight: var(--quantity-font-weight);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    letter-spacing: 0;
     color: var(--color-text-black);
+  }
+
+  .quantity {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    margin: 0;
+    min-width: 24px;
+    text-align: center;
+    cursor: pointer;
   }
   
   /* EditableInput animation */
   .editableInput {
     width: 100%;
-    padding: 0.3125rem;
+    min-width: 0;
+    padding: 0 0.25rem;
     border: none;
     border-radius: 4px;
-    font-size: var(--font-size-xs);
     outline: none;
   }
   

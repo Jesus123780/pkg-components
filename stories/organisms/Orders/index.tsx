@@ -2,67 +2,31 @@
 
 import React, {
   useEffect,
+  useId,
   useMemo,
+  useRef,
   useState
 } from 'react'
 
 import { createPortal } from 'react-dom'
 
-import { IconClose } from '../../../assets'
-
 import style from './Orders.module.css'
 import { getGlobalStyle } from '../../../helpers'
-import { Text } from '../../atoms'
-import { useDateFormatter } from '../../../hooks/useDateFormatter'
+import { formatNumber } from '../../../utils/numberLocale'
+import { Button, Icon, StatusTag } from '../../atoms'
+import { EmptyData } from '../../molecules/EmptyData'
+import { NewSelect } from '../../molecules/Inputs/InputSelect.js/NewSelect'
+import { AwesomeModal } from '../AwesomeModal'
+import { MODAL_SIZES } from '../AwesomeModal/constanst'
+import type { OrderInboxItem, OrdersProps, OrderStatusMetadata } from './types'
+import { OrderCard } from './OrderCard'
+import { normalizeOrderQuery, orderMatchesQuery } from './presentation'
 
-export interface OrderStatusMetadata {
-  idStatus?: string
-  name?: string
-  description?: string
-  backgroundColor?: string
-  color?: string
-  priority?: number
-  state?: number
-}
-
-export interface OrderInboxItem {
-  id?: string
-  idStore?: string
-  pCodeRef: string
-  createdAt?: string
-  pDatCre?: string
-  receivedAt?: string
-  status?: string
-  statusOrder?: OrderStatusMetadata | null
-  syncState?: 'loading' | 'synced' | 'error'
-  view?: boolean
-}
-
-export interface OrdersProps {
-  isOpen?: boolean
-  deliveryTimeMinutes?: number | null
-  orders?: readonly OrderInboxItem[]
-  statusTypes?: readonly OrderStatusMetadata[] | null
-  handleSetIsOpenOrder?: (value?: boolean) => void
-  handleViewOrder?: (pCodeRef: string) => void
-  onRefresh?: () => void | Promise<void>
-  onRetryOrder?: (pCodeRef: string) => void | Promise<void>
-  zIndex?: number
-}
+export type * from './types'
 
 const EMPTY_ORDERS: readonly OrderInboxItem[] = []
 
 const ALL_STATUSES = '__all__'
-
-function safeColor (
-  value: string | undefined,
-  fallback: string
-): string {
-  return value &&
-    /^#(?:[a-f\d]{3}|[a-f\d]{6})$/i.test(value)
-    ? value
-    : fallback
-}
 
 function getStatusKey (
   order: OrderInboxItem
@@ -75,177 +39,6 @@ function getStatusKey (
   )
 }
 
-const ReceiptIcon = () => (
-  <svg
-    width='23'
-    height='23'
-    viewBox='0 0 24 24'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.6'
-    strokeLinecap='round'
-    strokeLinejoin='round'
-    aria-hidden='true'
-  >
-    <path d='M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2V3Z' />
-    <path d='M9 9h6M9 13h6M9 17h3' />
-  </svg>
-)
-
-const RefreshIcon = () => (
-  <svg
-    width='19'
-    height='19'
-    viewBox='0 0 24 24'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.7'
-    strokeLinecap='round'
-    strokeLinejoin='round'
-    aria-hidden='true'
-  >
-    <path d='M20 7v5h-5' />
-    <path d='M19.5 12a7.5 7.5 0 1 0-2.2 5.3' />
-  </svg>
-)
-
-interface OrderCardProps {
-  order: OrderInboxItem
-  isOpen: boolean
-  onView?: OrdersProps['handleViewOrder']
-  onRetry?: OrdersProps['onRetryOrder']
-}
-
-const OrderCard = React.memo(({
-  order,
-  isOpen,
-  onView,
-  onRetry
-}: OrderCardProps) => {
-  const { formatDateTime } = useDateFormatter()
-  const status = order.statusOrder
-
-  const loading = order.syncState === 'loading'
-  const failed = order.syncState === 'error'
-
-  const statusLabel =
-    loading
-      ? 'Sincronizando'
-      : failed
-        ? 'Sin sincronizar'
-        : status?.name ??
-          order.status ??
-          'Estado no disponible'
-
-  const backgroundColor = safeColor(
-    loading || failed
-      ? undefined
-      : status?.backgroundColor,
-    failed ? '#F9D5D5' : '#E0E0E0'
-  )
-
-  const color = safeColor(
-    loading || failed
-      ? undefined
-      : status?.color,
-    failed ? '#A43535' : '#3F3F3F'
-  )
-
-  return (
-    <article className={style.order_card}>
-      <div className={style.card_header}>
-        <div className={style.order_icon}>
-          <ReceiptIcon />
-        </div>
-
-        <div className={style.order_identity}>
-          <Text className={style.order_caption} customSize='0.625rem' customColor='var(--orders-muted)' lineHeight={1.4}>
-            Referencia de orden
-          </Text>
-
-          <Text as='strong' className={style.order_reference} customSize='0.8125rem' weight={600} lineHeight={1.4} truncate>
-            #{order.pCodeRef}
-          </Text>
-        </div>
-
-        <span
-          className={style.status_badge}
-          style={{
-            backgroundColor,
-            color
-          }}
-        >
-          {loading && (
-            <span
-              className={style.spinner}
-              aria-hidden='true'
-            />
-          )}
-
-          {statusLabel}
-        </span>
-      </div>
-
-      {status?.description && !loading && !failed && (
-        <Text as='p' className={style.order_description} customSize='0.75rem' customColor='var(--orders-muted)' lineHeight={1.6}>
-          {status.description}
-        </Text>
-      )}
-
-      {failed && (
-        <p className={style.error_description}>
-          La orden fue recibida, pero no se pudo
-          consultar su información.
-        </p>
-      )}
-
-      <div className={style.card_footer}>
-        <time
-          className={style.order_date}
-          dateTime={order.receivedAt}
-        >
-          {formatDateTime(
-            order.createdAt ??
-            order.pDatCre ??
-            order.receivedAt,
-            { fallback: 'Fecha no disponible' }
-          )}
-        </time>
-
-        <div className={style.card_actions}>
-          {failed && onRetry && (
-            <button
-              type='button'
-              className={style.secondary_button}
-              tabIndex={isOpen ? 0 : -1}
-              onClick={() => {
-                void onRetry(order.pCodeRef)
-              }}
-            >
-              Reintentar
-            </button>
-          )}
-
-          {onView && (
-            <button
-              type='button'
-              className={style.view_button}
-              tabIndex={isOpen ? 0 : -1}
-              onClick={() => onView(order.pCodeRef)}
-            >
-              Ver orden
-
-              <span aria-hidden='true'>↗</span>
-            </button>
-          )}
-        </div>
-      </div>
-    </article>
-  )
-})
-
-OrderCard.displayName = 'RealtimeOrderCard'
-
 export const Orders: React.FC<OrdersProps> = ({
   isOpen = false,
   orders = EMPTY_ORDERS,
@@ -254,15 +47,36 @@ export const Orders: React.FC<OrdersProps> = ({
   handleViewOrder,
   onRefresh,
   onRetryOrder,
+  onViewSession,
+  onViewEmployee,
+  onViewProduct,
+  onViewExtra,
+  linkedOwnerIds,
+  onViewFinancialHistory,
+  loadOrderDetails,
+  loadOrderOperators,
+  loadOrderAdministrative,
   zIndex = getGlobalStyle('--z-index-high')
 }) => {
+  const searchId = useId()
   const [mounted, setMounted] = useState(false)
   const [filter, setFilter] = useState(ALL_STATUSES)
+  const [query, setQuery] = useState('')
   const [refreshing, setRefreshing] = useState(false)
+  const [detailRevision, setDetailRevision] = useState(0)
+  const [refreshError, setRefreshError] = useState(false)
+  const refreshPending = useRef(false)
+  const filterHandledEscape = useRef(false)
+  const searchHandledEscape = useRef(false)
 
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  // The panel stays mounted while closed: a stale search must not hide the order that reopens it.
+  useEffect(() => {
+    if (isOpen) setQuery('')
+  }, [isOpen])
 
   const availableStatuses = useMemo(() => {
     const catalog = new Map<
@@ -273,14 +87,14 @@ export const Orders: React.FC<OrdersProps> = ({
     for (const status of statusTypes ?? []) {
       const key = status.idStatus ?? status.name
 
-      if (key) catalog.set(key, status)
+      if (key != null && key !== '') catalog.set(key, status)
     }
 
     for (const order of orders) {
       const status = order.statusOrder
       const key = getStatusKey(order)
 
-      if (key && !catalog.has(key)) {
+      if (key !== '' && !catalog.has(key)) {
         catalog.set(
           key,
           status ?? { name: order.status }
@@ -295,34 +109,47 @@ export const Orders: React.FC<OrdersProps> = ({
     )
   }, [orders, statusTypes])
 
-  const filteredOrders = useMemo(() => {
-    if (filter === ALL_STATUSES) {
-      return orders
-    }
+  const activeFilter = availableStatuses.some(([key]) => key === filter) ? filter : ALL_STATUSES
+  const filterOptions = useMemo(() => [
+    { value: ALL_STATUSES, label: 'Todos los estados' },
+    ...availableStatuses.map(([value, status]) => ({ value, label: status.name ?? value }))
+  ], [availableStatuses])
+  const normalizedQuery = normalizeOrderQuery(query)
+  const statusFilterActive = activeFilter !== ALL_STATUSES
+  const activeFilterCount = (statusFilterActive ? 1 : 0) + (normalizedQuery !== '' ? 1 : 0)
+  const filteredOrders = useMemo(() => orders.filter(order =>
+    (activeFilter === ALL_STATUSES || getStatusKey(order) === activeFilter) &&
+    orderMatchesQuery(order, normalizedQuery)
+  ), [orders, activeFilter, normalizedQuery])
 
-    return orders.filter(
-      order => getStatusKey(order) === filter
-    )
-  }, [orders, filter])
+  const clearFilters = (): void => {
+    setFilter(ALL_STATUSES)
+    setQuery('')
+  }
 
   const synchronizing = orders.filter(
     order => order.syncState === 'loading'
   ).length
 
-  const closePanel = () => {
+  const closePanel = (): void => {
     handleSetIsOpenOrder?.(false)
   }
 
-  const handleRefresh = async () => {
-    if (refreshing || !onRefresh) return
+  const handleRefresh = async (): Promise<void> => {
+    if (refreshPending.current || onRefresh === undefined) return
+
+    refreshPending.current = true
 
     setRefreshing(true)
+    setRefreshError(false)
 
     try {
       await onRefresh()
-    } catch (error) {
-      console.error('[Orders] Refresh failed', error)
+      setDetailRevision(previous => previous + 1)
+    } catch {
+      setRefreshError(true)
     } finally {
+      refreshPending.current = false
       setRefreshing(false)
     }
   }
@@ -330,175 +157,151 @@ export const Orders: React.FC<OrdersProps> = ({
   if (!mounted) return null
 
   return createPortal(
-    <aside
-      className={[
-        style.wrapper_order,
-        isOpen ? style.slideIn : ''
-      ].filter(Boolean).join(' ')}
-      aria-label='Panel de pedidos y ventas'
-      aria-hidden={!isOpen}
-      style={{ zIndex }}
-      onKeyDown={event => {
-        if (event.key === 'Escape' && isOpen) {
-          event.stopPropagation()
-          closePanel()
-        }
-      }}
+    <AwesomeModal
+      show={isOpen}
+      openLateral
+      useScroll
+      header
+      footer={false}
+      title='Pedidos y ventas'
+      size={MODAL_SIZES.small}
+      padding={0}
+      onHide={closePanel}
+      zIndex={zIndex}
     >
-      <header className={style.panel_header}>
-        <div className={style.header_content}>
-          <div className={style.eyebrow}>
-            <span className={style.activity_dot} />
-            Actividad reciente
+      <div className={style.panel_content}>
+        <div className={style.toolbar}>
+          <div className={style.metrics} aria-live='polite'>
+            <StatusTag label={`${formatNumber(orders.length)} recibidas`} size='sm' tone='success' />
+            <StatusTag
+              label={`${formatNumber(synchronizing)} sincronizando`}
+              size='sm'
+              tone={synchronizing > 0 ? 'progress' : 'expired'}
+            />
           </div>
 
-          <Text as='h2' className={style.panel_title}>
-            Pedidos y ventas
-          </Text>
-
-          <Text as='p' className={style.panel_description} customSize='0.8125rem' customColor='var(--orders-muted)' lineHeight={1.6}>
-            Consulta las órdenes recibidas.
-          </Text>
-        </div>
-
-        <div className={style.header_actions}>
-          {onRefresh && (
-            <button
-              type='button'
-              className={[
-                style.icon_button,
-                refreshing ? style.refreshing : ''
-              ].filter(Boolean).join(' ')}
-              aria-label='Actualizar órdenes'
-              title='Actualizar órdenes'
-              disabled={refreshing}
-              tabIndex={isOpen ? 0 : -1}
-              onClick={() => {
-                void handleRefresh()
+          <div className={style.filters}>
+            <div
+              className={style.filter_field}
+              onKeyDown={event => {
+                if (event.key === 'Escape' && event.defaultPrevented) filterHandledEscape.current = true
+              }}
+              onKeyUp={event => {
+                if (event.key !== 'Escape' || !filterHandledEscape.current) return
+                filterHandledEscape.current = false
+                event.stopPropagation()
               }}
             >
-              <RefreshIcon />
-            </button>
-          )}
-
-          <button
-            type='button'
-            className={style.icon_button}
-            aria-label='Cerrar pedidos'
-            title='Cerrar pedidos'
-            tabIndex={isOpen ? 0 : -1}
-            onClick={closePanel}
-          >
-            <IconClose
-              size={22}
-              color='currentColor'
-            />
-          </button>
+              <NewSelect
+                title='Estado de la orden'
+                options={filterOptions}
+                value={activeFilter}
+                getOptionValue={option => option.value}
+                getOptionLabel={option => option.label}
+                onValueChange={(_, option) => setFilter(option?.value ?? ALL_STATUSES)}
+              />
+            </div>
+            <div className={style.search_field}>
+              <label className={style.sr_only} htmlFor={searchId}>Buscar en órdenes cargadas</label>
+              <Icon icon='IconSearch' size={16} color='currentColor' />
+              <input
+                id={searchId}
+                className={style.search_input}
+                type='search'
+                value={query}
+                placeholder='Código, cliente o mesa'
+                onChange={event => setQuery(event.target.value)}
+                onKeyDown={event => {
+                  // Chromium clears type=search on keydown, so the keyup alone cannot tell whether Escape had text to clear.
+                  // Auto-repeat keydowns see the already-cleared field; only the first press decides.
+                  if (event.key === 'Escape' && !event.repeat) searchHandledEscape.current = event.currentTarget.value !== ''
+                }}
+                onKeyUp={event => {
+                  if (event.key !== 'Escape' || !searchHandledEscape.current) return
+                  searchHandledEscape.current = false
+                  event.stopPropagation()
+                  setQuery('')
+                }}
+              />
+            </div>
+            {onRefresh !== undefined && (
+              <Button
+                aria-label='Actualizar órdenes'
+                aria-busy={refreshing}
+                className={style.refresh}
+                disabled={refreshing}
+                padding='var(--spacing-md)'
+                title='Actualizar órdenes'
+                type='button'
+                onClick={() => { void handleRefresh() }}
+              >
+                <Icon icon='IconReload' color='currentColor' size={20} />
+              </Button>
+            )}
+          </div>
+          <div className={style.list_meta}>
+            <h3>Órdenes recientes</h3>
+            <div className={style.list_meta_end}>
+              {activeFilterCount > 0 && (
+                <button
+                  type='button'
+                  className={style.clear_filters}
+                  aria-label={`Limpiar filtros (${formatNumber(activeFilterCount)} ${activeFilterCount === 1 ? 'activo' : 'activos'})`}
+                  onClick={clearFilters}
+                >
+                  Limpiar filtros<span className={style.count} aria-hidden='true'>{formatNumber(activeFilterCount)}</span>
+                </button>
+              )}
+              <span>
+                {/* Live only for search/filter results; arrivals are already announced by the metrics. */}
+                <span role='status'>
+                  {activeFilterCount > 0 && `${formatNumber(filteredOrders.length)} de ${formatNumber(orders.length)} cargadas`}
+                </span>
+                {activeFilterCount === 0 && `${formatNumber(filteredOrders.length)} ${filteredOrders.length === 1 ? 'registro' : 'registros'}`}
+              </span>
+            </div>
+          </div>
         </div>
-      </header>
 
-      <section className={style.summary}>
-        <div className={style.metric}>
-          <Text>Órdenes recibidas</Text>
-
-          <Text as='strong' aria-live='polite'>
-            {orders.length}
-          </Text>
-        </div>
-
-        <div className={style.metric}>
-          <Text>Sincronizando</Text>
-
-          <Text as='strong'>{synchronizing}</Text>
-        </div>
-      </section>
-
-      <div className={style.filters}>
-        <Text as='label' className={style.filter_label} customSize='0.6875rem' weight={600} customColor='var(--orders-muted)'>
-          Estado de la orden
-
-          <select
-            className={style.filter_select}
-            value={filter}
-            tabIndex={isOpen ? 0 : -1}
-            onChange={event => {
-              setFilter(event.target.value)
-            }}
-          >
-            <option value={ALL_STATUSES}>
-              Todos los estados
-            </option>
-
-            {availableStatuses.map(([key, status]) => (
-              <option key={key} value={key}>
-                {status.name ?? key}
-              </option>
-            ))}
-          </select>
-        </Text>
-      </div>
-
-      <div className={style.list_header}>
-        <Text customSize='0.75rem' weight={600}>Órdenes recientes</Text>
-
-        <Text className={style.result_count} customSize='0.6875rem' customColor='var(--orders-muted)'>
-          {filteredOrders.length} registros
-        </Text>
-      </div>
-
-      <div className={style.orders_list}>
-        {filteredOrders.length > 0
-          ? (
-              filteredOrders.map(order => (
+        {refreshError && <p className={style.refresh_error} role='alert'>No se pudo actualizar. Intenta de nuevo.</p>}
+        <section className={style.orders_list} aria-label='Órdenes recientes'>
+          {filteredOrders.map(order => (
             <OrderCard
               key={`${order.idStore ?? ''}:${order.pCodeRef}`}
               order={order}
-              isOpen={isOpen}
+              revision={detailRevision}
+              refreshing={refreshing}
+              loadDetails={loadOrderDetails}
+              loadOperators={loadOrderOperators}
+              loadAdministrative={loadOrderAdministrative}
+              onViewSession={onViewSession}
+              onViewEmployee={onViewEmployee}
+              onViewProduct={onViewProduct}
+              onViewExtra={onViewExtra}
+              linkedOwnerIds={linkedOwnerIds}
+              onViewFinancialHistory={onViewFinancialHistory}
               onView={handleViewOrder}
               onRetry={onRetryOrder}
             />
-              ))
-            )
-          : (
-          <div className={style.empty_state}>
-            <div className={style.empty_icon}>
-              <ReceiptIcon />
+          ))}
+          {filteredOrders.length === 0 && (
+            <div className={style.empty_state}>
+              <EmptyData
+                height={180}
+                width={180}
+                variant={orders.length === 0 ? 'sleeping' : 'surprised'}
+                title={orders.length === 0
+                  ? 'Todavía no hay órdenes'
+                  : normalizedQuery !== '' ? 'Ninguna orden cargada coincide con la búsqueda' : 'No hay órdenes con este estado'}
+                showAction={activeFilterCount > 0}
+                actionLabel='Ver todas las órdenes'
+                onClick={clearFilters}
+              />
             </div>
-
-            <Text as='h3' align='center'>
-              {orders.length === 0
-                ? 'Todavía no hay órdenes'
-                : 'No hay coincidencias'}
-            </Text>
-
-            <Text as='p' align='center'>
-              {orders.length === 0
-                ? 'Las nuevas órdenes aparecerán aquí automáticamente.'
-                : 'Selecciona otro estado para consultar más órdenes.'}
-            </Text>
-
-            {filter !== ALL_STATUSES && (
-              <button
-                type='button'
-                className={style.secondary_button}
-                tabIndex={isOpen ? 0 : -1}
-                onClick={() => setFilter(ALL_STATUSES)}
-              >
-                Ver todas las órdenes
-              </button>
-            )}
-          </div>
-            )}
+          )}
+        </section>
       </div>
-
-      <footer className={style.panel_footer}>
-        <ReceiptIcon />
-        <Text customSize='0.6875rem' customColor='var(--orders-muted)' lineHeight={1.5}>
-          Actualización automática de órdenes
-        </Text>
-      </footer>
-    </aside>,
-
+    </AwesomeModal>,
     document.body
   )
 }

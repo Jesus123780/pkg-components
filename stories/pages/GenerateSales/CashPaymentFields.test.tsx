@@ -1,5 +1,6 @@
 import React from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
+import { setNumberCurrency } from '../../../utils/numberLocale'
 
 jest.mock('../../molecules', () => ({
   AmountInput: ({ id, value }: { id: string, value: string }) => <input id={id} readOnly value={value} />
@@ -32,6 +33,32 @@ describe('suggestCashAmounts', () => {
     expect(suggestCashAmounts(7000)).toEqual([8000, 10000, 20000])
     expect(suggestCashAmounts(14500)).toEqual([15000, 16000, 20000])
     expect(suggestCashAmounts(0)).toEqual([])
+  })
+
+  it('F-04: usa las denominaciones de la moneda indicada', () => {
+    expect(suggestCashAmounts(7000, 3, 'COP')).toEqual([8000, 10000, 20000])
+    expect(suggestCashAmounts(12.5, 3, 'USD')).toEqual([13, 15, 20])
+    expect(suggestCashAmounts(12.5, 3, 'EUR')).toEqual([13, 14, 15])
+    expect(suggestCashAmounts(135, 3, 'MXN')).toEqual([140, 150, 200])
+    expect(suggestCashAmounts(18.4, 3, 'PEN')).toEqual([19, 20, 50])
+  })
+
+  it('F-04: nunca sugiere billetes de COP en otra moneda', () => {
+    expect(suggestCashAmounts(12, 3, 'USD').every(amount => amount < 1000)).toBe(true)
+  })
+
+  it('F-04: moneda sin tabla: sin sugerencias', () => {
+    expect(suggestCashAmounts(12, 3, 'BRL')).toEqual([])
+  })
+
+  it('F-04: centavos sin error de punto flotante', () => {
+    expect(suggestCashAmounts(0.3, 1, 'USD')).toEqual([1])
+    expect(suggestCashAmounts(19.99, 2, 'USD')).toEqual([20, 50])
+  })
+
+  it('F-04: por defecto toma la moneda global', () => {
+    setNumberCurrency('USD')
+    try { expect(suggestCashAmounts(12)).toEqual([15, 20, 50]) } finally { setNumberCurrency('COP') }
   })
 })
 

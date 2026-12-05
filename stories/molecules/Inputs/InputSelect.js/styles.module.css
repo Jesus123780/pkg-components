@@ -70,6 +70,19 @@
         var(--color-neutral-gray-dark);
 }
 
+.input-wrapper__title > :first-child {
+    min-width: 0;
+    overflow: hidden;
+
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: 1.2;
+
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 .input-wrapper[data-open='true'] {
     z-index:
         var(--z-index-9999);
@@ -529,7 +542,7 @@
    ========================================================= */
 
 .input-wrapper__list {
-    position: absolute;
+    position: var(--new-select-list-position, absolute);
 
     top:
         calc(100% + 6px);

@@ -1,0 +1,32 @@
+# Solo runtime: el consumidor usa index.tsx y el código que importa.
+# Conserva .env en disco; solo se excluye del paquete publicado.
+/.env
+/.storybook
+/.github
+/.husky
+/.kiro
+/.vscode
+/.eslintrc.js
+/.eslintignore
+/.gitignore
+/.npmignore
+/commitlint.config.js
+/chromatic.config.json
+/jest.config.ts
+/vite.config.mts
+/webpack.config.js
+/createStoryFile.js
+/increment-version.js
+/build-storybook.log
+/storybook-static
+/.jest-test-results.json
+/public
+/scripts/*
+!/scripts/tokens
+/scripts/tokens/*.md
+**/*.stories.tsx
+**/*.stories.mdx
+**/*.test.tsx
+**/*.test.ts
+**/__tests__
+**/*.snap

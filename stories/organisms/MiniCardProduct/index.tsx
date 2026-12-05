@@ -215,7 +215,7 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
           position: 'relative',
           width: 'min-content'
         }}
-        className={`${styles['product-card']} ${withStock && manageStock ? styles.with_stock : ''}`}
+        className={styles['product-card']}
       >
         {/* Ver/editar el producto: insignia flotante en la esquina de la imagen (no tapa el "+" ni el stock). */}
         {/* Solo con permiso de edición; abre en otra pestaña para no perder la venta en curso. */}
@@ -232,41 +232,6 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
             <Icon icon='IconEdit' size={12} color={getGlobalStyle('--color-icons-gray')} />
           </Link>
         )}
-        {withStock && manageStock && (
-          <div className={styles.stock_container}>
-            <div className={styles.stock_row} style={{
-              justifyContent: 'center'
-            }}>
-              <span className={styles.stock_text} title={stockTitle}>
-                <StatusTag className={styles.stock_tag} label={stockLabel} size='sm' title={stockTitle} tone={stockTone} />
-                {committed > 0 && (onShowCommitments != null && pId != null && pId !== ''
-                  ? (
-                    <button
-                      aria-label={committed === 1 ? 'Ver dónde está la unidad en pedidos' : `Ver dónde están las ${committed} unidades en pedidos`}
-                      className={`${styles.stock_committed} ${styles.stock_committed_button}`}
-                      type='button'
-                      onClick={(event) => {
-                        // Solo abre el localizador: no agrega el producto al carrito.
-                        event.stopPropagation()
-                        onShowCommitments(pId ?? '', pName ?? '')
-                      }}
-                    >
-                      <Icon icon='IconStore' size={10} color='currentColor' style={{ cursor: 'inherit' }} />
-                      {committed} en pedidos
-                    </button>
-                    )
-                  : (
-                    <span className={styles.stock_committed}>
-                      <Icon icon='IconStore' size={10} color='currentColor' style={{ cursor: 'inherit' }} />
-                      {committed} en pedidos
-                    </span>
-                    ))}
-              </span>
-
-            </div>
-          </div>
-        )}
-
         {withQuantity && (
           <div
             className={styles.quantity_container}
@@ -307,8 +272,11 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
         )}
 
         <div
-          className={styles.productCardWrapper}
-          onClick={onClick}
+          className={highlighted ? `${styles.productCardWrapper} ${styles.productCardHighlighted}` : styles.productCardWrapper}
+          onClick={event => {
+            if (event.target instanceof Element && event.target.closest(`.${styles.stock_container}`)) return
+            onClick?.()
+          }}
           data-test-id='mini-card-product-container'
           style={{ height, boxShadow: shadow }}
         >
@@ -340,6 +308,41 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
 
               <div className={styles['product-card-image__overlay']} />
             </div>
+
+            {withStock && manageStock && (
+              <div className={styles.stock_container}>
+                <div className={styles.stock_row} style={{
+                  justifyContent: 'center'
+                }}>
+                  <span className={styles.stock_text} title={stockTitle}>
+                    <StatusTag className={styles.stock_tag} label={stockLabel} size='sm' title={stockTitle} tone={stockTone} />
+                    {committed > 0 && (onShowCommitments != null && pId != null && pId !== ''
+                      ? (
+                        <button
+                          aria-label={committed === 1 ? 'Ver dónde está la unidad en pedidos' : `Ver dónde están las ${committed} unidades en pedidos`}
+                          className={`${styles.stock_committed} ${styles.stock_committed_button}`}
+                          type='button'
+                          onClick={(event) => {
+                            // Solo abre el localizador: no agrega el producto al carrito.
+                            event.stopPropagation()
+                            onShowCommitments(pId ?? '', pName ?? '')
+                          }}
+                        >
+                          <Icon icon='IconStore' size={10} color='currentColor' style={{ cursor: 'inherit' }} />
+                          {committed} en pedidos
+                        </button>
+                        )
+                      : (
+                        <span className={styles.stock_committed}>
+                          <Icon icon='IconStore' size={10} color='currentColor' style={{ cursor: 'inherit' }} />
+                          {committed} en pedidos
+                        </span>
+                        ))}
+                  </span>
+
+                </div>
+              </div>
+            )}
 
             <div className={styles['product-card__container_actions']}>
               {Boolean(canDelete && editable) && (

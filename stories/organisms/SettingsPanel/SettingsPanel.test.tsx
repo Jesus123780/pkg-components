@@ -50,7 +50,7 @@ describe('SettingsPanel', () => {
       fields: [{ key: 'pick', label: 'Elegir', type: 'select', placeholder: 'Elige…', options }]
     }]
     const { rerender } = render(<SettingsPanel onChange={onChange} sections={withPlaceholder} title='Config' values={{ pick: null }} />)
-    const select = screen.getByLabelText('Elegir') as HTMLSelectElement
+    const select = screen.getByLabelText('Elegir')
     expect(select.value).toBe('')
     expect(select.selectedOptions[0]).toHaveTextContent('Elige…')
     fireEvent.change(select, { target: { value: 'one' } })

@@ -10,8 +10,8 @@ jest.mock('../AwesomeModal', () => ({
     show ? <div role='dialog' aria-label={title}>{children}</div> : null
 }))
 jest.mock('../../atoms', () => ({
-  Button: ({ children, onClick }: { children: React.ReactNode, onClick: () => void }) => <button type='button' onClick={onClick}>{children}</button>,
-  StatusTag: ({ label, tone }: { label: string, tone: string }) => <span data-tone={tone}>{label}</span>
+  Icon: () => null,
+  CopyToClipboard: ({ text, label }: { text: string, label: string }) => <button type='button' aria-label={label} data-text={text} />
 }))
 jest.mock('../../../helpers', () => ({ getGlobalStyle: (token: string) => `var(${token})` }))
 
@@ -46,9 +46,9 @@ describe('CommitmentsLocator', () => {
 
   it('muestra la mesa visible con enlace, responsable y antigüedad', () => {
     renderLocator()
-    expect(screen.getByRole('dialog', { name: 'Unidades en pedidos · Combo' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Unidades en pedidos' })).toBeTruthy()
     expect(screen.getByText('Mesa 1')).toBeTruthy()
-    expect(screen.getByText('3 unidades · hace 20 min')).toBeTruthy()
+    expect(screen.getByText('hace 20 min').getAttribute('datetime')).toBe('2026-11-30T11:40:00.000Z')
     expect(screen.getByText('Laura')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Ir a la mesa' }).getAttribute('href')).toBe('/tables?table=t-1')
     // Otra pestaña: en el POS el modal tapa /tables y se perdería la venta en curso.
@@ -59,7 +59,9 @@ describe('CommitmentsLocator', () => {
   it('la fila denegada no muestra detalle e indica que no se puede ver', () => {
     renderLocator()
     expect(screen.getByText('Un pedido pendiente')).toBeTruthy()
-    expect(screen.getByText('Sin acceso').getAttribute('data-tone')).toBe('expired')
+    const noAccessTag = screen.getAllByText('Sin acceso')
+      .find(node => node.closest('[data-tone]') !== null)
+    expect(noAccessTag?.closest('[data-tone]')?.getAttribute('data-tone')).toBe('expired')
     expect(screen.getByRole('note').textContent).toMatch(/Lo atiende otro empleado/)
     expect(screen.getByText(/1 unidad sin acceso/)).toBeTruthy()
   })
@@ -71,13 +73,49 @@ describe('CommitmentsLocator', () => {
       locator: {
         ...locator,
         deniedOutstanding: 0,
-        entries: [{ ...locator.entries[1], access: 'ALLOWED', reason: 'CREATOR', detail: { tableId: null, tableName: null, sessionId: 'o-1', ticket: 'ESP-1', customerName: 'Ana', reference: null, status: 'IN_PROGRESS', handlers: [] } }]
+        entries: [{ ...locator.entries[1], access: 'ALLOWED', reason: 'CREATOR', detail: { tableId: null, tableName: null, sessionId: 'o-1', ticket: 'ESP-1', customerName: 'Ana', reference: null, status: 'IN_PROGRESS', createdAt: '2026-11-30T10:59:00Z', updatedAt: '2026-11-30T11:48:00Z', channel: 'POS', handlers: [{ userId: 'u2', name: 'ana@example.com' }] } }]
       }
     })
-    expect(screen.getByText('Pendiente ESP-1')).toBeTruthy()
-    expect(screen.getByText('En curso').getAttribute('data-tone')).toBe('progress')
-    fireEvent.click(screen.getByRole('button', { name: 'Abrir pendientes' }))
-    expect(onOpenPending).toHaveBeenCalled()
+    expect(screen.getByText('ESP-1')).toBeTruthy()
+    expect(screen.getByText('En curso').closest('[data-tone]')?.getAttribute('data-tone')).toBe('progress')
+    expect(screen.getByRole('button', { name: 'Copiar identificador del pedido' }).getAttribute('data-text')).toBe('ESP-1')
+    expect(screen.getByRole('button', { name: 'Copiar correo de ana@example.com' }).getAttribute('data-text')).toBe('ana@example.com')
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir pedido' }))
+    expect(onOpenPending).toHaveBeenCalledWith('o-1')
+    fireEvent.click(screen.getByText('Detalles'))
+    expect(screen.getByText('Punto de venta')).toBeTruthy()
+    expect(screen.getByText('Cliente')).toBeTruthy()
+  })
+
+  it('agrupa y filtra las reservas sin alterar el total ni mostrar datos restringidos', () => {
+    renderLocator()
+    expect(screen.getByRole('list', { name: 'Mesas' })).toBeTruthy()
+    expect(screen.getByRole('list', { name: 'Pedidos en espera' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'Sin acceso' } })
+    expect(screen.queryByText('Mesa 1')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Copiar identificador/ })).toBeNull()
+    expect(screen.getByText('4 unidades')).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Buscar pedido'), { target: { value: 'Laura' } })
+    expect(screen.getByText('Ningún pedido coincide con la búsqueda y el estado.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+    expect(screen.getByText('Mesa 1')).toBeTruthy()
+  })
+
+  it('conserva los pedidos mientras actualiza y avisa cuando falla la lectura', () => {
+    const onRetry = jest.fn()
+    const props = { show: true, onHide: jest.fn(), locator, now: NOW, onRetry }
+    const { rerender } = render(<CommitmentsLocator {...props} loading />)
+
+    expect(screen.getByText('Mesa 1')).toBeTruthy()
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Actualizar' }).disabled).toBe(true)
+    expect(screen.getByText('Actualizando…')).toBeTruthy()
+
+    rerender(<CommitmentsLocator {...props} error='Sin conexión' />)
+    expect(screen.getByText('Actualización interrumpida')).toBeTruthy()
+    expect(screen.getByText('Mesa 1')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Actualizar' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
   it('estados: vacío, error con reintento y responsable desconocido', () => {
@@ -110,11 +148,11 @@ describe('CommitmentsLocator: existencias y anomalías', () => {
         entries: [{ ...locator.entries[1], key: 'TABLE:1', source: 'TABLE', reason: 'ANOMALY_REVIEW', anomaly: 'CLOSED_TABLE_WITH_ACTIVE_RESERVATIONS' }]
       }
     })
-    expect(screen.getByText('Existencias').nextSibling?.textContent).toBe('2')
-    expect(screen.getByText('Disponibles').nextSibling?.textContent).toBe('-2')
+    expect(screen.getByText('Existencias').closest('dt')?.nextElementSibling?.textContent).toBe('2')
+    expect(screen.getByText('Disponibles').closest('dt')?.nextElementSibling?.textContent).toBe('-2')
     expect(screen.getByRole('alert').textContent).toMatch(/más unidades apartadas que existencias/)
     expect(screen.getByText('Mesa cerrada con unidades apartadas')).toBeTruthy()
-    expect(screen.getByText('Inconsistente').getAttribute('data-tone')).toBe('review')
+    expect(screen.getByText('Inconsistente').closest('[data-tone]')?.getAttribute('data-tone')).toBe('review')
     expect(screen.getByRole('note').textContent).toMatch(/revisión administrativa/)
   })
   it('anomalías con alcance completo: vista previa y luego liberar; sin alcance completo no se ofrece', async () => {
@@ -147,5 +185,36 @@ describe('CommitmentsLocator: existencias y anomalías', () => {
     }
     renderLocator({ locator: unknownOwner, onReleaseAnomalies: jest.fn() })
     expect(screen.queryByText('Revisar y liberar reservas anómalas')).toBeNull()
+  })
+})
+
+describe('CommitmentsLocator: regresiones del rediseño', () => {
+  afterEach(cleanup)
+
+  it('no renderiza ni permite buscar detalles denegados aunque el servidor los enviara por error', () => {
+    const restricted = { ...locator.entries[0], access: 'DENIED' as const, reason: 'OTHER_HANDLER' as const }
+    renderLocator({ locator: { ...locator, entries: [restricted, locator.entries[1]] } })
+    expect(screen.queryByText('Laura')).toBeNull()
+    expect(screen.queryByText('Mesa 1')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Ir a la mesa' })).toBeNull()
+    fireEvent.change(screen.getByLabelText('Buscar pedido'), { target: { value: 'Laura' } })
+    expect(screen.getByText('Ningún pedido coincide con la búsqueda y el estado.')).toBeTruthy()
+  })
+
+  it('no afirma conexión en tiempo real sin confirmación del padre', () => {
+    const { rerender } = renderLocator()
+    expect(screen.getByText('Datos de la última consulta')).toBeTruthy()
+    rerender(<CommitmentsLocator show onHide={jest.fn()} locator={locator} liveConnected now={NOW} />)
+    expect(screen.getByText('Se actualiza en tiempo real')).toBeTruthy()
+  })
+
+  it('maneja una promesa rechazada sin bloquear la acción', async () => {
+    const anomalous: CommitmentLocatorData = { ...locator, viewerHasFullAccess: true, entries: [{ ...locator.entries[0], anomaly: 'ORPHAN_RESERVATION' }] }
+    const onReleaseAnomalies = jest.fn(async () => { throw new Error('network') })
+    renderLocator({ locator: anomalous, onReleaseAnomalies })
+    fireEvent.click(screen.getByText('Revisar y liberar reservas anómalas'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/No se pudo completar/))
+    fireEvent.click(screen.getByText('Volver a revisar'))
+    expect(screen.getByText('Revisar y liberar reservas anómalas')).toBeTruthy()
   })
 })
