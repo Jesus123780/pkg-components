@@ -20,8 +20,7 @@
 }
 
 .card--current {
-    border-color: var(--color-icons-success);
-    box-shadow: 0 0 0 1px var(--color-icons-success) inset, var(--box-shadow-2xs);
+    border-color: color-mix(in srgb, var(--color-icons-success) 45%, var(--color-neutral-gray-silver));
 }
 
 .card__header {
@@ -44,8 +43,8 @@
 }
 
 .card--current .card__kind {
-    background: var(--color-background-success);
-    color: var(--color-text-success);
+    background: color-mix(in srgb, var(--color-icons-success) 12%, var(--color-neutral-white));
+    color: var(--color-neutral-gray-dark);
 }
 
 .card__heading {
@@ -59,9 +58,7 @@
     color: var(--color-neutral-black);
     font-size: 1rem;
     line-height: 1.375rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .card__subtitle {
@@ -71,16 +68,27 @@
 }
 
 .badge {
+    align-items: center;
     align-self: flex-start;
-    background: var(--color-background-success);
+    background: color-mix(in srgb, var(--color-icons-success) 10%, var(--color-neutral-white));
     border-radius: var(--border-radius-full, 999px);
-    color: var(--color-text-success);
-    flex: 0 0 auto;
+    color: var(--color-neutral-gray-dark);
+    display: inline-flex;
     font-size: 0.75rem;
     font-weight: 600;
+    gap: 6px;
     line-height: 1rem;
+    margin-top: 4px;
     padding: 2px 8px;
     white-space: nowrap;
+}
+
+.badge::before {
+    background: var(--color-icons-success);
+    border-radius: 50%;
+    content: '';
+    height: 6px;
+    width: 6px;
 }
 
 .card__details {

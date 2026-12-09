@@ -1238,12 +1238,9 @@
    DARK MODE
 ========================================================= */
 
-@media (prefers-color-scheme: dark) {
-  .header-query__action--clear {
-    background: var(--color-base-white);
-
-    border-color: var(--color-neutral-gray-silver);
-  }
+:global(:root[data-theme='dark']) .header-query__action--clear {
+  background: var(--color-base-white);
+  border-color: var(--color-neutral-gray-silver);
 }
 
 /* Variante embebida (catálogo de productos): ocupa el alto disponible de la página. */

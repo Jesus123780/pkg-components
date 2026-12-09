@@ -79,8 +79,8 @@ const DeviceCard: React.FC<{ device: Device, current: boolean }> = ({ device, cu
         <div className={styles.card__heading}>
           <Text as='h3' className={styles.card__title} title={title} weight='bold'>{title}</Text>
           <span className={styles.card__subtitle}>{model !== null ? `${deviceKindLabel(kind)} · ${model}` : deviceKindLabel(kind)}</span>
+          {current && <span className={styles.badge}>Este dispositivo</span>}
         </div>
-        {current && <span className={styles.badge}>Este dispositivo</span>}
       </header>
 
       <dl className={styles.card__details}>

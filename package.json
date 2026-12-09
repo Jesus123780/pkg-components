@@ -156,5 +156,5 @@
     "test:generate-output": "jest --json --outputFile=.jest-test-results.json",
     "update:version": "node increment-version.js && git add ."
   },
-  "version": "2.4.54"
+  "version": "2.4.55"
 }

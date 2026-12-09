@@ -283,22 +283,21 @@
   .legend { justify-content: flex-start; }
 }
 
-@media (prefers-color-scheme: dark) {
-  .root {
-    --kgc-track: #344052;
-    --kgc-surface: #1b2431;
-    --kgc-text: #f2f5fb;
-    --kgc-muted: #b3c0d4;
-    --kgc-border: #364152;
-    --kgc-shadow: 0 14px 34px rgb(0 0 0 / 20%);
-    --kgc-success: #5ed8a3;
-    --kgc-warning: #ffbb64;
-    --kgc-danger: #ff838a;
-  }
-  .variantSoft { background: #232c3b; background: color-mix(in srgb, var(--kgc-progress) 8%, var(--kgc-surface)); }
-  .variantGlass { background: rgb(20 29 43 / 74%); border-color: rgb(255 255 255 / 12%); }
-  .indicator { stroke: var(--kgc-surface); }
+/* Dark only when the app theme is dark (html[data-theme]), never from the OS preference alone. */
+:global(:root[data-theme='dark']) .root {
+  --kgc-track: #344052;
+  --kgc-surface: #1b2431;
+  --kgc-text: #f2f5fb;
+  --kgc-muted: #b3c0d4;
+  --kgc-border: #364152;
+  --kgc-shadow: 0 14px 34px rgb(0 0 0 / 20%);
+  --kgc-success: #5ed8a3;
+  --kgc-warning: #ffbb64;
+  --kgc-danger: #ff838a;
 }
+:global(:root[data-theme='dark']) .variantSoft { background: #232c3b; background: color-mix(in srgb, var(--kgc-progress) 8%, var(--kgc-surface)); }
+:global(:root[data-theme='dark']) .variantGlass { background: rgb(20 29 43 / 74%); border-color: rgb(255 255 255 / 12%); }
+:global(:root[data-theme='dark']) .indicator { stroke: var(--kgc-surface); }
 
 @media (prefers-reduced-motion: reduce) {
   .progress,
