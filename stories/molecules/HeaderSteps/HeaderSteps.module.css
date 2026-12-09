@@ -39,3 +39,20 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
+.tabs:focus-visible {
+    outline: 2px solid var(--color-primary-red);
+    outline-offset: -2px;
+    border-radius: 4px;
+}
+
+.badge {
+    display: inline-block;
+    margin-inline-start: 0.5rem;
+    padding: 0 0.5rem;
+    border-radius: 999px;
+    background: var(--color-primary-red-bg, #fff0f0);
+    color: var(--color-primary-red);
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    font-variant-numeric: tabular-nums;
+}

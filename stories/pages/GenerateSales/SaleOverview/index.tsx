@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import React from 'react'
 
 import { numberFormat } from '../../../../utils'
@@ -79,17 +80,15 @@ export const SaleOverview: React.FC<SaleOverviewProps> = ({
             <li>
               {overview.cash.href != null && overview.cash.href !== ''
                 ? (
-                  <a
+                  <Link
                     className={styles.cashLink}
                     href={overview.cash.href}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    aria-label={`${cashLabel}. Abrir caja (se abre en otra pestaña)`}
+                    aria-label={`${cashLabel}. Abrir caja`}
                     title='Abrir caja'
                   >
                     {tag}
                     <Icon icon='IconLink' size={14} color='currentColor' style={{ cursor: 'inherit' }} />
-                  </a>
+                  </Link>
                   )
                 : tag}
             </li>
@@ -99,11 +98,10 @@ export const SaleOverview: React.FC<SaleOverviewProps> = ({
       {links.length > 0 && (
         <nav className={styles.links} aria-label='Accesos de la venta'>
           {links.map(link => (
-            <a key={link.href} className={styles.link} href={link.href} target='_blank' rel='noopener noreferrer'>
+            <Link key={link.href} className={styles.link} href={link.href}>
               <Icon icon='IconLink' size={14} color='currentColor' style={{ cursor: 'inherit' }} />
               {link.label}
-              <span className={styles.srOnly}> (se abre en otra pestaña)</span>
-            </a>
+            </Link>
           ))}
         </nav>
       )}

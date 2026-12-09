@@ -21,6 +21,11 @@ export interface QuantityButtonProps {
   max?: number
   /** Recibe la cantidad escrita ya normalizada (entero dentro de min/max). */
   onChangeQuantity?: (quantity: number) => void
+  /**
+   * Aplica la cantidad mientras se escribe (acotada a min/max) en lugar de
+   * esperar a Enter o a salir del campo. Por defecto false.
+   */
+  commitOnChange?: boolean
   /** Etiqueta accesible del input editable. */
   inputAriaLabel?: string
 }

@@ -51,8 +51,10 @@ export const Orders: React.FC<OrdersProps> = ({
   onViewEmployee,
   onViewProduct,
   onViewExtra,
+  onViewOption,
   linkedOwnerIds,
   onViewFinancialHistory,
+  onViewSales,
   loadOrderDetails,
   loadOrderOperators,
   loadOrderAdministrative,
@@ -263,6 +265,16 @@ export const Orders: React.FC<OrdersProps> = ({
           </div>
         </div>
 
+        <p className={style.range_note}>
+          <Icon icon='IconInfo' size={16} color='currentColor' />
+          <span>
+            Pedidos recibidos en este dispositivo en las últimas 24 horas (hasta 100). No es una consulta por día: para otras fechas usa{' '}
+            {onViewSales !== undefined
+              ? <button className={style.range_link} type='button' onClick={onViewSales}>Ventas</button>
+              : <>Ventas (sin acceso a ese módulo)</>}.
+          </span>
+        </p>
+
         {refreshError && <p className={style.refresh_error} role='alert'>No se pudo actualizar. Intenta de nuevo.</p>}
         <section className={style.orders_list} aria-label='Órdenes recientes'>
           {filteredOrders.map(order => (
@@ -278,6 +290,7 @@ export const Orders: React.FC<OrdersProps> = ({
               onViewEmployee={onViewEmployee}
               onViewProduct={onViewProduct}
               onViewExtra={onViewExtra}
+              onViewOption={onViewOption}
               linkedOwnerIds={linkedOwnerIds}
               onViewFinancialHistory={onViewFinancialHistory}
               onView={handleViewOrder}

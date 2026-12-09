@@ -1,0 +1,481 @@
+/* =========================================================
+   TrendChart — multi-series SVG trend chart
+   Colors are local custom properties so a host can re-theme
+   the chart without touching global styles.
+   ========================================================= */
+
+.root {
+  --trend-green: #3d9a66;
+  --trend-blue: #2f6fde;
+  --trend-red: #d9534f;
+  --trend-violet: #8a56d8;
+  --trend-amber: #c98510;
+  --trend-sky: #1899b8;
+  --trend-pink: #d65a9c;
+  --trend-slate: #4a5568;
+  --trend-navy: #1e3a8a;
+  --trend-muted: #8a94a6;
+  --trend-surface: var(--color-background-white, #ffffff);
+  --trend-ink: var(--color-text-black, #282828);
+  --trend-ink-soft: var(--color-text-gray-light, #666666);
+  --trend-grid: var(--color-neutral-gray, #e5e5e5);
+  --trend-axis: #7a7f87;
+
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--spacing-md, 0.5rem);
+  container-type: inline-size;
+  font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
+  transition: opacity 200ms ease;
+}
+
+.root[data-refreshing] .plot {
+  opacity: 0.6;
+}
+
+/* =========================================================
+   LEGEND
+   ========================================================= */
+
+.legendRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md, 0.5rem);
+}
+
+.legend {
+  display: flex;
+  width: auto;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm, 0.25rem) var(--spacing-md, 0.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend > li {
+  width: auto;
+}
+
+.legendItem {
+  display: inline-flex;
+  min-height: 1.75rem;
+  align-items: center;
+  gap: var(--spacing-sm, 0.25rem);
+  padding: var(--spacing-xs, 0.125rem) var(--spacing-md, 0.5rem);
+  border: 1px solid transparent;
+  border-radius: var(--border-radius-full, 999px);
+  background: transparent;
+  color: var(--trend-ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--font-size-sm, 0.75rem);
+  font-weight: var(--font-weight-semibold, 600);
+  transition: background-color 160ms ease, opacity 160ms ease, border-color 160ms ease;
+}
+
+.legendItem:hover {
+  background: var(--color-background-gray-light, #f5f5f5);
+}
+
+.legendItem:focus-visible {
+  border-color: var(--color-secondary-blue, #0062ff);
+  outline: none;
+}
+
+.legendItem[aria-pressed='false'] {
+  color: var(--trend-ink-soft);
+  opacity: 0.55;
+}
+
+.legendItem[aria-pressed='false'] .legendLabel {
+  text-decoration: line-through;
+}
+
+.legendItem[data-off-scale] {
+  border-color: var(--trend-grid);
+  border-style: dashed;
+}
+
+.legendSwatch {
+  flex: none;
+}
+
+.legendLabel {
+  white-space: nowrap;
+}
+
+/* =========================================================
+   PLOT
+   ========================================================= */
+
+.plot {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--border-radius-sm, 0.625rem);
+  outline: none;
+  touch-action: pan-y;
+  transition: opacity 200ms ease;
+  animation: trendEntrance 600ms 60ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.plot:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-secondary-blue, #0062ff);
+}
+
+.svg {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.grid {
+  pointer-events: none;
+}
+
+.gridline {
+  stroke: var(--trend-grid);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
+}
+
+.zeroLine {
+  stroke: var(--trend-axis);
+  stroke-opacity: 0.55;
+  stroke-width: 1;
+}
+
+.axisLabel {
+  fill: var(--trend-axis);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-medium, 500);
+}
+
+.pendingBand {
+  fill: var(--trend-muted);
+  fill-opacity: 0.07;
+  pointer-events: none;
+}
+
+.revealMask {
+  transform: scaleX(0);
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: trendReveal 1500ms 120ms cubic-bezier(0.22, 0.75, 0.25, 1) both;
+}
+
+.area {
+  pointer-events: none;
+  animation: trendFade 700ms ease both;
+}
+
+.area path {
+  transition: d 320ms ease;
+}
+
+.series {
+  animation: trendFade 260ms ease both;
+}
+
+.line {
+  transition: d 320ms ease, stroke-width 200ms ease;
+}
+
+.marker {
+  fill: var(--trend-surface);
+  stroke-width: 1.5;
+}
+
+.endPoint {
+  pointer-events: none;
+}
+
+.endPointHalo {
+  fill-opacity: 0.16;
+}
+
+.endPointCore {
+  fill: var(--trend-surface);
+  stroke-width: 2.5;
+}
+
+/* =========================================================
+   INTERACTION
+   ========================================================= */
+
+.hitArea {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+.activeIndicator {
+  animation: trendFade 140ms ease both;
+}
+
+.activeLine {
+  stroke: var(--trend-axis);
+  stroke-opacity: 0.6;
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.activeHalo {
+  fill-opacity: 0.18;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: trendHalo 1600ms ease-in-out infinite;
+}
+
+.activeDot {
+  fill: var(--trend-surface);
+  stroke-width: 2.5;
+}
+
+/* =========================================================
+   TOOLTIP (neutral surface: it never takes a series color)
+   ========================================================= */
+
+.tooltip {
+  position: absolute;
+  top: var(--spacing-md, 0.5rem);
+  left: 0;
+  z-index: var(--z-index-10, 10);
+  display: flex;
+  width: max-content;
+  min-width: 9.5rem;
+  max-width: min(17rem, calc(100% - 0.5rem));
+  flex-direction: column;
+  gap: var(--spacing-sm, 0.25rem);
+  padding: var(--spacing-md, 0.5rem) var(--spacing-lg, 0.75rem);
+  border: 1px solid var(--trend-grid);
+  border-radius: var(--border-radius-md, 0.75rem);
+  background: var(--trend-surface);
+  box-shadow: var(--box-shadow-2xs, 0 4px 8px rgba(27, 33, 56, 0.06)), 0 8px 24px rgba(27, 33, 56, 0.1);
+  color: var(--trend-ink);
+  pointer-events: none;
+  transition: left 120ms ease;
+  animation: trendFade 140ms ease both;
+}
+
+.tooltipHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md, 0.5rem);
+}
+
+.tooltipDate {
+  color: var(--trend-ink);
+  text-transform: capitalize;
+}
+
+.tooltipTag {
+  padding: 0 var(--spacing-sm, 0.25rem);
+  border-radius: var(--border-radius-2xs, 0.25rem);
+  background: var(--color-background-gray-light, #f5f5f5);
+  color: var(--trend-ink-soft);
+  font-size: var(--font-size-2xs, 0.625rem);
+  font-weight: var(--font-weight-bold, 700);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tooltipRows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs, 0.125rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tooltipExtra {
+  padding-top: var(--spacing-sm, 0.25rem);
+  border-top: 1px solid var(--trend-grid);
+}
+
+.tooltipRow {
+  display: grid;
+  grid-template-columns: 0.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--spacing-md, 0.5rem);
+  color: var(--trend-ink-soft);
+  font-size: var(--font-size-sm, 0.75rem);
+  line-height: 1.5;
+}
+
+.tooltipRow[data-primary] {
+  color: var(--trend-ink);
+  font-weight: var(--font-weight-bold, 700);
+}
+
+.tooltipSwatch {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--border-radius-full, 999px);
+}
+
+.tooltipLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tooltipValue {
+  color: var(--trend-ink);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   STATES
+   ========================================================= */
+
+.state,
+.overlayState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm, 0.25rem);
+  padding: var(--spacing-2xl, 1.5rem);
+  text-align: center;
+}
+
+.state {
+  min-height: 12rem;
+}
+
+.overlayState {
+  position: absolute;
+  inset: 0 0 1.5rem;
+  width: auto;
+  pointer-events: none;
+}
+
+.stateTitle {
+  margin: 0;
+  color: var(--trend-ink);
+}
+
+.stateText {
+  max-width: 24rem;
+  margin: 0;
+  color: var(--trend-ink-soft);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* =========================================================
+   RESPONSIVE (container, not viewport)
+   ========================================================= */
+
+@container (max-width: 420px) {
+  .legendItem {
+    min-height: 1.5rem;
+    padding-inline: var(--spacing-sm, 0.25rem);
+    font-size: var(--font-size-xs, 0.688rem);
+  }
+
+  .tooltip {
+    min-width: 8rem;
+    padding: var(--spacing-sm, 0.25rem) var(--spacing-md, 0.5rem);
+  }
+
+  .tooltipRow {
+    gap: var(--spacing-sm, 0.25rem);
+    font-size: var(--font-size-xs, 0.688rem);
+  }
+
+  .axisLabel {
+    font-size: 0.625rem;
+  }
+}
+
+/* =========================================================
+   ANIMATIONS
+   ========================================================= */
+
+@keyframes trendEntrance {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes trendReveal {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes trendFade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes trendHalo {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plot,
+  .revealMask,
+  .area,
+  .series,
+  .activeIndicator,
+  .activeHalo,
+  .tooltip {
+    animation: none !important;
+  }
+
+  .revealMask {
+    transform: none;
+  }
+
+  .line,
+  .area path,
+  .tooltip,
+  .plot,
+  .root {
+    transition: none !important;
+  }
+}

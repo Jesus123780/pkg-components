@@ -511,6 +511,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   isLoading = false,
   isSubmittingSale = false,
   loadingClients = false,
+  loadingProduct = false,
 
   dataFilter,
 
@@ -1112,6 +1113,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                         value={searchText}
                         handleChange={handleSearchChange}
                         handleSubmit={handleSearchSubmit}
+                        loading={loadingProduct}
                         padding='0 20px'
                         placeholder='Buscar producto por nombre o código'
                       />
@@ -1268,6 +1270,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                 }}
               >
                 <ProductsSales
+                  catalog={productsFood}
                   onClick={onClick}
                   isLoading={isLoading}
                   data={data}

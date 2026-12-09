@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react'
 import { SaleOverview } from './index'
 
 describe('SaleOverview', () => {
-  it('muestra carrito, descuento %, medio de pago, caja y links con icono que abren en otra pestaña', () => {
+  it('muestra carrito, descuento %, medio de pago, caja y links con icono que navegan en la misma ventana', () => {
     render(
       <SaleOverview
         lines={2}
@@ -20,8 +20,7 @@ describe('SaleOverview', () => {
     expect(screen.getByRole('status').textContent).toContain('10%')
     const link = screen.getByRole('link', { name: /Gestionar caja/ })
     expect(link.getAttribute('href')).toBe('/finance/cash')
-    expect(link.getAttribute('target')).toBe('_blank')
-    expect(link.getAttribute('rel')).toContain('noopener')
+    expect(link.getAttribute('target')).toBeNull()
     expect(link.querySelector('svg, [data-icon], i, span')).not.toBeNull()
   })
 

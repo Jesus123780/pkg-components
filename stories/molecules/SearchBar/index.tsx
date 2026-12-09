@@ -58,6 +58,12 @@ export interface SearchBarProps {
   ariaKeyShortcuts?: string
   required?: boolean
   disabled?: boolean
+  /** Replaces the magnifier with a spinner while a query is in progress. */
+  loading?: boolean
+  /** When provided, a clear button appears while the field has text. */
+  onClear?: () => void
+  /** Accessible name of the clear button. */
+  clearLabel?: string
 }
 
 /**
@@ -81,7 +87,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   formAriaLabel = 'search form',
   ariaKeyShortcuts,
   required,
-  disabled
+  disabled,
+  loading = false,
+  onClear,
+  clearLabel = 'Limpiar búsqueda'
 }) => {
   const [internalQuery, setInternalQuery] = useState<string>('')
   const isControlled = value !== undefined
@@ -138,6 +147,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
   return (
     <form
+      aria-busy={loading}
       id={formId}
       onSubmit={onFormSubmit}
       className={styles['search-bar__form']}
@@ -151,11 +161,13 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         style={{}}
       >
         <span className={styles['search-icon']} aria-hidden="true">
-          <Icon
-            icon='IconSearch'
-            color={getGlobalStyle('--color-icons-primary')}
-            size={20}
-          />
+          {loading
+            ? <span className={styles['search-spinner']} />
+            : <Icon
+                icon='IconSearch'
+                color={getGlobalStyle('--color-icons-primary')}
+                size={20}
+              />}
         </span>
 
         <input
@@ -172,6 +184,17 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           required={required}
           disabled={disabled}
         />
+        {onClear !== undefined && searchQuery !== '' && (
+          <button
+            aria-label={clearLabel}
+            className={styles['search-clear']}
+            disabled={disabled}
+            onClick={onClear}
+            type="button"
+          >
+            <Icon icon='IconCancel' color={getGlobalStyle('--color-icons-gray')} size={14} />
+          </button>
+        )}
       </div>
     </form>
   )

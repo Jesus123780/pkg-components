@@ -35,6 +35,7 @@ export const QuantityButton: React.FC<QuantityButtonProps> = ({
   min = 0,
   max,
   onChangeQuantity,
+  commitOnChange = false,
   inputAriaLabel = 'Cantidad',
   ...props
 }) => {
@@ -97,7 +98,17 @@ export const QuantityButton: React.FC<QuantityButtonProps> = ({
                 inputMode='numeric'
                 onBlur={() => { commitDraft() }}
                 onChange={(event) => {
-                  if (/^-?\d*$/.test(event.target.value)) setDraft(event.target.value)
+                  const { value } = event.target
+                  if (!/^-?\d*$/.test(value)) return
+                  // Escritura en vivo: cada entero válido se aplica ya acotado al rango, así el
+                  // total y los límites se ven al instante. Vacío o '-' esperan a Enter/blur.
+                  if (commitOnChange && /^\d+$/.test(value)) {
+                    const bounded = Math.max(min, Math.min(max ?? Number.MAX_SAFE_INTEGER, Number(value)))
+                    setDraft(String(bounded))
+                    if (bounded !== quantity) { onChangeQuantity?.(bounded) }
+                    return
+                  }
+                  setDraft(value)
                 }}
                 onFocus={(event) => { event.target.select() }}
                 onKeyDown={(event) => {
@@ -162,5 +173,6 @@ QuantityButton.propTypes = {
   min: PropTypes.number,
   max: PropTypes.number,
   onChangeQuantity: PropTypes.func,
+  commitOnChange: PropTypes.bool,
   inputAriaLabel: PropTypes.string
 }

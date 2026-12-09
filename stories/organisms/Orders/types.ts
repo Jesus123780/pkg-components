@@ -1,4 +1,5 @@
 import type { StatusTone } from '../../atoms/StatusTag'
+import type { OrderProductOptionRef } from '../OrderProductDetail/OrderProductDetail'
 import type { OrderProductLine } from '../OrderProductDetail/types'
 
 export interface OrderStatusMetadata {
@@ -110,11 +111,15 @@ export interface OrdersProps {
   onViewSession?: (sessionId: string, registerId?: string | null) => void
   onViewEmployee?: (employeeId: string) => void
   /** Opens a sold product in the catalog. */
-  onViewProduct?: (productId: string) => void
+  onViewProduct?: (productId: string, product: OrderProductLine) => void
   /** Opens the product that owns an extra, to manage that extra. */
-  onViewExtra?: (productId: string, extraId: string) => void
+  /** Opens the catalog entry of a chosen option (e.g. «De tomar: Cocacoa»). */
+  onViewOption?: (productId: string, option: OrderProductOptionRef) => void
+  onViewExtra?: (productId: string, extraId: string | null, extra: { label: string, quantity: number | null, unitPrice?: string | null, image?: string | null }) => void
   linkedOwnerIds?: readonly string[]
   onViewFinancialHistory?: (reference: string) => void
+  /** Abre Ventas para consultar otras fechas. Sin esta función el usuario no tiene acceso y no se muestra el enlace. */
+  onViewSales?: () => void
   loadOrderDetails?: (reference: string, version: string) => Promise<OrderCommercialDetail>
   loadOrderOperators?: (reference: string) => Promise<readonly OrderOperator[]>
   loadOrderAdministrative?: (reference: string) => Promise<OrderAdministrativeDetail>

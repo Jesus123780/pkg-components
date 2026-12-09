@@ -25,3 +25,14 @@
     user-select: none;
     padding: 0.3125rem;
 }
+
+/* Rótulos de más de ~28 caracteres: una sola línea sobre el borde, con cuerpo menor y «…» si aun así no caben
+   (el texto completo va en title). Los rótulos cortos no se tocan. */
+.labelLong {
+    box-sizing: border-box;
+    max-width: calc(100% - 30px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.875rem;
+}

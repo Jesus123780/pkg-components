@@ -60,9 +60,9 @@ it('delega la navegación en callbacks', () => {
   const openExtra = jest.fn()
   render(<OrderProductDetail product={{ ...base, productId: 'p-1', catalog: 'available' }} onOpenProduct={openProduct} onOpenExtra={openExtra} currency='COP' />)
   fireEvent.click(screen.getByRole('button', { name: /Ver producto original/ }))
-  expect(openProduct).toHaveBeenCalledWith('p-1')
+  expect(openProduct).toHaveBeenCalledWith('p-1', expect.objectContaining({ productId: 'p-1' }))
   fireEvent.click(screen.getAllByRole('button', { name: /Ver en catálogo/ })[0])
-  expect(openExtra).toHaveBeenCalledWith('p-1', 'e1')
+  expect(openExtra).toHaveBeenCalledWith('p-1', null, expect.objectContaining({ id: 'e1', label: 'Hamburguesa 1' }))
 })
 
 it('el desglose financiero es una única divulgación, cerrada salvo que se pida abierta', () => {

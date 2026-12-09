@@ -25,11 +25,18 @@ export function CheckoutAccountingSummary ({ checkout, accounting }: {
       <div><dt>Descuento</dt><dd>− {money(accounting.discount)}</dd></div></>}
     <div><dt>Mercancía neta</dt><dd>{money(checkout.subtotal)}</dd></div>
     {accounting?.tax != null && accounting.tax.amount > 0 && <div data-tax={accounting.tax.included ? 'included' : 'added'}><dt>{checkoutTaxLabel(accounting.tax)}</dt><dd>{money(accounting.tax.amount)}</dd></div>}
+    {accounting?.tax != null && accounting.tax.amount > 0 && !accounting.tax.included && (accounting.tax.alsoIncluded ?? 0) > 0 && <div data-tax='also-included'><dt>Incluye además impuestos</dt><dd>{money(accounting.tax.alsoIncluded ?? 0)}</dd></div>}
+    {accounting?.tax != null && accounting.tax.amount > 0 && (accounting.tax.breakdown?.length ?? 0) > 1 && accounting.tax.breakdown!.map(row => (
+      <div key={row.label} data-tax='rate' className={styles.accountingDetail}><dt>{row.label}</dt><dd>{money(row.amount)}</dd></div>
+    ))}
     {accounting?.tax?.borne != null && accounting.tax.borne > 0 && <div data-tax='borne'><dt>Impuesto a cargo del comercio (cortesía)</dt><dd>{money(accounting.tax.borne)}</dd></div>}
     {checkout.delivery > 0 && <div><dt>Domicilio cobrado en POS</dt><dd>{money(checkout.delivery)}</dd></div>}
     {rounding < 0 && <><div><dt>Redondeo de efectivo</dt><dd>− {money(Math.abs(rounding))}</dd></div>
       <div><dt>A cobrar en efectivo</dt><dd>{money(payable)}</dd></div></>}
     {cash && <><div><dt>Efectivo recibido</dt><dd>{received ? money(checkout.received!) : '—'}</dd></div>
       <div><dt>{checkout.missing > 0 ? 'Faltante por recibir' : 'Vuelto'}</dt><dd>{checkout.missing > 0 ? money(checkout.missing) : received && checkout.received! >= payable ? money(checkout.change) : '—'}</dd></div></>}
+    {(accounting?.notes ?? []).map(note => (
+      <div key={note} data-note='fiscal' className={styles.accountingNote}><dt>Nota fiscal</dt><dd>{note}</dd></div>
+    ))}
   </dl>
 }

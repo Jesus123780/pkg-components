@@ -130,9 +130,17 @@
    PRECIO
 ========================================= */
 
+/* Precios anclados al fondo de la tarjeta, en una fila que baja de línea si no cabe.
+   Con el nombre en una línea y la descripción en dos queda aire entre el texto y los precios. */
 .card__price-container {
   position: absolute;
-  bottom: 15px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
 }
 
 /* =========================================

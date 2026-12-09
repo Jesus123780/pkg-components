@@ -486,7 +486,7 @@ export const CardProductsComponent: React.FC<CardProductsProps> = ({
             <CtnBox>
               {isVisible && (
                 <>
-                  <h3 className='card__description'>
+                  <h3 className='card__description card__title'>
                     {food?.pName}
                   </h3>
 

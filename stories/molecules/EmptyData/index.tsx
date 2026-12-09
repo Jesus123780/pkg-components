@@ -19,6 +19,8 @@ interface EmptyDataProps extends React.SVGProps<SVGSVGElement> {
   title?: string
   description?: string
   actionLabel?: string
+  /** Renders the action as a primary Button (default: secondary). */
+  primaryAction?: boolean
 }
 export const EmptyData: React.FC<EmptyDataProps> = ({
   height = 590,
@@ -29,6 +31,7 @@ export const EmptyData: React.FC<EmptyDataProps> = ({
   title = 'No hay datos disponibles',
   description,
   actionLabel = 'Ir a crear',
+  primaryAction = false,
   ...props
 }) => {
   return (
@@ -217,7 +220,7 @@ export const EmptyData: React.FC<EmptyDataProps> = ({
         <Divider marginTop={getGlobalStyle('--spacing-2xl')} />
 
         {showAction &&
-          <Button onClick={onClick}>
+          <Button onClick={onClick} primary={primaryAction}>
             {actionLabel}
           </Button>
         }

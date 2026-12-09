@@ -291,7 +291,7 @@ export const CreateExtra: React.FC<ICreateExtra> = ({
                   isLoading && styles.loading
                 )}
               >
-                <div className={styles['contain-item-content']}>
+                <div className={clsx(styles['contain-item-content'], (errorName || errorPrice) && styles['contain-item-content--error'])}>
 
                   {/* =====================================================
                       NAME AND PRICE

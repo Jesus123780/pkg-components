@@ -33,6 +33,7 @@ export const QuantityButtonFloat: FC<QuantityButtonFloatProps> = ({
   disableDecrement = false,
   disableIncrement = false,
   increment = true,
+  keepWhileEmpty = false,
   handleChangeQuantity = () => null,
   handleIncrement = () => null,
   handleDecrement = () => null,
@@ -53,6 +54,7 @@ export const QuantityButtonFloat: FC<QuantityButtonFloatProps> = ({
           <EditableInput
             quantity={quantity}
             label={label}
+            keepWhileEmpty={keepWhileEmpty}
             handleChangeQuantity={handleChangeQuantity}
             handleSuccessUpdateQuantity={() => {
               return handleSuccessUpdateQuantity()

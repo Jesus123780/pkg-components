@@ -246,3 +246,16 @@ it('un aviso en blanco no se muestra ni describe el selector', () => {
   setup({ lines: { 'sc-1': state('sc-1', { dispositionHint: '   ' }) }, dispositions: { value: {}, options, onChange: jest.fn() } })
   expect(screen.getByRole('combobox', { name: 'Destino de Hamburguesa' })).not.toHaveAttribute('aria-describedby')
 })
+
+it('2.2: la etiqueta "Sin reintegro a inventario" explica el motivo real de la línea, no una causa fija', () => {
+  const missing = 'Este producto no está en el inventario de este comercio: elige otro destino.'
+  setup({ lines: { 'sc-1': state('sc-1', { disabledDispositions: ['RESTOCK'], dispositionHint: missing }) } })
+  expect(screen.getByText('Sin reintegro a inventario').closest('[title]')).toHaveAttribute('title', missing)
+})
+
+it('2.2: sin motivo informado usa un texto neutro que no afirma que el producto no gestiona stock', () => {
+  setup({ lines: { 'sc-1': state('sc-1', { disabledDispositions: ['RESTOCK'], dispositionHint: '  ' }) } })
+  const title = screen.getByText('Sin reintegro a inventario').closest('[title]')?.getAttribute('title') ?? ''
+  expect(title).toBe('El dinero se devuelve, pero el producto no vuelve al inventario.')
+  expect(title).not.toMatch(/no gestiona stock/)
+})

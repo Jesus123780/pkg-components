@@ -530,3 +530,12 @@
     transition: none;
   }
 }
+/* Field messages hang below the input: reserve their height so the item never clips them. */
+.contain-item-content--error {
+  padding-bottom: calc(var(--spacing-sm) + 1.25rem);
+  transition: padding-bottom 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contain-item-content--error { transition: none; }
+}

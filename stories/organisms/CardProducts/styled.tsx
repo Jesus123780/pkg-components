@@ -161,4 +161,13 @@ export const CardProductsContent = styled.div`
     text-overflow: ellipsis;
     word-break: break-word;
   }
+  /* Nombre: una sola línea, para que la descripción no llegue a los precios. */
+  .card__title {
+    -webkit-line-clamp: 1;
+    margin-bottom: 6px;
+  }
+  /* El espacio entre precio y precio anterior lo da el gap de la fila. */
+  .card__des:nth-child(2) {
+    margin-left: 0;
+  }
 `

@@ -6,6 +6,9 @@ import { Icon } from '../../../atoms'
 import { getGlobalStyle } from '../../../../utils'
 import styles from './styles.module.css'
 
+/** Hora completa y válida en formato 24h (HH:MM). */
+const COMPLETE_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/
+
 interface InputTimeHoursProps {
   times?: string[]
   width?: string
@@ -31,8 +34,17 @@ export const InputTimeHours: React.FC<InputTimeHoursProps> = ({
 }) => {
   const [showSuggestions, setShowSuggestions] = useState(false)
 
-  const handleSuggestionsClick = (event: React.MouseEvent<HTMLUListElement>): any => {
-    event.stopPropagation()
+  /**
+   * Evita que el input pierda el foco al presionar sobre la lista (opción o
+   * barra de scroll): así el blur no la cierra antes de registrar la selección.
+   */
+  const keepInputFocus = (event: React.MouseEvent<HTMLElement>): void => {
+    event.preventDefault()
+  }
+
+  const handleSelect = (time: string): void => {
+    onSelected(time)
+    setShowSuggestions(false)
   }
 
   return (
@@ -45,12 +57,15 @@ export const InputTimeHours: React.FC<InputTimeHoursProps> = ({
         defaultValue={placeholder ?? '00:00'}
         placeholder={placeholder ?? '00:00'}
         onFocus={() => setShowSuggestions(true)}
-        onBlur={() => {
-          setTimeout(() => setShowSuggestions(false), 100)
-        }}
+        onClick={() => setShowSuggestions(true)}
+        onBlur={() => setShowSuggestions(false)}
         className={styles.input}
         onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
-          if (event !== null) onChange(event)
+          if (event === null) return
+          onChange(event)
+          // Una hora escrita a mano se confirma en cuanto está completa y es válida.
+          const typed = event.target.value
+          if (COMPLETE_TIME_PATTERN.test(typed) && typed !== value) onSelected(typed)
         }}
       />
       {info !== '' && <>
@@ -64,14 +79,19 @@ export const InputTimeHours: React.FC<InputTimeHoursProps> = ({
           {info}
         </span></>}
       {showSuggestions && (
-        <ul className={styles.suggestions} onClick={handleSuggestionsClick}>
+        <ul
+          className={styles.suggestions}
+          role='listbox'
+          onMouseDown={keepInputFocus}
+          onClick={(event) => event.stopPropagation()}
+        >
           {times.map((time) => (
             <li
               key={time}
-              onClick={() => {
-                onSelected(time)
-                setShowSuggestions(false)
-              }}
+              role='option'
+              aria-selected={time === value}
+              className={time === value ? styles.selected : undefined}
+              onClick={() => handleSelect(time)}
             >
               {time}
             </li>

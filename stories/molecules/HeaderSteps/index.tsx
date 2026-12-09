@@ -6,6 +6,10 @@ import styles from './HeaderSteps.module.css'
 interface HeaderStepsProps {
   active?: number
   steps: string[]
+  /** Optional counter per step (same order as `steps`); falsy values render nothing. */
+  badges?: Array<string | number | null | undefined>
+  /** Accessible name of the tablist. */
+  ariaLabel?: string
   overActive?: number | null
   style?: React.CSSProperties
   handleOverActive?: (index: number) => void
@@ -15,6 +19,8 @@ interface HeaderStepsProps {
 export const HeaderSteps: FC<HeaderStepsProps> = ({
   active = 0,
   steps = [],
+  badges = [],
+  ariaLabel,
   overActive = null,
   handleOverActive = (index) => {
     return index
@@ -26,7 +32,7 @@ export const HeaderSteps: FC<HeaderStepsProps> = ({
 }) => {
   const tabWidth = 100 / steps.length
   return (
-    <div style={style} className={styles.header_step} >
+    <div style={style} className={styles.header_step} role='tablist' aria-label={ariaLabel}>
       {steps.map((title, index) => {
         return (
           <div
@@ -34,8 +40,23 @@ export const HeaderSteps: FC<HeaderStepsProps> = ({
               index === overActive && styles.slider__active
             }`}
             key={title}
+            role='tab'
+            aria-selected={index === active}
+            tabIndex={index === active ? 0 : -1}
             onClick={() => {
               setActive(index)
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                setActive(index)
+              } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+                event.preventDefault()
+                const next = (index + (event.key === 'ArrowRight' ? 1 : -1) + steps.length) % steps.length
+                setActive(next)
+                const tabs = event.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role="tab"]')
+                tabs?.[next]?.focus()
+              }
             }}
             onMouseLeave={() => {
               handleOverActive(active)
@@ -60,6 +81,9 @@ export const HeaderSteps: FC<HeaderStepsProps> = ({
               }}
             >
               {title}
+              {badges[index] !== undefined && badges[index] !== null && badges[index] !== '' && (
+                <span className={styles.badge}>{badges[index]}</span>
+              )}
             </Text>
           </div>
         )

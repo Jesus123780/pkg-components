@@ -5,6 +5,7 @@ import { Icon, Image, StatusTag, Text } from '../../atoms'
 import { NumberFormat } from '../../atoms/NumberFormat'
 import { formatNumber } from '../../../utils/numberLocale'
 import { OrderProductBreakdown } from './OrderProductBreakdown'
+import { defaultImage } from '../MiniCardProduct/normalizeImageName'
 import { Options } from '../../molecules/Acordion'
 import { PercentBadge } from '../../molecules/PercentBadge'
 import { TreeConnector } from '../../molecules/TreeConnector'
@@ -15,9 +16,18 @@ import style from './OrderProductDetail.module.css'
 
 export interface OrderProductActions {
   /** Opens the sold product in the catalog. */
-  onOpenProduct?: (productId: string) => void
+  onOpenProduct?: (productId: string, product: OrderProductLine) => void
   /** Opens the product that owns an extra, to manage that extra. */
-  onOpenExtra?: (productId: string, extraId: string) => void
+  onOpenExtra?: (productId: string, extraId: string | null, extra: OrderProductExtra) => void
+  /** Opens the catalog entry of a chosen option (e.g. «De tomar: Cocacoa»). */
+  onOpenOption?: (productId: string, option: OrderProductOptionRef) => void
+}
+
+export interface OrderProductOptionRef {
+  groupId: string | null
+  groupLabel: string
+  optionId: string | null
+  optionLabel: string
 }
 
 interface OrderProductDetailProps extends OrderProductActions {
@@ -69,11 +79,33 @@ interface ExtraProps {
   layout: OrderProductExtrasLayout
 }
 
+const DEFAULT_EXTRA_IMAGE = `/api/images/${defaultImage}`
+
+/** Miniatura del complemento; sin imagen (o si falla) usa la imagen por defecto del sistema. */
+function ExtraThumb ({ src, alt }: { src?: string | null, alt: string }): React.ReactElement | null {
+  const [broken, setBroken] = useState(false)
+  const [fallbackBroken, setFallbackBroken] = useState(false)
+  const usingDefault = !src || broken
+  if (usingDefault && fallbackBroken) return null
+
+  return (
+    <img
+      className={style.extra_image}
+      src={usingDefault ? DEFAULT_EXTRA_IMAGE : src}
+      alt={alt}
+      loading='lazy'
+      onError={() => { if (usingDefault) setFallbackBroken(true); else setBroken(true) }}
+    />
+  )
+}
+
 function Extra ({ extra, currency, onOpenExtra, productId, layout }: ExtraProps): React.ReactElement {
   const struck = isPositive(extra.gross) && extra.gross !== extra.net
   const catalogId = extra.catalogProductId ?? productId
   const content = (
     <>
+      <div className={style.extra_main}>
+      <ExtraThumb src={extra.image} alt={extra.label} />
       <div className={style.extra_identity}>
         <Text as='span' size='sm' font='medium' breakWord>
           {extra.quantity != null && <span className={style.extra_quantity}>{formatNumber(extra.quantity)}×</span>} {extra.label}
@@ -82,10 +114,11 @@ function Extra ({ extra, currency, onOpenExtra, productId, layout }: ExtraProps)
           <Text as='span' size='xs' color='gray-dark'><Money value={extra.unitPrice} currency={currency} /> / unidad</Text>
         )}
         {catalogId != null && onOpenExtra !== undefined && (
-          <button type='button' className={style.link} onClick={() => onOpenExtra(catalogId, extra.id)}>
+          <button type='button' className={style.link} onClick={() => onOpenExtra(catalogId, extra.catalogExtraId ?? null, extra)}>
             <span aria-hidden='true'><Icon icon='IconLink' size={12} color='currentColor' /></span>Ver en catálogo
           </button>
         )}
+      </div>
       </div>
       <div className={style.extra_amount}>
         {struck && <del className={style.struck}><Money value={extra.gross} currency={currency} /></del>}
@@ -122,7 +155,7 @@ function Adjustment ({ adjustment, currency }: { adjustment: OrderProductAdjustm
  * the line knowing that context's rules.
  */
 export const OrderProductDetail = React.memo(function OrderProductDetail ({
-  product, currency, variant = 'default', defaultBreakdownOpen = false, onOpenProduct, onOpenExtra,
+  product, currency, variant = 'default', defaultBreakdownOpen = false, onOpenProduct, onOpenExtra, onOpenOption,
   extrasLayout = 'list', actions, disabled = false, disabledReason
 }: OrderProductDetailProps): React.ReactElement {
   const id = useId()
@@ -165,7 +198,7 @@ export const OrderProductDetail = React.memo(function OrderProductDetail ({
           </Text>
           </div>
           {productId !== null && openProduct !== undefined && (
-            <button type='button' className={style.link} onClick={() => openProduct(productId)}>
+            <button type='button' className={style.link} onClick={() => openProduct(productId, product)}>
               <span aria-hidden='true'><Icon icon='IconLink' size={12} color='currentColor' /></span>Ver producto original
             </button>
           )}
@@ -197,7 +230,27 @@ export const OrderProductDetail = React.memo(function OrderProductDetail ({
           {product.choiceGroups.map(group => (
             <div key={group.id} className={style.choice_group}>
               <dt>{group.label}</dt>
-              <dd><ul>{group.choices.map(choice => <li key={choice.id}>{choice.label}</li>)}</ul></dd>
+              <dd>
+                <ul>
+                  {group.choices.map(choice => (
+                    <li key={choice.id}>
+                      {choice.label}
+                      {onOpenOption !== undefined && product.productId != null && product.catalog !== 'removed' && (
+                        <button
+                          type='button'
+                          className={style.link}
+                          aria-label={`Ver ${choice.label} en el catálogo`}
+                          onClick={() => onOpenOption(product.productId as string, {
+                            groupId: group.catalogOptionalId ?? null, groupLabel: group.label, optionId: choice.catalogId ?? null, optionLabel: choice.label
+                          })}
+                        >
+                          <span aria-hidden='true'><Icon icon='IconLink' size={12} color='currentColor' /></span>Ver en catálogo
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </dd>
             </div>
           ))}
         </dl>
@@ -258,7 +311,7 @@ export interface OrderProductListProps extends OrderProductActions {
 
 /** Ordered collection of sold product lines sharing one presentation. */
 export function OrderProductList ({
-  products, currency, variant = 'default', defaultBreakdownOpen, emptyMessage = 'Esta venta no tiene productos registrados.', onOpenProduct, onOpenExtra,
+  products, currency, variant = 'default', defaultBreakdownOpen, emptyMessage = 'Esta venta no tiene productos registrados.', onOpenProduct, onOpenExtra, onOpenOption,
   extrasLayout, renderActions, isDisabled
 }: OrderProductListProps): React.ReactElement {
   if (products.length === 0) return <p className={style.empty}>{emptyMessage}</p>
@@ -269,7 +322,7 @@ export function OrderProductList ({
         return (
           <li key={product.id} className={style.list_item}>
             <OrderProductDetail
-              product={product} currency={currency} variant={variant} defaultBreakdownOpen={defaultBreakdownOpen} onOpenProduct={onOpenProduct} onOpenExtra={onOpenExtra}
+              product={product} currency={currency} variant={variant} defaultBreakdownOpen={defaultBreakdownOpen} onOpenProduct={onOpenProduct} onOpenExtra={onOpenExtra} onOpenOption={onOpenOption}
               extrasLayout={extrasLayout} disabled={state?.disabled} disabledReason={state?.reason}
               actions={renderActions !== undefined ? context => renderActions(product, context) : undefined}
             />

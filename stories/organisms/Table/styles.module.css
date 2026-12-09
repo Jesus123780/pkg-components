@@ -806,6 +806,11 @@
   padding-inline: var(--spacing-md, 0.5rem);
 }
 
+/* Left-aligned titles of draggable columns: leave a gutter for the grip so it never touches the text. */
+.headerRow .section__content[data-justify='flex-start']:has(.dragHandle) {
+  padding-inline-start: calc(var(--spacing-md, 0.5rem) + 0.75rem);
+}
+
 .headerRow .dragHandle {
   position: absolute;
   top: 50%;

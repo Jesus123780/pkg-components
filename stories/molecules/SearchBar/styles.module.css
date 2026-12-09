@@ -58,3 +58,48 @@
 .search-icon > * {
   pointer-events: none;
 }
+
+/* Optional loader (replaces the magnifier) and clear button. */
+.search-spinner {
+  display: block;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--color-neutral-gray, #ccc);
+  border-top-color: var(--color-primary-red, #ee0000);
+  border-radius: 50%;
+  animation: search-bar-spin 0.8s linear infinite;
+}
+
+.search-clear {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.search-clear:hover {
+  background: var(--color-neutral-gray, #e5e5e5);
+}
+
+.search-clear:focus-visible {
+  outline: 2px solid var(--color-primary-red, #ee0000);
+  outline-offset: 1px;
+}
+
+@keyframes search-bar-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-spinner { animation-duration: 2.4s; }
+  .search-clear { transition: none; }
+}

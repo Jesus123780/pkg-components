@@ -123,6 +123,8 @@ export interface InputHooksProps {
   value?: string
   width?: string
   info?: string
+  /** Límite nativo de caracteres (también recorta al pegar). Se reenvía al campo. */
+  maxLength?: number
   max?: number
   step?: number
   /**

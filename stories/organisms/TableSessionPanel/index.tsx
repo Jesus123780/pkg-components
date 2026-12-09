@@ -5,6 +5,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { getGlobalStyle, numberFormat } from '../../../utils'
 import { Icon } from '../../atoms/Icon'
 import { StatusTag } from '../../atoms/StatusTag'
+import { EmptyData } from '../../molecules/EmptyData'
 import { LateralModal } from '../../molecules/Side'
 import { elapsedLabel, type FloorTableView, STATUS_META } from '../TableFloor/helpers'
 import { chargeAmount, lineSearchText, type SessionProductView, type SessionTaxesView, sessionFinance } from './finance'
@@ -447,16 +448,16 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
                     <Icon icon='IconPlus' size={16} color='currentColor' style={{ cursor: 'inherit' }} /> Agregar productos <kbd aria-hidden='true' className={styles.kbd}>A</kbd>
                   </button>
                 )}
-                {can.update && session.status === 'OPEN' && (
-                  <button type='button' className={styles.secondary} onClick={onRequestBill} disabled={busy || !hasConsumption} aria-keyshortcuts='B' title='Atajo: B'>
+                {can.update && session.status === 'OPEN' && hasConsumption && (
+                  <button type='button' className={styles.secondary} onClick={onRequestBill} disabled={busy} aria-keyshortcuts='B' title='Atajo: B'>
                     {pending.requestBill === true ? 'Solicitando…' : 'Pedir cuenta'} <kbd aria-hidden='true' className={styles.kbd}>B</kbd>
                   </button>
                 )}
                 {can.update && session.status === 'PAYMENT_PENDING' && (
                   <button type='button' className={styles.secondary} onClick={onReopen} disabled={busy}>Reabrir cuenta</button>
                 )}
-                {can.charge && (
-                  <button type='button' className={styles.charge} onClick={onCharge} disabled={busy || !hasConsumption} aria-keyshortcuts='C' title='Atajo: C'>
+                {can.charge && hasConsumption && (
+                  <button type='button' className={styles.charge} onClick={onCharge} disabled={busy} aria-keyshortcuts='C' title='Atajo: C'>
                     Cobrar {money(String(chargeAmount(session.pendingTotal, taxes)))} <kbd aria-hidden='true' className={styles.kbd}>C</kbd>
                   </button>
                 )}
@@ -610,10 +611,21 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
                     <kbd aria-hidden='true' className={styles.kbd}>/</kbd>
                   </label>
                 )}
-                {orders.length === 0 && (
+                {orders.length === 0 && normalizedQuery !== '' && (
                   <div className={styles.empty}>
                     <Icon icon='IconShopping' size={24} color='var(--color-icons-gray)' />
-                    <p>{normalizedQuery !== '' ? 'Ningún producto coincide con la búsqueda.' : 'Sin productos todavía. Agrega el primer pedido.'}</p>
+                    <p>Ningún producto coincide con la búsqueda.</p>
+                  </div>
+                )}
+                {orders.length === 0 && normalizedQuery === '' && (
+                  <div className={styles.emptyData} role='status'>
+                    <EmptyData
+                      variant='sleeping'
+                      height={180}
+                      width={180}
+                      title='Sin productos todavía'
+                      description='Agrega el primer pedido.'
+                    />
                   </div>
                 )}
                 {orders.map(([orderNumber, items]) => {
@@ -659,18 +671,18 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
                 })}
               </section>
 
+              {can.approve && onReprice !== undefined && hasConsumption && (
+                <button type='button' className={styles.ghost} disabled={busy} onClick={onReprice}>
+                  {pending.reprice === true ? 'Actualizando precios…' : 'Actualizar precios al catálogo vigente'}
+                </button>
+              )}
+
               {legend.length > 0 && (
                 <p className={styles.shortcuts} aria-label='Atajos de teclado'>
                   Atajos:{legend.map(([key, label], index) => (
                     <React.Fragment key={key}>{index > 0 ? ' ·' : ''} <kbd className={styles.kbd}>{key.toUpperCase()}</kbd> {label}</React.Fragment>
                 ))}
                 </p>
-              )}
-
-              {can.approve && onReprice !== undefined && hasConsumption && (
-                <button type='button' className={styles.ghost} disabled={busy} onClick={onReprice}>
-                  {pending.reprice === true ? 'Actualizando precios…' : 'Actualizar precios al catálogo vigente'}
-                </button>
               )}
             </>
           )}

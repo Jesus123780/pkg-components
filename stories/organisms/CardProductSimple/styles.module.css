@@ -7,11 +7,13 @@
     grid-gap: 10px;
     grid-template:
         "image" 157px
-        "info-price" 1fr
-        "info" 1fr;
-    height: 400px;
+        "info-price" auto
+        "info" auto;
+    /* Altura según contenido: filas auto, sin espacios en blanco entre bloques ni al final. */
+    align-content: start;
+    height: auto;
     overflow: hidden;
-    padding: 0;
+    padding: 0 0 0.75rem;
     position: relative;
     text-decoration: none;
     top: 0;
@@ -48,6 +50,8 @@
     grid-area: info;
     display: grid;
     grid-template-rows: 1fr;
+    box-sizing: border-box;
+    min-width: 0;
     padding: 0.625rem 1.25rem;
     height: min-content;
     line-height: 1.15;
@@ -63,8 +67,25 @@
 }
 
 .price_discount {
+    display: block;
+    font-size: 0.75rem;
+    line-height: 1.2;
     color: var(--color-text-gray-light);
     text-decoration-line: line-through;
+    overflow-wrap: anywhere;
+}
+
+/* Precio y porcentaje: bajan de línea en lugar de salirse de la tarjeta. */
+.price_row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    min-width: 0;
+}
+
+.price {
+    overflow-wrap: anywhere;
 }
 
 .dish-card__description,

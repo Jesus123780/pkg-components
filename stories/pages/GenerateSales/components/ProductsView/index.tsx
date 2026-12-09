@@ -694,6 +694,7 @@ ProductsViewProps
             }}
           >
             <QuantityButtonFloat
+              keepWhileEmpty
               handleSuccessUpdateQuantity={() => {
                 dispatch({
                   type:

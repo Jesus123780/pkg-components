@@ -6,6 +6,7 @@ import { useSlideTransition } from './useSlideTransition'
 import { Portal } from '../../organisms'
 import { Overline } from '../../atoms'
 import { getGlobalStyle } from '../../../helpers'
+import { isTopOverlay, markEscapeConsumed, type OverlayEntry, registerOverlay, wasEscapeConsumed } from '../../../utils/overlayStack'
 
 export type SlideDirection = 'left' | 'right' | 'top' | 'bottom'
 
@@ -58,11 +59,23 @@ export const LateralModal: React.FC<LateralModalProps> = ({
 
   const { mounted, stage } = useSlideTransition({ open: safeOpen, duration })
 
+  // Shared overlay stack: with a modal above (or another panel), only the topmost one closes on Escape.
+  const overlayEntryRef = React.useRef<OverlayEntry>({})
+  React.useEffect(() => {
+    if (!mounted || !safeOpen) return
+    return registerOverlay(overlayEntryRef.current)
+  }, [mounted, safeOpen])
+
   // keyboard Escape support
   React.useEffect(() => {
     if (!mounted) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' || e.key === 'Esc') {
+        if (!isTopOverlay(overlayEntryRef.current)) return
+        // An inner control (e.g. the quantity editor) already used this Escape.
+        if (e.defaultPrevented || wasEscapeConsumed()) return
+        // Modals below close on keyup: this key press is already used.
+        markEscapeConsumed()
         try {
           handleClose()
         } catch (err) {

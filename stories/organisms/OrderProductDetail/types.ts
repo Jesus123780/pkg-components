@@ -48,7 +48,9 @@ export interface OrderProductFinancials {
 export interface OrderProductChoiceGroup {
   id: string
   label: string
-  choices: ReadonlyArray<{ id: string, label: string }>
+  /** Catalog identifier of the optional (group) itself, when known. */
+  catalogOptionalId?: string | null
+  choices: ReadonlyArray<{ id: string, label: string, /** Catalog identifier of the chosen option. */ catalogId?: string | null }>
 }
 
 export interface OrderProductExtra {
@@ -64,6 +66,10 @@ export interface OrderProductExtra {
   recorded?: boolean
   /** Catalog identifier of the owning product, when the extra can be opened. */
   catalogProductId?: string | null
+  /** Catalog identifier of the extra itself (the sold row has its own id). */
+  catalogExtraId?: string | null
+  /** Current catalog image of the extra, when it still exists. */
+  image?: string | null
 }
 
 export interface OrderProductAdjustment {
@@ -87,6 +93,11 @@ export interface OrderProductLine {
   productId?: string | null
   /** `removed`: the historical record survives, the catalog entry does not. */
   catalog?: 'available' | 'removed' | 'unknown'
+  /** Current state of the catalog original: 1 active, 0 disabled, -1 archived; null when gone or unknown. */
+  catalogState?: number | null
+  /** Description and barcode recorded when the product was sold. */
+  description?: string | null
+  barcode?: string | null
   quantity: number | null
   /** Effective unit price recorded for the sale. */
   unitPrice?: string | null

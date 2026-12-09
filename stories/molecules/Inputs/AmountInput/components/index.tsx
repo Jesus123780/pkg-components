@@ -996,7 +996,7 @@ CurrencyInputProps
         }}
       >
         {label !== '' && (
-          <label className={styles.label}>
+          <label className={`${styles.label} ${label.length > 28 ? styles.labelLong : ''}`} title={label.replace('*', '')}>
             {label?.includes('*')
               ? (
                 <>

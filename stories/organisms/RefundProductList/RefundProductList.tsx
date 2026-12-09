@@ -13,6 +13,9 @@ import type { RefundLineBlockReason, RefundLineState, RefundProductListProps } f
 import style from './RefundProductList.module.css'
 
 /** Default explanation per block reason, used when the backend sends no `blockedMessage`. */
+/** Texto del aviso "Sin reintegro a inventario" cuando la línea no informa el motivo. */
+export const NO_RESTOCK_FALLBACK_TITLE = 'El dinero se devuelve, pero el producto no vuelve al inventario.'
+
 export const REFUND_BLOCK_MESSAGES: Readonly<Record<RefundLineBlockReason, string>> = {
   NO_REMAINING: 'Ya se devolvió o está en proceso toda la cantidad vendida.',
   PENDING_REFUND: 'Tiene una solicitud de devolución pendiente.',
@@ -180,6 +183,10 @@ function LineControls ({ product, line, blocked, context, props, listId }: LineC
   const label = `Cantidad a devolver de ${product.name}`
   const isSelected = !blocked && selected > 0
   const noRestock = !blocked && (line?.disabledDispositions ?? []).includes('RESTOCK')
+  // 2.2: el motivo real lo trae `dispositionHint` (sin control de stock, producto inexistente o de otro comercio…);
+  // sin él, un texto neutro que no afirma una causa.
+  const restockHint = line?.dispositionHint?.trim() ?? ''
+  const noRestockTitle = restockHint !== '' ? restockHint : NO_RESTOCK_FALLBACK_TITLE
   // Sin unidades por devolver no hay condición que elegir: un select vacío solo confunde.
   const showDisposition = dispositions !== undefined && !blocked && max > 0
 
@@ -192,7 +199,7 @@ function LineControls ({ product, line, blocked, context, props, listId }: LineC
             <ul className={style.details}>
               {line.returnedQuantity > 0 && <li className={style.detail}><StatusTag tone='submitted' size='sm' label={plural(line.returnedQuantity, 'devuelta', 'devueltas')} title='Unidades ya devueltas en devoluciones completadas' /></li>}
               {line.pendingQuantity > 0 && <li className={style.detail}><StatusTag tone='pending' size='sm' label={plural(line.pendingQuantity, 'pendiente', 'pendientes')} title='Unidades en solicitudes de devolución pendientes' /></li>}
-              {noRestock && <li className={style.detail}><StatusTag tone='review' size='sm' label='Sin reintegro a inventario' title='Este producto no gestiona stock: el dinero se devuelve, pero no vuelve al inventario.' /></li>}
+              {noRestock && <li className={style.detail}><StatusTag tone='review' size='sm' label='Sin reintegro a inventario' title={noRestockTitle} /></li>}
               {amount !== null && <li className={style.detail}>Reembolsable <strong className={style.money}><NumberFormat value={amount} currency={currency} hideZeroCents={false} /></strong></li>}
             </ul>
           </div>

@@ -7,6 +7,8 @@ import React, {
 } from 'react'
 import { findIndexByScroll } from './helpers/find-index-by-scroll'
 import { buildPrefix } from './helpers/build-orefix.helper'
+import { getScrollParent } from './helpers/get-scroll-parent'
+import styles from './VirtualizedList.module.css'
 import { type VirtualizedListProps } from './types/index'
 
 /**
@@ -38,7 +40,8 @@ export const VirtualizedList = <T,>(props: VirtualizedListProps<T>) => {
     columns: fixedColumns,
     minColumnWidth = 120,
     columnGap = 15,
-    emptyComponent
+    emptyComponent,
+    parentScroll = false
   } = props
 
   // animation config
@@ -60,6 +63,7 @@ export const VirtualizedList = <T,>(props: VirtualizedListProps<T>) => {
   const outerRef = useRef<HTMLDivElement | null>(null)
   const [scrollTop, setScrollTop] = useState(0)
   const ticking = useRef(false)
+  const readScrollRef = useRef<(() => number) | null>(null)
 
   // container dims
   const [containerWidth, setContainerWidth] = useState(0)
@@ -103,9 +107,24 @@ export const VirtualizedList = <T,>(props: VirtualizedListProps<T>) => {
       scheduled = true
       window.requestAnimationFrame(() => {
         scheduled = false
-        const w = Math.max(0, Math.floor(el.clientWidth))
-        const h =
-          viewHeight === 'auto' ? Math.max(0, Math.floor(el.clientHeight)) : (viewHeight)
+        // Items are laid out inside the content box: clientWidth/Height include
+        // padding, so it is subtracted to keep the last column from overflowing.
+        const cs = window.getComputedStyle(el)
+        const px = (v: string): number => {
+          const n = Number.parseFloat(v)
+          return Number.isNaN(n) ? 0 : n
+        }
+        const padX = px(cs.paddingLeft) + px(cs.paddingRight)
+        const padY = px(cs.paddingTop) + px(cs.paddingBottom)
+        const w = Math.max(0, Math.floor(el.clientWidth - padX))
+        const scroller = parentScroll ? getScrollParent(el) : null
+        let h: number
+        if (parentScroll) {
+          // The viewport is the scrolling ancestor (or the window)
+          h = scroller != null ? scroller.clientHeight : window.innerHeight
+        } else {
+          h = viewHeight === 'auto' ? Math.max(0, Math.floor(el.clientHeight - padY)) : (viewHeight)
+        }
         setContainerWidth(w)
         setContainerHeight(h)
       })
@@ -118,31 +137,68 @@ export const VirtualizedList = <T,>(props: VirtualizedListProps<T>) => {
     const RO =
       (window as any).ResizeObserver && new (window as any).ResizeObserver(measure)
 
-    if (RO) RO.observe(el)
+    if (RO) {
+      RO.observe(el)
+      const scroller = parentScroll ? getScrollParent(el) : null
+      if (scroller != null) RO.observe(scroller)
+    }
     window.addEventListener('orientationchange', measure)
+    if (parentScroll) window.addEventListener('resize', measure)
     return () => {
       if (RO) RO.disconnect()
       window.removeEventListener('orientationchange', measure)
+      window.removeEventListener('resize', measure)
     }
-  }, [observeResize, viewHeight])
+  }, [observeResize, viewHeight, parentScroll])
 
   // rAF scroll handler
   useEffect(() => {
     const el = outerRef.current
     if (!el) return
+    const scroller = parentScroll ? getScrollParent(el) : null
+    const target: HTMLElement | Window = parentScroll ? (scroller ?? window) : el
+
+    /**
+     * Scroll position relative to the list. With parentScroll it is the distance
+     * scrolled past the list top, so it is negative while the list is below the
+     * viewport top and grows beyond its height once it is left behind.
+     */
+    const read = (): number => {
+      if (!parentScroll) return el.scrollTop
+      const viewportTop = scroller != null
+        ? scroller.getBoundingClientRect().top + scroller.clientTop
+        : 0
+      return Math.round(viewportTop - el.getBoundingClientRect().top)
+    }
+
     const onScroll = () => {
       if (!ticking.current) {
         ticking.current = true
         window.requestAnimationFrame(() => {
-          setScrollTop(el.scrollTop)
+          setScrollTop(read())
           ticking.current = false
         })
       }
     }
-    el.addEventListener('scroll', onScroll, { passive: true })
-    setScrollTop(el.scrollTop)
-    return () => el.removeEventListener('scroll', onScroll)
-  }, [])
+    readScrollRef.current = read
+    target.addEventListener('scroll', onScroll, { passive: true })
+    if (parentScroll) window.addEventListener('resize', onScroll)
+    setScrollTop(read())
+    return () => {
+      readScrollRef.current = null
+      target.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [parentScroll])
+
+  // Content above the list can move it without any scroll event (e.g. a
+  // sibling list changing its items); re-sync after every render. Setting the
+  // same value is a no-op, so this cannot loop.
+  useEffect(() => {
+    if (parentScroll && readScrollRef.current != null) {
+      setScrollTop(readScrollRef.current())
+    }
+  })
 
   /**
    * GRID & LIST layout calculations
@@ -166,16 +222,19 @@ export const VirtualizedList = <T,>(props: VirtualizedListProps<T>) => {
 
       if (isFixed) {
         const h = itemHeight
-        // Add a small safety gap to avoid visual overlap during layout changes
-        const stackSafety = Math.min(12, Math.max(2, Math.floor(h * 0.04)))
-        const stride = h + itemGap + stackSafety
-        const effectiveViewHeight = viewHeight === 'auto' ? containerHeight : (viewHeight)
-        const rawStart = Math.floor(scrollTop / stride)
+        // Must match the offset used by getItemStyle (index * stride)
+        const stride = h + itemGap
+        const effectiveViewHeight = parentScroll || viewHeight === 'auto' ? containerHeight : (viewHeight)
+        const rawStart = Math.floor(Math.max(0, scrollTop) / stride)
         const start = Math.max(0, rawStart - overscan)
         const visibleCount = Math.ceil(effectiveViewHeight / stride) + overscan * 2
-        const end = Math.min(items.length - 1, start + visibleCount - 1)
+        // parentScroll: the window is bounded by the real viewport edge, so a
+        // list entirely outside of it renders nothing (end < start).
+        const end = parentScroll
+          ? Math.min(items.length - 1, Math.floor((scrollTop + effectiveViewHeight) / stride) + overscan)
+          : Math.min(items.length - 1, start + visibleCount - 1)
         const offset = start * stride
-        const totalH = items.length * stride - itemGap - stackSafety
+        const totalH = items.length * stride - itemGap
         return { columns: 1, itemWidth: containerWidth, rowHeight: stride, totalHeight: totalH, startIndex: start, endIndex: end, topOffset: offset }
       }
 
@@ -232,11 +291,15 @@ export const VirtualizedList = <T,>(props: VirtualizedListProps<T>) => {
     const totalRows = Math.max(1, Math.ceil(items.length / colCountClamped))
     const totalH = totalRows * rowH - itemGap - stackSafety
 
-    const effectiveViewHeight = viewHeight === 'auto' ? containerHeight : (viewHeight)
-    const rawStartRow = Math.floor(scrollTop / rowH)
+    const effectiveViewHeight = parentScroll || viewHeight === 'auto' ? containerHeight : (viewHeight)
+    const rawStartRow = Math.floor(Math.max(0, scrollTop) / rowH)
     const startRow = Math.max(0, rawStartRow - overscan)
     const visibleRows = Math.ceil(effectiveViewHeight / rowH) + overscan * 2
-    const endRow = Math.min(totalRows - 1, startRow + visibleRows - 1)
+    // parentScroll: bounded by the real viewport edge, so a list entirely
+    // outside of it renders nothing (endRow < startRow).
+    const endRow = parentScroll
+      ? Math.min(totalRows - 1, Math.floor((scrollTop + effectiveViewHeight) / rowH) + overscan)
+      : Math.min(totalRows - 1, startRow + visibleRows - 1)
 
     const startIdx = startRow * colCountClamped
     const endIdx = Math.min(items.length - 1, (endRow + 1) * colCountClamped - 1)
@@ -265,7 +328,8 @@ export const VirtualizedList = <T,>(props: VirtualizedListProps<T>) => {
     fixedColumns,
     minColumnWidth,
     columnGap,
-    prefix
+    prefix,
+    parentScroll
   ])
 
   // slice to render
@@ -345,8 +409,11 @@ export const VirtualizedList = <T,>(props: VirtualizedListProps<T>) => {
     <Container
       ref={outerRef}
       style={{
-        overflowY: 'auto',
-        height: viewHeight === 'auto' ? undefined : `${viewHeight}px`,
+        // Items are absolutely positioned: a grid/flex display coming from
+        // className would shrink the inner wrapper to a single track.
+        display: 'block',
+        overflowY: parentScroll ? undefined : 'auto',
+        height: parentScroll || viewHeight === 'auto' ? undefined : `${viewHeight}px`,
         WebkitOverflowScrolling: 'touch',
         position: 'relative',
         ...style,
@@ -357,7 +424,7 @@ export const VirtualizedList = <T,>(props: VirtualizedListProps<T>) => {
       aria-label='virtualized-list'
     >
       <div style={innerStyle}>
-        {slice.length > 0
+        {items.length > 0
           ? slice.map((item, idx) => {
             const realIndex = startIndex + idx
             const key = itemKey ? itemKey(item, realIndex) : realIndex
@@ -365,6 +432,7 @@ export const VirtualizedList = <T,>(props: VirtualizedListProps<T>) => {
             <div
               key={key}
               ref={(el) => itemRefs.current.set(realIndex, el) as any}
+              className={styles.item}
               style={getItemStyle(realIndex)}
               role='listitem'
               data-virtual-index={realIndex}

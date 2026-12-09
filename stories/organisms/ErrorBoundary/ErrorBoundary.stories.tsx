@@ -1,21 +1,22 @@
 import React from 'react'
-import { ErrorBoundary } from './index'
 
-// More on default export: https://storybook.js.org/docs/react/writing-stories/introduction#default-export
+import { AppErrorFallback, ErrorBoundary } from './index'
+
 export default {
   title: 'organisms/ErrorBoundary',
-  component: ErrorBoundary,
-  // More on argTypes: https://storybook.js.org/docs/react/api/argtypes
-  argTypes: {
-    backgroundColor: { control: 'color' }
-  }
+  component: ErrorBoundary
 }
 
-// More on component templates: https://storybook.js.org/docs/react/writing-stories/introduction#using-args
-const Template = (args) => {
-  return <ErrorBoundary {...args} />
+const Broken = (): React.ReactElement => {
+  throw new Error('Amount outside safe public numeric range')
 }
 
-export const TemplateErrorBoundary = Template.bind({})
-// More on args: https://storyb ook.js.org/docs/react/writing-stories/args
-TemplateErrorBoundary.args = {}
+export const CapturesRenderError = (): React.ReactElement => (
+  <ErrorBoundary>
+    <Broken />
+  </ErrorBoundary>
+)
+
+export const Fallback = (): React.ReactElement => (
+  <AppErrorFallback error={new Error('Detalle del error')} reset={() => {}} />
+)

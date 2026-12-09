@@ -50,11 +50,12 @@ interface Props {
   onViewEmployee?: OrdersProps['onViewEmployee']
   onViewProduct?: OrdersProps['onViewProduct']
   onViewExtra?: OrdersProps['onViewExtra']
+  onViewOption?: OrdersProps['onViewOption']
   linkedOwnerIds?: OrdersProps['linkedOwnerIds']
   onViewFinancialHistory?: OrdersProps['onViewFinancialHistory']
 }
 
-export const OrderCard = React.memo(function OrderCard ({ order, revision, refreshing, loadDetails, loadOperators, loadAdministrative, onView, onRetry, onViewSession, onViewEmployee, onViewProduct, onViewExtra, linkedOwnerIds, onViewFinancialHistory }: Props): React.ReactElement {
+export const OrderCard = React.memo(function OrderCard ({ order, revision, refreshing, loadDetails, loadOperators, loadAdministrative, onView, onRetry, onViewSession, onViewEmployee, onViewProduct, onViewExtra, onViewOption, linkedOwnerIds, onViewFinancialHistory }: Props): React.ReactElement {
   const id = useId()
   const { formatDateTime } = useDateFormatter()
   const [expanded, setExpanded] = useState(false)
@@ -214,7 +215,7 @@ export const OrderCard = React.memo(function OrderCard ({ order, revision, refre
         <div className={style.commercial_detail} aria-busy={loadingDetail}>
           {loadingDetail && products === undefined && <div className={style.product_skeleton} role='status' aria-label='Cargando productos'><span className={style.skeleton} /><span className={style.skeleton} /><span className={style.skeleton} /></div>}
           {detailError && <div className={style.detail_error} role='alert'><p>No pudimos cargar los productos.</p><Button type='button' onClick={() => setAttempt(previous => previous + 1)}>Reintentar productos</Button></div>}
-          {products !== undefined && <OrderProductList variant='compact' products={products} currency={summary?.currency} onOpenProduct={onViewProduct} onOpenExtra={onViewExtra} />}
+          {products !== undefined && <OrderProductList variant='compact' products={products} currency={summary?.currency} onOpenProduct={onViewProduct} onOpenExtra={onViewExtra} onOpenOption={onViewOption} />}
           {loadDetails === undefined && <p className={style.secondary}>Consulta los productos en el detalle de la orden.</p>}
           {detail?.value.financial !== undefined
             ? <OrderFinancials financial={detail.value.financial} currency={summary?.currency} />

@@ -20,7 +20,7 @@ import styles from './styles.module.css'
 
 import { defaultImage, normalizeImageName } from './normalizeImageName'
 
-export { normalizeImageName }
+export { defaultImage, normalizeImageName }
 
 /**
  * Helper: shallow compare arrays by a key.
@@ -205,7 +205,8 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
       style={{
         position: 'relative',
         width: 'min-content',
-        height: '270px',
+        // El contenedor debe cubrir la tarjeta interna: con `height` > 270 desbordaba y solapaba la fila siguiente.
+        height: Math.max(270, Number(height) || 0),
         filter: manageStock && sellable <= 0 ? 'grayscale(1)' : 'none'
       }}
       className={styles.product}
@@ -218,15 +219,13 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
         className={styles['product-card']}
       >
         {/* Ver/editar el producto: insignia flotante en la esquina de la imagen (no tapa el "+" ni el stock). */}
-        {/* Solo con permiso de edición; abre en otra pestaña para no perder la venta en curso. */}
+        {/* Solo con permiso de edición; navega en la misma ventana (la venta en curso se conserva). */}
         {withStock && canEditProduct && pId != null && pId !== '' && (
           <Link
             href={`/products/edit?pId=${encodeURIComponent(String(pId))}`}
             className={styles.product_edit_float}
-            target='_blank'
-            rel='noopener noreferrer'
-            title={`Ver o editar ${pName} (abre en otra pestaña)`}
-            aria-label={`Ver o editar producto ${pName} (abre en otra pestaña)`}
+            title={`Ver o editar ${pName}`}
+            aria-label={`Ver o editar producto ${pName}`}
             onClick={(event) => event.stopPropagation()}
           >
             <Icon icon='IconEdit' size={12} color={getGlobalStyle('--color-icons-gray')} />
@@ -244,6 +243,7 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
               handleSuccessUpdateQuantity={handleSuccessUpdateQuantity}
               handleCancelUpdateQuantity={handleCancelUpdateQuantity}
               handleChangeQuantity={handleChangeQuantity}
+              keepWhileEmpty
               open={openQuantity}
               editable={editable}
               editing={editing}
@@ -457,7 +457,10 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
           </div>
 
           {showDot && (
-            <>
+            <div
+              className={styles.sub_items_footer}
+              onClick={(event: React.MouseEvent<HTMLDivElement>) => event.stopPropagation()}
+            >
               <Divider
                 borderBottom={true}
                 marginBottom={getGlobalStyle('--spacing-xs')}
@@ -467,20 +470,22 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
               <div
                 data-test-id='mini-card-product-sub-items'
                 className={styles.container_free}
-                onClick={(event: React.MouseEvent<HTMLDivElement>) => {
-                  event.stopPropagation()
-                  handleGetSubItems()
-                }}
               >
-                <button className={styles.dots_sub_items}>
+                <button
+                  type='button'
+                  className={styles.dots_sub_items}
+                  aria-label={`Extras y opcionales de ${pName}`}
+                  title='Extras y opcionales'
+                  onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
+                    event.stopPropagation()
+                    handleGetSubItems()
+                  }}
+                >
                   <Icon
                     icon='IconBox'
-                    size={20}
-                    color={
-                      Boolean(dataExtra?.length > 0) || Boolean(dataOptional?.length > 0)
-                        ? getGlobalStyle('--color-icons-primary')
-                        : getGlobalStyle('--color-icons-gray')
-                    }
+                    size={18}
+                    color={getGlobalStyle('--color-icons-primary')}
+                    style={{ cursor: 'inherit' }}
                   />
                 </button>
 
@@ -490,7 +495,7 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
                   {optionalText}
                 </div>
               </div>
-            </>
+            </div>
           )}
         </div>
       </div>

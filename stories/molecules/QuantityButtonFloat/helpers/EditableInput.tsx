@@ -1,6 +1,7 @@
 import React, { type KeyboardEvent } from 'react'
 import { Icon, Row } from '../../../atoms'
 import { getGlobalStyle } from '../../../../helpers'
+import { markEscapeConsumed } from '../../../../utils/overlayStack'
 import styles from './styles.module.css'
 
 export interface EditableInputProps {
@@ -12,6 +13,13 @@ export interface EditableInputProps {
   quantity?: string | number
   /** Accessible name of the typed quantity. */
   label?: string
+  /**
+   * Keeps the edit open while the field is empty or 0: nothing is reported
+   * until a positive quantity is typed, so the owner never sees a transient 0
+   * (which in the cart removes the line). Confirming an empty or 0 value
+   * cancels the edit and keeps the previous quantity. Default false.
+   */
+  keepWhileEmpty?: boolean
 }
 
 /**
@@ -29,8 +37,25 @@ export const EditableInput: React.FC<EditableInputProps> = ({
   handleCancelUpdateQuantity,
   handleSuccessUpdateQuantity,
   quantity = '',
-  label
+  label,
+  keepWhileEmpty = false
 }) => {
+  // Local text of the field (keepWhileEmpty): the owner only receives positive quantities.
+  const [draft, setDraft] = React.useState(quantity.toString())
+
+  // The owner may correct what was typed (e.g. cap it to the stock): show its value.
+  React.useEffect(() => { setDraft(quantity.toString()) }, [quantity])
+
+  const draftIsEmpty = draft === '' || Number(draft) === 0
+
+  const confirm = (): void => {
+    if (keepWhileEmpty && draftIsEmpty) {
+      handleCancelUpdateQuantity?.()
+      return
+    }
+    handleSuccessUpdateQuantity?.()
+  }
+
   /**
    * Handles input value change with validation.
    */
@@ -40,6 +65,11 @@ export const EditableInput: React.FC<EditableInputProps> = ({
     const { value } = event.target
 
     if (!/^\d{0,4}$/.test(value)) return
+
+    if (keepWhileEmpty) {
+      setDraft(value)
+      if (value === '' || Number(value) === 0) return
+    }
 
     handleChangeQuantity?.({
       target: {
@@ -55,11 +85,14 @@ export const EditableInput: React.FC<EditableInputProps> = ({
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     if (event.key === 'Enter') {
       event.preventDefault()
-      handleSuccessUpdateQuantity?.()
+      confirm()
     }
 
     if (event.key === 'Escape') {
       event.preventDefault()
+      // Escape cancels this edit only: containers (AwesomeModal, LateralModal) check
+      // wasEscapeConsumed()/defaultPrevented and stay open.
+      markEscapeConsumed()
       handleCancelUpdateQuantity?.()
     }
   }
@@ -86,14 +119,14 @@ export const EditableInput: React.FC<EditableInputProps> = ({
         aria-label={label}
         inputMode='numeric'
         autoComplete='off'
-        value={quantity.toString()}
+        value={keepWhileEmpty ? draft : quantity.toString()}
         onChange={handleInputChange}
         onKeyDown={handleKeyDown}
       />
 
       <button
         type='button'
-        onClick={handleSuccessUpdateQuantity}
+        onClick={confirm}
         className={styles.button_actions}
       >
         <Icon
