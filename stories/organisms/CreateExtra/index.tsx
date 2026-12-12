@@ -77,10 +77,10 @@ interface ICreateExtra {
     i: number,
     field: string,
     value:
-      | string
-      | number
-      | boolean
-      | React.ChangeEvent<HTMLInputElement>
+    | string
+    | number
+    | boolean
+    | React.ChangeEvent<HTMLInputElement>
   ) => void
   handleRemove?: (i: number, exPid: any) => void
   /**
@@ -291,7 +291,7 @@ export const CreateExtra: React.FC<ICreateExtra> = ({
                   isLoading && styles.loading
                 )}
               >
-                <div className={styles['contain-item-content']}>
+                <div className={clsx(styles['contain-item-content'], (errorName || errorPrice) && styles['contain-item-content--error'])}>
 
                   {/* =====================================================
                       NAME AND PRICE
@@ -512,7 +512,7 @@ export const CreateExtra: React.FC<ICreateExtra> = ({
                             />
                           </span>
                         </>
-                      )
+                        )
                       : (
                         <>
                           <Button
@@ -532,7 +532,7 @@ export const CreateExtra: React.FC<ICreateExtra> = ({
 
                           <Tag label='Sin guardar' />
                         </>
-                      )}
+                        )}
 
                   </Row>
 
@@ -557,7 +557,7 @@ export const CreateExtra: React.FC<ICreateExtra> = ({
 
           <Button
             onClick={handleCleanLines}
-            padding='17px' // 
+            padding='17px' //
             type='button'
             primary={false}
             styles={{

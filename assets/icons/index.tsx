@@ -35,49 +35,481 @@ const LineIcon: React.FC<IconProps & { children: React.ReactNode }> = ({
   </svg>
 )
 
-export const IconTransfer: React.FC<IconProps> = ({ size, color }) => {
+export const IconTransfer: React.FC<
+IconProps & { animated?: boolean }
+> = ({
+  size,
+  color,
+  animated = true
+}) => {
+  const iconColor = color ?? getGlobalStyle('--color-icons-black')
+  const successColor = getGlobalStyle('--color-icons-success')
+  const banknoteColor = getGlobalStyle('--color-feedback-success-dark')
+  const coinColor = getGlobalStyle('--color-icons-warning')
+  const maskId = React.useId()
+
+  const banknoteRef = React.useRef<SVGGElement>(null)
+  const speedLinesRef = React.useRef<SVGGElement>(null)
+  const coinRef = React.useRef<SVGCircleElement>(null)
+  const phoneRef = React.useRef<SVGGElement>(null)
+  const checkRef = React.useRef<SVGPathElement>(null)
+
+  React.useEffect(() => {
+    if (!animated) return
+    if (typeof window.matchMedia !== 'function') return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    // Escena única en loop: billete sale → moneda viaja → llega al celular → check → reposo.
+    // Todo el escalonado va en offsets (no en delay) para mantenerse sincronizado en cada iteración.
+    const easeIn = 'cubic-bezier(0.55, 0, 1, 0.45)'
+    const easeOut = 'cubic-bezier(0.22, 1, 0.36, 1)'
+    const overshoot = 'cubic-bezier(0.34, 1.56, 0.64, 1)'
+    const timing: KeyframeAnimationOptions = {
+      duration: 3600,
+      iterations: Infinity,
+      easing: 'linear'
+    }
+    const animations: Animation[] = []
+    const play = (el: Element | null, frames: Keyframe[]): void => {
+      if (el != null) animations.push(el.animate(frames, timing))
+    }
+
+    // Billete: impulso, sale disparado, vuelve al final como estado de reposo
+    play(banknoteRef.current, [
+      { offset: 0, transform: 'translateX(0)', opacity: 1, easing: easeOut },
+      { offset: 0.05, transform: 'translateX(-1.5px)', opacity: 1, easing: easeIn },
+      { offset: 0.16, transform: 'translateX(18px)', opacity: 0 },
+      { offset: 0.8, transform: 'translateX(-14px)', opacity: 0, easing: overshoot },
+      { offset: 0.92, transform: 'translateX(0)', opacity: 1 },
+      { offset: 1, transform: 'translateX(0)', opacity: 1 }
+    ])
+
+    // Líneas: se estiran con el disparo y reaparecen con la vuelta del billete
+    speedLinesRef.current?.querySelectorAll('path').forEach((line, index) => {
+      const s = index * 0.02
+      play(line, [
+        { offset: 0, transform: 'translateX(0)', opacity: 1 },
+        { offset: 0.04 + s, transform: 'translateX(0)', opacity: 1, easing: easeIn },
+        { offset: 0.16 + s, transform: 'translateX(-5px)', opacity: 0 },
+        { offset: 0.82 + s, transform: 'translateX(4px)', opacity: 0, easing: easeOut },
+        { offset: 0.94, transform: 'translateX(0)', opacity: 1 },
+        { offset: 1, transform: 'translateX(0)', opacity: 1 }
+      ])
+    })
+
+    // Celular: aparece como destino, late al recibir, se va antes del reposo
+    play(phoneRef.current, [
+      { offset: 0, transform: 'scale(0.6)', opacity: 0 },
+      { offset: 0.14, transform: 'scale(0.6)', opacity: 0, easing: overshoot },
+      { offset: 0.26, transform: 'scale(1)', opacity: 1 },
+      { offset: 0.4, transform: 'scale(1)', opacity: 1, easing: easeOut },
+      { offset: 0.44, transform: 'scale(1.08)', opacity: 1 },
+      { offset: 0.5, transform: 'scale(1)', opacity: 1 },
+      { offset: 0.7, transform: 'scale(1)', opacity: 1, easing: easeIn },
+      { offset: 0.78, transform: 'scale(0.8)', opacity: 0 },
+      { offset: 1, transform: 'scale(0.8)', opacity: 0 }
+    ])
+
+    // Moneda: vuela desde la izquierda y se deposita en la pantalla
+    play(coinRef.current, [
+      { offset: 0, transform: 'translateX(-16px) scale(1)', opacity: 0 },
+      { offset: 0.2, transform: 'translateX(-16px) scale(1)', opacity: 0 },
+      { offset: 0.24, transform: 'translateX(-12px) scale(1)', opacity: 1, easing: easeOut },
+      { offset: 0.38, transform: 'translateX(0) scale(1)', opacity: 1, easing: easeIn },
+      { offset: 0.44, transform: 'translateX(0) scale(0.3)', opacity: 0 },
+      { offset: 1, transform: 'translateX(0) scale(0.3)', opacity: 0 }
+    ])
+
+    // Success: el check se dibuja dentro de la pantalla
+    play(checkRef.current, [
+      { offset: 0, strokeDashoffset: 12, opacity: 0 },
+      { offset: 0.44, strokeDashoffset: 12, opacity: 1, easing: easeOut },
+      { offset: 0.54, strokeDashoffset: 0, opacity: 1 },
+      { offset: 0.7, strokeDashoffset: 0, opacity: 1 },
+      { offset: 0.76, strokeDashoffset: 0, opacity: 0 },
+      { offset: 1, strokeDashoffset: 12, opacity: 0 }
+    ])
+
+    return () => {
+      animations.forEach(animation => animation.cancel())
+    }
+  }, [animated])
+
+  const centered: React.CSSProperties = {
+    transformBox: 'fill-box',
+    transformOrigin: 'center'
+  }
+
   return (
     <svg
-      height={size ?? 800}
-      viewBox='0 0 24 24'
-      width={size ?? 800}
+      width={size}
+      height={size}
+      viewBox='0 0 32 32'
       fill='none'
       xmlns='http://www.w3.org/2000/svg'
+      aria-hidden='true'
+      focusable='false'
+      style={{
+        display: 'inline-block',
+        flexShrink: 0,
+        verticalAlign: 'middle',
+        overflow: 'hidden'
+      }}
     >
-      <g
-        stroke={color ?? getGlobalStyle('--color-icons-black')}
-        strokeLinecap='round'
-        strokeLinejoin='round'
-        strokeWidth={1.5}
-        opacity={0.4}
-      >
-        <path d='M9.5 13.75c0 .97.75 1.75 1.67 1.75h1.88c.8 0 1.45-.68 1.45-1.53 0-.91-.4-1.24-.99-1.45l-3.01-1.05c-.59-.21-.99-.53-.99-1.45 0-.84.65-1.53 1.45-1.53h1.88c.92 0 1.67.78 1.67 1.75M12 7.5v9' />
+      <defs>
+        <mask
+          id={maskId}
+          maskUnits='userSpaceOnUse'
+          x={0}
+          y={0}
+          width={32}
+          height={32}
+        >
+          <rect
+            width={32}
+            height={32}
+            fill='white'
+          />
+
+          <path
+            d='M18.9 12.5V19.5
+               M20.7 14
+               Q19.9 13.3 18.8 13.5
+               C16.6 13.7 16.7 15.5 18.8 16
+               C21 16.5 21 18.3 18.8 18.5
+               Q17.5 18.6 16.7 17.8'
+            fill='none'
+            stroke='black'
+            strokeWidth={1.35}
+            strokeLinecap='round'
+            strokeLinejoin='round'
+          />
+        </mask>
+      </defs>
+
+      {/* Billete (estado de reposo) */}
+      <g ref={banknoteRef}>
+        <path
+          d='M18.5 7H26.5
+             Q29 7 29 9.5
+             V22.5
+             Q29 25 26.5 25
+             H10'
+          stroke={banknoteColor}
+          strokeWidth={1.8}
+          strokeLinecap='round'
+          strokeLinejoin='round'
+        />
+
+        <path
+          d='M17 9.8H23.1
+             Q23.9 12.4 26.2 13
+             V19
+             Q23.9 19.6 23.1 22.2
+             H11.1Z'
+          fill={banknoteColor}
+          mask={`url(#${maskId})`}
+        />
       </g>
-      <path
-        stroke={color ?? getGlobalStyle('--color-icons-gray')}
+
+      {/* Líneas de velocidad */}
+      <g
+        ref={speedLinesRef}
+        stroke={iconColor}
+        strokeWidth={1.8}
+        strokeLinecap='round'
+      >
+        <path d='M5.5 10.5H13.4' />
+        <path d='M2 16H10.7' />
+        <path d='M4.5 21.5H8.4' />
+      </g>
+
+      {/* Destino: celular delineado (oculto en reposo) */}
+      <g
+        ref={phoneRef}
+        stroke={iconColor}
         strokeLinecap='round'
         strokeLinejoin='round'
-        strokeWidth={1.5}
-        d='M22 12c0 5.52-4.48 10-10 10S2 17.52 2 12 6.48 2 12 2M22 6V2h-4M17 7l5-5'
+        style={{ ...centered, opacity: 0 }}
+      >
+        <rect
+          x={8.5}
+          y={4}
+          width={15}
+          height={24}
+          rx={4}
+          strokeWidth={1.8}
+        />
+        {/* Isla superior */}
+        <rect
+          x={13.75}
+          y={6.4}
+          width={4.5}
+          height={1.6}
+          rx={0.8}
+          fill={iconColor}
+          stroke='none'
+        />
+        {/* Botón lateral */}
+        <path
+          d='M25.3 10V13.5'
+          strokeWidth={1.5}
+        />
+        {/* Indicador de inicio */}
+        <path
+          d='M14 25.2H18'
+          strokeWidth={1.5}
+        />
+      </g>
+
+      {/* Moneda en tránsito */}
+      <circle
+        ref={coinRef}
+        cx={16}
+        cy={16.5}
+        r={3.4}
+        fill={coinColor}
+        style={{ ...centered, opacity: 0 }}
+      />
+
+      {/* Success */}
+      <path
+        ref={checkRef}
+        d='M12.6 16.4L15 18.8L19.6 13.8'
+        stroke={successColor}
+        strokeWidth={2}
+        strokeLinecap='round'
+        strokeLinejoin='round'
+        strokeDasharray={12}
+        strokeDashoffset={12}
+        style={{ opacity: 0 }}
       />
     </svg>
   )
 }
-export const IconDollar: React.FC<IconProps> = ({ size, color }) => {
+
+export const IconTransferStore: React.FC<
+IconProps & { animated?: boolean }
+> = ({
+  size,
+  color,
+  animated = true
+}) => {
+  const iconColor = color ?? getGlobalStyle('--color-icons-black')
+  const keyColor = getGlobalStyle('--color-icons-warning')
+  const successColor = getGlobalStyle('--color-icons-success')
+  const checkColor = getGlobalStyle('--color-icons-white')
+
+  const storeRef = React.useRef<SVGGElement>(null)
+  const ownerRef = React.useRef<SVGGElement>(null)
+  const keyRef = React.useRef<SVGGElement>(null)
+  const badgeRef = React.useRef<SVGGElement>(null)
+
+  React.useEffect(() => {
+    if (!animated) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    // Escena única en loop: comercio sale → llave viaja → nuevo dueño la recibe → check → reposo.
+    // Escalonado en offsets (no en delay) para mantener la sincronía en cada iteración.
+    const easeIn = 'cubic-bezier(0.55, 0, 1, 0.45)'
+    const easeOut = 'cubic-bezier(0.22, 1, 0.36, 1)'
+    const overshoot = 'cubic-bezier(0.34, 1.56, 0.64, 1)'
+    const timing: KeyframeAnimationOptions = {
+      duration: 3600,
+      iterations: Infinity,
+      easing: 'linear'
+    }
+    const animations: Animation[] = []
+    const play = (el: Element | null, frames: Keyframe[]): void => {
+      if (el != null) animations.push(el.animate(frames, timing))
+    }
+
+    // Comercio: impulso, sale a la derecha y vuelve como estado de reposo
+    play(storeRef.current, [
+      { offset: 0, transform: 'translateX(0)', opacity: 1, easing: easeOut },
+      { offset: 0.05, transform: 'translateX(-1.5px)', opacity: 1, easing: easeIn },
+      { offset: 0.16, transform: 'translateX(18px)', opacity: 0 },
+      { offset: 0.8, transform: 'translateX(-14px)', opacity: 0, easing: overshoot },
+      { offset: 0.92, transform: 'translateX(0)', opacity: 1 },
+      { offset: 1, transform: 'translateX(0)', opacity: 1 }
+    ])
+
+    // Nuevo dueño: aparece, late al recibir la llave y se va antes del reposo
+    play(ownerRef.current, [
+      { offset: 0, transform: 'scale(0.6)', opacity: 0 },
+      { offset: 0.14, transform: 'scale(0.6)', opacity: 0, easing: overshoot },
+      { offset: 0.26, transform: 'scale(1)', opacity: 1 },
+      { offset: 0.4, transform: 'scale(1)', opacity: 1, easing: easeOut },
+      { offset: 0.44, transform: 'scale(1.08)', opacity: 1 },
+      { offset: 0.5, transform: 'scale(1)', opacity: 1 },
+      { offset: 0.7, transform: 'scale(1)', opacity: 1, easing: easeIn },
+      { offset: 0.78, transform: 'scale(0.8)', opacity: 0 },
+      { offset: 1, transform: 'scale(0.8)', opacity: 0 }
+    ])
+
+    // Llave: vuela desde la izquierda y se entrega
+    play(keyRef.current, [
+      { offset: 0, transform: 'translateX(-18px) rotate(0deg) scale(1)', opacity: 0 },
+      { offset: 0.2, transform: 'translateX(-18px) rotate(0deg) scale(1)', opacity: 0 },
+      { offset: 0.24, transform: 'translateX(-13px) rotate(-10deg) scale(1)', opacity: 1, easing: easeOut },
+      { offset: 0.38, transform: 'translateX(0) rotate(0deg) scale(1)', opacity: 1, easing: easeIn },
+      { offset: 0.44, transform: 'translateX(0) rotate(0deg) scale(0.3)', opacity: 0 },
+      { offset: 1, transform: 'translateX(0) rotate(0deg) scale(0.3)', opacity: 0 }
+    ])
+
+    // Success: insignia con check
+    play(badgeRef.current, [
+      { offset: 0, transform: 'scale(0)', opacity: 0 },
+      { offset: 0.43, transform: 'scale(0)', opacity: 0, easing: overshoot },
+      { offset: 0.53, transform: 'scale(1)', opacity: 1 },
+      { offset: 0.7, transform: 'scale(1)', opacity: 1, easing: easeIn },
+      { offset: 0.76, transform: 'scale(0.6)', opacity: 0 },
+      { offset: 1, transform: 'scale(0)', opacity: 0 }
+    ])
+
+    return () => {
+      animations.forEach(animation => animation.cancel())
+    }
+  }, [animated])
+
+  const centered: React.CSSProperties = {
+    transformBox: 'fill-box',
+    transformOrigin: 'center'
+  }
+
   return (
     <svg
+      width={size}
+      height={size}
+      viewBox='0 0 32 32'
+      fill='none'
       xmlns='http://www.w3.org/2000/svg'
-      xmlSpace='preserve'
-      id='Layer_1'
-      viewBox='0 0 30 30'
-      width={size ?? 800}
-      height={size ?? 800}
+      aria-hidden='true'
+      focusable='false'
+      strokeWidth={1.8}
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      style={{
+        display: 'inline-block',
+        flexShrink: 0,
+        verticalAlign: 'middle',
+        overflow: 'hidden'
+      }}
     >
+      {/* Comercio (estado de reposo) */}
+      <g
+        ref={storeRef}
+        stroke={iconColor}
+        strokeWidth={2}
+      >
+        {/* Toldo */}
+        <path
+          d='M3.5 12L6.5 4.5H25.5L28.5 12
+             Q28.5 16 24.33 16Q20.17 16 20.17 12
+             Q20.17 16 16 16Q11.83 16 11.83 12
+             Q11.83 16 7.67 16Q3.5 16 3.5 12Z'
+          fill={iconColor}
+          fillOpacity={0.12}
+        />
+        <path d='M3.5 12H28.5M11.83 12L13 4.5M20.17 12L19 4.5' />
+        {/* Cuerpo */}
+        <path d='M5.5 16.5V27Q5.5 28.5 7 28.5H25Q26.5 28.5 26.5 27V16.5' />
+        {/* Puerta */}
+        <path d='M13 28.5V22.5Q13 21 14.5 21H17.5Q19 21 19 22.5V28.5' />
+      </g>
+
+      {/* Nuevo dueño (oculto en reposo) */}
+      <g
+        ref={ownerRef}
+        stroke={iconColor}
+        style={{ ...centered, opacity: 0 }}
+      >
+        <circle
+          cx={13}
+          cy={10.5}
+          r={4.2}
+        />
+        <path d='M5.5 26Q5.5 18.5 13 18.5Q20.5 18.5 20.5 26' />
+      </g>
+
+      {/* Llave en tránsito */}
+      <g
+        ref={keyRef}
+        stroke={keyColor}
+        style={{ ...centered, opacity: 0 }}
+      >
+        <circle
+          cx={8.5}
+          cy={22}
+          r={2.4}
+        />
+        <path d='M10.9 22H18M16 22V24M18 22V24.2' />
+      </g>
+
+      {/* Success */}
+      <g
+        ref={badgeRef}
+        style={{ ...centered, opacity: 0 }}
+      >
+        <circle
+          cx={25.5}
+          cy={24}
+          r={4.8}
+          fill={successColor}
+          stroke='none'
+        />
+        <path
+          d='M23.3 24.1L24.9 25.7L27.8 22.6'
+          stroke={checkColor}
+          strokeWidth={1.6}
+        />
+      </g>
+    </svg>
+  )
+}
+
+export const IconDollar: React.FC<IconProps> = ({ size, color = '#469C75' }) => {
+  return (
+  <svg
+      width={size}
+      height={size}
+      viewBox='0 0 24 24'
+      fill='none'
+      stroke={color}
+      strokeWidth={1.5}
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      aria-hidden='true'
+      focusable='false'
+    >
+      {/* Billetes inferiores */}
       <path
-        d='M26 5H4c-.6 0-1 .4-1 1v12c0 .6.4 1 1 1h22c.6 0 1-.4 1-1V6c0-.6-.4-1-1-1zM5.5 14c-.2 0-.4 0-.5.1V9.9c.1.1.3.1.5.1C6.9 10 8 8.9 8 7.5c0-.2 0-.4-.1-.5H22v.5c0 1.4 1.1 2.5 2.5 2.5.2 0 .4 0 .5-.1V14c-.1 0-.3-.1-.5-.1-1.4 0-2.5 1.1-2.5 2.5 0 .2 0 .4.1.5H7.9c.1 0 .1-.2.1-.4C8 15.1 6.9 14 5.5 14zm6.5-2c0-1.7 1.3-3 3-3s3 1.3 3 3-1.3 3-3 3-3-1.3-3-3zM5 22v-1h20v1c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1zm2.4 4v-1h15v1c0 .6-.4 1-1 1h-13c-.6 0-1-.4-1-1z'
-        style={{
-          fill: color ?? getGlobalStyle('--color-feedback-success-dark')
-        }}
+        d='M5 19H19M7 21.5H17'
+        opacity={0.65}
+      />
+
+      {/* Billete principal */}
+      <rect
+        x={2.5}
+        y={3.5}
+        width={19}
+        height={12.5}
+        rx={2.8}
+        fill={color}
+        fillOpacity={0.09}
+      />
+
+      {/* Detalle central */}
+      <circle
+        cx={12}
+        cy={9.75}
+        r={2.8}
+      />
+
+      {/* Detalles laterales */}
+      <path
+        d='M6.5 9.75H7M17 9.75H17.5'
+        strokeWidth={1.8}
       />
     </svg>
   )
@@ -127,23 +559,20 @@ export const IconChair: React.FC<IconProps> = ({
     viewBox='0 0 24 24'
     fill='none'
     stroke={color}
-    strokeWidth='1.2'
+    strokeWidth='1.75'
     strokeLinecap='round'
     strokeLinejoin='round'
+    aria-hidden='true'
+    focusable='false'
   >
-    {/* Respaldo elegante con curva continua */}
-    <path d='M7 11.5V6.8C7 4.7 8.7 3 10.8 3H13.2C15.3 3 17 4.7 17 6.8V11.5' />
-
-    {/* Reposabrazos minimalistas */}
-    <rect x='4' y='10' width='2.5' height='6.5' rx='1.25' />
-    <rect x='17.5' y='10' width='2.5' height='6.5' rx='1.25' />
-
-    {/* Asiento estilizado */}
-    <rect x='6.5' y='12' width='11' height='3' rx='1' />
-
-    {/* Patas con ángulo refinado */}
-    <path d='M7 16.5L5.5 21' />
-    <path d='M17 16.5L18.5 21' />
+    {/* Respaldo redondeado con listón */}
+    <path d='M7 11V6.5A3.5 3.5 0 0 1 10.5 3h3A3.5 3.5 0 0 1 17 6.5V11' />
+    <path d='M10 7h4' />
+    {/* Asiento acolchado */}
+    <path d='M5.5 11h13a1.5 1.5 0 0 1 1.5 1.5v.5a2 2 0 0 1 -2 2H6a2 2 0 0 1 -2 -2v-.5A1.5 1.5 0 0 1 5.5 11z' />
+    {/* Patas abiertas */}
+    <path d='M7 15l-1.5 6' />
+    <path d='M17 15l1.5 6' />
   </svg>
 )
 
@@ -818,45 +1247,43 @@ export const IconLoading: React.FC<IconProps> = ({ color, size, ...props }: Icon
   )
 }
 
-export const IconNoShow: React.FC<IconProps> = ({ style = {}, size }: IconProps) => {
+export const IconNoShow: React.FC<IconProps> = ({ style = {}, size = 24, color = 'currentColor' }: IconProps) => {
   return (
     <svg
+      aria-hidden='true'
+      fill='none'
       height={size}
+      stroke={color}
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      strokeWidth={1.6}
       style={style}
-      viewBox='0 0 512.001 512.001'
+      viewBox='0 0 24 24'
       width={size}
-      x='0px'
-      y='0px'
     >
-      <path d='M316.332,195.662c-4.16-4.16-10.923-4.16-15.083,0c-4.16,4.16-4.16,10.944,0,15.083     c12.075,12.075,18.752,28.139,18.752,45.248c0,35.285-28.715,64-64,64c-17.109,0-33.173-6.656-45.248-18.752     c-4.16-4.16-10.923-4.16-15.083,0c-4.16,4.139-4.16,10.923,0,15.083c16.085,16.128,37.525,25.003,60.331,25.003     c47.061,0,85.333-38.272,85.333-85.333C341.334,233.187,332.46,211.747,316.332,195.662z' />{' '}
-      <path d='M270.87,172.131c-4.843-0.853-9.792-1.472-14.869-1.472c-47.061,0-85.333,38.272-85.333,85.333     c0,5.077,0.619,10.027,1.493,14.869c0.917,5.163,5.419,8.811,10.475,8.811c0.619,0,1.237-0.043,1.877-0.171     c5.781-1.024,9.664-6.571,8.64-12.352c-0.661-3.627-1.152-7.317-1.152-11.157c0-35.285,28.715-64,64-64     c3.84,0,7.531,0.491,11.157,1.131c5.675,1.152,11.328-2.859,12.352-8.64C280.534,178.702,276.652,173.155,270.87,172.131z' />{' '}
-      <path d='M509.462,249.102c-2.411-2.859-60.117-70.208-139.712-111.445c-5.163-2.709-11.669-0.661-14.379,4.587     c-2.709,5.227-0.661,11.669,4.587,14.379c61.312,31.744,110.293,81.28,127.04,99.371c-25.429,27.541-125.504,128-230.997,128     c-35.797,0-71.872-8.64-107.264-25.707c-5.248-2.581-11.669-0.341-14.229,4.971c-2.581,5.291-0.341,11.669,4.971,14.229     c38.293,18.496,77.504,27.84,116.523,27.84c131.435,0,248.555-136.619,253.483-142.443     C512.854,258.915,512.833,253.091,509.462,249.102z' />{' '}
-      <path d='M325.996,118.947c-24.277-8.171-47.829-12.288-69.995-12.288c-131.435,0-248.555,136.619-253.483,142.443     c-3.115,3.669-3.371,9.003-0.597,12.992c1.472,2.112,36.736,52.181,97.856,92.779c1.813,1.216,3.84,1.792,5.888,1.792     c3.435,0,6.827-1.664,8.875-4.8c3.264-4.885,1.92-11.52-2.987-14.763c-44.885-29.845-75.605-65.877-87.104-80.533     c24.555-26.667,125.291-128.576,231.552-128.576c19.861,0,41.131,3.755,63.189,11.157c5.589,2.005,11.648-1.088,13.504-6.699     C334.572,126.862,331.585,120.825,325.996,118.947z' />{' '}
-      <path d='M444.865,67.128c-4.16-4.16-10.923-4.16-15.083,0L67.116,429.795c-4.16,4.16-4.16,10.923,0,15.083 c2.091,2.069,4.821,3.115,7.552,3.115c2.731,0,5.461-1.045,7.531-3.115L444.865,82.211 C449.025,78.051,449.025,71.288,444.865,67.128z' />
+      <path d='M2.5 10C5.5 14.5 8.5 16 12 16S18.5 14.5 21.5 10' />
+      <path d='M12 16v2.8M7.1 14.7l-1.2 2.4M16.9 14.7l1.2 2.4M4.8 12.8l-1.6 1.8M19.2 12.8l1.6 1.8' />
     </svg>
   )
 }
 
-export const IconShowEye: React.FC<IconProps> = ({ style = {}, size }: IconProps) => {
+export const IconShowEye: React.FC<IconProps> = ({ style = {}, size = 24, color = 'currentColor' }: IconProps) => {
   return (
-    <svg height={size} style={style} viewBox='0 0 512 298.67' width={size}>
-      <path
-        d='M509.46,249.1c-2.41-2.86-60.11-70.21-139.71-111.44a10.67,10.67,0,1,0-9.79,19C421.27,188.37,470.25,237.9,487,256c-25.43,27.55-125.51,128-231,128-35.8,0-71.87-8.64-107.26-25.7a10.66,10.66,0,0,0-9.26,19.2C177.77,396,217,405.33,256,405.33c131.44,0,248.56-136.62,253.49-142.45A10.67,10.67,0,0,0,509.46,249.1Z'
-        transform='translate(0 -106.66)'
-      />
-      <path
-        d='M326,119c-24.28-8.17-47.83-12.29-70-12.29C124.57,106.66,7.45,243.28,2.52,249.1a10.66,10.66,0,0,0-.6,13c1.47,2.12,36.74,52.18,97.86,92.78a10.44,10.44,0,0,0,5.89,1.79,10.68,10.68,0,0,0,5.88-19.56c-44.88-29.84-75.6-65.88-87.1-80.53C49,229.9,149.74,128,256,128c19.86,0,41.13,3.76,63.19,11.16a10.52,10.52,0,0,0,13.5-6.7A10.64,10.64,0,0,0,326,119Z'
-        transform='translate(0 -106.66)'
-      />
-      <ellipse
-        cx='256'
-        cy='149.08'
-        fill='none'
-        rx='85.33'
-        ry='85.59'
-        stroke='#000'
-        strokeWidth='19px'
-      />
+    <svg
+      aria-hidden='true'
+      fill='none'
+      height={size}
+      stroke={color}
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      strokeWidth={1.6}
+      style={style}
+      viewBox='0 0 24 24'
+      width={size}
+    >
+      <path d='M2.5 12C5 7.2 8.4 5 12 5S19 7.2 21.5 12C19 16.8 15.6 19 12 19S5 16.8 2.5 12Z' />
+      <circle cx='12' cy='12' r='3.2' />
+      <circle cx='13.1' cy='10.9' fill={color} r='0.9' stroke='none' />
     </svg>
   )
 }
@@ -1355,47 +1782,25 @@ export const IconEdit: React.FC<IconProps> = ({ size = 24, color }: IconProps) =
   )
 }
 
-export const IconSendMessage: React.FC<IconProps> = ({ size, color }: IconProps) => {
+export const IconSendMessage: React.FC<IconProps> = ({
+  size,
+  color
+}) => {
   return (
     <svg
-      height={size}
-      viewBox='0 0 47.02 39.35'
       width={size}
+      height={size}
+      viewBox='0 0 24 24'
+      fill='none'
+      stroke={color}
+      strokeWidth={1.5}
+      strokeLinecap='round'
+      strokeLinejoin='round'
       xmlns='http://www.w3.org/2000/svg'
+      aria-hidden='true'
     >
-      <defs></defs>
-      <title>Asset 8</title>
-      <g data-name='Layer 2' id='Layer_2'>
-        <g data-name='Layer 2' id='Layer_2-2'>
-          <path
-            d='M45.84,1.13,17.26,26.45l12.08,3.14a1,1,0,0,0,1.17-.51L46,1.26A.1.1,0,0,0,45.84,1.13Z'
-            fill='none'
-            stroke={color}
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            strokeWidth='1px'
-          />
-          <path
-            d='M9.62,23.15l-7.83-2a1,1,0,0,1-.15-2L45.62,1a.06.06,0,0,1,.05.11l-36.05,22,4.86,14.57a1,1,0,0,0,2-.31l.79-11'
-            fill='none'
-            stroke={color}
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            strokeWidth='1px'
-          />
-          <line
-            fill='none'
-            stroke={color}
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            strokeWidth='1px'
-            x1='16.06'
-            x2='23.65'
-            y1='38.35'
-            y2='28.11'
-          />
-        </g>
-      </g>
+      <path d='M19.8 3.4C20.8 3 21.6 3.9 21.2 4.9L15.5 20C15.2 20.9 14 21 13.5 20.2L9.5 14.5L3.8 10.5C3 10 3.1 8.8 4 8.5L19.8 3.4Z' />
+      <path d='M9.5 14.5L16.5 7.5' />
     </svg>
   )
 }
@@ -2425,6 +2830,15 @@ export const IconActivity: React.FC<IconProps> = ({ size, color }) => {
   )
 }
 
+export const IconMenu: React.FC<IconProps> = ({ size, color }) => (
+  <svg xmlns='http://www.w3.org/2000/svg' width={size} height={size} viewBox='0 0 24 24' fill='none' stroke={color ?? 'currentColor'} strokeWidth='1.8' strokeLinecap='round' strokeLinejoin='round'>
+    <path d='M4 6.5h16M4 12h16M4 17.5h16' />
+    <circle cx='4' cy='6.5' r='1' fill={color ?? 'currentColor'} stroke='none' />
+    <circle cx='4' cy='12' r='1' fill={color ?? 'currentColor'} stroke='none' />
+    <circle cx='4' cy='17.5' r='1' fill={color ?? 'currentColor'} stroke='none' />
+  </svg>
+)
+
 export const IconReload: React.FC<IconProps> = ({ size, color }) => {
   return (
     <svg xmlns='http://www.w3.org/2000/svg'
@@ -2535,6 +2949,55 @@ export const IconRefund: React.FC<IconProps> = (props) => (
   </LineIcon>
 )
 
+/** Redondeo de efectivo: moneda con igualdad aproximada (cifra ajustada). */
+export const IconRounding: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <circle cx='12' cy='12' r='8.5' />
+    <path d='M8.5 10.5h7' />
+    <path d='M8.5 13.5h7' />
+  </LineIcon>
+)
+
+/** Cambio entregado: flechas de intercambio. */
+export const IconChange: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M4 8h13' />
+    <path d='m14 4.5 3.5 3.5L14 11.5' />
+    <path d='M20 16H7' />
+    <path d='m10 12.5-3.5 3.5 3.5 3.5' />
+  </LineIcon>
+)
+
+/** Pago mixto: un importe que se divide en varios medios. */
+export const IconSplitPayment: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M12 4v5' />
+    <path d='M12 9 6 15' />
+    <path d='M12 9l6 6' />
+    <path d='M6 15v5' />
+    <path d='M18 15v5' />
+  </LineIcon>
+)
+
+/** Registro contable: libro mayor con asiento. */
+export const IconLedgerEntry: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M6 4h11a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2z' />
+    <path d='M6 4v14' />
+    <path d='M10.5 9h5' />
+    <path d='M10.5 13h5' />
+  </LineIcon>
+)
+
+/** Más acciones: tres puntos verticales (sustituye al menú de tres líneas). */
+export const IconDotsVertical: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <circle cx='12' cy='5' r='1.25' fill='currentColor' stroke='none' />
+    <circle cx='12' cy='12' r='1.25' fill='currentColor' stroke='none' />
+    <circle cx='12' cy='19' r='1.25' fill='currentColor' stroke='none' />
+  </LineIcon>
+)
+
 export const IconArrowUpRight: React.FC<IconProps> = ({
   size = 24,
   color = getGlobalStyle('--color-icons-black')
@@ -2555,6 +3018,156 @@ export const IconArrowUpRight: React.FC<IconProps> = ({
     >
       <path d='M7 17 17 7' />
       <path d='M7 7h10v10' />
+    </svg>
+  )
+}
+
+export const IconBanknote: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <rect x='2.5' y='6' width='19' height='12' rx='2' />
+    <circle cx='12' cy='12' r='2.5' />
+    <path d='M6 9.5v.01' />
+    <path d='M18 14.5v.01' />
+  </LineIcon>
+)
+
+export const IconCreditCard: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <rect x='2.5' y='5' width='19' height='14' rx='2' />
+    <path d='M2.5 9.5h19' />
+    <path d='M6.5 15h3' />
+  </LineIcon>
+)
+
+export const IconGlobe: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <circle cx='12' cy='12' r='9' />
+    <path d='M3 12h18' />
+    <path d='M12 3a13.5 13.5 0 0 1 0 18a13.5 13.5 0 0 1 0-18' />
+  </LineIcon>
+)
+
+export const IconPower: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M7.05 6.05a8 8 0 1 0 9.9 0' />
+    <path d='M12 3v9' />
+  </LineIcon>
+)
+
+export const IconRestore: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M4 12a8 8 0 1 0 2.34-5.66' />
+    <path d='M3 4v5h5' />
+  </LineIcon>
+)
+
+export const IconArchive: React.FC<IconProps> = ({
+  size,
+  color
+}) => {
+  const stroke = color ?? getGlobalStyle('--color-icons-black')
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox='0 0 24 24'
+      fill='none'
+      xmlns='http://www.w3.org/2000/svg'
+      stroke={stroke}
+      strokeWidth={1.7}
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      aria-hidden='true'
+      focusable='false'
+      className='icon-archive'
+    >
+      <style>
+        {`
+          .icon-archive {
+            overflow: visible;
+          }
+
+          .icon-archive__lid {
+            transform-box: fill-box;
+            transform-origin: 3px 5.75px;
+            transition: transform 260ms cubic-bezier(.2, .8, .2, 1);
+          }
+
+          .icon-archive__arrow {
+            transform-box: fill-box;
+            transform-origin: center;
+            transition: transform 260ms cubic-bezier(.2, .8, .2, 1);
+          }
+
+          .icon-archive:hover .icon-archive__lid {
+            transform: rotate(-30deg);
+          }
+
+          .icon-archive:hover .icon-archive__arrow {
+            transform: translateY(2px);
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            .icon-archive__lid,
+            .icon-archive__arrow {
+              transition: none;
+            }
+          }
+        `}
+      </style>
+
+      {/* Línea superior fija para cerrar la caja cuando la tapa se abre */}
+      <path d='M5 8H19' />
+
+      {/* Caja */}
+      <path d='M5 8V19A1.5 1.5 0 0 0 6.5 20.5H17.5A1.5 1.5 0 0 0 19 19V8' />
+
+      {/* Tapa con bisagra a la izquierda */}
+      <rect
+        className='icon-archive__lid'
+        x={3}
+        y={3.5}
+        width={18}
+        height={4.5}
+        rx={1.2}
+      />
+
+      {/* Flecha */}
+      <g className='icon-archive__arrow'>
+        <path d='M12 10.5V16.5' />
+        <path d='M9.5 14L12 16.5L14.5 14' />
+      </g>
+    </svg>
+  )
+}
+
+export const IconSidebar: React.FC<IconProps> = ({ size = 20, color }) => {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox='0 0 20 20'
+      fill='none'
+      xmlns='http://www.w3.org/2000/svg'
+      aria-hidden='true'
+      focusable='false'
+    >
+      <rect
+        x={2.5}
+        y={3.5}
+        width={15}
+        height={13}
+        rx={3}
+        stroke={color ?? 'currentColor'}
+        strokeWidth={1.4}
+      />
+      <path
+        d='M6 7V13'
+        stroke={color ?? 'currentColor'}
+        strokeWidth={1.4}
+        strokeLinecap='round'
+      />
     </svg>
   )
 }

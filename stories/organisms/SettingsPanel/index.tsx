@@ -147,7 +147,12 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 {section.icon && <Icon icon={section.icon} size={20} />}
                 <div className={styles.cardHeaderText}>
                   <h2 className={styles.cardTitle} id={`settings-${section.id}-title`}>{section.title}</h2>
-                  {section.description && <p className={styles.description}>{section.description}</p>}
+                  {(section.description || section.descriptionLink) && (
+                    <p className={styles.description}>
+                      {section.description}
+                      {section.descriptionLink && <>{section.description ? ' ' : ''}<a href={section.descriptionLink.href}>{section.descriptionLink.label}</a></>}
+                    </p>
+                  )}
                 </div>
                 {canReset && (() => {
                   const keys = section.fields.map(field => field.key).filter(key => customized.has(key))

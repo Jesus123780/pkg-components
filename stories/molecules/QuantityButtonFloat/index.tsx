@@ -12,6 +12,11 @@ interface QuantityButtonFloatProps extends EditableInputProps {
   open?: boolean
   increment?: boolean
   decrement?: boolean
+  /** Accessible name of the quantity (e.g. «Cantidad a devolver de Pizza»); also names the +/- buttons. */
+  label?: string
+  disabled?: boolean
+  disableDecrement?: boolean
+  disableIncrement?: boolean
   handleIncrement?: (event?: MouseEvent<HTMLButtonElement>) => void
   handleDecrement?: (event?: MouseEvent<HTMLButtonElement>) => void
   handleToggleEditingStatus?: () => void
@@ -23,7 +28,12 @@ export const QuantityButtonFloat: FC<QuantityButtonFloatProps> = ({
   editing = false,
   editable = false,
   decrement = true,
+  label,
+  disabled = false,
+  disableDecrement = false,
+  disableIncrement = false,
   increment = true,
+  keepWhileEmpty = false,
   handleChangeQuantity = () => null,
   handleIncrement = () => null,
   handleDecrement = () => null,
@@ -43,6 +53,8 @@ export const QuantityButtonFloat: FC<QuantityButtonFloatProps> = ({
           ? (
           <EditableInput
             quantity={quantity}
+            label={label}
+            keepWhileEmpty={keepWhileEmpty}
             handleChangeQuantity={handleChangeQuantity}
             handleSuccessUpdateQuantity={() => {
               return handleSuccessUpdateQuantity()
@@ -55,7 +67,7 @@ export const QuantityButtonFloat: FC<QuantityButtonFloatProps> = ({
           : (
           <>
             {decrement &&
-              <button onClick={(event) => {
+              <button type='button' aria-label={label !== undefined ? `Disminuir ${label}` : undefined} disabled={disabled || disableDecrement} onClick={(event) => {
                 return handleDecrement(event)
               }} style={{
                 paddingRight: 0
@@ -68,7 +80,7 @@ export const QuantityButtonFloat: FC<QuantityButtonFloatProps> = ({
                 />
               </button>
             }
-            <button onClick={() => {
+            <button type='button' aria-label={label} disabled={disabled} onClick={() => {
               return handleToggleEditingStatus()
             }} >
               <Text
@@ -79,7 +91,7 @@ export const QuantityButtonFloat: FC<QuantityButtonFloatProps> = ({
               </Text>
             </button>
             {increment &&
-              <button onClick={(event) => {
+              <button type='button' aria-label={label !== undefined ? `Aumentar ${label}` : undefined} disabled={disabled || disableIncrement} onClick={(event) => {
                 return handleIncrement(event)
               }}>
                 <Icon icon='IconPlus' />

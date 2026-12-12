@@ -14,12 +14,6 @@
     height: auto; /* Mantener la proporción del logo */
   }
   
-  .portada {
-    width: 100%; /* Ajustar el ancho de la portada */
-    max-height: 300px; /* Altura máxima opcional */
-    object-fit: cover; /* Recortar y mantener proporción */
-  }
-  
   .description {
     font-size: 0.875rem;
     line-height: 24px;

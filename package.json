@@ -3,7 +3,6 @@
   "dependencies": {
     "@dnd-kit/core": "6.1.0",
     "@react-google-maps/api": "2.19.3",
-    "@react-pdf/renderer": "^3.3.8",
     "@storybook/addon-actions": "^8.6.9",
     "@storybook/nextjs": "^8.6.9",
     "@storybook/testing-react": "2.0.1",
@@ -18,12 +17,12 @@
     "eslint-config-next-front": "1.0.8",
     "file-saver": "2.0.5",
     "framer-motion": "11.0.3",
+    "gridstackcore": "^1.2.2",
     "lightweight-charts": "4.2.1",
     "lightweight-charts-react-wrapper": "2.1.1",
     "md5": "^2.3.0",
     "moment": "^2.30.1",
     "mui-input-date-range-picker": "^0.4.8",
-    "next": "^15.2.4",
     "next-barcode": "1.5.0",
     "next-router-mock": "^0.9.13",
     "qr.js": "^0.0.0",
@@ -52,6 +51,7 @@
     "@chromatic-com/storybook": "^3.2.6",
     "@commitlint/config-conventional": "^18.6.2",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "@react-pdf/renderer": "^3.3.8",
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/git": "^10.0.1",
     "@storybook/addon-essentials": "^8.6.9",
@@ -97,6 +97,7 @@
     "jest-extended": "^6.0.0",
     "jest-transform-stub": "^2.0.0",
     "lint-staged": "^15.2.2",
+    "next": "^15.2.4",
     "npm": "^10.7.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -108,6 +109,12 @@
     "ts-node": "^10.9.2",
     "typescript": "^5.3.3",
     "vite": "^5.1.1"
+  },
+  "peerDependencies": {
+    "@react-pdf/renderer": "^3.3.8 || ^4.0.0",
+    "next": "^15.2.4",
+    "react": "^18 || ^19",
+    "react-dom": "^18 || ^19"
   },
   "keywords": [
     "react",
@@ -132,11 +139,14 @@
     "url": "https://github.com/Jesus123780/pkg-components.git"
   },
   "scripts": {
+    "css:audit": "npm exec --yes --package=check-unused-css@0.5.7 -- check-unused-css stories",
+    "css:audit:assets": "npm exec --yes --package=check-unused-css@0.5.7 -- check-unused-css assets",
+    "css:audit:fallow": "npm exec --yes --package=fallow@3.56.0 -- fallow health --css --report-only --no-cache",
     "build": "storybook build",
     "build-storybook": "storybook build",
     "fonts:sync": "cp node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2 node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-ext-wght-normal.woff2 stories/assets/public/fonts/",
     "build:components": "babel stories/** -d dist",
-    "build:tokens": "node scripts/build-tokens.js",
+    "build:tokens": "ts-node --project scripts/tsconfig.json scripts/build-tokens.ts",
     "check:eslint": "eslint '*/**/*.{js,jsx,tsx}' --max-warnings=0 --no-error-on-unmatched-pattern",
     "check:te": "npm run check:types && npm run check:eslint",
     "check:types": "tsc --noemit",
@@ -148,7 +158,7 @@
     "semantic-release": "semantic-release --branches main",
     "test": "jest --config jest.config.ts",
     "test:generate-output": "jest --json --outputFile=.jest-test-results.json",
-    "update:version": "node increment-version.js && git add package.json"
+    "update:version": "node increment-version.js && git add ."
   },
-  "version": "2.4.40"
+  "version": "2.4.58"
 }

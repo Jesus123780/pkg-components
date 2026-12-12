@@ -2,11 +2,15 @@
 
 import React, {
   useCallback,
+  useEffect,
   useMemo,
+  useRef,
   useState
 } from 'react'
 
 import { AwesomeModal } from '../../organisms/AwesomeModal'
+import { POS_SHORTCUTS, isCoveredByOtherDialog, pickVisible, resolvePosShortcut } from './pos-shortcuts'
+import { CollapsiblePanel } from '../../organisms/CollapsiblePanel'
 
 import {
   Button,
@@ -46,6 +50,7 @@ import type {
 } from '../../organisms/CategorieProducts/types'
 
 import { HeaderInfo } from './HeaderInfo'
+import { SaleOverview, type SaleOverviewView } from './SaleOverview'
 import styles from './styles.module.css'
 
 import { ProductsSales } from './components/products-sales'
@@ -70,9 +75,12 @@ import {
 } from '../../organisms/PendingOrdersManager/PendingOrdersManager'
 import { CommitmentsLocator, type CommitmentLocatorData, type CommitmentsLocatorProps } from '../../organisms/CommitmentsLocator'
 import { StockShortfallAlert, type StockShortfallView } from '../../organisms/StockShortfallAlert'
+export { SaleOverview, type SaleOverviewLink, type SaleOverviewView } from './SaleOverview'
 export { CashPaymentFields } from './CashPaymentFields'
 export type { CashCheckoutView } from './CashPaymentFields'
 export type { CashRoundingView } from './CashRoundingNotice'
+// El modal de cobro también ofrece el redondeo: un cambio de total allí (p. ej. propina) anula el consentimiento.
+export { CashRoundingNotice } from './CashRoundingNotice'
 
 /* =========================================================
    TYPES
@@ -124,6 +132,10 @@ interface GenerateSalesProps {
   tableMode?: GenerateSalesTableMode | null
   /** Normal sale: sends the cart to a table tab instead of charging it ("Enviar a mesa"). */
   onSendToTable?: () => void
+  /** Sale context above the actions (cash shift, shortcuts); optional. */
+  saleOverview?: SaleOverviewView | null
+  /** Per-user persistence key for the lower sale actions panel. */
+  salePanelStorageKey?: string
   productsFood?: ProductFood[]
 
   pagination?: {
@@ -139,6 +151,12 @@ interface GenerateSalesProps {
   | null
 
   show?: boolean
+
+  /**
+   * Atajos de teclado del POS (F2 buscar, F4 cobrar). Opt-in: solo el POS los activa.
+   * Ver `pos-shortcuts.ts` (Enter nunca se asigna por los lectores de código de barras).
+   */
+  keyboardShortcuts?: boolean
 
   /**
    * 'modal' (por defecto): pantalla completa en AwesomeModal.
@@ -201,6 +219,8 @@ interface GenerateSalesProps {
   requiredAction?: CheckoutAction
   onReturnToCart?: () => void
   onCashReceivedChange?: (value: string, mode?: 'manual' | 'exact') => void
+  /** PAY-5: referencia de autorización opcional de tarjeta/transferencia (se ingresa en el checkout). */
+  authorizationReference?: React.ComponentProps<typeof AsideSales>['authorizationReference']
 
   dataClientes?: any[]
 
@@ -302,6 +322,7 @@ interface GenerateSalesProps {
 
   pendingOrders?: any[]
 
+  requestedPendingOrderId?: string | null
   pendingOrdersCount?: number
 
   totalStoredOrdersCount?: number
@@ -367,6 +388,9 @@ interface GenerateSalesProps {
    RESIZABLE COLUMNS CONFIGURATION
 ========================================================= */
 
+/** Espera tras la última tecla antes de enviar la búsqueda (evita una consulta por tecla). */
+const SEARCH_DEBOUNCE_MS = 350
+
 const INITIAL_SALES_DIVIDER_POSITION: SalesDividerPositions = {
   __0: 66.6667,
   __1: 33.3333
@@ -417,6 +441,8 @@ const normalizeDividerPositions = (
 ========================================================= */
 
 export const GenerateSales: React.FC<GenerateSalesProps> = ({
+  saleOverview = null,
+  salePanelStorageKey,
   productsFood = [],
   dataClientes = [],
   storeTables = [],
@@ -441,6 +467,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   requiredAction,
   onReturnToCart,
   onCashReceivedChange,
+  authorizationReference,
 
   propsSliderCategory = {
     data: [],
@@ -478,11 +505,13 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   },
 
   show = false,
+  keyboardShortcuts = false,
   variant = 'modal',
   openAside = false,
   isLoading = false,
   isSubmittingSale = false,
   loadingClients = false,
+  loadingProduct = false,
 
   dataFilter,
 
@@ -510,6 +539,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   handleAddProduct = () => { },
 
   pendingOrders = [],
+  requestedPendingOrderId,
   pendingOrdersCount = 0,
   totalStoredOrdersCount = 0,
   isPendingOrdersReady = true,
@@ -574,6 +604,14 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
     }
   }, [dividerPosition])
 
+  // Posición en vivo mientras se arrastra el divisor; el encabezado la lee sin esperar la persistencia.
+  const [liveDividerPositions, setLiveDividerPositions] = useState<SalesDividerPositions | null>(null)
+  // Se descarta al llegar la posición persistida o al recargarla (ResisesColumns se remonta con ella).
+  useEffect(() => {
+    setLiveDividerPositions(null)
+  }, [normalizedDividerPosition, dividerPositionLoading])
+  const headerDividerPosition = liveDividerPositions ?? normalizedDividerPosition
+
   const dividerPositionKey = dividerPositionLoading
     ? 'sales-divider-loading'
     : `sales-divider-${JSON.stringify(normalizedDividerPosition)}`
@@ -593,6 +631,8 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
         return
       }
 
+      // Estado local inmediato: el persistido llega con retraso (debounce + mutación).
+      setLiveDividerPositions(normalized)
       onDividerPositionChange(normalized)
     },
     [onDividerPositionChange]
@@ -633,13 +673,80 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   ====================================================== */
 
   const [showFilter, setShowFilter] = useState(false)
+  const [catalogControlsExpanded, setCatalogControlsExpanded] = useState(true)
+  // Texto de búsqueda compartido: el mismo valor se ve en el panel y en el encabezado colapsado.
+  const [searchText, setSearchText] = useState('')
+  // Un ref por ubicación del buscador (panel y encabezado colapsado): compartir uno lo deja en null
+  // al desmontarse el del encabezado, y el del panel (siempre montado) no se vuelve a enlazar.
+  const panelSearchRef = useRef<HTMLDivElement>(null)
+  const headerSearchRef = useRef<HTMLDivElement>(null)
+  // Lectura fresca dentro del listener sin re-suscribirlo en cada render.
+  const shortcutState = useRef({ openAside, isSubmittingSale, hasItems: false, handleOpenAside })
+  shortcutState.current = { openAside, isSubmittingSale, hasItems: (data?.PRODUCT?.length ?? 0) > 0, handleOpenAside }
+  useEffect(() => {
+    if (!keyboardShortcuts || !show) return
+    const onKeyDown = (event: KeyboardEvent): void => {
+      const action = resolvePosShortcut(event)
+      if (action === null) return
+      // Buscador visible (panel o encabezado); ninguno visible = otra variante del POS en pantalla.
+      const root = pickVisible([headerSearchRef.current, panelSearchRef.current])
+      if (root === null) return
+      // Otro diálogo modal encima (comentario, escáner, vista previa...): el atajo no es para el POS.
+      if (isCoveredByOtherDialog(root)) return
+      const state = shortcutState.current
+      if (state.openAside || state.isSubmittingSale) return
+      if (action === 'search') {
+        const field = root.querySelector('input')
+        if (field === null) return
+        event.preventDefault()
+        field.focus()
+        field.select()
+        return
+      }
+      if (!state.hasItems) return
+      event.preventDefault()
+      state.handleOpenAside()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => { window.removeEventListener('keydown', onKeyDown) }
+  }, [keyboardShortcuts, show])
+
+  // Debounce: el texto se ve al instante; el filtro (y la consulta) se envía al dejar de escribir.
+  // Enter lo envía de inmediato. El temporizador se cancela al desmontar.
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const cancelPendingSearch = useCallback(() => {
+    if (searchTimerRef.current !== null) {
+      clearTimeout(searchTimerRef.current)
+      searchTimerRef.current = null
+    }
+  }, [])
+  useEffect(() => cancelPendingSearch, [cancelPendingSearch])
+
+  const handleSearchChange = useCallback((value: string) => {
+    setSearchText(value)
+    cancelPendingSearch()
+    searchTimerRef.current = setTimeout(() => {
+      searchTimerRef.current = null
+      handleChangeFilter(value)
+    }, SEARCH_DEBOUNCE_MS)
+  }, [cancelPendingSearch, handleChangeFilter])
+
+  const handleSearchSubmit = useCallback((value: string) => {
+    cancelPendingSearch()
+    handleChangeFilter(value)
+  }, [cancelPendingSearch, handleChangeFilter])
 
   const [layout, setLayout] = useState<LAYOUT_TYPES>(
     LAYOUT_TYPES.COLUMN
   )
 
-  const [showPendingOrders, setShowPendingOrders] =
-    useState(false)
+  const [showPendingOrders, setShowPendingOrders] = useState(false)
+  const [pendingOrderTarget, setPendingOrderTarget] = useState<string | null>(null)
+  useEffect(() => {
+    if (!show || !requestedPendingOrderId) return
+    setPendingOrderTarget(requestedPendingOrderId)
+    setShowPendingOrders(true)
+  }, [show, requestedPendingOrderId])
 
   /* =====================================================
      FILTER STATE
@@ -660,6 +767,9 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
     },
     [filterSelection]
   )
+
+  // aria-label reemplaza el contenido del botón y la insignia es aria-hidden: el conteo debe ir aquí.
+  const filterButtonAriaLabel = `Abrir filtros avanzados${totalActiveFilters > 0 ? ` (${totalActiveFilters} activos)` : ''}`
 
   /* =====================================================
      FILTER HANDLERS
@@ -815,6 +925,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
 
   const handleOpenPendingOrders = useCallback(
     () => {
+      setPendingOrderTarget(null)
       setShowPendingOrders(true)
     },
     []
@@ -842,6 +953,62 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   /* =====================================================
      RENDER
   ====================================================== */
+
+  // Con el panel de controles colapsado, búsqueda y filtros viven en el encabezado del modal.
+  // En el encabezado el espacio es corto: Filtros y Limpiar siempre como botones circulares.
+  const collapsedHeaderTools = catalogControlsExpanded
+    ? undefined
+    : (
+      <div className={styles.headerCompact}>
+      <div className={styles['header-query__search']} ref={headerSearchRef}>
+        <SearchBar
+          ariaKeyShortcuts={keyboardShortcuts ? POS_SHORTCUTS.search : undefined}
+          value={searchText}
+          handleChange={handleSearchChange}
+          handleSubmit={handleSearchSubmit}
+          padding='0 12px'
+          placeholder='Buscar producto'
+        />
+      </div>
+
+      <button
+        type='button'
+        className={`${styles['header-query__action']} ${showFilter ? styles['header-query__action--active'] : ''}`}
+        onClick={() => setShowFilter(true)}
+        aria-label={filterButtonAriaLabel}
+        aria-expanded={showFilter}
+        title='Filtros'
+      >
+        <span className={styles.buttonLabel}>
+          <Text color='primary'>
+            Filtros
+            {totalActiveFilters > 0 ? ` (${totalActiveFilters})` : ''}
+          </Text>
+        </span>
+        <Icon size={24} icon='IconLinesFilter' color={getGlobalStyle('--color-icons-primary')} />
+        {totalActiveFilters > 0 && (
+          <span className={styles.filterBadge} aria-hidden='true'>
+            {totalActiveFilters > 99 ? '99+' : totalActiveFilters}
+          </span>
+        )}
+      </button>
+
+      <button
+        type='button'
+        className={styles['header-query__action--clear']}
+        disabled={totalActiveFilters === 0}
+        onClick={handleClearFilters}
+        title='Limpiar filtros'
+      >
+        <span className={styles.buttonLabel}>
+          <Text color='gray-dark' align='center'>Limpiar</Text>
+        </span>
+        <span className={styles.compactIcon} aria-hidden='true'>
+          <Icon size={16} icon='IconClose' color='currentColor' />
+        </span>
+      </button>
+    </div>
+      )
 
   const content = (
     <>
@@ -917,94 +1084,108 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
               aria-label='Catálogo de productos'
             >
 
-              {/* ROW 1: CATEGORIES */}
-
-              <div className={styles.header}>
-                <CategoriesProducts
-                  {...propsSliderCategory}
-                />
-              </div>
-
-              {/* ROW 2: SEARCH / FILTER / LAYOUT */}
-
-              <div className={styles['header-query']}>
-
-                <div className={styles['header-query__search']}>
-                  <SearchBar
-                    handleChange={(value, event) => {
-                      return handleChangeFilter(
-                        value,
-                        event
-                      )
-                    }}
-                    padding='0 20px'
-                    placeholder='Buscar producto por nombre o código'
-                  />
-                </div>
-
-                <button
-                  type='button'
-                  className={`
-                  ${styles['header-query__action']}
-                  ${showFilter
-                      ? styles['header-query__action--active']
-                      : ''
-                    }
-                `}
-                  onClick={() => {
-                    setShowFilter(true)
-                  }}
-                  data-test-id='filter-advanced'
-                  aria-label='Abrir filtros avanzados'
-                  aria-expanded={showFilter}
-                >
-                  <Text color='primary'>
-                    Filtros
-                    {totalActiveFilters > 0
-                      ? ` (${totalActiveFilters})`
-                      : ''}
-                  </Text>
-
-                  <Icon
-                    size={24}
-                    icon='IconLinesFilter'
-                    color={getGlobalStyle(
-                      '--color-icons-primary'
+              <CollapsiblePanel
+                label='controles del catálogo'
+                expanded={catalogControlsExpanded}
+                onExpandedChange={setCatalogControlsExpanded}
+                className={styles.catalogControlsPanel}
+                expandDirection='down'
+                handleContent={(
+                  <span className={styles.catalogHandle}>
+                    <span className={styles.catalogGrip} aria-hidden='true' />
+                    {totalActiveFilters > 0 && (
+                      <span className={styles.catalogFilterCount} aria-label={`${totalActiveFilters} filtros aplicados`}>
+                        {totalActiveFilters}
+                      </span>
                     )}
-                  />
-                </button>
+                  </span>
+                )}
+              >
+                <div className={styles.catalogControlsContent}>
+                  <div className={styles.header}>
+                    <CategoriesProducts {...propsSliderCategory} />
+                  </div>
 
-                <button
-                  type='button'
-                  className={styles['header-query__action--clear']}
-                  data-test-id='clear-filters'
-                  disabled={totalActiveFilters === 0}
-                  onClick={handleClearFilters}
-                >
-                  <Text
-                    color='gray-dark'
-                    align='center'
-                  >
-                    Limpiar
-                  </Text>
-                </button>
+                  <div className={styles['header-query']}>
+                    <div className={styles['header-query__search']} ref={panelSearchRef}>
+                      <SearchBar
+                        ariaKeyShortcuts={keyboardShortcuts ? POS_SHORTCUTS.search : undefined}
+                        value={searchText}
+                        handleChange={handleSearchChange}
+                        handleSubmit={handleSearchSubmit}
+                        loading={loadingProduct}
+                        padding='0 20px'
+                        placeholder='Buscar producto por nombre o código'
+                      />
+                    </div>
 
-                <div className={styles['header-query__layout']}>
-                  <LayoutSwitcher
-                    layout={layout}
-                    setLayout={setLayout}
-                    disabled={false}
-                    ariaLabel='Seleccionar tipo de visualización'
-                    size='md'
-                  />
+                    <button
+                      type='button'
+                      className={`
+                        ${styles['header-query__action']}
+                        ${showFilter ? styles['header-query__action--active'] : ''}
+                      `}
+                      onClick={() => setShowFilter(true)}
+                      data-test-id='filter-advanced'
+                      aria-label={filterButtonAriaLabel}
+                      aria-expanded={showFilter}
+                    >
+                      <span className={styles.buttonLabel}>
+                        <Text color='primary'>
+                          Filtros
+                          {totalActiveFilters > 0 ? ` (${totalActiveFilters})` : ''}
+                        </Text>
+                      </span>
+
+                      <Icon
+                        size={24}
+                        icon='IconLinesFilter'
+                        color={getGlobalStyle('--color-icons-primary')}
+                      />
+
+                      {/* Solo visible en modo compacto (círculo); aria-hidden porque el conteo va en aria-label. */}
+                      {totalActiveFilters > 0 && (
+                        <span className={styles.filterBadge} aria-hidden='true'>
+                          {totalActiveFilters > 99 ? '99+' : totalActiveFilters}
+                        </span>
+                      )}
+                    </button>
+
+                    <button
+                      type='button'
+                      className={styles['header-query__action--clear']}
+                      data-test-id='clear-filters'
+                      disabled={totalActiveFilters === 0}
+                      onClick={handleClearFilters}
+                    >
+                      <span className={styles.buttonLabel}>
+                        <Text color='gray-dark' align='center'>
+                          Limpiar
+                        </Text>
+                      </span>
+                      <span className={styles.compactIcon} aria-hidden='true'>
+                        <Icon size={16} icon='IconClose' color='currentColor' />
+                      </span>
+                    </button>
+
+                    <div className={styles['header-query__layout']}>
+                      <LayoutSwitcher
+                        layout={layout}
+                        setLayout={setLayout}
+                        disabled={false}
+                        ariaLabel='Seleccionar tipo de visualización'
+                        size='md'
+                      />
+                    </div>
+                  </div>
                 </div>
-
-              </div>
+              </CollapsiblePanel>
 
               {/* ROW 3: PRODUCTS */}
 
               <div className={styles['products-view']}>
                 <ProductsView
+                  keyboardLocked={openAside || isSubmittingSale}
                   layout={layout}
                   productsFood={productsFood}
                   dispatch={dispatch}
@@ -1057,6 +1238,11 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
               {/* ROWS 1 + 2: HEADER INFO */}
 
               <div className={styles['cart-header-info']}>
+                <CollapsiblePanel
+                  label='encabezado del carrito'
+                  expandDirection='down'
+                  storageKey={salePanelStorageKey ? `${salePanelStorageKey}:header` : undefined}
+                >
                 <HeaderInfo
                   client={clientInformation}
                   handleOpenAside={handleOpenAside}
@@ -1070,6 +1256,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                     )?.name ?? 'Sin seleccionar'
                   }
                 />
+                </CollapsiblePanel>
               </div>
 
               {/* ROW 3: CART PRODUCTS */}
@@ -1083,6 +1270,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                 }}
               >
                 <ProductsSales
+                  catalog={productsFood}
                   onClick={onClick}
                   isLoading={isLoading}
                   data={data}
@@ -1112,7 +1300,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
 
               {/* ROW 4: TOTAL + SALE ACTIONS */}
 
-              <div className={styles.content__action}>
+              <div className={`${styles.content__action} ${tableMode == null ? styles.saleFooter : ''}`}>
                 {tableMode != null && (
                   <div className={styles.tableMode} role='status'>
                     <span className={styles.tableModeText}>
@@ -1213,55 +1401,73 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                       )
                     : (
                 <div className={styles.saleActions} role='group' aria-label='Acciones de la venta'>
-                  {/* Secondary actions on one aligned row; the primary action below, full width. */}
-                  <div className={styles.saleActionsRow}>
-                    <div className={`${styles['content__action-button']} ${styles.saleActionIcon}`}>
-                      <Button
-                        primary={false}
-                        disabled={!data?.PRODUCT?.length || isSubmittingSale}
-                        onClick={handleRemoveAllProducts}
-                        title='Vaciar carrito'
-                        iconName='IconDelete'
-                        iconSize={18}
-                        styles={CENTERED_CONTENT}
-                      >
-                        {null}
-                      </Button>
+                  <CollapsiblePanel label='acciones secundarias de la venta' storageKey={salePanelStorageKey}>
+                    <div className={styles.saleDetails}>
+                      <SaleOverview
+                        overview={saleOverview}
+                        lines={data?.PRODUCT?.length ?? 0}
+                        units={Number(data?.counter ?? 0)}
+                        paymentMethod={paymentMethods.find(method => method.id === data?.payId)?.name ?? null}
+                        discountType={data?.discountType ?? 'PERCENT'}
+                        discountPercent={Number(data?.discountPercent ?? 0)}
+                        discountAmount={Number(data?.discountAmount ?? 0)}
+                      />
+                      {/* Secondary actions on one aligned row; the primary action below, full width. */}
+                      <div className={styles.saleActionsRow}>
+                        <div className={`${styles['content__action-button']} ${styles.saleActionIcon}`}>
+                          <Button
+                            primary={false}
+                            disabled={!data?.PRODUCT?.length || isSubmittingSale}
+                            onClick={handleRemoveAllProducts}
+                            title='Vaciar carrito'
+                            iconName='IconDelete'
+                            iconSize={18}
+                            styles={CENTERED_CONTENT}
+                          >
+                            {null}
+                          </Button>
+                        </div>
+                        <div className={styles['content__action-button']}>
+                          <Button
+                            primary={false}
+                            disabled={!isPendingOrdersReady || !data?.PRODUCT?.length || isSubmittingSale}
+                            title='Guarda esta venta para retomarla después'
+                            iconName='IconHistory'
+                            iconSize={16}
+                            styles={CENTERED_CONTENT}
+                            onClick={() => {
+                              handleSavePendingOrder({
+                                name: client?.clientName,
+                                document: client?.ccClient,
+                                phone: client?.clientNumber,
+                                address: client?.ClientAddress
+                              })
+                            }}
+                          >
+                            Poner en espera
+                          </Button>
+                        </div>
+                        <div className={styles['content__action-button']}>
+                          <Button
+                            primary={false}
+                            disabled={!isPendingOrdersReady || pendingOrdersCount === 0}
+                            onClick={handleOpenPendingOrders}
+                            title='Ver las ventas en espera'
+                            iconName='IconListBullet'
+                            iconSize={16}
+                            styles={CENTERED_CONTENT}
+                          >
+                            <span className={styles.saleActionLabel}>
+                              En espera
+                              <span className={`${styles.saleActionCount} ${pendingOrdersCount > 0 ? styles.saleActionCountActive : ''}`} aria-label={`${pendingOrdersCount} ventas en espera`}>
+                                {pendingOrdersCount > 99 ? '99+' : pendingOrdersCount}
+                              </span>
+                            </span>
+                          </Button>
+                        </div>
+                      </div>
                     </div>
-                    <div className={styles['content__action-button']}>
-                      <Button
-                        primary={false}
-                        disabled={!isPendingOrdersReady || !data?.PRODUCT?.length || isSubmittingSale}
-                        title='Guarda esta venta para retomarla después'
-                        iconName='IconHistory'
-                        iconSize={16}
-                        styles={CENTERED_CONTENT}
-                        onClick={() => {
-                          handleSavePendingOrder({
-                            name: client?.clientName,
-                            document: client?.ccClient,
-                            phone: client?.clientNumber,
-                            address: client?.ClientAddress
-                          })
-                        }}
-                      >
-                        Poner en espera
-                      </Button>
-                    </div>
-                    <div className={styles['content__action-button']}>
-                      <Button
-                        primary={false}
-                        disabled={!isPendingOrdersReady || pendingOrdersCount === 0}
-                        onClick={handleOpenPendingOrders}
-                        title='Ver las ventas en espera'
-                        iconName='IconListBullet'
-                        iconSize={16}
-                        styles={CENTERED_CONTENT}
-                      >
-                        {`En espera (${pendingOrdersCount})`}
-                      </Button>
-                    </div>
-                  </div>
+                  </CollapsiblePanel>
                   <div className={`${styles['content__action-button']} ${styles.saleActionPrimary} ${onSendToTable !== undefined ? styles.saleActionPrimaryWithTable : ''}`}>
                     {onSendToTable !== undefined && (
                       <Button
@@ -1280,7 +1486,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                       primary
                       disabled={!data?.PRODUCT?.length || isSubmittingSale}
                       onClick={handleOpenAside}
-                      title={!data?.PRODUCT?.length ? 'Agrega productos para cobrar' : 'Cobrar'}
+                      title={!data?.PRODUCT?.length ? 'Agrega productos para cobrar' : keyboardShortcuts ? `Cobrar (${POS_SHORTCUTS.checkout})` : 'Cobrar'}
                       iconName={data?.PRODUCT?.length ? 'IconCashRegister' : undefined}
                       iconSize={20}
                       styles={CENTERED_CONTENT}
@@ -1324,6 +1530,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
         requiredAction={requiredAction}
         onReturnToCart={onReturnToCart}
         onCashReceivedChange={onCashReceivedChange}
+        authorizationReference={authorizationReference}
         handleChange={handleChange as any}
         errors={errors}
         dispatch={dispatch}
@@ -1359,14 +1566,16 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
         onRetry={commitmentsLocator?.onRetry}
         onReleaseAnomalies={commitmentsLocator?.onReleaseAnomalies}
         tableHref={tableHref}
-        onOpenPending={() => {
+        onOpenPending={orderId => {
           handleHideCommitments()
-          handleOpenPendingOrders()
+          setPendingOrderTarget(orderId)
+          setShowPendingOrders(true)
         }}
       />
 
       <PendingOrdersManager
         show={showPendingOrders}
+        initialOrderId={pendingOrderTarget}
         onHide={() => {
           setShowPendingOrders(false)
         }}
@@ -1406,6 +1615,8 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
       useScroll
       size={MODAL_SIZES.large}
       header
+      headerContent={collapsedHeaderTools}
+      headerSplit={headerDividerPosition.__0}
       footer={false}
       height='100vh'
       borderRadius='0'

@@ -23,6 +23,11 @@ interface ProductsSalesProps {
    * carrito, se le aplica la clase de animación. Vacío = sin resaltado.
    */
   highlightedPid?: string
+  /**
+   * Catálogo vigente. La línea del carrito guarda una copia del producto; la imagen se toma
+   * de aquí para que un cambio de portada se vea también en la venta (solo presentación).
+   */
+  catalog?: ReadonlyArray<{ pId?: string | null, ProImage?: string | null }>
 }
 
 export const ProductsSales: React.FC<ProductsSalesProps> = ({
@@ -35,8 +40,13 @@ export const ProductsSales: React.FC<ProductsSalesProps> = ({
   handleFreeProducts,
   handleAddProduct,
   numberFormat,
-  highlightedPid = ''
+  highlightedPid = '',
+  catalog = []
 }) => {
+  const catalogImages = new Map<string, string>()
+  for (const item of catalog) {
+    if (item?.pId != null && typeof item.ProImage === 'string' && item.ProImage !== '') catalogImages.set(String(item.pId), item.ProImage)
+  }
   return <>
 
 {Array.isArray(data?.PRODUCT) && data.PRODUCT.length > 0
@@ -259,7 +269,7 @@ export const ProductsSales: React.FC<ProductsSalesProps> = ({
               ProDescription={product.ProDescription}
               plainPrice={ProPrice}
               ProDescuento={product.ProDescuento}
-              ProImage={product.ProImage}
+              ProImage={catalogImages.get(String(product.pId)) ?? product.ProImage}
               ProPrice={numberFormat(ProPrice)}
               discount={
                 numberFormat(product.ProDescuento) ?? 0

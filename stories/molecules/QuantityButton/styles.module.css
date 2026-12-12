@@ -161,7 +161,6 @@
   background: var(--color-neutral-gray-silver, #f5f5f5);
 }
 
-.marmita-counter__input:focus-visible {
-  background: var(--color-base-white, #fff);
-  border-color: var(--color-primary-red, #ea1d2c);
+.editableCounter:focus-within {
+  outline: var(--quantity-focus-outline, 2px solid var(--color-primary-red, #ea1d2c));
 }

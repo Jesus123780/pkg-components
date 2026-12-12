@@ -100,3 +100,58 @@
     outline: 3px solid var(--color-primary-red);
     outline-offset: 2px;
 }
+
+/* ---------- layout="grid" ---------- */
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr));
+    gap: 8px;
+    width: 100%;
+}
+
+.gridMethod {
+    display: grid;
+    grid-template-columns: 28px 1fr 16px;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-neutral-gray-silver, #e2e2e2);
+    border-radius: 8px;
+    background: var(--color-background-white, #fff);
+    color: var(--color-text-black, #282828);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.25;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.gridMethod:hover { border-color: var(--color-text-gray-light, #6b6b6b); }
+
+.gridMethod:focus-visible {
+    outline: 3px solid var(--color-primary-red);
+    outline-offset: 2px;
+}
+
+.gridSelected {
+    border-color: var(--color-primary-red);
+    box-shadow: inset 0 0 0 1px var(--color-primary-red);
+    font-weight: 700;
+}
+
+.gridLabel {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.gridCheck {
+    display: flex;
+    color: var(--color-primary-red);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gridMethod { transition: none; }
+}

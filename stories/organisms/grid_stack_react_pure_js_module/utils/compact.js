@@ -107,5 +107,5 @@ export const moveItem = (item, newX, newY, layout = [], cols = 12) => {
 
 export default {
   moveItem,
-  pushCollidingItems,
+  pushCollidingItems
 }

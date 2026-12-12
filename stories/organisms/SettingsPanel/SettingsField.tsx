@@ -74,6 +74,14 @@ export const SettingsField: React.FC<SettingsFieldProps> = ({
     if (next !== (value ?? '')) onChange(field.key, next)
   }
 
+  /**
+   * Controles discretos: solo guarda si el valor difiere del guardado. Evita escrituras fantasma
+   * (p. ej. React 19 re-emite `change` al hidratar un control que el navegador restauró).
+   */
+  const commitDiscrete = (next: string): void => {
+    if (next !== (value == null ? '' : String(value))) onChange(field.key, next)
+  }
+
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
     if (event.key === 'Enter') event.currentTarget.blur()
     if (event.key === 'Escape') {
@@ -98,12 +106,19 @@ export const SettingsField: React.FC<SettingsFieldProps> = ({
       case 'select':
         return (
           <select
+            autoComplete='off'
             className={styles.input}
             disabled={disabled}
             id={id}
-            onChange={(event) => onChange(field.key, event.target.value)}
+            onChange={(event) => commitDiscrete(event.target.value)}
             value={value == null ? '' : String(value)}
           >
+            {/* Sin valor guardado: opción vacía para no simular la primera opción como elegida. */}
+            {field.placeholder != null && (value == null || value === '') && (
+              <option disabled value=''>
+                {field.placeholder}
+              </option>
+            )}
             {(field.options ?? []).map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
@@ -138,10 +153,11 @@ export const SettingsField: React.FC<SettingsFieldProps> = ({
       case 'color':
         return (
           <input
+            autoComplete='off'
             className={styles.color}
             disabled={disabled}
             id={id}
-            onChange={(event) => onChange(field.key, event.target.value)}
+            onChange={(event) => commitDiscrete(event.target.value)}
             type='color'
             value={typeof value === 'string' && value ? value : '#000000'}
           />
@@ -150,10 +166,11 @@ export const SettingsField: React.FC<SettingsFieldProps> = ({
       case 'time':
         return (
           <input
+            autoComplete='off'
             className={styles.input}
             disabled={disabled}
             id={id}
-            onChange={(event) => onChange(field.key, event.target.value)}
+            onChange={(event) => commitDiscrete(event.target.value)}
             type='time'
             value={value == null ? '' : String(value)}
           />
@@ -180,6 +197,7 @@ export const SettingsField: React.FC<SettingsFieldProps> = ({
         return (
           <div className={styles.inputWrap}>
             <input
+              autoComplete='off'
               className={styles.input}
               disabled={disabled}
               id={id}
@@ -210,7 +228,12 @@ export const SettingsField: React.FC<SettingsFieldProps> = ({
           {field.label}
           {customized && <span aria-hidden='true' className={styles.customDot} title='Personalizado' />}
         </label>
-        {field.description && <p className={styles.description}>{field.description}</p>}
+        {(field.description || field.descriptionLink) && (
+          <p className={styles.description}>
+            {field.description}
+            {field.descriptionLink && <>{field.description ? ' ' : ''}<a href={field.descriptionLink.href}>{field.descriptionLink.label}</a></>}
+          </p>
+        )}
       </div>
       <div className={styles.control}>
         {renderControl()}

@@ -41,6 +41,29 @@ export interface SearchBarProps {
    * Optional maxLength for the input
    */
   maxLength?: number
+  /** Controlled value. When omitted, the component keeps its own state. */
+  value?: string
+  /** id of the input, so an external <label htmlFor> can name it. */
+  inputId?: string
+  /** id of the form, so a submit button outside it can target it with the `form` attribute. */
+  formId?: string
+  /**
+   * Accessible name when no visible label is linked. Defaults to the placeholder,
+   * except when `inputId` is given: then an external <label htmlFor> names the input.
+   */
+  ariaLabel?: string
+  /** Accessible name of the search landmark (the form). */
+  formAriaLabel?: string
+  /** Atajo de teclado que enfoca el campo (aria-keyshortcuts), p. ej. 'F2'. */
+  ariaKeyShortcuts?: string
+  required?: boolean
+  disabled?: boolean
+  /** Replaces the magnifier with a spinner while a query is in progress. */
+  loading?: boolean
+  /** When provided, a clear button appears while the field has text. */
+  onClear?: () => void
+  /** Accessible name of the clear button. */
+  clearLabel?: string
 }
 
 /**
@@ -56,9 +79,22 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   margin = '0',
   handleChange = () => { },
   handleSubmit = () => { },
-  maxLength
+  maxLength,
+  value,
+  inputId,
+  formId,
+  ariaLabel,
+  formAriaLabel = 'search form',
+  ariaKeyShortcuts,
+  required,
+  disabled,
+  loading = false,
+  onClear,
+  clearLabel = 'Limpiar búsqueda'
 }) => {
-  const [searchQuery, setSearchQuery] = useState<string>('')
+  const [internalQuery, setInternalQuery] = useState<string>('')
+  const isControlled = value !== undefined
+  const searchQuery = isControlled ? value : internalQuery
 
   const safeCallChange = (value: string, event?: React.ChangeEvent<HTMLInputElement>) => {
     try {
@@ -81,9 +117,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   }
 
   const onInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const value = String(event?.target?.value ?? '')
-    setSearchQuery(value)
-    safeCallChange(value, event)
+    const next = String(event?.target?.value ?? '')
+    if (!isControlled) setInternalQuery(next)
+    safeCallChange(next, event)
   }
 
   const onFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -102,20 +138,22 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     // values are sanitized by casting to string
     // Note: keep inline minimal; visual theming should rely on tokens/variables in the app root.
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
+    // @ts-expect-error
     ['--sb-bg' as any]: backgroundColor || undefined,
-    // @ts-ignore
+    // @ts-expect-error
     ['--sb-border' as any]: border || undefined
-    // @ts-ignore
+    // @ts-expect-error
   }
 
   return (
     <form
+      aria-busy={loading}
+      id={formId}
       onSubmit={onFormSubmit}
       className={styles['search-bar__form']}
       role="search"
       style={containerStyle}
-      aria-label="search form"
+      aria-label={formAriaLabel}
     >
       <div
         className={styles['search-bar__container']}
@@ -123,25 +161,41 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         style={{}}
       >
         <span className={styles['search-icon']} aria-hidden="true">
-          <Icon
-            icon='IconSearch'
-            color={getGlobalStyle('--color-icons-primary')}
-            size={20}
-          />
+          {loading
+            ? <span className={styles['search-spinner']} />
+            : <Icon
+                icon='IconSearch'
+                color={getGlobalStyle('--color-icons-primary')}
+                size={20}
+              />}
         </span>
 
         <input
+          id={inputId}
           className={styles['search-input']}
           onChange={onInputChange}
           placeholder={String(placeholder ?? '')}
           type="text"
           value={searchQuery}
-          aria-label={String(placeholder ?? 'search')}
+          aria-label={ariaLabel ?? (inputId === undefined ? String(placeholder ?? 'search') : undefined)}
+          aria-keyshortcuts={ariaKeyShortcuts}
           maxLength={maxLength}
           autoComplete="off"
+          required={required}
+          disabled={disabled}
         />
+        {onClear !== undefined && searchQuery !== '' && (
+          <button
+            aria-label={clearLabel}
+            className={styles['search-clear']}
+            disabled={disabled}
+            onClick={onClear}
+            type="button"
+          >
+            <Icon icon='IconCancel' color={getGlobalStyle('--color-icons-gray')} size={14} />
+          </button>
+        )}
       </div>
     </form>
   )
 }
-

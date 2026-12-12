@@ -42,18 +42,6 @@
   gap: 0.25rem;
 }
 
-.customInput {
-  padding: 0.5rem 0.625rem;
-  border-radius: 8px;
-  border: 1px solid #cfcfcf;
-  font-size: 0.875rem;
-}
-
-.customInput:focus {
-  outline: none;
-  border-color: #000;
-}
-
 .icon-wrapper {
   align-items: center;
   display: flex;

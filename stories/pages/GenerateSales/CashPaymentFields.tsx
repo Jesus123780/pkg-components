@@ -5,7 +5,7 @@ import styles from './CashPaymentFields.module.css'
 import { getGlobalStyle } from '../../../helpers'
 import { Icon } from '../../atoms'
 import { numberFormat } from '../../../utils'
-import { getCurrencySymbol, getNumberSeparators } from '../../../utils/numberLocale'
+import { getCurrencySymbol, getNumberCurrency, getNumberSeparators, isNumberCurrency, type NumberCurrency } from '../../../utils/numberLocale'
 
 // Structural UI contract: no dependency between pkg-components and pkg-hook.
 export interface CashCheckoutView {
@@ -46,14 +46,34 @@ const shortMoney = {
   format: (value: number): string => String(numberFormat(value, { style: 'currency', minimumFractionDigits: 0, maximumFractionDigits: 0 }))
 }
 
-/** Billetes/redondeos habituales por encima del total (COP), máximo `limit`. */
-export const suggestCashAmounts = (total: number, limit = 3): number[] => {
+/**
+ * Billetes y monedas por moneda (unidades mayores), del menor al mayor. Una moneda sin tabla no
+ * recibe sugerencias: nunca se proponen denominaciones de otra moneda (F-04).
+ */
+export const CASH_DENOMINATIONS: Readonly<Record<NumberCurrency, readonly number[]>> = Object.freeze({
+  COP: [1000, 2000, 5000, 10000, 20000, 50000, 100000],
+  USD: [1, 5, 10, 20, 50, 100],
+  EUR: [1, 2, 5, 10, 20, 50, 100, 200],
+  MXN: [10, 20, 50, 100, 200, 500, 1000],
+  PEN: [1, 2, 5, 10, 20, 50, 100, 200]
+})
+
+/**
+ * Montos de efectivo probables por encima del total: el total redondeado hacia arriba a cada
+ * denominación de la moneda activa, sin repetidos, máximo `limit`. Aritmética en centavos enteros.
+ * @param total total a cobrar (unidades mayores)
+ * @param limit máximo de sugerencias
+ * @param currency moneda; por defecto la global (`setNumberCurrency`)
+ */
+export const suggestCashAmounts = (total: number, limit = 3, currency: string = getNumberCurrency()): number[] => {
   if (!Number.isFinite(total) || total <= 0) return []
-  const steps = [1000, 2000, 5000, 10000, 20000, 50000, 100000]
+  const steps = isNumberCurrency(currency) ? CASH_DENOMINATIONS[currency] : []
+  const totalCents = Math.round(total * 100)
   const values = new Set<number>()
   for (const step of steps) {
-    const rounded = Math.ceil(total / step) * step
-    if (rounded > total) values.add(rounded)
+    const stepCents = Math.round(step * 100)
+    const rounded = Math.ceil(totalCents / stepCents) * stepCents
+    if (rounded > totalCents) values.add(rounded / 100)
   }
   return Array.from(values).sort((a, b) => a - b).slice(0, limit)
 }

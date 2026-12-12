@@ -5,9 +5,9 @@ import {
   Icon,
   Text
 } from '../../atoms'
-import { getGlobalStyle } from '../../../utils'
+import { PercentBadge } from '../../molecules'
+import { getGlobalStyle, numberFormat } from '../../../utils'
 import styles from './styles.module.css'
-import { numberFormat } from '../../../utils'
 
 interface HeaderInfoProps {
   client: {
@@ -101,14 +101,7 @@ export const HeaderInfo: React.FC<HeaderInfoProps> = ({
               {hasDiscount && (
                 <div className={styles['header-info__discount']}>
                   {discountPercent > 0 && (
-                    <span className={styles['header-info__discount-badge']}>
-                      <Icon
-                        icon='IconPromo'
-                        size={10}
-                        color={getGlobalStyle('--color-text-white')}
-                      />
-                      {discountPercent}%
-                    </span>
+                    <PercentBadge percentOverride={-discountPercent} precision={0} size='small' showSign={false} />
                   )}
                   {discountAmount > 0 && (
                     <span className={styles['header-info__discount-amount']}>

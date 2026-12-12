@@ -234,12 +234,6 @@
   overflow-wrap: anywhere;
 }
 
-.contentCard-flex,
-.contentCardFlex {
-  display: flex;
-  align-items: center;
-}
-
 /* Dispositivos táctiles: mostrar acciones sin depender del hover */
 @media (hover: none) {
   .contentCard__actions {

@@ -97,7 +97,7 @@ const decisions = {
       overline: brand.overline,
       selection: brand.selection,
       pink: brand.sweetPink,
-      success: brand.pigmentGreen,
+      success: brand.pigmentGreen
     },
     icons: {
       primary: brand.alizarinCrimson,
@@ -115,7 +115,7 @@ const decisions = {
     sans: fontFamily.sans,
     regular: fontFamily.regular,
     medium: fontFamily.medium,
-    bold: fontFamily.bold,
+    bold: fontFamily.bold
   },
   fontSize: {
     base: fontSize.base,
@@ -156,7 +156,7 @@ const decisions = {
     xs: fontSizeTitles.xs,
     sm: fontSizeTitles.sm,
     md: fontSizeTitles.md,
-    'md2': fontSizeTitles['md2'],
+    md2: fontSizeTitles.md2,
     lg: fontSizeTitles.lg,
     xl: fontSizeTitles.xl,
     '2xl': fontSizeTitles['2xl']
@@ -207,7 +207,7 @@ const decisions = {
     xl: boxShadow.xl,
     red_rose: boxShadow.redRose,
     red: boxShadow.red,
-    blue: boxShadow.blue,
+    blue: boxShadow.blue
   },
   filter: {
     none: filter.none,
@@ -243,8 +243,8 @@ const decisions = {
   },
   zIndex: {
     auto: zIndex.auto,
-    ['-2']: zIndex['-2'],
-    ['-1']: zIndex['-1'],
+    '-2': zIndex['-2'],
+    '-1': zIndex['-1'],
     0: zIndex['0'],
     5: zIndex['5'],
     10: zIndex['10'],
@@ -255,7 +255,7 @@ const decisions = {
     999: zIndex['999'],
     9999: zIndex['9999'],
     99999: zIndex['99999'],
-    ['high']: zIndex['high'],
+    high: zIndex.high,
     modal: zIndex.modal,
     toast: zIndex.toast
   }

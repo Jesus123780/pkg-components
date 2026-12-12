@@ -138,6 +138,12 @@
   color: #111827;
 }
 
+.suggestions li.selected {
+  background-color: #eef2ff;
+  color: #111827;
+  font-weight: 600;
+}
+
 .suggestions li:active {
   background-color: #e5e7eb;
 }

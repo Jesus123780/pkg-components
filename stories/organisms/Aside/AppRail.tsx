@@ -6,6 +6,7 @@ import clsx from 'clsx'
 
 import { Icon } from '../../atoms'
 import { getGlobalStyle } from '../../../utils'
+import { AsideBadgeView, badgeDescription, type AsideBadge } from './AsideBadge'
 import styles from './AppRail.module.css'
 
 export interface AppRailItem {
@@ -18,19 +19,23 @@ export interface AppRailItem {
   active?: boolean
   /** Atajo a mostrar en el tooltip (p. ej. "⌘K"). */
   shortcut?: string
+  /** Contador sobre el icono (p. ej. pedidos nuevos). */
+  badge?: AsideBadge
 }
 
 interface AppRailProps {
   items: AppRailItem[]
   /** Menú colapsado: muestra el botón para volver a abrir el panel. */
   collapsed: boolean
+  /** Resumen, sobre "Expandir menú", de los badges que el panel oculto no deja ver. */
+  collapsedBadge?: AsideBadge
   onTogglePanel: () => void
   connected: boolean
   /** Contenido inferior (avatar / menú de cuenta). */
   footer?: React.ReactNode
 }
 
-interface TipState { label: string, shortcut?: string, top: number, left: number }
+interface TipState { label: string, shortcut?: string, detail?: string, top: number, left: number }
 
 /**
  * Barra de accesos fijos a la izquierda del menú (estilo ChatGPT):
@@ -39,34 +44,42 @@ interface TipState { label: string, shortcut?: string, top: number, left: number
 export const AppRail: React.FC<AppRailProps> = ({
   items,
   collapsed,
+  collapsedBadge,
   onTogglePanel,
   connected,
   footer
 }) => {
   const [tip, setTip] = useState<TipState | null>(null)
 
-  const showTip = (label: string, shortcut?: string) => (event: React.SyntheticEvent<HTMLElement>): void => {
+  const showTip = (label: string, shortcut?: string, detail?: string) => (event: React.SyntheticEvent<HTMLElement>): void => {
     const rect = event.currentTarget.getBoundingClientRect()
-    setTip({ label, shortcut, top: rect.top + rect.height / 2, left: rect.right + 10 })
+    setTip({ label, shortcut, detail, top: rect.top + rect.height / 2, left: rect.right + 10 })
   }
   const hideTip = (): void => setTip(null)
 
   // El botón "Expandir" desaparece al abrir el panel: su tooltip no recibiría mouseleave.
   useEffect(() => { setTip(null) }, [collapsed])
 
+  const expandDetail = badgeDescription(collapsedBadge)
+
   const renderItem = (item: AppRailItem): React.ReactElement => {
+    const detail = badgeDescription(item.badge)
     const content = (
-      <Icon
-        icon={item.icon}
-        size={20}
-        color={getGlobalStyle(item.active === true ? '--color-primary-red' : '--color-icons-gray')}
-      />
+      <>
+        <Icon
+          icon={item.icon}
+          size={20}
+          color={getGlobalStyle(item.active === true ? '--color-primary-red' : '--color-icons-gray')}
+        />
+        {item.badge != null && detail !== '' && <AsideBadgeView badge={item.badge} placement='corner' />}
+      </>
     )
+    const name = item.shortcut != null ? `${item.label} (${item.shortcut})` : item.label
     const common = {
       className: clsx(styles.item, item.active === true && styles.active),
-      'aria-label': item.shortcut != null ? `${item.label} (${item.shortcut})` : item.label,
-      onMouseEnter: showTip(item.label, item.shortcut),
-      onFocus: showTip(item.label, item.shortcut),
+      'aria-label': detail !== '' ? `${name}, ${detail}` : name,
+      onMouseEnter: showTip(item.label, item.shortcut, detail),
+      onFocus: showTip(item.label, item.shortcut, detail),
       onMouseLeave: hideTip,
       onBlur: hideTip
     }
@@ -97,15 +110,16 @@ export const AppRail: React.FC<AppRailProps> = ({
             <button
               type='button'
               className={styles.item}
-              aria-label='Expandir menú'
+              aria-label={expandDetail !== '' ? `Expandir menú, ${expandDetail}` : 'Expandir menú'}
               aria-expanded={false}
               onClick={() => { hideTip(); onTogglePanel() }}
-              onMouseEnter={showTip('Expandir menú')}
-              onFocus={showTip('Expandir menú')}
+              onMouseEnter={showTip('Expandir menú', undefined, expandDetail)}
+              onFocus={showTip('Expandir menú', undefined, expandDetail)}
               onMouseLeave={hideTip}
               onBlur={hideTip}
             >
-              <Icon icon='IconAside' size={20} color={getGlobalStyle('--color-icons-gray')} />
+              <Icon icon={collapsed ? 'IconSidebar' : 'IconAside'} size={25} color={getGlobalStyle('--color-icons-gray')} />
+              {collapsedBadge != null && expandDetail !== '' && <AsideBadgeView badge={collapsedBadge} placement='corner' />}
             </button>
             <span className={styles.separator} role='separator' />
           </>
@@ -127,6 +141,7 @@ export const AppRail: React.FC<AppRailProps> = ({
       {tip != null && (
         <span className={styles.tooltip} style={{ top: tip.top, left: tip.left }} aria-hidden='true'>
           {tip.label}
+          {tip.detail != null && tip.detail !== '' && <span className={styles.tipDetail}>{tip.detail}</span>}
           {tip.shortcut != null && <kbd className={styles.kbd}>{tip.shortcut}</kbd>}
         </span>
       )}

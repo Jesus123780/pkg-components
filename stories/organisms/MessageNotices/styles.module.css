@@ -1,0 +1,138 @@
+.stack {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: var(--z-index-99999, 99999);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-neutral-gray, #e4e4e7);
+  border-left: 3px solid #25d366;
+  border-radius: 10px;
+  background: var(--color-neutral-white, #fff);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  pointer-events: auto;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e7f6ec;
+  color: #128c4a;
+}
+
+.who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sender {
+  overflow: hidden;
+  font-family: PFont-Bold, 'Nunito Sans', system-ui, sans-serif;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  font-size: 12px;
+  color: var(--color-text-gray-dark, #656565);
+}
+
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-gray-dark, #656565);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--color-neutral-gray-light, #f5f5f5);
+}
+
+.close:focus-visible,
+.saleButton:focus-visible {
+  outline: 2px solid var(--color-text-primary, #ea1d2c);
+  outline-offset: 2px;
+}
+
+.text {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.sale {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--color-neutral-gray-light, #f5f5f5);
+}
+
+.saleText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.saleText strong {
+  font-size: 13px;
+}
+
+.saleButton {
+  flex: none;
+  width: auto;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 999px;
+  background: var(--color-primary-red, #ea1d2c);
+  color: var(--color-neutral-white, #fff);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.saleMuted {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-gray-dark, #656565);
+}

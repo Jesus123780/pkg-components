@@ -74,7 +74,7 @@ export const PdfSalesInvoice: React.FC<PdfSalesInvoiceProps> = ({
     clientNumber: null
   }
   console.log(clientNumber)
-  const qrDataURL = generateQRCodeImage(urlStore)
+  const qrDataURL = generateQRCodeImage(String(urlStore))
 
   return (
     <PdfContainerDownload>

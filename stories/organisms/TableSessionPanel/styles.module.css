@@ -212,6 +212,8 @@
 
 /* Single action on its row spans both columns. */
 .actions > :only-child, .actions > .primary:nth-last-child(2):first-child { grid-column: auto; }
+/* Cuenta sin productos: "Agregar productos" queda solo y ocupa todo el ancho. */
+.actions > .primary:only-child { grid-column: 1 / -1; }
 
 /* ---------- Tools: three equal tiles ---------- */
 .tools {
@@ -288,6 +290,9 @@
 }
 
 .empty p { margin: 0; }
+/* EmptyData (ilustración + título): se ajusta al ancho del panel. */
+.emptyData { min-width: 0; padding: var(--spacing-lg) 0; text-align: center; }
+.emptyData svg { max-width: 100%; height: auto; }
 
 .order {
   border: 1px solid var(--color-neutral-gray);
@@ -316,53 +321,8 @@
 
 .lines { margin: 0; padding: 0; list-style: none; }
 
-/* qty | details | total | action — fixed columns so every line aligns. */
-.line {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto 28px;
-  align-items: start;
-  gap: var(--spacing-md);
-  width: auto;
-  padding: var(--spacing-md);
-}
-
-.line + .line { border-top: 1px solid var(--color-neutral-gray-light); }
-
-.qty {
-  display: grid;
-  place-items: center;
-  height: 24px;
-  border-radius: 6px;
-  background: var(--color-background-primary-light);
-  color: var(--color-text-primary);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-bold);
-  font-variant-numeric: tabular-nums;
-}
-
-.lineBody { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-
-.lineName {
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-medium);
-  line-height: 1.3;
-  color: var(--color-text-black);
-}
-
-.lineUnit, .lineDetail { font-size: var(--font-size-xs); color: var(--color-text-gray-light); }
-.lineComment { font-size: var(--font-size-xs); font-style: italic; color: var(--color-text-warning); }
-
-.lineTotal {
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-semibold);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  color: var(--color-text-black);
-}
-
 .lineConfirm { grid-column: 1 / -1; }
 
-.voided .lineName, .voided .lineTotal, .voided .qty, .voided .lineUnit { text-decoration: line-through; opacity: 0.5; }
 
 .iconButton {
   display: grid;
@@ -496,3 +456,39 @@
 
 /* Destino de foco tras quitar una mesa del grupo: sin contorno de foco propio (no es interactivo). */
 .tools:focus { outline: none; }
+
+/* ---------- Search in the tab, shortcuts ---------- */
+.lineSearch {
+  display: flex; align-items: center; gap: 6px;
+  min-height: 38px; margin-bottom: var(--spacing-sm); padding: 0 10px;
+  border: 1px solid var(--color-neutral-gray); border-radius: var(--border-radius-xs, 8px);
+  background: var(--color-base-white);
+  color: var(--color-text-gray-light);
+}
+.lineSearch:focus-within { border-color: var(--color-secondary-blue); }
+.lineSearch input {
+  flex: 1; min-width: 0; width: auto;
+  border: 0; outline: 0; background: transparent;
+  font: inherit; font-size: var(--font-size-sm); color: var(--color-text-black);
+}
+.kbd {
+  display: inline-grid; place-items: center;
+  min-width: 18px; height: 18px; padding: 0 4px;
+  border: 1px solid currentColor; border-radius: 4px;
+  font-family: var(--font-family-mono, ui-monospace, monospace);
+  font-size: 10px; font-weight: 600; line-height: 1;
+  opacity: .65;
+}
+.shortcuts {
+  /* Último bloque: se ancla al fondo del panel cuando sobra alto. */
+  margin: auto 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-gray-light);
+  line-height: 1.9;
+}
+.shortcuts .kbd { margin: 0 2px; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (hover: none) { .kbd, .shortcuts { display: none; } }
+
+/* The panel scrolls as a whole: its blocks keep their natural height. */
+.panel > * { flex-shrink: 0; }

@@ -16,14 +16,49 @@ module.exports = {
                 "storybook/hierarchy-separator": "error",
                 "storybook/default-exports": "off"
             }
+        },
+        {
+            // Storybook examples contain inferred callbacks and dynamic args.
+            // Keep correctness rules, while avoiding application-level typing rules here.
+            "files": ["stories/**/*.stories.tsx"],
+            "rules": {
+                "@typescript-eslint/consistent-type-assertions": "off",
+                "@typescript-eslint/explicit-function-return-type": "off",
+                "@typescript-eslint/no-unsafe-argument": "off"
+            }
+        },
+        {
+            // These files are CommonJS build data/scripts and remain runtime JS.
+            "files": ["scripts/**/*.js", "increment-version.js"],
+            "rules": {
+                "@typescript-eslint/explicit-function-return-type": "off",
+                "@typescript-eslint/no-var-requires": "off"
+            }
+        },
+        {
+            // This GridStack module is JavaScript-first; TS type-aware rules cannot infer its JSDoc.
+            "files": ["stories/organisms/grid_stack_react_pure_js_module/**/*.js"],
+            "rules": {
+                "@typescript-eslint/explicit-function-return-type": "off",
+                "@typescript-eslint/no-unsafe-argument": "off",
+                "@typescript-eslint/prefer-nullish-coalescing": "off",
+                "@typescript-eslint/prefer-optional-chain": "off",
+                "@typescript-eslint/strict-boolean-expressions": "off"
+            }
         }
     ],
     "parserOptions": {
         "ecmaVersion": "latest",
-        "sourceType": "module"
+        "sourceType": "module",
+        // Keep the compiler used by the components until the lint preset is migrated.
+        "warnOnUnsupportedTypeScriptVersion": false
+    },
+    "settings": {
+        "react": { "version": "detect" }
     },
     "plugins": [
-        "react"
+        "react",
+        "storybook"
     ],
     "rules": {
         // Its autofix adds `async` to callbacks such as useMemo or render helpers, turning

@@ -1,0 +1,24 @@
+import React from 'react'
+import { type Meta, type StoryObj } from '@storybook/react'
+import { ActionList, ActionListItem } from './index'
+
+const meta = {
+  title: 'molecules/ActionList',
+  component: ActionList,
+  args: { label: 'Acciones de WhatsApp', title: 'Acciones', children: null }
+} satisfies Meta<typeof ActionList>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const ConAccionDestructiva: Story = {
+  name: 'Con acción destructiva',
+  render: args => (
+    <div style={{ maxWidth: 360 }}>
+      <ActionList {...args}>
+        <ActionListItem icon='IconPlusUser' label='Importar contactos como clientes' description='Tú eliges cuáles; los que ya son clientes no se modifican.' onClick={() => undefined} />
+        <ActionListItem icon='IconLogout' tone='danger' label='Desvincular WhatsApp' description='Cierra la sesión y borra las credenciales de este equipo.' onClick={() => undefined} />
+      </ActionList>
+    </div>
+  )
+}

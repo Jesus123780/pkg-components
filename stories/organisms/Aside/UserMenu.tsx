@@ -45,7 +45,8 @@ export interface UserMenuProps {
   user: AsideUser
   /** Solo muestra el círculo (menú colapsado). */
   compact?: boolean
-  settingsHref?: string
+  /** `null` hides "Configuración" (the role has nothing to configure). */
+  settingsHref?: string | null
   profileHref?: string
   onLogout?: () => void | Promise<void>
   /** Comercios/cuentas para el submenú lateral (estilo "cambiar de cuenta"). */
@@ -220,7 +221,6 @@ export const UserMenu: React.FC<UserMenuProps> = ({
     }
   }, [open, position])
 
-
   const openAccounts = (focusFirst = false): void => {
     setAccountsOpen(true)
     if (focusFirst) {
@@ -235,7 +235,6 @@ export const UserMenu: React.FC<UserMenuProps> = ({
     if (option.selected === true) return
     onSelectAccount?.(option.value)
   }
-
 
   const renderAvatar = (size: 'md' | 'lg' = 'md'): React.ReactElement => (
     <span className={clsx(styles.avatar, size === 'lg' && styles.avatarLg)} aria-hidden='true'>
@@ -415,16 +414,18 @@ export const UserMenu: React.FC<UserMenuProps> = ({
             <Text customSize='0.875rem'>Perfil</Text>
           </Link>
         )}
-        <Link
-          href={settingsHref}
-          role='menuitem'
-          className={styles.item}
-          onClick={() => closeAll()}
-          onMouseEnter={() => setAccountsOpen(false)}
-        >
-          <span className={styles.itemIcon}><Icon icon='IconConfig' size={18} /></span>
-          <Text customSize='0.875rem'>Configuración</Text>
-        </Link>
+        {settingsHref != null && (
+          <Link
+            href={settingsHref}
+            role='menuitem'
+            className={styles.item}
+            onClick={() => closeAll()}
+            onMouseEnter={() => setAccountsOpen(false)}
+          >
+            <span className={styles.itemIcon}><Icon icon='IconConfig' size={18} /></span>
+            <Text customSize='0.875rem'>Configuración</Text>
+          </Link>
+        )}
 
         {onLogout != null && (
           <>

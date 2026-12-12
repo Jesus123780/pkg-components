@@ -6,7 +6,8 @@ import {
   NewSelect,
   type Methods,
   OrderDiscount,
-  LateralModal
+  LateralModal,
+  InputHooks
 } from '../../molecules'
 
 import {
@@ -54,6 +55,8 @@ interface AsideProps {
   requiredAction?: CheckoutAction
   onReturnToCart?: () => void
   onCashReceivedChange?: (value: string, mode?: 'manual' | 'exact') => void
+  /** PAY-5: referencia de autorización (datáfono/transferencia); opcional, se ofrece en tarjeta/transferencia. */
+  authorizationReference?: AuthorizationReferenceView
   dataClientes?: any[]
 
   client?: {
@@ -96,6 +99,16 @@ interface AsideProps {
   dispatch?: React.Dispatch<any>
 }
 
+/** Hasta este número de medios de pago caben en grilla (2×2); con más, carrusel. */
+const PAYMENT_GRID_MAX = 4
+
+export interface AuthorizationReferenceView {
+  value: string
+  /** Se muestra el campo (tarjeta/transferencia). Nunca bloquea: la referencia es opcional. */
+  visible: boolean
+  onChange: (value: string) => void
+}
+
 export const AsideSales: React.FC<AsideProps> = ({
   openAside = false,
   disabled,
@@ -121,6 +134,7 @@ export const AsideSales: React.FC<AsideProps> = ({
   requiredAction,
   onReturnToCart,
   onCashReceivedChange,
+  authorizationReference,
   storeTables = [],
   dataClientes = [],
   values = {
@@ -205,6 +219,27 @@ export const AsideSales: React.FC<AsideProps> = ({
   }
 
   const panelRef = React.useRef<HTMLDivElement>(null)
+  // Foco al abrir: el cobro pendiente primero; si no, el medio de pago elegido (o el primero).
+  // Al cerrar vuelve a quien abrió el checkout (botón Cobrar, atajo F4). WCAG 2.4.3.
+  const openerRef = React.useRef<HTMLElement | null>(null)
+  React.useEffect(() => {
+    if (!openAside) {
+      const opener = openerRef.current
+      openerRef.current = null
+      if (opener !== null && opener.isConnected) opener.focus({ preventScroll: true })
+      return
+    }
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const frame = window.requestAnimationFrame(() => {
+      const panel = panelRef.current
+      if (panel === null || panel.contains(document.activeElement)) return
+      const target = panel.querySelector<HTMLElement>('[data-checkout-target="recovery"] button:not([disabled])') ??
+        panel.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]') ??
+        panel.querySelector<HTMLElement>('[role="radio"]')
+      target?.focus({ preventScroll: true })
+    })
+    return () => { window.cancelAnimationFrame(frame) }
+  }, [openAside])
   const [highlightedTarget, setHighlightedTarget] = React.useState<string | null>(null)
   const highlightTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   React.useEffect(() => () => { if (highlightTimer.current) clearTimeout(highlightTimer.current) }, [])
@@ -300,6 +335,9 @@ export const AsideSales: React.FC<AsideProps> = ({
       tableInput.focus({ preventScroll: true })
     })
   }
+  const cashDisclosure = cashSection !== undefined && cashSection !== null && cashSection !== false
+    ? <div key='cash-session' {...targetProps('cash-session')}><CheckoutDisclosure title='Caja del turno' summary={cashSectionSummary} required={cashSectionRequired}>{cashSection}</CheckoutDisclosure></div>
+    : null
   const discountLabel = discountType === 'AMOUNT' && discountAmount > 0 ? 'Valor fijo aplicado' : discountPercent > 0 ? `${discountPercent}% aplicado` : 'Sin descuento'
   return (
     <>
@@ -319,156 +357,176 @@ export const AsideSales: React.FC<AsideProps> = ({
             <section className={styles.payment} aria-label='Medios de pago' {...targetProps('payment')}>
               <h3>Medio de pago</h3>
               <fieldset disabled={isSubmittingSale} className={styles.fields}>
-                <PaymentMethods dispatch={handlePaymentDispatch} methods={paymentMethods} payId={payId} />
+                <PaymentMethods layout={paymentMethods.length > PAYMENT_GRID_MAX ? 'carousel' : 'grid'} dispatch={handlePaymentDispatch} methods={paymentMethods} payId={payId} />
               </fieldset>
               {paymentMethods.length === 0 && <p className={styles.hint}>No hay medios de pago disponibles todavía.</p>}
+              {authorizationReference?.visible === true && (
+                <div className={styles.referenceField}>
+                  <InputHooks
+                    autoComplete='off'
+                    disabled={isSubmittingSale}
+                    name='authorizationReference'
+                    onChange={(event) => { authorizationReference.onChange(event.target.value) }}
+                    title='Referencia de autorización (opcional)'
+                    value={authorizationReference.value}
+                  />
+                </div>
+              )}
               {paymentSettingsSection}
             </section>
-            {cashSection && <div {...targetProps('cash-session')}><CheckoutDisclosure title='Caja del turno' summary={cashSectionSummary} required={cashSectionRequired}>{cashSection}</CheckoutDisclosure></div>}
-            <div {...targetProps('delivery')}><CheckoutDisclosure title='Entrega' summary={deliverySectionSummary ?? 'Configurar'} required={deliverySectionRequired}>
-              {deliverySection ?? (
-                <AmountInput
-                  allowDecimals
-                  decimalsLimit={2}
-                  allowNegativeValue={false}
-                  tabIndex={0}
-                  disabled={isSubmittingSale}
-                  label='Precio del domicilio'
-                  name='valueDelivery'
-                  onValueChange={(value) => {
-                    handleChange({
-                      target: {
-                        name: 'valueDelivery',
-                        value
-                      }
-                    })
-                  }}
-                  prefix={getCurrencySymbol()}
-                  value={values.valueDelivery}
-                />
-              )}
-            </CheckoutDisclosure></div>
-            <div className={styles.cashFields} {...targetProps('cash-received')}>
-              {cashRounding !== null && <CashRoundingNotice rounding={cashRounding} disabled={isSubmittingSale} />}
-              {cashCheckout && onCashReceivedChange
-                ? (
-                  <CashPaymentFields checkout={cashCheckout} onReceivedChange={onCashReceivedChange} disabled={isSubmittingSale} tabIndex={0} compact />
-                  )
-                : (
-                  <AmountInput
-                    key={resolvedKind === 'cash' ? 'change-cash' : 'change-disabled'}
-                    allowDecimals
-                    tabIndex={0}
-                    decimalsLimit={2}
-                    disabled={!canEditChange}
-                    label='Cambio'
-                    name='change'
-                    onValueChange={(value) => {
-                      if (!canEditChange) return
-                      handleChange({
-                        target: {
-                          name: 'change',
-                          value
-                        }
-                      })
-                    }}
-                    prefix={getCurrencySymbol()}
-                    value={resolvedKind === 'cash' ? (values.change ?? '') : ''}
-                  />
+            {/* F-06: la caja ya se ve en la cabecera del POS; aquí solo sube cuando bloquea el cobro.
+                Arreglo con key: el nodo se mueve sin remontarse (conserva monto escrito) y el orden DOM sigue
+                al visual (WCAG 1.3.2/2.4.3), a diferencia de CSS order. */}
+            {[
+              cashSectionRequired === true ? cashDisclosure : null,
+              <React.Fragment key='checkout-details'>
+                <div {...targetProps('delivery')}><CheckoutDisclosure title='Entrega' summary={deliverySectionSummary ?? 'Configurar'} required={deliverySectionRequired}>
+                  {deliverySection ?? (
+                    <AmountInput
+                      allowDecimals
+                      decimalsLimit={2}
+                      allowNegativeValue={false}
+                      tabIndex={0}
+                      disabled={isSubmittingSale}
+                      label='Precio del domicilio'
+                      name='valueDelivery'
+                      onValueChange={(value) => {
+                        handleChange({
+                          target: {
+                            name: 'valueDelivery',
+                            value
+                          }
+                        })
+                      }}
+                      prefix={getCurrencySymbol()}
+                      value={values.valueDelivery}
+                    />
                   )}
-            </div>
-            <CheckoutDisclosure title='Cliente y mesa' summary={customerSummary} completed={hasCustomer && hasTable}>
-              <fieldset ref={customerFieldsRef} className={styles.customerFields} disabled={isSubmittingSale}>
-                <div className={styles.selectionField} data-selection-field='cliId'>
-                  <div className={styles.selectionLabel}>
-                    <label htmlFor='cliId'>Cliente</label>
-                    <span className={hasCustomer ? styles.selectionCompleted : styles.optionalLabel}>
-                      {hasCustomer
-                        ? (<><Icon icon='IconMiniCheck' size={15} color={getGlobalStyle('--color-icons-success')} /><Text style={{ margin: getGlobalStyle('--spacing-md') }}>Seleccionado</Text></>)
-                        : 'Opcional'
-                      }
-                    </span>
-                  </div>
-                  <NewSelect
-                    id='cliId'
-                    name='cliId'
-                    ariaLabel='Selecciona un cliente'
-                    placeholder='Buscar cliente'
-                    tabIndex={0}
-                    disabled={isSubmittingSale}
-                    action={false}
-                    loading={loadingClients}
-                    optionName={['clientName', 'clientLastName']}
-                    options={dataClientes}
-                    canDelete
-                    autoSelectDefault={false}
-                    emptyMessage='No se encontraron clientes.'
-                    value={values.cliId ?? ''}
-                    handleClickAction={handleClickAction}
-                    onOpenChange={open => handleSelectorOpen('cliId', open)}
-                    onValueChange={(value, option) => {
-                      if (isSubmittingSale) return
-                      const next = String(value ?? '')
-                      handleChange({ target: { name: 'cliId', value: next } })
-                      if (option && next && next !== values.cliId) focusTableSelector()
-                    }}
-                  />
+                </CheckoutDisclosure></div>
+                <div className={styles.cashFields} {...targetProps('cash-received')}>
+                  {cashRounding !== null && <CashRoundingNotice rounding={cashRounding} disabled={isSubmittingSale} />}
+                  {cashCheckout && onCashReceivedChange
+                    ? (
+                      <CashPaymentFields checkout={cashCheckout} onReceivedChange={onCashReceivedChange} disabled={isSubmittingSale} tabIndex={0} compact />
+                      )
+                    : (
+                      <AmountInput
+                        key={resolvedKind === 'cash' ? 'change-cash' : 'change-disabled'}
+                        allowDecimals
+                        tabIndex={0}
+                        decimalsLimit={2}
+                        disabled={!canEditChange}
+                        label='Cambio'
+                        name='change'
+                        onValueChange={(value) => {
+                          if (!canEditChange) return
+                          handleChange({
+                            target: {
+                              name: 'change',
+                              value
+                            }
+                          })
+                        }}
+                        prefix={getCurrencySymbol()}
+                        value={resolvedKind === 'cash' ? (values.change ?? '') : ''}
+                      />
+                      )}
                 </div>
-                <div className={styles.selectionField} data-selection-field='tableId'>
-                  <div className={styles.selectionLabel}>
-                    <label htmlFor='tableId'>Mesa</label>
-                    <span className={hasTable ? styles.selectionCompleted : styles.optionalLabel}>{hasTable
-                      ? (<><Icon icon='IconMiniCheck' size={15} color={getGlobalStyle('--color-icons-success')} /><Text style={{ margin: getGlobalStyle('--spacing-md') }}>Seleccionado</Text></>)
-                      : 'Opcional'}
-                    </span>
-                  </div>
-                  <NewSelect
-                    id='tableId'
-                    name='tableId'
-                    ariaLabel='Selecciona una mesa'
-                    placeholder='Buscar mesa'
+                <CheckoutDisclosure title='Cliente y mesa' summary={customerSummary} completed={hasCustomer && hasTable}>
+                  <fieldset ref={customerFieldsRef} className={styles.customerFields} disabled={isSubmittingSale}>
+                    <div className={styles.selectionField} data-selection-field='cliId'>
+                      <div className={styles.selectionLabel}>
+                        <label htmlFor='cliId'>Cliente</label>
+                        <span className={hasCustomer ? styles.selectionCompleted : styles.optionalLabel}>
+                          {hasCustomer
+                            ? (<><Icon icon='IconMiniCheck' size={15} color={getGlobalStyle('--color-icons-success')} /><Text style={{ margin: getGlobalStyle('--spacing-md') }}>Seleccionado</Text></>)
+                            : 'Opcional'
+                          }
+                        </span>
+                      </div>
+                      <NewSelect
+                        id='cliId'
+                        name='cliId'
+                        ariaLabel='Selecciona un cliente'
+                        placeholder='Buscar cliente'
+                        tabIndex={0}
+                        disabled={isSubmittingSale}
+                        action={false}
+                        loading={loadingClients}
+                        optionName={['clientName', 'clientLastName']}
+                        options={dataClientes}
+                        canDelete
+                        autoSelectDefault={false}
+                        emptyMessage='No se encontraron clientes.'
+                        value={values.cliId ?? ''}
+                        handleClickAction={handleClickAction}
+                        onOpenChange={open => handleSelectorOpen('cliId', open)}
+                        onValueChange={(value, option) => {
+                          if (isSubmittingSale) return
+                          const next = String(value ?? '')
+                          handleChange({ target: { name: 'cliId', value: next } })
+                          if (option && next && next !== values.cliId) focusTableSelector()
+                        }}
+                      />
+                    </div>
+                    <div className={styles.selectionField} data-selection-field='tableId'>
+                      <div className={styles.selectionLabel}>
+                        <label htmlFor='tableId'>Mesa</label>
+                        <span className={hasTable ? styles.selectionCompleted : styles.optionalLabel}>{hasTable
+                          ? (<><Icon icon='IconMiniCheck' size={15} color={getGlobalStyle('--color-icons-success')} /><Text style={{ margin: getGlobalStyle('--spacing-md') }}>Seleccionado</Text></>)
+                          : 'Opcional'}
+                        </span>
+                      </div>
+                      <NewSelect
+                        id='tableId'
+                        name='tableId'
+                        ariaLabel='Selecciona una mesa'
+                        placeholder='Buscar mesa'
+                        tabIndex={0}
+                        disabled={isSubmittingSale}
+                        optionName='tableName'
+                        options={storeTables}
+                        value={values.tableId ?? ''}
+                        canDelete
+                        autoSelectDefault={false}
+                        emptyMessage='No hay mesas disponibles.'
+                        onOpenChange={open => handleSelectorOpen('tableId', open)}
+                        onValueChange={value => {
+                          if (isSubmittingSale) return
+                          handleChange({ target: { name: 'tableId', value: String(value ?? '') } })
+                        }}
+                      />
+                    </div>
+                    <p className={styles.selectionHint} role='status'>
+                      {hasCustomer && hasTable ? 'Cliente y mesa configurados.' : 'Puedes continuar sin seleccionar cliente o mesa.'}
+                    </p>
+                  </fieldset>
+                </CheckoutDisclosure>
+                <div {...targetProps('discount')}><CheckoutDisclosure title='Descuento' summary={discountLabel}>
+                  <OrderDiscount
+                    key={discountResetKey}
                     tabIndex={0}
+                    onChange={handleDiscount}
+                    canApplyDiscount={canApplyDiscount}
                     disabled={isSubmittingSale}
-                    optionName='tableName'
-                    options={storeTables}
-                    value={values.tableId ?? ''}
-                    canDelete
-                    autoSelectDefault={false}
-                    emptyMessage='No hay mesas disponibles.'
-                    onOpenChange={open => handleSelectorOpen('tableId', open)}
-                    onValueChange={value => {
-                      if (isSubmittingSale) return
-                      handleChange({ target: { name: 'tableId', value: String(value ?? '') } })
-                    }}
+                    discountType={discountType}
+                    discountPercent={discountPercent}
+                    discountAmount={discountAmount}
                   />
-                </div>
-                <p className={styles.selectionHint} role='status'>
-                  {hasCustomer && hasTable ? 'Cliente y mesa configurados.' : 'Puedes continuar sin seleccionar cliente o mesa.'}
-                </p>
-              </fieldset>
-            </CheckoutDisclosure>
-            <div {...targetProps('discount')}><CheckoutDisclosure title='Descuento' summary={discountLabel}>
-              <OrderDiscount
-                key={discountResetKey}
-                tabIndex={0}
-                onChange={handleDiscount}
-                canApplyDiscount={canApplyDiscount}
-                disabled={isSubmittingSale}
-                discountType={discountType}
-                discountPercent={discountPercent}
-                discountAmount={discountAmount}
-              />
-            </CheckoutDisclosure></div>
-            {financialNoticeSection}
+                </CheckoutDisclosure></div>
+                {financialNoticeSection}
+              </React.Fragment>,
+              cashSectionRequired !== true ? cashDisclosure : null
+            ]}
 
           </div>
           <footer className={styles.footer}>
             <div className={styles.footerAccounting}>
               <CheckoutAccountingSummary checkout={cashCheckout} accounting={accountingSummary} />
             </div>
-            <div className={styles.total}>
+            <div className={styles.total} role='group' aria-label='Total a cobrar en POS'>
               <span>Total a cobrar en POS</span>
-              <strong>{totalLabel}</strong>
+              <strong aria-live='polite' aria-atomic='true'>{totalLabel}</strong>
             </div>
             <div className={styles.footerControls}>
               {paymentConfirmationSection && (

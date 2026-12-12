@@ -18,7 +18,7 @@ jest.mock('../../../utils', () => ({ getGlobalStyle: (token: string) => `var(${t
 import { MiniCardProduct } from './index'
 
 const props = { pId: 'p 1', pName: 'Combo Hamburguesa', ProPrice: 899, withStock: true, canEditProduct: true, manageStock: true, stock: 0, availableStock: 0 }
-const LINK_NAME = 'Ver o editar producto Combo Hamburguesa (abre en otra pestaña)'
+const LINK_NAME = 'Ver o editar producto Combo Hamburguesa'
 const renderCard = (overrides: Record<string, unknown> = {}): void => {
   const cardProps = { ...props, ...overrides }
   render(<MiniCardProduct {...(cardProps as never)} />)
@@ -31,12 +31,12 @@ describe('MiniCardProduct: ver/editar desde el POS', () => {
     expect(link).toHaveAttribute('href', '/products/edit?pId=p%201')
   })
 
-  it('abre en otra pestaña para no perder la venta en curso', () => {
+  it('navega en la misma ventana (sin target ni rel)', () => {
     renderCard()
     const link = screen.getByRole('link', { name: LINK_NAME })
-    expect(link).toHaveAttribute('target', '_blank')
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-    expect(link).toHaveAttribute('title', 'Ver o editar Combo Hamburguesa (abre en otra pestaña)')
+    expect(link).not.toHaveAttribute('target')
+    expect(link).not.toHaveAttribute('rel')
+    expect(link).toHaveAttribute('title', 'Ver o editar Combo Hamburguesa')
   })
 
   it('sin permiso de edición (false u omitido) no se muestra', () => {

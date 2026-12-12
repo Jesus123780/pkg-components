@@ -224,7 +224,8 @@
 
   display: flex;
 
-  justify-content: space-between;
+  /* Título y controles extra a la izquierda; el cierre se empuja a la derecha con su margen. */
+  justify-content: flex-start;
   align-items: center;
   gap: var(--spacing-md, 0.5rem);
 
@@ -244,9 +245,71 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  flex: 0 1 auto;
+}
+
+/* Agrupa título y controles extra a la izquierda del encabezado. */
+.modal_header_left {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--spacing-md, 0.75rem);
+  min-width: 0;
+}
+
+/* Controles extra del encabezado: ocupan el espacio libre a la derecha del título. */
+.modal_header_tools {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--spacing-sm, 0.5rem);
+  min-width: 0;
+}
+
+/* Encabezado dividido: el grupo izquierdo (título + controles) ocupa el mismo porcentaje del ancho
+   del modal que la columna de productos del cuerpo. El padding horizontal se mueve al grupo y al cierre
+   para que el porcentaje se mida desde el borde del modal. */
+.modal_header_split {
+  padding-inline: 0;
+}
+
+/* Con poco ancho, los controles bajan a una segunda fila dentro de la misma columna (en vez de salirse). */
+.modal_header_split .modal_header_left {
+  flex: 0 0 var(--modal-header-split, 66.6667%);
+  flex-wrap: wrap;
+  align-content: center;
+  row-gap: var(--spacing-sm, 0.5rem);
+  box-sizing: border-box;
+  padding-inline: var(--spacing-2xl, 1.5rem) var(--spacing-md, 0.5rem);
+}
+
+/* Basis ~ búsqueda + dos botones circulares: si no cabe junto al título, pasa a la fila siguiente. */
+.modal_header_split .modal_header_tools {
+  flex: 1 1 18rem;
+  flex-wrap: wrap;
+  row-gap: var(--spacing-sm, 0.5rem);
+}
+
+.modal_header_split .close_button {
+  margin-inline: auto var(--spacing-md, 0.5rem);
+}
+
+/* El buscador crece; en una fila estrecha, "Filtros" y "Limpiar" bajan debajo. */
+.modal_header_split .modal_header_tools > :first-child {
+  flex: 1 1 12rem;
+  min-width: 0;
+  width: auto;
+}
+
+@media (max-width: 720px) {
+  .modal_header_split .modal_header_left {
+    flex: 1 1 auto;
+  }
 }
 
 .close_button {
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   justify-content: center;

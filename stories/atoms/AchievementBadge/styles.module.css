@@ -1,0 +1,23 @@
+.badge { display: block; flex: none; overflow: visible; }
+.lit {
+  --badge-fill: var(--badge-color, #c2771c);
+  --badge-light: color-mix(in srgb, var(--badge-color, #c2771c) 45%, #fff);
+  --ribbon: color-mix(in srgb, var(--badge-color, #c2771c) 70%, #1f2937);
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 18%));
+}
+.dim {
+  --badge-fill: var(--color-neutral-gray-silver, #b3b3b8);
+  --badge-light: var(--color-neutral-gray, #e5e5e5);
+  --ribbon: var(--color-neutral-gray-silver, #a3a3a8);
+}
+.body { stroke: color-mix(in srgb, var(--badge-fill) 70%, #000); stroke-width: 1.5; }
+.rim { fill: none; stroke: rgb(255 255 255 / 55%); stroke-width: 1.5; }
+.ribbonLeft, .ribbonRight { fill: var(--ribbon); }
+.ribbonRight { filter: brightness(.88); }
+.glyph path { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dim .glyph path { stroke: var(--color-background-white, #fff); opacity: .9; }
+.ring { fill: none; stroke: var(--badge-color, #c2771c); stroke-width: 4; stroke-linecap: round; }
+.mark circle { fill: #4b5563; stroke: var(--color-background-white, #fff); stroke-width: 2; }
+.mark path { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pending .body { stroke-dasharray: 4 3; }
+.rarity_epic.lit, .rarity_legendary.lit { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--badge-color) 55%, transparent)) drop-shadow(0 4px 6px rgb(0 0 0 / 18%)); }

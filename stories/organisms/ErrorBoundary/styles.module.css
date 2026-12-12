@@ -1,0 +1,49 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-md, 0.75rem);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 60vh;
+  padding: var(--spacing-2xl, 1.5rem) var(--spacing-lg, 1rem);
+  text-align: center;
+  background: var(--color-base-white, #fff);
+}
+
+.fullScreen {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.root svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-sm, 0.5rem);
+}
+
+.detail {
+  max-width: min(36rem, 100%);
+  font-size: 0.75rem;
+  color: var(--color-text-gray-light, #717171);
+}
+
+.detail summary {
+  cursor: pointer;
+}
+
+.detail code {
+  display: block;
+  margin-top: var(--spacing-xs, 0.25rem);
+  overflow-wrap: anywhere;
+  text-align: left;
+  white-space: pre-wrap;
+}

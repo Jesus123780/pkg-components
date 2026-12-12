@@ -20,4 +20,9 @@ export interface VirtualizedListProps<T> {
   style?: React.CSSProperties;
   observeResize?: boolean;
   emptyComponent?: React.ReactNode;
+  /**
+   * Virtualize against the nearest scrolling ancestor (or the window) instead
+   * of an own scroll area. Requires a fixed numeric itemHeight.
+   */
+  parentScroll?: boolean;
 }

@@ -19,6 +19,12 @@ export interface SettingsOption {
   value: string
 }
 
+/** Optional link shown after a description (e.g. where a read-only value is edited). */
+export interface SettingsLink {
+  href: string
+  label: string
+}
+
 export interface SettingsFieldSchema {
   key: string
   label: string
@@ -29,8 +35,10 @@ export interface SettingsFieldSchema {
   max?: number
   step?: number
   suffix?: string
+  /** Select: empty option shown while the value is null/''. */
   placeholder?: string
   maxLength?: number
+  descriptionLink?: SettingsLink
   /** Disables the field based on the current values (e.g. dependent settings). */
   disabledWhen?: (values: SettingsValues) => boolean
   /** Hides the field based on the current values. */
@@ -41,6 +49,7 @@ export interface SettingsSectionSchema {
   id: string
   title: string
   description?: string
+  descriptionLink?: SettingsLink
   icon?: string
   fields: SettingsFieldSchema[]
 }

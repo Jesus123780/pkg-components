@@ -22,17 +22,32 @@ import {
 import { Text } from '../../atoms'
 import { areaConfig } from '../ChartComponentLightWeight/chartConfig'
 import { formatNumber } from '../../../utils/numberLocale'
+import { buildTrendTicks, computeTrendDomain, normalizeTrendValue, scaleTrendY } from './TrendChart/geometry'
+import { resolveTrendHeight, TrendChart, useElementWidth } from './TrendChart/TrendChart'
+import type { TrendChartProps, TrendSeries } from './TrendChart/types'
 export * from './KmhGoalChart/KmhGoalChart'
+export * from './TrendChart'
+export * from './RankingChart'
+
+/**
+ * Chart.js-style dataset. The first block is the historical contract; the
+ * optional second block configures the series in the multi-series renderer.
+ */
+interface ChartDataset extends Partial<Omit<TrendSeries, 'id' | 'label' | 'values' | 'color'>> {
+  label: string
+  data: ReadonlyArray<number | string | null | undefined>
+  backgroundColor?: string | string[]
+  borderColor?: string | string[]
+  borderWidth?: number
+  /** Stable identifier. Defaults to the dataset position. */
+  id?: string
+  /** Series color. Falls back to `borderColor`. */
+  color?: string
+}
 
 interface ChartData {
   labels: string[]
-  datasets: Array<{
-    label: string
-    data: number[]
-    backgroundColor: string[]
-    borderColor: string[]
-    borderWidth: number
-  }>
+  datasets: ChartDataset[]
 }
 
 interface ChartOptions {
@@ -108,51 +123,23 @@ interface HorizontalBarChartProps {
 /* =========================================================
    HorizontalBarChart (SVG line chart)
    =========================================================
-   Reimplemented as a hand-drawn SVG line chart mirroring the look, feel and
-   interactions of the dashboard "Tendencia de ventas" widget (SalesTrendChart):
-   smooth Bézier line, gradient area, left-to-right reveal animation, endpoint
-   marker, keyboard-accessible hotspots and a floating tooltip.
+   Thin adapter over TrendChart (./TrendChart): the single SVG line engine of
+   the package. It keeps the original `{ data, options, seriesLabel, color }`
+   signature so existing consumers (Chart.js style `{ labels, datasets }`)
+   keep working, and every dataset is now drawn as its own series.
 
-   It stays presentational and keeps the original `{ data, options }` signature
-   so existing consumers (Chart.js style `{ labels, datasets }`) keep working.
+   The constants and helpers below are shared with BarChat.
 */
 
 const HBC_VIEWBOX_W = 720
-const HBC_VIEWBOX_H = 260
 const HBC_PADDING = { top: 24, right: 20, bottom: 28, left: 56 }
-const HBC_X_INSET_LEFT = 10
-const HBC_X_INSET_RIGHT = 0
-const HBC_ENDPOINT_RADIUS = 5
-const HBC_CURVE_TENSION = 0.16
 const HBC_DEFAULT_STROKE = 'var(--color-feedback-success-dark)'
 
 interface HbcPoint {
   key: string
   label: string
-  value: number
-}
-
-interface HbcCoordinate {
-  x: number
-  y: number
-  point: HbcPoint
-  index: number
-}
-
-/**
- * Converts a raw value into a finite, non-negative number.
- *
- * @param {unknown} value - Raw value.
- * @returns {number} Safe non-negative number.
- */
-const hbcToSafeNumber = (value: unknown): number => {
-  const parsed = typeof value === 'number'
-    ? value
-    : typeof value === 'string' && value.trim()
-      ? Number(value)
-      : NaN
-
-  return Number.isFinite(parsed) && (parsed as number) > 0 ? (parsed as number) : 0
+  /** Real figure (zero and negatives included), or null when there is none. */
+  value: number | null
 }
 
 /**
@@ -178,87 +165,9 @@ const hbcNormalizePoints = (input?: ChartData): HbcPoint[] => {
     return {
       key: `${label}-${index}`,
       label,
-      value: hbcToSafeNumber(raw)
+      value: normalizeTrendValue(raw).value
     }
   })
-}
-
-/**
- * Creates an SVG coordinate.
- *
- * @param {number} x - Horizontal coordinate.
- * @param {number} y - Vertical coordinate.
- * @returns {{x: number, y: number}} SVG coordinate.
- */
-const hbcCreatePoint = (x: number, y: number) => ({ x, y })
-
-/**
- * Builds a smooth cubic Bézier path across the supplied coordinates.
- *
- * @param {Array<{x: number, y: number}>} coordinates - Chart coordinates.
- * @returns {string} SVG path definition.
- */
-const hbcCreateSmoothPath = (coordinates: Array<{ x: number, y: number }>): string => {
-  if (coordinates.length === 0) { return '' }
-
-  if (coordinates.length === 1) {
-    const [first] = coordinates
-    return `M ${first.x.toFixed(2)} ${first.y.toFixed(2)}`
-  }
-
-  return coordinates.reduce((path, current, index) => {
-    if (index === 0) {
-      return `M ${current.x.toFixed(2)} ${current.y.toFixed(2)}`
-    }
-
-    const previous = coordinates[index - 1]
-    const beforePrevious = coordinates[index - 2] ?? previous
-    const next = coordinates[index + 1] ?? current
-    const deltaX = current.x - previous.x
-
-    const control1 = hbcCreatePoint(
-      previous.x + deltaX / 3,
-      previous.y + (current.y - beforePrevious.y) * HBC_CURVE_TENSION
-    )
-
-    const control2 = hbcCreatePoint(
-      current.x - deltaX / 3,
-      current.y - (next.y - previous.y) * HBC_CURVE_TENSION
-    )
-
-    return [
-      path,
-      `C ${control1.x.toFixed(2)} ${control1.y.toFixed(2)}`,
-      `${control2.x.toFixed(2)} ${control2.y.toFixed(2)}`,
-      `${current.x.toFixed(2)} ${current.y.toFixed(2)}`
-    ].join(' ')
-  }, '')
-}
-
-/**
- * Closes the area path below the line.
- *
- * @param {string} linePath - Existing SVG line path.
- * @param {Array<{x: number, y: number}>} coordinates - Chart coordinates.
- * @param {number} baselineY - Bottom coordinate of the plotting area.
- * @returns {string} Closed SVG area path.
- */
-const hbcCreateAreaPath = (
-  linePath: string,
-  coordinates: Array<{ x: number, y: number }>,
-  baselineY: number
-): string => {
-  if (!linePath || coordinates.length === 0) { return '' }
-
-  const first = coordinates[0]
-  const last = coordinates[coordinates.length - 1]
-
-  return [
-    linePath,
-    `L ${last.x.toFixed(2)} ${baselineY.toFixed(2)}`,
-    `L ${first.x.toFixed(2)} ${baselineY.toFixed(2)}`,
-    'Z'
-  ].join(' ')
 }
 
 /**
@@ -290,86 +199,13 @@ const hbcFormatNumber = (value: number): string => {
 }
 
 /**
- * Builds SVG geometry (coordinates, line, area, ticks and hotspots).
- *
- * @param {HbcPoint[]} points - Normalized chart points.
- * @returns {object | null} Chart geometry, or null when there are no points.
- */
-const hbcBuildGeometry = (points: HbcPoint[]) => {
-  if (points.length === 0) { return null }
-
-  const innerWidth = HBC_VIEWBOX_W - HBC_PADDING.left - HBC_PADDING.right
-  const innerHeight = HBC_VIEWBOX_H - HBC_PADDING.top - HBC_PADDING.bottom
-  const plotWidth = Math.max(innerWidth - HBC_X_INSET_LEFT - HBC_X_INSET_RIGHT, 1)
-  const plotLeft = HBC_PADDING.left + HBC_X_INSET_LEFT
-  const plotRight = plotLeft + plotWidth
-  const baselineY = HBC_PADDING.top + innerHeight
-
-  const maxValue = Math.max(...points.map((point) => point.value), 0)
-  const safeMax = maxValue || 1
-  const stepX = points.length > 1 ? plotWidth / (points.length - 1) : 0
-
-  const coordinates: HbcCoordinate[] = points.map((point, index) => {
-    const x = points.length > 1
-      ? plotLeft + index * stepX
-      : plotLeft + plotWidth / 2
-
-    const y = baselineY - (point.value / safeMax) * innerHeight
-
-    return { x, y, point, index }
-  })
-
-  const line = hbcCreateSmoothPath(coordinates)
-  const area = hbcCreateAreaPath(line, coordinates, baselineY)
-
-  const ticks = maxValue > 0
-    ? [0, 0.25, 0.5, 0.75, 1].map((fraction) => ({
-      value: maxValue * fraction,
-      y: baselineY - fraction * innerHeight
-    }))
-    : [{ value: 0, y: baselineY }]
-
-  const hotspots = coordinates.map((coordinate, index) => {
-    const previous = coordinates[index - 1]
-    const next = coordinates[index + 1]
-
-    const left = previous
-      ? (previous.x + coordinate.x) / 2
-      : coordinate.x - (stepX || 24) / 2
-
-    const right = next
-      ? (coordinate.x + next.x) / 2
-      : coordinate.x + (stepX || 24) / 2
-
-    const x = Math.max(plotLeft, left)
-    const endX = Math.min(plotRight, right)
-
-    return { x, width: Math.max(endX - x, 1) }
-  })
-
-  return {
-    coordinates,
-    hotspots,
-    line,
-    area,
-    ticks,
-    innerHeight,
-    baselineY,
-    plotLeft,
-    plotRight,
-    plotWidth,
-    maxValue
-  }
-}
-
-/**
  * Resolves the horizontal tooltip position and alignment.
  *
  * @param {number} x - Active point horizontal coordinate.
  * @returns {React.CSSProperties} Tooltip positioning styles.
  */
-const hbcGetTooltipPosition = (x: number): React.CSSProperties => {
-  const percentage = (x / HBC_VIEWBOX_W) * 100
+const hbcGetTooltipPosition = (x: number, viewWidth: number = HBC_VIEWBOX_W): React.CSSProperties => {
+  const percentage = (x / viewWidth) * 100
   const clamped = Math.min(Math.max(percentage, 9), 91)
 
   const alignment = clamped <= 12 ? 'left' : clamped >= 88 ? 'right' : 'center'
@@ -381,295 +217,98 @@ const hbcGetTooltipPosition = (x: number): React.CSSProperties => {
   }
 }
 
-interface SvgHorizontalBarChartProps {
-  /** Chart.js-style data ({ labels, datasets }). */
+type HorizontalBarChartExtraKey = 'primarySeriesId' | 'hiddenSeriesIds' | 'defaultHiddenSeriesIds' |
+'onHiddenSeriesChange' | 'tooltipLabels' | 'pointStatuses' | 'getTooltipRows' | 'formatAxisValue' |
+'showLegend' | 'height' | 'refreshing' | 'className'
+
+type HorizontalBarChartExtras = Pick<TrendChartProps, HorizontalBarChartExtraKey>
+
+interface SvgHorizontalBarChartProps extends HorizontalBarChartExtras {
+  /** Chart.js-style data ({ labels, datasets }). Every dataset is a series. */
   data?: ChartData
   /** Reserved for API compatibility; not used by the SVG renderer. */
-  options?: ChartOptions
-  /** Accessible label for the series. */
+  options?: ChartOptions | Record<string, unknown>
+  /** Accessible label for the (first) series. */
   seriesLabel?: string
-  /** Stroke / area color. Falls back to the dataset borderColor or theme token. */
+  /** Stroke / area color of the first series. Falls back to the dataset borderColor or theme token. */
   color?: string
 }
 
+const hbcFirstColor = (value?: string | string[]): string | undefined =>
+  Array.isArray(value) ? value[0] : value
+
+/**
+ * Maps the Chart.js-style contract to TrendChart series.
+ *
+ * @param data - `{ labels, datasets }` data.
+ * @param seriesLabel - Label override for the first series.
+ * @param color - Color override for the first series.
+ * @returns Labels and series for the multi-series renderer.
+ */
+export const hbcToTrendSeries = (
+  data: ChartData | undefined,
+  seriesLabel?: string,
+  color?: string
+): { labels: string[], series: TrendSeries[] } => {
+  const datasets = Array.isArray(data?.datasets) ? data.datasets : []
+  const length = datasets.reduce(
+    (max, dataset) => Math.max(max, Array.isArray(dataset?.data) ? dataset.data.length : 0),
+    0
+  )
+  const sourceLabels = Array.isArray(data?.labels) ? data.labels : []
+  const labels = Array.from({ length }, (_, index) => (
+    typeof sourceLabels[index] === 'string' ? sourceLabels[index] : `${index + 1}`
+  ))
+
+  const series = datasets
+    .filter((dataset) => Array.isArray(dataset?.data))
+    .map((dataset, index): TrendSeries => {
+      const {
+        label, data: values, backgroundColor, borderColor, borderWidth, id, color: datasetColor, ...config
+      } = dataset
+      const first = index === 0
+      void backgroundColor
+      void borderWidth
+      return {
+        ...config,
+        id: id ?? `series-${index}`,
+        label: (first ? seriesLabel : undefined) ?? label ?? `Serie ${index + 1}`,
+        values,
+        color: (first ? color : undefined) ??
+          datasetColor ??
+          hbcFirstColor(borderColor) ??
+          (first ? HBC_DEFAULT_STROKE : undefined)
+      }
+    })
+
+  return { labels, series }
+}
+
+/**
+ * Line chart with the historical `{ data, options, seriesLabel, color }`
+ * contract. It delegates to {@link TrendChart}, so existing screens get the
+ * shape-preserving curves, real negatives and multi-series support without
+ * changes; without data it shows the empty state (never demo figures).
+ */
 export const HorizontalBarChart: FC<SvgHorizontalBarChartProps> = ({
   data,
   seriesLabel,
-  color
+  color,
+  options: _options,
+  ...chartProps
 }) => {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null)
-  const generatedId = useId().replace(/:/g, '')
-  const gradientId = `hbcFill-${generatedId}`
-  const revealId = `hbcReveal-${generatedId}`
-
-  const resolvedData = data ?? dataTest
-  const strokeColor = color
-    ?? resolvedData?.datasets?.[0]?.borderColor?.[0]
-    ?? HBC_DEFAULT_STROKE
-  const label = seriesLabel ?? resolvedData?.datasets?.[0]?.label ?? 'Serie'
-
-  const points = useMemo(
-    () => hbcNormalizePoints(resolvedData),
-    [resolvedData]
-  )
-
-  const geometry = useMemo(
-    () => hbcBuildGeometry(points),
-    [points]
-  )
-
-  const animationKey = useMemo(
-    () => points.map((point) => `${point.label}:${point.value}`).join('|'),
-    [points]
-  )
-
-  const active = activeIndex !== null
-    ? geometry?.coordinates[activeIndex] ?? null
-    : null
-
-  /**
-   * Keyboard navigation across data points.
-   *
-   * @param {React.KeyboardEvent} event - Keyboard interaction.
-   * @param {number} index - Current point index.
-   * @returns {void}
-   */
-  const handlePointKeyDown = (event: React.KeyboardEvent, index: number): void => {
-    const lastIndex = points.length - 1
-
-    switch (event.key) {
-      case 'ArrowRight':
-        event.preventDefault()
-        setActiveIndex(Math.min(index + 1, lastIndex))
-        break
-      case 'ArrowLeft':
-        event.preventDefault()
-        setActiveIndex(Math.max(index - 1, 0))
-        break
-      case 'Home':
-        event.preventDefault()
-        setActiveIndex(0)
-        break
-      case 'End':
-        event.preventDefault()
-        setActiveIndex(lastIndex)
-        break
-      case 'Escape':
-        setActiveIndex(null)
-        break
-      default:
-        break
-    }
-  }
-
-  if (points.length === 0 || !geometry) {
-    return (
-      <div className={hStyles.empty}>
-        <Text as='p' className={hStyles.emptyTitle} size='md' weight={600}>
-          No hay datos para mostrar
-        </Text>
-        <Text as='p' className={hStyles.emptyText} size='sm'>
-          No hay información disponible para el periodo seleccionado.
-        </Text>
-      </div>
-    )
-  }
-
-  const tooltipPosition = active ? hbcGetTooltipPosition(active.x) : null
-  const lastCoordinate = geometry.coordinates[geometry.coordinates.length - 1]
-  const revealWidth = Math.min(
-    HBC_VIEWBOX_W,
-    geometry.plotRight + HBC_ENDPOINT_RADIUS + 5
+  const { labels, series } = useMemo(
+    () => hbcToTrendSeries(data, seriesLabel, color),
+    [data, seriesLabel, color]
   )
 
   return (
-    <div className={hStyles.chartWrap}>
-      <svg
-        aria-label={`Gráfico de ${label}`}
-        className={hStyles.svg}
-        preserveAspectRatio='none'
-        role='img'
-        viewBox={`0 0 ${HBC_VIEWBOX_W} ${HBC_VIEWBOX_H}`}
-        style={{ ['--hbc-color' as string]: strokeColor }}
-      >
-        <defs>
-          <linearGradient id={gradientId} x1='0' x2='0' y1='0' y2='1'>
-            <stop offset='0%' stopColor={strokeColor} stopOpacity='0.25' />
-            <stop offset='55%' stopColor={strokeColor} stopOpacity='0.10' />
-            <stop offset='100%' stopColor={strokeColor} stopOpacity='0' />
-          </linearGradient>
-
-          <clipPath key={animationKey} clipPathUnits='userSpaceOnUse' id={revealId}>
-            <rect
-              className={hStyles.revealMask}
-              height={HBC_VIEWBOX_H}
-              width={revealWidth}
-              x={0}
-              y={0}
-            />
-          </clipPath>
-        </defs>
-
-        {/* Horizontal grid and Y-axis labels */}
-        <g className={hStyles.grid}>
-          {geometry.ticks.map((tick, index) => (
-            <g
-              className={hStyles.gridRow}
-              key={`tick-${index}`}
-              style={{ ['--grid-delay' as string]: `${200 + index * 65}ms` }}
-            >
-              <line
-                className={hStyles.gridline}
-                x1={HBC_PADDING.left}
-                x2={HBC_VIEWBOX_W - HBC_PADDING.right}
-                y1={tick.y}
-                y2={tick.y}
-              />
-              <text
-                className={hStyles.axisLabel}
-                textAnchor='end'
-                x={HBC_PADDING.left - 8}
-                y={tick.y + 4}
-              >
-                {hbcFormatCompact(tick.value)}
-              </text>
-            </g>
-          ))}
-        </g>
-
-        {/* Line, area and endpoint share the same reveal clip path */}
-        <g clipPath={`url(#${revealId})`}>
-          <path
-            className={hStyles.area}
-            d={geometry.area}
-            fill={`url(#${gradientId})`}
-          />
-          <path
-            className={hStyles.line}
-            d={geometry.line}
-            fill='none'
-            stroke={strokeColor}
-            strokeLinecap='round'
-            strokeLinejoin='round'
-            vectorEffect='non-scaling-stroke'
-          />
-
-          {geometry.coordinates.length > 1 && (
-            <g className={hStyles.endPoint}>
-              <circle
-                className={hStyles.endPointHalo}
-                cx={lastCoordinate.x}
-                cy={lastCoordinate.y}
-                r={HBC_ENDPOINT_RADIUS + 4}
-              />
-              <circle
-                className={hStyles.endPointCore}
-                cx={lastCoordinate.x}
-                cy={lastCoordinate.y}
-                r={HBC_ENDPOINT_RADIUS}
-              />
-            </g>
-          )}
-
-          {geometry.coordinates.length === 1 && (
-            <circle
-              className={hStyles.singlePoint}
-              cx={geometry.coordinates[0].x}
-              cy={geometry.coordinates[0].y}
-              r={HBC_ENDPOINT_RADIUS}
-            />
-          )}
-        </g>
-
-        {/* Interactive, keyboard-accessible hotspots */}
-        {geometry.coordinates.map((coordinate, index) => {
-          const hotspot = geometry.hotspots[index]
-          return (
-            <rect
-              aria-label={`${coordinate.point.label}: ${hbcFormatNumber(coordinate.point.value)}`}
-              aria-pressed={activeIndex === index}
-              className={hStyles.hotspot}
-              height={geometry.innerHeight}
-              key={coordinate.point.key}
-              onBlur={() => setActiveIndex(null)}
-              onFocus={() => setActiveIndex(index)}
-              onKeyDown={(event) => handlePointKeyDown(event, index)}
-              onMouseEnter={() => setActiveIndex(index)}
-              onMouseLeave={() => setActiveIndex(null)}
-              role='button'
-              tabIndex={0}
-              width={hotspot.width}
-              x={hotspot.x}
-              y={HBC_PADDING.top}
-            />
-          )
-        })}
-
-        {/* Selected point indicator */}
-        {active && (
-          <g className={hStyles.activeIndicator} pointerEvents='none'>
-            <line
-              className={hStyles.activeLine}
-              x1={active.x}
-              x2={active.x}
-              y1={HBC_PADDING.top}
-              y2={geometry.baselineY}
-            />
-            <circle
-              className={hStyles.activeHalo}
-              cx={active.x}
-              cy={active.y}
-              r={10}
-            />
-            <circle
-              className={hStyles.activeDot}
-              cx={active.x}
-              cy={active.y}
-              r={5}
-            />
-          </g>
-        )}
-      </svg>
-
-      {/* X-axis labels */}
-      <div className={hStyles.axisX}>
-        {geometry.coordinates.map((coordinate, index) => {
-          const totalPoints = geometry.coordinates.length
-          const interval = Math.ceil(totalPoints / 8)
-          const shouldShow = totalPoints <= 8 ||
-            index === 0 ||
-            index === totalPoints - 1 ||
-            index % interval === 0
-
-          return (
-            <span
-              className={hStyles.axisXLabel}
-              key={coordinate.point.key}
-              title={coordinate.point.label}
-            >
-              {shouldShow ? coordinate.point.label : ''}
-            </span>
-          )
-        })}
-      </div>
-
-      {/* Floating tooltip */}
-      {active && tooltipPosition && (
-        <div
-          aria-live='polite'
-          className={hStyles.tooltip}
-          key={active.point.key}
-          style={tooltipPosition}
-        >
-          <Text as='span' className={hStyles.tooltipDate} size='sm'>
-            {active.point.label}
-          </Text>
-          <Text as='span' className={hStyles.tooltipValue} size='md' weight={700}>
-            {hbcFormatNumber(active.point.value)}
-          </Text>
-        </div>
-      )}
-    </div>
+    <TrendChart
+      {...chartProps}
+      ariaLabel={`Gráfico de ${series[0]?.label ?? seriesLabel ?? 'Serie'}`}
+      labels={labels}
+      series={series}
+    />
   )
 }
 
@@ -750,52 +389,59 @@ interface BarGeometryBar {
   y: number
   width: number
   height: number
+  /** The bar hangs below the zero line. */
+  negative: boolean
   point: HbcPoint
   index: number
 }
 
 /**
  * Builds the bar-chart geometry: bars, gridlines/ticks and the plotting box.
+ * Bars grow from the zero line, so a negative value hangs below it; a point
+ * without a figure has no bar (it is not drawn as zero).
  *
  * @param {HbcPoint[]} points - Normalized chart points.
+ * @param {number} viewWidth - SVG width in px (drawn 1:1, never stretched).
+ * @param {number} viewHeight - SVG height in px.
  * @returns {object | null} Bar geometry, or null when there are no points.
  */
-const barBuildGeometry = (points: HbcPoint[]) => {
+const barBuildGeometry = (points: HbcPoint[], viewWidth: number, viewHeight: number) => {
   if (points.length === 0) { return null }
 
-  const innerWidth = HBC_VIEWBOX_W - HBC_PADDING.left - HBC_PADDING.right
-  const innerHeight = HBC_VIEWBOX_H - HBC_PADDING.top - HBC_PADDING.bottom
+  const innerWidth = Math.max(viewWidth - HBC_PADDING.left - HBC_PADDING.right, 1)
+  const innerHeight = viewHeight - HBC_PADDING.top - HBC_PADDING.bottom
   const plotLeft = HBC_PADDING.left
-  const baselineY = HBC_PADDING.top + innerHeight
+  const box = {
+    left: plotLeft,
+    right: plotLeft + innerWidth,
+    top: HBC_PADDING.top,
+    bottom: HBC_PADDING.top + innerHeight
+  }
 
-  const maxValue = Math.max(...points.map((point) => point.value), 0)
-  const safeMax = maxValue || 1
+  const scale = buildTrendTicks(computeTrendDomain([
+    points.map((point) => ({ value: point.value, state: 'value' as const }))
+  ]))
+  const baselineY = scaleTrendY(0, scale.domain, box)
 
   const slot = innerWidth / points.length
   const barWidth = Math.min(slot * (1 - BAR_GAP_RATIO), BAR_MAX_WIDTH)
 
   const bars: BarGeometryBar[] = points.map((point, index) => {
     const slotCenter = plotLeft + slot * index + slot / 2
-    const barHeight = (point.value / safeMax) * innerHeight
-    const x = slotCenter - barWidth / 2
-    const y = baselineY - barHeight
+    const valueY = point.value === null ? baselineY : scaleTrendY(point.value, scale.domain, box)
 
     return {
-      x,
-      y,
+      x: slotCenter - barWidth / 2,
+      y: Math.min(valueY, baselineY),
       width: barWidth,
-      height: Math.max(barHeight, 0),
+      height: Math.abs(baselineY - valueY),
+      negative: valueY > baselineY,
       point,
       index
     }
   })
 
-  const ticks = maxValue > 0
-    ? [0, 0.25, 0.5, 0.75, 1].map((fraction) => ({
-      value: maxValue * fraction,
-      y: baselineY - fraction * innerHeight
-    }))
-    : [{ value: 0, y: baselineY }]
+  const ticks = scale.values.map((value) => ({ value, y: scaleTrendY(value, scale.domain, box) }))
 
   return {
     bars,
@@ -803,10 +449,11 @@ const barBuildGeometry = (points: HbcPoint[]) => {
     innerWidth,
     innerHeight,
     baselineY,
+    plotTop: box.top,
     plotLeft,
-    plotRight: plotLeft + innerWidth,
+    plotRight: box.right,
     slot,
-    maxValue
+    hasNegative: scale.domain.min < 0
   }
 }
 
@@ -819,12 +466,15 @@ interface SvgBarChartProps {
   seriesLabel?: string
   /** Bar color. Falls back to the dataset borderColor or theme token. */
   color?: string
+  /** Formats the original value for the tooltip and the accessible text. */
+  formatValue?: (value: number, index: number) => string
 }
 
 export const BarChat: FC<SvgBarChartProps> = ({
   data,
   seriesLabel,
-  color
+  color,
+  formatValue
 }) => {
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
 
@@ -832,10 +482,14 @@ export const BarChat: FC<SvgBarChartProps> = ({
   const gradientId = `barFill-${generatedId}`
   const revealId = `barReveal-${generatedId}`
 
-  const resolvedData = data ?? dataTest
-  const barColor = color
-    ?? resolvedData?.datasets?.[0]?.borderColor?.[0]
-    ?? HBC_DEFAULT_STROKE
+  // No demo fallback: without data the empty state is shown.
+  const resolvedData = data
+  const barColor = color ??
+    hbcFirstColor(resolvedData?.datasets?.[0]?.borderColor) ??
+    HBC_DEFAULT_STROKE
+  const describeValue = (point: HbcPoint, index: number): string => (
+    point.value === null ? '—' : (formatValue ?? hbcFormatNumber)(point.value, index)
+  )
   const label = seriesLabel ?? resolvedData?.datasets?.[0]?.label ?? 'Serie'
 
   const points = useMemo(
@@ -843,9 +497,13 @@ export const BarChat: FC<SvgBarChartProps> = ({
     [resolvedData]
   )
 
+  // Drawn 1:1 in pixels: text and rounded corners are never stretched.
+  const [wrapRef, viewWidth] = useElementWidth()
+  const viewHeight = resolveTrendHeight(viewWidth) + 16
+
   const geometry = useMemo(
-    () => barBuildGeometry(points),
-    [points]
+    () => barBuildGeometry(points, viewWidth, viewHeight),
+    [points, viewWidth, viewHeight]
   )
 
   const animationKey = useMemo(
@@ -905,17 +563,18 @@ export const BarChat: FC<SvgBarChartProps> = ({
     )
   }
 
-  const tooltipPosition = active ? hbcGetTooltipPosition(active.x + active.width / 2) : null
-  const revealHeight = HBC_VIEWBOX_H
+  const tooltipPosition = active ? hbcGetTooltipPosition(active.x + active.width / 2, viewWidth) : null
+  const revealHeight = viewHeight
 
   return (
-    <div className={hStyles.chartWrap}>
+    <div className={hStyles.chartWrap} ref={wrapRef}>
       <svg
         aria-label={`Gráfico de ${label}`}
         className={hStyles.svg}
-        preserveAspectRatio='none'
+        height={viewHeight}
         role='img'
-        viewBox={`0 0 ${HBC_VIEWBOX_W} ${HBC_VIEWBOX_H}`}
+        viewBox={`0 0 ${viewWidth} ${viewHeight}`}
+        width={viewWidth}
         style={{ ['--hbc-color' as string]: barColor }}
       >
         <defs>
@@ -928,7 +587,7 @@ export const BarChat: FC<SvgBarChartProps> = ({
             <rect
               className={hStyles.barRevealMask}
               height={revealHeight}
-              width={HBC_VIEWBOX_W}
+              width={viewWidth}
               x={0}
               y={0}
             />
@@ -944,9 +603,9 @@ export const BarChat: FC<SvgBarChartProps> = ({
               style={{ ['--grid-delay' as string]: `${200 + index * 65}ms` }}
             >
               <line
-                className={hStyles.gridline}
+                className={tick.value === 0 && geometry.hasNegative ? hStyles.zeroLine : hStyles.gridline}
                 x1={HBC_PADDING.left}
-                x2={HBC_VIEWBOX_W - HBC_PADDING.right}
+                x2={viewWidth - HBC_PADDING.right}
                 y1={tick.y}
                 y2={tick.y}
               />
@@ -971,7 +630,11 @@ export const BarChat: FC<SvgBarChartProps> = ({
               height={bar.height}
               key={bar.point.key}
               rx={Math.min(BAR_RADIUS, bar.width / 2)}
-              style={{ ['--bar-delay' as string]: `${200 + bar.index * 45}ms` }}
+              style={{
+                ['--bar-delay' as string]: `${200 + bar.index * 45}ms`,
+                // A negative bar grows downwards from the zero line.
+                transformOrigin: bar.negative ? 'top center' : undefined
+              }}
               width={bar.width}
               x={bar.x}
               y={bar.y}
@@ -982,7 +645,7 @@ export const BarChat: FC<SvgBarChartProps> = ({
         {/* Interactive, keyboard-accessible bar hotspots */}
         {geometry.bars.map((bar, index) => (
           <rect
-            aria-label={`${bar.point.label}: ${hbcFormatNumber(bar.point.value)}`}
+            aria-label={`${bar.point.label}: ${describeValue(bar.point, index)}`}
             aria-pressed={activeIndex === index}
             className={hStyles.hotspot}
             height={geometry.innerHeight}
@@ -1015,7 +678,10 @@ export const BarChat: FC<SvgBarChartProps> = ({
       </svg>
 
       {/* X-axis labels */}
-      <div className={hStyles.axisXBars}>
+      <div
+        className={hStyles.axisXBars}
+        style={{ paddingLeft: HBC_PADDING.left, paddingRight: HBC_PADDING.right }}
+      >
         {geometry.bars.map((bar, index) => {
           const totalBars = geometry.bars.length
           const interval = Math.ceil(totalBars / 10)
@@ -1048,7 +714,7 @@ export const BarChat: FC<SvgBarChartProps> = ({
             {active.point.label}
           </Text>
           <Text as='span' className={hStyles.tooltipValue} size='md' weight={700}>
-            {hbcFormatNumber(active.point.value)}
+            {describeValue(active.point, active.index)}
           </Text>
         </div>
       )}

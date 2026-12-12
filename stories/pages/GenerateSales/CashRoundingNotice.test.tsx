@@ -15,8 +15,15 @@ import { CashRoundingNotice, type CashRoundingView } from './CashRoundingNotice'
 import { CheckoutAccountingSummary } from './CheckoutAccountingSummary'
 
 const offer = (patch: Partial<CashRoundingView> = {}): CashRoundingView => ({
-  message: 'El total $899 no se puede pagar exacto en efectivo', total: 899, payable: 850, rounding: -49, unit: 50,
-  active: false, accept: jest.fn(), clear: jest.fn(), ...patch
+  message: 'El total $899 no se puede pagar exacto en efectivo',
+  total: 899,
+  payable: 850,
+  rounding: -49,
+  unit: 50,
+  active: false,
+  accept: jest.fn(),
+  clear: jest.fn(),
+  ...patch
 })
 
 describe('CashRoundingNotice', () => {
@@ -66,6 +73,17 @@ describe('CheckoutAccountingSummary con redondeo', () => {
     expect(summary).toHaveTextContent('Redondeo de efectivo− $49')
     expect(summary).toHaveTextContent('A cobrar en efectivo$850')
     expect(summary).toHaveTextContent('Vuelto$0')
+  })
+
+  it('muestra una línea compacta de impuestos: incluido informativo o excluido que suma', () => {
+    const accounting = { gross: 899, discount: 0, net: 899 }
+    const { rerender } = render(<CheckoutAccountingSummary checkout={checkout} accounting={{ ...accounting, tax: { label: 'INC 8%', amount: 66.59, included: true } }} />)
+    const summary = screen.getByLabelText('Resumen contable de la venta')
+    expect(summary).toHaveTextContent('Incluye INC 8%$66.59')
+    rerender(<CheckoutAccountingSummary checkout={checkout} accounting={{ ...accounting, tax: { label: 'impuestos', amount: 190, included: false } }} />)
+    expect(summary).toHaveTextContent('+ Impuestos$190')
+    rerender(<CheckoutAccountingSummary checkout={checkout} accounting={{ ...accounting, tax: { label: 'INC 8%', amount: 0, included: true } }} />)
+    expect(summary).not.toHaveTextContent('Incluye')
   })
 
   it('sin redondeo no agrega líneas', () => {

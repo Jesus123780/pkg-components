@@ -1,0 +1,127 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: PFont-Regular, 'Nunito Sans', system-ui, sans-serif;
+}
+
+.searchLabel {
+  font-family: PFont-Bold, 'Nunito Sans', system-ui, sans-serif;
+  font-size: 13px;
+}
+
+.search {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-neutral-gray, #dcdcdc);
+  border-radius: var(--border-radius-xs, 8px);
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.search:focus {
+  outline: 2px solid var(--color-secondary-blue, #0062ff);
+  outline-offset: -1px;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.selectAll,
+.rowLabel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.count { color: var(--color-text-gray-dark, #656565); }
+
+.countLimit {
+  color: var(--color-primary-red, #ea1d2c);
+  font-family: PFont-Bold, 'Nunito Sans', system-ui, sans-serif;
+}
+
+.list {
+  max-height: 360px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--color-neutral-gray, #e6e6e6);
+  border-radius: var(--border-radius-xs, 8px);
+  list-style: none;
+}
+
+.row,
+.rowDisabled {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-neutral-gray-light, #f2f2f2);
+}
+
+.row:hover { background: var(--color-neutral-gray-light, #f7f7f7); }
+
+.rowDisabled { opacity: 0.6; }
+.rowDisabled .rowLabel { cursor: default; }
+
+.text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.name {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail {
+  font-size: 12px;
+  color: var(--color-text-gray-dark, #656565);
+}
+
+.badge,
+.badgeMuted {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: var(--color-neutral-gray-light, #f2f2f2);
+}
+
+.badgeMuted { background: #e7f6ec; color: #1e7b3c; }
+
+.empty {
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+  color: var(--color-text-gray-dark, #656565);
+}
+
+/* Some hosts scale every checkbox globally (transform: scale(2.4)); keep these at their natural size. */
+.container input[type='checkbox'],
+.container input[type='radio'] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  transform: none;
+}
+
+/* Hosts that force `width: 100%` on list items and divs. */
+.rowLabel > *,
+.summary > * {
+  width: auto;
+}
+
+.text {
+  width: auto;
+}

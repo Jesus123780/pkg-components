@@ -1,0 +1,15 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "types": ["node"]
+  },
+  "include": [
+    "build-tokens.ts",
+    "tokens/**/*.js",
+    "update-export-atoms.js"
+  ],
+  "exclude": [
+    "../node_modules"
+  ]
+}

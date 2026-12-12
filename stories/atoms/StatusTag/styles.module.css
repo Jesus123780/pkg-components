@@ -46,6 +46,7 @@
 .success   { --status-fg: #15803d; --status-bg: #d8f2e0; }
 .failed    { --status-fg: #be123c; --status-bg: #fbdde3; }
 .expired   { --status-fg: #4b5563; --status-bg: #e5e7eb; }
+.refunded  { --status-fg: #0e7490; --status-bg: #d5f1f6; }
 
 :global(:root[data-theme='dark']) .pending   { --status-fg: #fdba74; --status-bg: rgb(234 88 12 / 18%); }
 :global(:root[data-theme='dark']) .progress  { --status-fg: #93c5fd; --status-bg: rgb(37 99 235 / 20%); }
@@ -54,3 +55,4 @@
 :global(:root[data-theme='dark']) .success   { --status-fg: #86efac; --status-bg: rgb(22 163 74 / 18%); }
 :global(:root[data-theme='dark']) .failed    { --status-fg: #fda4af; --status-bg: rgb(225 29 72 / 18%); }
 :global(:root[data-theme='dark']) .expired   { --status-fg: #d1d5db; --status-bg: rgb(156 163 175 / 18%); }
+:global(:root[data-theme='dark']) .refunded  { --status-fg: #67e8f9; --status-bg: rgb(8 145 178 / 20%); }

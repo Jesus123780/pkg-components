@@ -1,4 +1,5 @@
-import React, { useId, useState, type CSSProperties } from 'react'
+import React, { useEffect, useId, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import Cropper, { type Area } from 'react-easy-crop'
 
 import { getGlobalStyle } from '../../../helpers'
@@ -128,9 +129,14 @@ export const ImageCropModal: React.FC<IImageCropModal> = ({
   cropShape = 'rect',
   minZoom = 1,
   maxZoom = 4,
-  zIndex
+  // Se monta en <body>, así que compite con TODOS los modales de la página (no solo con el que
+  // lo abre): usa la capa más alta de modales para quedar siempre encima.
+  zIndex = getGlobalStyle('--z-index-modal')
 }) => {
   const [showGrid, setShowGrid] = useState(true)
+  // El portal solo existe en el navegador: hasta montar no se renderiza nada (SSR).
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => { setMounted(true) }, [])
   const uid = useId()
   const rotationId = `${uid}-rotation`
   const zoomId = `${uid}-zoom`
@@ -153,7 +159,11 @@ export const ImageCropModal: React.FC<IImageCropModal> = ({
   const transform = `translate(${crop.x}px, ${crop.y}px) rotate(${rotation}deg) scale(${zoom}) ` +
     `scaleX(${flip.horizontal ? -1 : 1}) scaleY(${flip.vertical ? -1 : 1})`
 
-  return (
+  if (!mounted) return null
+
+  // Se renderiza en <body>: dentro de otro modal quedaba recortado, porque un ancestro con
+  // `transform` u `overflow` pasa a ser el marco de un elemento `position: fixed`.
+  return createPortal(
     <AwesomeModal
       borderRadius={getGlobalStyle('--border-radius-md')}
       btnCancel={true}
@@ -278,6 +288,7 @@ export const ImageCropModal: React.FC<IImageCropModal> = ({
 
         <p className={styles.hint}>Arrastra para encuadrar · usa la rueda o pellizca para hacer zoom</p>
       </div>
-    </AwesomeModal>
+    </AwesomeModal>,
+    document.body
   )
 }

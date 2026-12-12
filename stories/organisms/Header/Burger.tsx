@@ -1,39 +1,42 @@
 import React from 'react'
-import PropTypes from 'prop-types'
 import styled from 'styled-components'
 import { PColor } from '../../../assets/colors'
 
-export const Burger = ({
-  status = '',
-  handleOpenMenu = () => { return }
-}) => {
-
-  return (
-    <ContainerBurger>
-      <div
-        className='BurgerMenu__container'
-        onClick={() => { return handleOpenMenu() }}
-        role='button'
-      >
-        <span className={status}></span>
-        <span className={status}></span>
-        <span className={status}></span>
-      </div>
-    </ContainerBurger>
-  )
+interface BurgerProps {
+  status?: string
+  handleOpenMenu?: () => void
 }
 
-Burger.propTypes = {
-  collapsed: PropTypes.any,
-  handleOpenMenu: PropTypes.func,
-  setCollapsed: PropTypes.any,
-  setStatus: PropTypes.any,
-  status: PropTypes.any
+export const Burger = ({
+  status = '',
+  handleOpenMenu = () => undefined
+}: BurgerProps): React.ReactElement => {
+  return (
+    <ContainerBurger>
+      <button
+        className='BurgerMenu__container'
+        type='button'
+        aria-label='Abrir menú'
+        onClick={handleOpenMenu}
+      >
+        <span aria-hidden='true' className={status}></span>
+        <span aria-hidden='true' className={status}></span>
+        <span aria-hidden='true' className={status}></span>
+      </button>
+    </ContainerBurger>
+  )
 }
 
 export const ContainerBurger = styled.div`
     width: max-content;
     .BurgerMenu__container {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
     display: flex;
     align-items: center;
     flex-direction: column;
@@ -44,6 +47,10 @@ export const ContainerBurger = styled.div`
       margin: 4px;
       border-radius: 1px;
       transition: all .3s ease-out;
+    }
+    &:focus-visible {
+      outline: 2px solid ${PColor};
+      outline-offset: 2px;
     }
     .open:nth-child(1) {
       transform: rotate(45deg) translateY(4px) translateX(6px);

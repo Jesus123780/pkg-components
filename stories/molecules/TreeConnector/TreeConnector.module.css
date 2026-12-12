@@ -1,0 +1,79 @@
+.tree {
+  --tree-indent: 20px;
+  --tree-gap: 4px;
+  --tree-line-color: var(--color-neutral-gray-silver, #d9dde3);
+  --tree-line-width: 1.25px;
+  --tree-line-radius: 4px;
+  --tree-content-gap: 7px;
+  --tree-branch-offset: max(0px, calc(0.75em - var(--tree-line-radius)));
+  --tree-branch-radius: 0px;
+  --tree-line-style: solid;
+  display: grid;
+  gap: var(--tree-gap);
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  padding-inline-start: var(--tree-indent);
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tree > .item[hidden]:not([hidden='until-found']) {
+  display: none;
+}
+
+.item::before,
+.item::after {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  content: '';
+  box-sizing: border-box;
+}
+
+.item::before {
+  inset-block: 0 calc(-1 * var(--tree-gap));
+  inset-inline-start: calc(-1 * var(--tree-indent));
+  border-inline-start: var(--tree-line-width) var(--tree-line-style, solid) var(--tree-line-color);
+}
+
+.item::after {
+  inset-block-start: var(--tree-branch-offset);
+  inset-inline-start: calc(-1 * var(--tree-indent));
+  inline-size: max(0px, calc(var(--tree-indent) - var(--tree-content-gap)));
+  height: var(--tree-line-radius);
+  border-inline-start: var(--tree-line-width) var(--tree-line-style, solid) var(--tree-line-color);
+  border-block-end: var(--tree-line-width) var(--tree-line-style, solid) var(--tree-line-color);
+  border-end-start-radius: var(--tree-branch-radius, 0);
+}
+
+/* Only the elbow draws below its starting point on the final visible row. */
+.item:not(:has(~ .item:not([hidden])))::before {
+  inset-block-end: auto;
+  block-size: var(--tree-branch-offset);
+}
+
+.rounded {
+  --tree-branch-radius: var(--tree-line-radius);
+}
+
+.rounded > .item::after {
+  border-end-end-radius: var(--tree-line-width);
+}
+
+.hiddenConnector::before,
+.hiddenConnector::after {
+  display: none;
+}
+
+.solid { --tree-line-style: solid; }
+.dashed { --tree-line-style: dashed; }
+.dotted { --tree-line-style: dotted; }
+

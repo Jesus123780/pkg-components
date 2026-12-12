@@ -46,16 +46,7 @@
     min-width: 0;
     min-height: 0;
 
-    display: grid;
-
-    grid-template-columns:
-        repeat(
-            auto-fill,
-            minmax(140px, 1fr)
-        );
-
-    gap: 0.9375rem;
-
+    /* Layout de tarjetas: lo calcula VirtualizedList (posicionamiento absoluto) */
     padding: 0.9375rem;
 
     overflow-x: hidden;
@@ -90,42 +81,62 @@
         translateY(-1px);
 }
 
-.product__cardWrapper_selected {
-
-    box-shadow:
-       var(--box-shadow-red-rose);
-
-    transform:
-        translateY(-2px);
-}
-
-.product__cardWrapper_selected::before {
-    content: '';
-
-    position: absolute;
-
-    top: 10px;
-    left: 10px;
-
-    width: 6px;
-    height: 6px;
-
-    border-radius: 50%;
-
-    background:
-    var(--box-shadow-red-rose);
-
-    box-shadow:
-       var(--box-shadow-red-rose);
-
-    z-index: 5;
-
-    pointer-events: none;
-}
-
 /* =========================================================
    TABLE
    ========================================================= */
+
+.productRow {
+    --product-row-radius: 10px;
+
+    height: 80px;
+    border-radius: var(--product-row-radius);
+}
+
+.productRow[data-selected='true'] {
+    --product-row-selection-color: color-mix(in srgb, var(--color-background-primary, #ea1d2c) 65%, transparent);
+
+    border-bottom-color: transparent;
+}
+
+.productRow[data-selected='true']::before,
+.productRow[data-selected='true']::after {
+    position: absolute;
+    inset: 0 0 calc(-1 * var(--border-width-xs, 1px));
+    z-index: 1;
+    content: '';
+    pointer-events: none;
+    border-top: 1.5px solid var(--product-row-selection-color);
+    border-right: 1.5px solid var(--product-row-selection-color);
+    border-radius: inherit;
+    animation: drawProductRowBorder 320ms linear both;
+}
+
+.productRow[data-selected='true']::after {
+    transform: rotate(180deg);
+}
+
+@keyframes drawProductRowBorder {
+    0% {
+        clip-path: inset(
+            0
+            calc(100% - var(--product-row-radius))
+            calc(100% - var(--product-row-radius))
+            var(--product-row-radius)
+        );
+    }
+
+    16% {
+        clip-path: inset(0 78% calc(100% - var(--product-row-radius)) 0);
+    }
+
+    75% {
+        clip-path: inset(0 0 calc(100% - var(--product-row-radius)) 0);
+    }
+
+    100% {
+        clip-path: inset(0);
+    }
+}
 
 .content__table-wrapper {
     width: 100%;
@@ -220,33 +231,13 @@
     text-overflow: ellipsis;
 }
 
-.product__actions {
-    display: flex;
-
-    align-items: center;
-
-    justify-content: center;
-
-    width: 100%;
-
-    min-width: 0;
-}
-
 /* =========================================================
    RESPONSIVE
    ========================================================= */
 
 @media (max-width: 768px) {
     .content__products {
-        grid-template-columns:
-            repeat(
-                auto-fill,
-                minmax(120px, 1fr)
-            );
-
         padding: 0.75rem;
-
-        gap: 0.625rem;
     }
 
     .product__image {
@@ -254,11 +245,6 @@
         height: 40px;
 
         flex-basis: 40px;
-    }
-
-    .product__cardWrapper_selected {
-        box-shadow:
-           var(--box-shadow-red-rose);
     }
 }
 
@@ -277,5 +263,10 @@
     .product__cardWrapper,
     .product__info {
         transition: none;
+    }
+
+    .productRow[data-selected='true']::before,
+    .productRow[data-selected='true']::after {
+        animation: none;
     }
 }

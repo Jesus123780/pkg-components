@@ -10,7 +10,7 @@ export default {
   }
 }
 
-const Template = (args: any) => {
+const Template = () => {
   return (
     <>
       <Text>Hola</Text>
@@ -20,8 +20,9 @@ const Template = (args: any) => {
         }}
         show={true}
         active={0}
-        children={<></>}
-      />
+      >
+        <></>
+      </AsideInfoStore>
     </>
   )
 }

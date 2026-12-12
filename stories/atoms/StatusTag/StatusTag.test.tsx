@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 
 import { StatusTag, type StatusTone } from './index'
 
-const TONES: StatusTone[] = ['pending', 'progress', 'submitted', 'review', 'success', 'failed', 'expired']
+const TONES: StatusTone[] = ['pending', 'progress', 'submitted', 'review', 'success', 'failed', 'expired', 'refunded']
 
 describe('StatusTag', () => {
   it.each(TONES)('renders the %s tone with its label and icon', tone => {

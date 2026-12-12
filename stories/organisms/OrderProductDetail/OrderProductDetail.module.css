@@ -1,0 +1,142 @@
+/* One product line. The container decides the layout, not the viewport. */
+.list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.list_item { min-width: 0; padding: 0.875rem 0; border-top: 1px solid var(--color-neutral-gray, #e5e5e5); }
+.list_item:first-child { border-top: 0; padding-top: 0; }
+.list_item:last-child { padding-bottom: 0; }
+.empty { margin: 0; padding: 1rem 0; color: var(--color-text-gray-light, #666); font-size: var(--font-size-sm, 0.8125rem); }
+
+.product {
+  --thumb: 64px;
+  container: order-product / inline-size;
+  display: grid;
+  gap: 0.625rem;
+  min-width: 0;
+  color: var(--color-text-black, #282828);
+}
+.product[data-variant='compact'] { --thumb: 44px; gap: 0.5rem; }
+.product[data-variant='detailed'] { --thumb: 76px; gap: 0.75rem; }
+
+.main { display: grid; grid-template-columns: var(--thumb) minmax(0, 1fr) auto; gap: 0.75rem; align-items: start; min-width: 0; }
+.thumbnail { width: var(--thumb); height: var(--thumb); overflow: hidden; display: grid; place-items: center; border: 1px solid var(--color-neutral-gray, #e5e5e5); border-radius: var(--border-radius-md, 10px); background: var(--color-background-gray-light, #f5f5f5); }
+.image { width: 100%; height: 100%; object-fit: cover; }
+.placeholder { display: grid; place-items: center; color: var(--color-text-gray-light, #666); }
+.placeholder > * { width: auto; max-width: 100%; }
+
+.identity { display: grid; gap: 0.1875rem; min-width: 0; width: auto; }
+.identity p, .identity h4 { margin: 0; }
+.heading { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; min-width: 0; }
+.meta { display: grid; gap: 0.1875rem; min-width: 0; width: auto; }
+.unit { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.375rem; }
+.unit_note { font-size: var(--font-size-xs, 0.6875rem); }
+.product[data-variant='compact'] .unit_note { display: none; }
+
+.amount { display: grid; justify-items: end; gap: 0.125rem; min-width: 0; width: auto; text-align: right; }
+.amount_label { font-size: var(--font-size-xs, 0.6875rem); color: var(--color-text-gray-light, #666); }
+.amount_value { font-family: var(--font-family-medium, inherit); font-size: var(--font-size-lg, 1.0625rem); line-height: 1.25; }
+.product[data-variant='compact'] .amount_label { display: none; }
+.product[data-variant='compact'] .amount_value { font-size: var(--font-size-md, 0.9375rem); }
+.product[data-courtesy='true'] .amount_value { color: var(--color-text-success, #50a773); }
+
+/* Amounts are atomic and aligned on tabular figures. */
+.money { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.struck { color: var(--color-text-gray-light, #666); font-size: var(--font-size-sm, 0.75rem); }
+
+.notice { margin: 0; font-size: var(--font-size-sm, 0.75rem); line-height: 1.45; color: var(--color-text-gray-light, #666); }
+.notice[data-tone='success'] { color: var(--color-text-success, #50a773); }
+
+.link { display: inline-flex; align-items: center; gap: 0.25rem; width: auto; justify-self: start; padding: 0; border: 0; background: none; color: var(--color-text-gray-light, #666); font: inherit; font-size: var(--font-size-xs, 0.75rem); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.link:hover { color: var(--color-text-black, #282828); }
+.choice_group li .link { margin-left: 0.5rem; }
+.link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 2px; }
+
+/* Choices: "Group  A · B · C", no boxes, no tree guides. */
+.choices { display: grid; gap: 0.25rem; margin: 0; padding-left: calc(var(--thumb) + 0.75rem); }
+.choice_group { display: flex; flex-wrap: wrap; gap: 0.125rem 0.5rem; align-items: baseline; font-size: var(--font-size-sm, 0.8125rem); }
+.choice_group dt { margin: 0; color: var(--color-text-gray-light, #666); font-weight: 600; }
+.choice_group dt::after { content: ':'; }
+.choice_group dd { margin: 0; min-width: 0; flex: 1 1 8rem; }
+.choice_group ul { display: block; margin: 0; padding: 0; list-style: none; }
+.choice_group li { display: inline; overflow-wrap: anywhere; }
+.choice_group li:not(:last-child)::after { content: ' ·'; margin-right: 0.25rem; color: var(--color-text-gray-light, #666); }
+
+.extras { display: grid; gap: 0.25rem; padding-left: calc(var(--thumb) + 0.75rem); min-width: 0; }
+.extras h5 { margin: 0; }
+.extras ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.extra { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; align-items: start; padding: 0.375rem 0; border-top: 1px dashed var(--color-neutral-gray, #e5e5e5); }
+.extra:first-child { border-top: 0; }
+.extra_identity { display: grid; gap: 0.125rem; min-width: 0; width: auto; }
+.extra_main { display: flex; align-items: flex-start; gap: 0.625rem; min-width: 0; width: auto; }
+.extra_image { flex: 0 0 auto; width: 2.5rem; height: 2.5rem; border-radius: var(--border-radius-sm, 8px); object-fit: cover; background: var(--color-neutral-gray-white, #fafafa); border: 1px solid var(--color-neutral-gray, #e5e5e5); }
+.extra_quantity { color: var(--color-text-gray-light, #666); }
+.extra_amount { display: grid; justify-items: end; gap: 0.0625rem; width: auto; text-align: right; }
+.recorded { font-size: var(--font-size-xs, 0.6875rem); color: var(--color-text-gray-light, #666); }
+
+/* Tree layout: the connector draws the hierarchy, so rows drop their dashed divider. */
+.extras_tree { width: auto; }
+.extras[data-layout='tree'] .extra { border-top: 0; padding: 0.125rem 0; }
+
+/* Dense: one-line identity (ref · qty × price), smaller thumbnail and tighter vertical rhythm, same information. */
+.list[data-variant='dense'] .list_item { padding: 0.5rem 0; }
+.product[data-variant='dense'] { --thumb: 44px; gap: 0.375rem; }
+.product[data-variant='dense'] .main { gap: 0.625rem; align-items: center; }
+.product[data-variant='dense'] .identity { gap: 0.0625rem; }
+.product[data-variant='dense'] .meta { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.5rem; row-gap: 0; }
+.product[data-variant='dense'] .unit_note:not([data-differs='true']) { display: none; }
+.product[data-variant='dense'] .amount { gap: 0; }
+.product[data-variant='dense'] .amount_value { font-size: var(--font-size-md, 0.9375rem); }
+.product[data-variant='dense'] .ledger { padding-top: 0.25rem; gap: 0.125rem; }
+.product[data-variant='dense'] .extras { gap: 0.125rem; }
+.product[data-variant='dense'] .disclosure { margin-top: -0.375rem; }
+.product[data-variant='dense'] .disclosure button { min-height: 0; height: 2rem; padding-block: 0; }
+.product[data-variant='dense'] .actions { gap: 0.25rem; }
+
+/* Context controls (e.g. a refund quantity selector) and the disabled reason. */
+.actions { display: grid; gap: 0.5rem; min-width: 0; padding-left: calc(var(--thumb) + 0.75rem); }
+.disabled_reason { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin: 0; font-size: var(--font-size-sm, 0.8125rem); color: var(--color-text-black, #282828); }
+.disabled_reason > * { width: auto; }
+/* Dimmed, never hidden: the historical record stays readable (gray-light keeps AA contrast). */
+.product[data-disabled='true'] { color: var(--color-text-gray-light, #666); }
+.product[data-disabled='true'] .thumbnail { filter: grayscale(1); opacity: 0.7; }
+.product[data-disabled='true'] .amount_value { color: var(--color-text-gray-light, #666); }
+
+.note { display: flex; gap: 0.375rem; margin: 0; padding-left: calc(var(--thumb) + 0.75rem); font-size: var(--font-size-sm, 0.8125rem); color: var(--color-text-gray-light, #666); }
+
+/* Ledger: discreet divider, labels left, amounts right. */
+.ledger { display: grid; gap: 0.25rem; margin: 0; }
+.ledger { margin-left: calc(var(--thumb) + 0.75rem); padding-top: 0.5rem; border-top: 1px dashed var(--color-neutral-gray, #e5e5e5); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; align-items: baseline; font-size: var(--font-size-sm, 0.8125rem); }
+.row dt { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; min-width: 0; margin: 0; color: var(--color-text-gray-light, #666); }
+.row dd { margin: 0; text-align: right; }
+.row[data-effect='SUBTRACT'] dd { color: var(--color-text-success, #50a773); }
+.total { padding-top: 0.25rem; font-size: var(--font-size-md, 0.9375rem); }
+.total dt { color: inherit; font-weight: 600; }
+.total dd { font-weight: 700; }
+
+.disclosure { margin-left: calc(var(--thumb) + 0.75rem); --option-active-color: var(--color-text-black, #282828); }
+.disclosure button { user-select: none; -webkit-user-select: none; font-size: var(--font-size-sm, 0.8125rem); }
+
+.sr_only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* Narrow containers (recent-order cards, mobile). `compact` keeps the amount on the right; the
+   other variants drop it under the name. Container queries style descendants only. */
+@container order-product (max-width: 360px) {
+  .choices, .extras, .note, .ledger, .disclosure, .actions { margin-left: 0; padding-left: 0; }
+  .product:not([data-variant='compact']) .main { grid-template-columns: var(--thumb) minmax(0, 1fr); }
+  .product:not([data-variant='compact']) .amount { grid-column: 2; justify-items: start; text-align: left; }
+}
+@container order-product (min-width: 760px) {
+  .product[data-variant='detailed'] .main { gap: 1rem; }
+  .product[data-variant='detailed'] .amount_value { font-size: var(--font-size-xl, 1.25rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product * { transition: none !important; animation: none !important; }
+}
+
+/* The app resets block widths globally; every inner block must size from its grid track. */
+.product, .product *, .product *::before, .product *::after { box-sizing: border-box; }
+.main, .identity, .amount, .choices, .choice_group, .extras, .extra, .extra_identity, .extra_amount,
+.ledger, .row, .note, .disclosure, .actions { width: auto; min-width: 0; max-width: 100%; }
+.row dt, .row dd, .choice_group dt, .choice_group dd { width: auto; }
+
+.percent { display: inline-flex; width: auto; }
+.percent > * { width: auto; max-width: 100%; margin: 0; }

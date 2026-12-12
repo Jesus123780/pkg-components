@@ -16,11 +16,17 @@
   },
   "include": [
     "**/*.d.ts",
+    "**/*.js",
     "**/*.ts",
     "**/*.tsx",
     "**/*.stories.tsx",
     "**/*.stories.mdx",
     "**/__tests__/**/*.ts",
     "**/__tests__/**/*.tsx"
+  ],
+  "exclude": [
+    "node_modules",
+    "storybook-static",
+    "utils/cropperjs"
   ]
 }

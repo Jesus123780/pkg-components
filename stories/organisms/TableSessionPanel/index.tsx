@@ -5,23 +5,33 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { getGlobalStyle, numberFormat } from '../../../utils'
 import { Icon } from '../../atoms/Icon'
 import { StatusTag } from '../../atoms/StatusTag'
+import { EmptyData } from '../../molecules/EmptyData'
 import { LateralModal } from '../../molecules/Side'
 import { elapsedLabel, type FloorTableView, STATUS_META } from '../TableFloor/helpers'
+import { chargeAmount, lineSearchText, type SessionProductView, type SessionTaxesView, sessionFinance } from './finance'
+import { SessionLine } from './SessionLine'
+import { SessionSummary } from './SessionSummary'
 import styles from './styles.module.css'
+
+export type { LineTaxView, SessionProductView, SessionTaxesView } from './finance'
 
 export interface SessionItemView {
   itemId: string
   orderNumber: number
+  pId?: string
   productName: string
   quantity: number
   unitPrice: string
   lineTotal: string
-  extras: Array<{ exPid: string, name: string, quantity: number }>
+  extras: Array<{ exPid: string, name: string, quantity: number, unitPrice?: string | null }>
   optionals?: unknown
   comment?: string | null
   status: 'ACTIVE' | 'VOID'
   addedAt: string
   voidReason?: string | null
+  /** Current catalog data of the product (image, codes, tags, discount, VAT). */
+  product?: SessionProductView | null
+  productCategory?: string | null
 }
 
 export interface SessionDetailView {
@@ -93,6 +103,10 @@ export interface TableSessionPanelProps {
   /** Separar: tables outside this tab where lines can go (a free one opens a new tab). Defaults to `joinCandidates`. */
   moveTargets?: Array<{ tableId: string, tableName: string, occupied: boolean, linkedTo?: { tableId: string, tableName: string } | null }>
   onMoveItems?: (itemIds: string[], toTableId: string) => ActionResult
+  /** Link to a product in the catalog ("Ver producto" on each line). */
+  productHref?: (pId: string) => string
+  /** Taxes resolved by the engine (same rule as the POS). Omitted = no tax info shown. */
+  taxes?: SessionTaxesView | null
   children?: React.ReactNode
 }
 
@@ -138,8 +152,10 @@ const money = (value: string): string => String(numberFormat(Number(value)))
 export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
   open, onClose, table, session, freeTables, can, pending = {}, onOpenSession, onAddProducts, onRequestBill, onReopen,
   onCharge, onTransfer, onCancel, onVoidItem, onUpdateGuests, onPrintBill, onPrintOrder, onReprice, history = [], saleHref, assignees = [], onAssign,
-  joinCandidates = [], onJoinTables, groupTables = [], onUnlinkTable, moveTargets, onMoveItems, children
+  joinCandidates = [], onJoinTables, groupTables = [], onUnlinkTable, moveTargets, onMoveItems, productHref, taxes, children
 }) => {
+  const [lineQuery, setLineQuery] = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
   const [guests, setGuests] = useState(2)
   const [note, setNote] = useState('')
   const [confirm, setConfirm] = useState<Confirm>(null)
@@ -160,7 +176,8 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
   // Closes a confirmation only once its action succeeded: on failure the user keeps the selection.
   const closeOnSuccess = (result: ActionResult): void => {
     if (result instanceof Promise) {
-      void result.then((ok: unknown) => { if (ok !== false) { setConfirm(null) } })
+      // A rejected action keeps the form open too (its hook already told the user why).
+      void result.then((ok: unknown) => { if (ok !== false) { setConfirm(null) } }, () => undefined)
       return
     }
     setConfirm(null)
@@ -177,6 +194,7 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
     setMoveTarget('')
     setGuests(Math.min(Math.max(table?.seats ?? 2, 1), 2))
     setNote('')
+    setLineQuery('')
   }, [table?.tableId, table?.seats, session?.sessionId])
 
   useEffect(() => {
@@ -186,12 +204,17 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
     return () => clearInterval(timer)
   }, [open])
 
+  const normalizedQuery = lineQuery.trim().toLocaleLowerCase('es')
   const orders = useMemo(() => {
     const groups = new Map<number, SessionItemView[]>()
-    for (const item of session?.items ?? []) { groups.set(item.orderNumber, [...(groups.get(item.orderNumber) ?? []), item]) }
+    for (const item of session?.items ?? []) {
+      if (normalizedQuery !== '' && !lineSearchText(item).includes(normalizedQuery)) { continue }
+      groups.set(item.orderNumber, [...(groups.get(item.orderNumber) ?? []), item])
+    }
 
     return Array.from(groups.entries()).sort(([a], [b]) => b - a)
-  }, [session?.items])
+  }, [session?.items, normalizedQuery])
+  const finance = useMemo(() => sessionFinance(session?.items ?? []), [session?.items])
 
   const busy = Object.values(pending).some(value => value === true)
   const handlerId = session?.assignedTo ?? session?.openedBy ?? null
@@ -219,6 +242,69 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
     : 'Las mesas libres quedan ocupadas por esta cuenta hasta cobrarla o cancelarla.'
   const meta = table !== null ? STATUS_META[table.status] : null
   const guestsNow = session?.guests ?? 0
+  const lineCount = session?.items.length ?? 0
+
+  // Plain-text account: to paste in a chat, a note or a support ticket.
+  const copyText = useMemo(() => {
+    if (session === null || table === null) { return '' }
+    const lines = session.items.filter(item => item.status === 'ACTIVE').map(item => {
+      const extras = item.extras.map(extra => `  + ${extra.quantity} ${extra.name}`)
+      const options = optionalsText(item.optionals).map(text => `  ${text}`)
+      const note = (item.comment ?? '') !== '' ? [`  “${item.comment ?? ''}”`] : []
+      return [`${item.quantity} × ${item.productName} — ${money(item.lineTotal)}`, ...extras, ...options, ...note].join('\n')
+    })
+    return [
+      guestsNow > 0 ? `${table.tableName} · ${guestsNow} ${guestsNow === 1 ? 'comensal' : 'comensales'}` : table.tableName,
+      ...lines,
+      `Consumido: ${money(session.consumedTotal)}`,
+      `Pagado: ${money(session.paidTotal)}`,
+      `Por cobrar: ${money(session.pendingTotal)}`
+    ].join('\n')
+  }, [session, table, guestsNow])
+
+  // Keyboard shortcuts of the tab (ignored while typing or with a confirmation open).
+  // The search stays while a filter is applied, so it can always be cleared.
+  const searchVisible = lineCount > 3 || lineQuery !== ''
+  // Which shortcuts work now: the same rules drive the keys and the legend.
+  const allowed = {
+    a: active && can.update,
+    c: active && can.charge && hasConsumption,
+    p: active && onPrintBill !== undefined && hasConsumption,
+    b: active && can.update && session?.status === 'OPEN' && hasConsumption,
+    t: active && can.update && freeTables.length > 0,
+    u: active && canJoin && joinCandidates.length > 0,
+    m: active && canMove && activeItems.length > 0 && targets.length > 0,
+    '/': active && searchVisible
+  }
+  const shortcutRef = useRef<(key: string) => boolean>(() => false)
+  shortcutRef.current = (key: string): boolean => {
+    if (!active || session === null || busy || confirm !== null) { return false }
+    switch (key) {
+      case 'a': if (allowed.a) { onAddProducts(); return true } return false
+      case 'c': if (allowed.c) { onCharge(); return true } return false
+      case 'p': if (allowed.p) { onPrintBill?.(); return true } return false
+      case 'b': if (allowed.b) { onRequestBill(); return true } return false
+      case 't': if (allowed.t) { setConfirm({ kind: 'transfer' }); return true } return false
+      case 'u': if (allowed.u) { setConfirm({ kind: 'join' }); setJoinSelection([]); setJoinSnapshot({}); return true } return false
+      case 'm': if (allowed.m) { setConfirm({ kind: 'move' }); setMoveSelection([]); setMoveTarget(''); return true } return false
+      case '/': searchRef.current?.focus(); return searchRef.current !== null
+      default: return false
+    }
+  }
+  const shortcutLabels: Array<[keyof typeof allowed, string]> = [['a', 'agregar'], ['c', 'cobrar'], ['p', 'precuenta'], ['b', 'pedir cuenta'], ['t', 'trasladar'], ['u', 'unir'], ['m', 'mover'], ['/', 'buscar']]
+  const legend = shortcutLabels.filter(([key]) => allowed[key])
+  useEffect(() => {
+    if (!open) { return }
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented || event.repeat || event.isComposing) { return }
+      const element = event.target as HTMLElement | null
+      if (element !== null && (element.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName))) { return }
+      if (shortcutRef.current(event.key.toLowerCase())) { event.preventDefault() }
+    }
+    window.addEventListener('keydown', onKey)
+
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
 
   return (
     <LateralModal
@@ -358,43 +444,43 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
 
               <div className={styles.actions}>
                 {can.update && (
-                  <button type='button' className={styles.primary} onClick={onAddProducts} disabled={busy}>
-                    <Icon icon='IconPlus' size={16} color='currentColor' style={{ cursor: 'inherit' }} /> Agregar productos
+                  <button type='button' className={styles.primary} onClick={onAddProducts} disabled={busy} aria-keyshortcuts='A' title='Atajo: A'>
+                    <Icon icon='IconPlus' size={16} color='currentColor' style={{ cursor: 'inherit' }} /> Agregar productos <kbd aria-hidden='true' className={styles.kbd}>A</kbd>
                   </button>
                 )}
-                {can.update && session.status === 'OPEN' && (
-                  <button type='button' className={styles.secondary} onClick={onRequestBill} disabled={busy || !hasConsumption}>
-                    {pending.requestBill === true ? 'Solicitando…' : 'Pedir cuenta'}
+                {can.update && session.status === 'OPEN' && hasConsumption && (
+                  <button type='button' className={styles.secondary} onClick={onRequestBill} disabled={busy} aria-keyshortcuts='B' title='Atajo: B'>
+                    {pending.requestBill === true ? 'Solicitando…' : 'Pedir cuenta'} <kbd aria-hidden='true' className={styles.kbd}>B</kbd>
                   </button>
                 )}
                 {can.update && session.status === 'PAYMENT_PENDING' && (
                   <button type='button' className={styles.secondary} onClick={onReopen} disabled={busy}>Reabrir cuenta</button>
                 )}
-                {can.charge && (
-                  <button type='button' className={styles.charge} onClick={onCharge} disabled={busy || !hasConsumption}>
-                    Cobrar {money(session.pendingTotal)}
+                {can.charge && hasConsumption && (
+                  <button type='button' className={styles.charge} onClick={onCharge} disabled={busy} aria-keyshortcuts='C' title='Atajo: C'>
+                    Cobrar {money(String(chargeAmount(session.pendingTotal, taxes)))} <kbd aria-hidden='true' className={styles.kbd}>C</kbd>
                   </button>
                 )}
               </div>
 
               <div className={styles.tools} role='group' aria-label='Herramientas de la cuenta' ref={toolsRef} tabIndex={-1}>
-                <button type='button' className={styles.tool} onClick={onPrintBill} disabled={busy || !hasConsumption || onPrintBill === undefined}>
+                <button type='button' className={styles.tool} onClick={onPrintBill} disabled={busy || !hasConsumption || onPrintBill === undefined} aria-keyshortcuts='P' title='Atajo: P'>
                   <Icon icon='IconPrint' size={18} color='currentColor' style={{ cursor: 'inherit' }} />
                   {pending.printBill === true ? 'Imprimiendo…' : 'Precuenta'}
                 </button>
-                <button type='button' className={styles.tool} onClick={() => setConfirm({ kind: 'transfer' })} disabled={busy || !can.update || freeTables.length === 0}>
+                <button type='button' className={styles.tool} onClick={() => setConfirm({ kind: 'transfer' })} disabled={busy || !can.update || freeTables.length === 0} aria-keyshortcuts='T' title='Atajo: T'>
                   <Icon icon='IconArrowRight' size={18} color='currentColor' style={{ cursor: 'inherit' }} />
                   Trasladar
                 </button>
                 {canJoin && (
-                  <button type='button' className={styles.tool} onClick={() => { setConfirm({ kind: 'join' }); setJoinSelection([]); setJoinSnapshot({}) }} disabled={busy || joinCandidates.length === 0}>
+                  <button type='button' className={styles.tool} onClick={() => { setConfirm({ kind: 'join' }); setJoinSelection([]); setJoinSnapshot({}) }} disabled={busy || joinCandidates.length === 0} aria-keyshortcuts='U' title='Atajo: U'>
                     <Icon icon='IconChair' size={18} color='currentColor' style={{ cursor: 'inherit' }} />
                     {pending.join === true ? 'Uniendo…' : 'Unir mesas'}
                   </button>
                 )}
                 {canMove && (
                   <button type='button' className={styles.tool} onClick={() => { setConfirm({ kind: 'move' }); setMoveSelection([]); setMoveTarget('') }}
-                    disabled={busy || activeItems.length === 0 || targets.length === 0}>
+                    disabled={busy || activeItems.length === 0 || targets.length === 0} aria-keyshortcuts='M' title='Atajo: M'>
                     <Icon icon='IconArrowRight' size={18} color='currentColor' style={{ cursor: 'inherit' }} />
                     {pending.moveItems === true ? 'Moviendo…' : 'Mover productos'}
                   </button>
@@ -496,51 +582,80 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
                 </form>
               )}
 
+              {hasConsumption && (
+                <SessionSummary
+                  consumed={session.consumedTotal}
+                  copyText={copyText}
+                  finance={finance}
+                  guests={session.guests}
+                  paid={session.paidTotal}
+                  pending={session.pendingTotal}
+                  taxes={taxes}
+                />
+              )}
+
               <section aria-label='Pedidos de la cuenta' className={styles.orders}>
-                {orders.length === 0 && (
+                {searchVisible && (
+                  <label className={styles.lineSearch}>
+                    <Icon icon='IconSearch' size={15} color='currentColor' style={{ cursor: 'inherit' }} />
+                    <span className={styles.srOnly}>Buscar en la cuenta</span>
+                    <input
+                      ref={searchRef}
+                      type='search'
+                      value={lineQuery}
+                      onChange={event => setLineQuery(event.target.value)}
+                      onKeyDown={event => { if (event.key === 'Escape' && lineQuery !== '') { event.stopPropagation(); setLineQuery('') } }}
+                      placeholder='Buscar producto, código, SKU o nota'
+                      aria-keyshortcuts='/'
+                    />
+                    <kbd aria-hidden='true' className={styles.kbd}>/</kbd>
+                  </label>
+                )}
+                {orders.length === 0 && normalizedQuery !== '' && (
                   <div className={styles.empty}>
                     <Icon icon='IconShopping' size={24} color='var(--color-icons-gray)' />
-                    <p>Sin productos todavía. Agrega el primer pedido.</p>
+                    <p>Ningún producto coincide con la búsqueda.</p>
                   </div>
                 )}
-                {orders.map(([orderNumber, items]) => (
-                  <article key={orderNumber} className={styles.order}>
-                    <header className={styles.orderHeader}>
-                      <h3>Pedido #{orderNumber}</h3>
-                      <span>{timeOf(items[0]?.addedAt ?? '')}</span>
-                      {onPrintOrder !== undefined && (
-                        <button type='button' className={styles.iconButton} aria-label={`Imprimir comanda del pedido ${orderNumber}`} title='Imprimir comanda'
-                          disabled={busy || items.every(item => item.status === 'VOID')} onClick={() => onPrintOrder(orderNumber)}>
-                          <Icon icon='IconPrint' size={16} style={{ cursor: 'inherit' }} />
-                        </button>
-                      )}
-                    </header>
-                    <ul className={styles.lines}>
-                      {items.map(item => {
-                        const details = [
-                          ...item.extras.map(extra => `+ ${extra.quantity} ${extra.name}`),
-                          ...optionalsText(item.optionals)
-                        ]
+                {orders.length === 0 && normalizedQuery === '' && (
+                  <div className={styles.emptyData} role='status'>
+                    <EmptyData
+                      variant='sleeping'
+                      height={180}
+                      width={180}
+                      title='Sin productos todavía'
+                      description='Agrega el primer pedido.'
+                    />
+                  </div>
+                )}
+                {orders.map(([orderNumber, items]) => {
+                  // Total of the whole order (every active line), not only the lines matching the search.
+                  const orderTotal = session.items.filter(item => item.orderNumber === orderNumber && item.status === 'ACTIVE').reduce((sum, item) => sum + Math.round(Number(item.lineTotal) * 100), 0) / 100
 
-                        return (
-                          <li key={item.itemId} className={`${styles.line} ${item.status === 'VOID' ? styles.voided : ''}`}>
-                            <span className={styles.qty}>{item.quantity}</span>
-                            <span className={styles.lineBody}>
-                              <span className={styles.lineName}>{item.productName}</span>
-                              <span className={styles.lineUnit}>{item.quantity} × {money(item.unitPrice)}</span>
-                              {details.map(detail => <span key={detail} className={styles.lineDetail}>{detail}</span>)}
-                              {(item.comment ?? '') !== '' && <span className={styles.lineComment}>“{item.comment}”</span>}
-                              {item.status === 'VOID' && <span className={styles.lineDetail}>Anulado{(item.voidReason ?? '') !== '' ? `: ${item.voidReason ?? ''}` : ''}</span>}
-                            </span>
-                            <span className={styles.lineTotal}>{money(item.lineTotal)}</span>
-                            {can.approve && item.status === 'ACTIVE'
-                              ? (
-                                <button type='button' className={styles.iconButton} aria-label={`Anular ${item.productName}`} title='Anular' disabled={busy}
-                                  onClick={() => { setConfirm({ kind: 'void', itemId: item.itemId }); setReason('') }}>
-                                  <Icon icon='IconDelete' size={16} style={{ cursor: 'inherit' }} />
-                                </button>
-                                )
-                              : <span aria-hidden='true' />}
+                  return (
+                    <article key={orderNumber} className={styles.order}>
+                      <header className={styles.orderHeader}>
+                        <h3>Pedido #{orderNumber}</h3>
+                        <span>{timeOf(items[0]?.addedAt ?? '')} · {money(String(orderTotal))}</span>
+                        {onPrintOrder !== undefined && (
+                          <button type='button' className={styles.iconButton} aria-label={`Imprimir comanda del pedido ${orderNumber}`} title='Imprimir comanda'
+                            disabled={busy || items.every(item => item.status === 'VOID')} onClick={() => onPrintOrder(orderNumber)}>
+                            <Icon icon='IconPrint' size={16} style={{ cursor: 'inherit' }} />
+                          </button>
+                        )}
+                      </header>
+                      <ul className={styles.lines}>
+                        {items.map(item => (
+                          <SessionLine
+                            key={item.itemId}
+                            busy={busy}
+                            catalogAvailable={finance.catalogAvailable}
+                            item={item}
+                            optionals={optionalsText(item.optionals)}
+                            productHref={productHref}
+                            tax={taxes?.lines[item.itemId]}
+                            onVoid={can.approve && item.status === 'ACTIVE' ? () => { setConfirm({ kind: 'void', itemId: item.itemId }); setReason('') } : undefined}
+                          >
                             {confirm?.kind === 'void' && confirm.itemId === item.itemId && (
                               <form className={`${styles.confirm} ${styles.lineConfirm}`} onSubmit={event => { event.preventDefault(); if (reason.trim() !== '') { closeOnSuccess(onVoidItem(item.itemId, reason.trim())) } }}>
                                 <input className={styles.input} autoFocus required maxLength={500} placeholder='Motivo de la anulación' value={reason} onChange={event => setReason(event.target.value)} />
@@ -548,18 +663,26 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
                                 <button type='button' className={styles.ghost} onClick={() => setConfirm(null)}>Volver</button>
                               </form>
                             )}
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </article>
-                ))}
+                          </SessionLine>
+                        ))}
+                      </ul>
+                    </article>
+                  )
+                })}
               </section>
 
               {can.approve && onReprice !== undefined && hasConsumption && (
                 <button type='button' className={styles.ghost} disabled={busy} onClick={onReprice}>
                   {pending.reprice === true ? 'Actualizando precios…' : 'Actualizar precios al catálogo vigente'}
                 </button>
+              )}
+
+              {legend.length > 0 && (
+                <p className={styles.shortcuts} aria-label='Atajos de teclado'>
+                  Atajos:{legend.map(([key, label], index) => (
+                    <React.Fragment key={key}>{index > 0 ? ' ·' : ''} <kbd className={styles.kbd}>{key.toUpperCase()}</kbd> {label}</React.Fragment>
+                ))}
+                </p>
               )}
             </>
           )}

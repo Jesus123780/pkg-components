@@ -221,17 +221,16 @@
 @supports not (overflow: clip) { .digitWindow { overflow: hidden; } }
 
 /* Contraste automático para tema oscuro del consumidor. */
-@media (prefers-color-scheme: dark) {
-  .soft { --counter-surface-soft: #25272f; --counter-border-soft: #353944; }
-  .card { --counter-card-surface: #20222b; --counter-card-border: #3b3e47; }
-  .outline { --counter-outline-border: #464b56; }
-  .glass { --counter-glass-base: #262a35; }
-  .tonePrimary { --counter-fg: var(--counter-tone-primary, #a9bcff); }
-  .toneSuccess { --counter-fg: var(--counter-tone-success, #7be6ac); }
-  .toneWarning { --counter-fg: var(--counter-tone-warning, #ffc97e); }
-  .toneDanger { --counter-fg: var(--counter-tone-danger, #ff99a3); }
-  .toneNeutral { --counter-fg: var(--counter-tone-neutral, #cbd1da); }
-}
+/* Dark only when the app theme is dark (html[data-theme]), never from the OS preference alone. */
+:global(:root[data-theme='dark']) .soft { --counter-surface-soft: #25272f; --counter-border-soft: #353944; }
+:global(:root[data-theme='dark']) .card { --counter-card-surface: #20222b; --counter-card-border: #3b3e47; }
+:global(:root[data-theme='dark']) .outline { --counter-outline-border: #464b56; }
+:global(:root[data-theme='dark']) .glass { --counter-glass-base: #262a35; }
+:global(:root[data-theme='dark']) .tonePrimary { --counter-fg: var(--counter-tone-primary, #a9bcff); }
+:global(:root[data-theme='dark']) .toneSuccess { --counter-fg: var(--counter-tone-success, #7be6ac); }
+:global(:root[data-theme='dark']) .toneWarning { --counter-fg: var(--counter-tone-warning, #ffc97e); }
+:global(:root[data-theme='dark']) .toneDanger { --counter-fg: var(--counter-tone-danger, #ff99a3); }
+:global(:root[data-theme='dark']) .toneNeutral { --counter-fg: var(--counter-tone-neutral, #cbd1da); }
 
 @media (prefers-reduced-motion: reduce) {
   .reel {

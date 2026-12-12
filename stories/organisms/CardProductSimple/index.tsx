@@ -52,7 +52,6 @@ export const MemoCardProductSimple: React.FC<CardProductSimpleProps> = ({
   onTargetClick = () => { },
   handleEdit = () => { }
 }) => {
-  console.log(ProDescuento)
   // HANDLERS
   const handleDown = (event?: React.MouseEvent<HTMLButtonElement>): void => {
     if (event != null) handleDecrement(event)
@@ -68,6 +67,10 @@ export const MemoCardProductSimple: React.FC<CardProductSimpleProps> = ({
   const listCategories = formatProductData(dataExtra ?? [], dataOptional ?? [])
 
   const priceOrFree = numberFormat(ProPrice as number)
+
+  // Precio anterior: solo se muestra si existe (vacío, 0 o negativo = sin descuento).
+  const previousPrice = Number(ProDescuento)
+  const hasPreviousPrice = Boolean(ProDescuento) && !(Number.isFinite(previousPrice) && previousPrice <= 0)
 
   const delivery = `Domicilio: ${+(`${ValueDelivery}`.replace(/\./g, '').replace(',', '.')) > 0 ? numberFormat(ValueDelivery) : 'Gratis'}`
 
@@ -85,8 +88,12 @@ export const MemoCardProductSimple: React.FC<CardProductSimpleProps> = ({
   ].filter(Boolean) as IButton[]
 
   // Las imágenes locales (vista previa recién cargada) no pasan por el proxy.
+  // `ProImage` puede llegar como nombre de archivo (se sirve por /api/images) o ya como URL
+  // lista para usar: local (data/blob), absoluta o de /api/images (la portada que entrega la
+  // galería). Volver a prefijar una URL la rompía y se veía el marcador de posición.
   const isLocalImage = /^(data|blob):/.test(ProImage)
-  const imageSrc = isLocalImage ? ProImage : `/api/images/${encodeURIComponent(ProImage)}`
+  const isReadyUrl = isLocalImage || /^(https?:\/\/|\/api\/images\/)/.test(ProImage)
+  const imageSrc = isReadyUrl ? ProImage : `/api/images/${encodeURIComponent(ProImage)}`
 
   return (
     <>
@@ -100,7 +107,8 @@ export const MemoCardProductSimple: React.FC<CardProductSimpleProps> = ({
       />
       <div style={{
         position: 'relative',
-        width: '300px'
+        width: '100%',
+        maxWidth: '300px'
       }}
         className={styles.card_container_list_categories}>
         {handleFree != null && (
@@ -138,24 +146,24 @@ export const MemoCardProductSimple: React.FC<CardProductSimpleProps> = ({
               {delivery}
             </span>
 
-            <Row justifyContent='space-between'>
-              <Row>
-                <span className={styles.price}>
-                  {free ? 'Gratis' : priceOrFree}
-                </span>
-                {Boolean(ProDescuento) &&
-                  <PercentBadge
-                    baseValue={ProDescuento}
-                    compareValue={ProPrice}
-                    precision={0}
-                  />
-                }
-              </Row>
-
+            {/* Mismo orden que MiniCardProduct: precio anterior arriba, precio y porcentaje debajo. */}
+            {hasPreviousPrice && (
               <span className={styles.price_discount}>
                 {numberFormat(ProDescuento)}
               </span>
-            </Row>
+            )}
+            <div className={styles.price_row}>
+              <span className={styles.price}>
+                {free ? 'Gratis' : priceOrFree}
+              </span>
+              {hasPreviousPrice &&
+                <PercentBadge
+                  baseValue={ProDescuento}
+                  compareValue={ProPrice}
+                  precision={0}
+                />
+              }
+            </div>
           </Column>
           {sum && (
             <div className={styles.quantity_container}>
@@ -186,8 +194,8 @@ export const MemoCardProductSimple: React.FC<CardProductSimpleProps> = ({
               />
             </div>
           )}
-          <Row style={{ padding: '0 1.25rem', marginTop: getGlobalStyle('--spacing-xl') }}>
-            <Column>
+          <Row style={{ padding: '0 1.25rem', marginTop: getGlobalStyle('--spacing-xl'), minWidth: 0 }}>
+            <Column style={{ minWidth: 0, width: '100%' }}>
               <Text
                 as='h3'
                 className={styles['dish-card__description']}

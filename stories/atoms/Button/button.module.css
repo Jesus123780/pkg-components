@@ -13,11 +13,6 @@
     border: 1px solid var(--color-primary-pink-light);
 }
 
-.button-secondary {
-    border-radius: 2.1875rem;
-    background: var(--color-primary-green-gradient-button);
-}
-
 .button--primary {
     background: var(--color-primary-red);
     border: 1px solid var(--color-primary-red);

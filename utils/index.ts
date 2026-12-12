@@ -146,16 +146,9 @@ export const Match = (dato1: any, dato2: any) => {
 }
 
 export const isEmail = (email: string) => {
-  const validar = /^[-\w.%+]{1,64}@[a-z0-9-]{1,63}\.[a-z]{2,63}$/
-  if (
-    !validar.test(email) &&
-    email !== '' &&
-    email !== undefined &&
-    email !== null
-  ) {
-    return true
-  }
-  return email !== email.toLowerCase()
+  const value = email?.trim()
+  const emailPattern = /^[-\w.%+]{1,64}@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i
+  return Boolean(value && !emailPattern.test(value))
 }
 
 export const passwordConfirm = (value: string, valueConfirm: string) => { return !(value === valueConfirm) }
@@ -167,7 +160,6 @@ export const ROUTES = Object.freeze({
   dashboard: '/dashboard',
   profile: '/profile',
   categories: '/categories',
-  configuration: '/configuration',
   orders: '/orders',
   products: '/products',
   notFound: '/404',
@@ -178,7 +170,15 @@ export const ROUTES = Object.freeze({
   'reset-password': '/reset-password',
   merchant: '/merchant',
   login: '/login',
-  success: '/merchant/success'
+  success: '/merchant/success',
+  configuration: '/configuration',
+  'configuration-store': '/configuration/store',
+  'configuration-payment': '/configuration/payment',
+  'configuration-shipping': '/configuration/shipping',
+  'configuration-legal': '/configuration/legal',
+  'configuration-appearance': '/configuration/appearance',
+  'configuration-users': '/configuration/users',
+  'configuration-roles': '/configuration/roles'
 })
 
 /* =========================================

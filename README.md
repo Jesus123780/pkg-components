@@ -75,7 +75,7 @@ npm install pkg-components
 | `npm run build` | Construye Storybook para producción |
 | `npm run build-storybook` | Alias de build Storybook |
 | `npm run build:components` | Compila stories/compontes con Babel hacia `dist` |
-| `npm run build:tokens` | Genera tokens desde `scripts/build-tokens.js` |
+| `npm run build:tokens` | Genera tokens desde `scripts/build-tokens.ts` |
 | `npm run lint` | Ejecuta ESLint en todo el proyecto |
 | `npm run lint:fix` | Corrige automáticamente problemas de lint |
 | `npm run check:types` | Valida tipos con TypeScript |
@@ -85,6 +85,10 @@ npm install pkg-components
 | `npm run chromatic` | Publica el build para Chromatic |
 | `npm run semantic-release` | Genera releases automáticos |
 | `npm run update:version` | Incrementa versión y prepara commit |
+
+### Lint y tipos
+
+Ejecuta `npm run lint` para revisar el código con ESLint y `npm run check:types` para validar TypeScript. `npm run check:te` ejecuta ambos. Los ejemplos de Storybook permiten tipos inferidos para callbacks y argumentos dinámicos; las utilidades JavaScript de GridStack no reciben reglas que requieren información de tipos de TypeScript. ESLint omite además los artefactos generados de Storybook y la copia vendorizada de Cropper.js.
 
 ---
 
@@ -325,3 +329,32 @@ Jesús Juvinao
 ## 💡 Notas
 
 Este paquete está diseñado para ser utilizado como base de un sistema de diseño empresarial, facilitando la construcción de interfaces consistentes y mantenibles.
+
+## TrendChart y MetricTrendCard
+
+Motor SVG de líneas del paquete (`stories/organisms/Charts/TrendChart`). No obtiene, agrega ni redondea cifras.
+
+```tsx
+import { MetricTrendCard, TrendChart, TREND_COLORS } from 'pkg-components'
+
+<TrendChart
+  labels={['Lun', 'Mar', 'Mié']}
+  primarySeriesId='net'
+  series={[
+    { id: 'net', label: 'Ventas netas', values: [120000, -15000, 80000], unit: 'money', color: TREND_COLORS.green },
+    { id: 'gross', label: 'Ventas brutas', values: [120000, 0, 95000], unit: 'money', color: TREND_COLORS.blue, dash: 'dashed' },
+    { id: 'orders', label: 'Pedidos', values: [4, 0, 3], unit: 'count' }
+  ]}
+/>
+```
+
+- `values` admite `number | string | null`: `null` es «sin dato» (no cero); los negativos se dibujan bajo la línea de cero.
+- Solo se trazan juntas las series con la misma `unit` (una escala vertical); el resto se lee en el tooltip.
+- `interpolation`: `monotone` (por defecto, sin sobreimpulso), `linear` o `step`.
+- `pointStatuses`: los puntos `future` no se dibujan; `open` se marca «En curso».
+- Visibilidad controlada (`hiddenSeriesIds` + `onHiddenSeriesChange`) o interna (`defaultHiddenSeriesIds`).
+- `HorizontalBarChart` conserva `data / options / seriesLabel / color` y delega en `TrendChart`; cada dataset es una serie.
+- `MetricTrendCard` enmarca la gráfica: encabezado, periodo, controles, indicador principal, indicadores que activan series y desglose.
+
+Historias: `organisms/Charts/TrendChart`. Pruebas: `npx jest --config jest.config.ts stories/organisms/Charts`.
+

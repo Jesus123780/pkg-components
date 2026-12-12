@@ -14,7 +14,7 @@ const Template = (args: ToastProps) => {
 }
 
 export const TemplateToast = Template.bind({})
-// @ts-expect-error
+// @ts-expect-error Storybook's bound story type does not expose custom args.
 TemplateToast.args = {
   toastList: [
     {
@@ -26,7 +26,7 @@ TemplateToast.args = {
 }
 
 export const MultipleToasts = Template.bind({})
-// @ts-expect-error
+// @ts-expect-error Storybook's bound story type does not expose custom args.
 MultipleToasts.args = {
   toastList: [
     {

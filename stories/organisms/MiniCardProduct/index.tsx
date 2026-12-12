@@ -18,38 +18,9 @@ import { getGlobalStyle } from '../../../utils'
 import { PercentBadge } from '../../molecules'
 import styles from './styles.module.css'
 
-// Nombre del placeholder que administra el backend.
-const defaultImage = 'placeholder-image.webp'
+import { defaultImage, normalizeImageName } from './normalizeImageName'
 
-/**
- * Normaliza el nombre de la imagen para consumir correctamente
- * el endpoint /api/images/[...filename].
- *
- * Ejemplos:
- * producto.png                    -> producto.png
- * /producto.png                   -> producto.png
- * /images/producto.png            -> producto.png
- * images/producto.png             -> producto.png
- * /images/placeholder-image.webp  -> placeholder-image.webp
- */
-export const normalizeImageName = (value?: string | null): string => {
-  const image = String(value ?? '').trim()
-
-  if (
-    !image ||
-    image === 'null' ||
-    image === 'undefined'
-  ) {
-    return defaultImage
-  }
-
-  const normalizedImage = image
-    .replace(/\\/g, '/')
-    .replace(/^\/+/, '')
-    .replace(/^(?:images\/)+/i, '')
-
-  return normalizedImage || defaultImage
-}
+export { defaultImage, normalizeImageName }
 
 /**
  * Helper: shallow compare arrays by a key.
@@ -234,7 +205,8 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
       style={{
         position: 'relative',
         width: 'min-content',
-        height: '270px',
+        // El contenedor debe cubrir la tarjeta interna: con `height` > 270 desbordaba y solapaba la fila siguiente.
+        height: Math.max(270, Number(height) || 0),
         filter: manageStock && sellable <= 0 ? 'grayscale(1)' : 'none'
       }}
       className={styles.product}
@@ -247,55 +219,18 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
         className={styles['product-card']}
       >
         {/* Ver/editar el producto: insignia flotante en la esquina de la imagen (no tapa el "+" ni el stock). */}
-        {/* Solo con permiso de edición; abre en otra pestaña para no perder la venta en curso. */}
+        {/* Solo con permiso de edición; navega en la misma ventana (la venta en curso se conserva). */}
         {withStock && canEditProduct && pId != null && pId !== '' && (
           <Link
             href={`/products/edit?pId=${encodeURIComponent(String(pId))}`}
             className={styles.product_edit_float}
-            target='_blank'
-            rel='noopener noreferrer'
-            title={`Ver o editar ${pName} (abre en otra pestaña)`}
-            aria-label={`Ver o editar producto ${pName} (abre en otra pestaña)`}
+            title={`Ver o editar ${pName}`}
+            aria-label={`Ver o editar producto ${pName}`}
             onClick={(event) => event.stopPropagation()}
           >
             <Icon icon='IconEdit' size={12} color={getGlobalStyle('--color-icons-gray')} />
           </Link>
         )}
-        {withStock && manageStock && (
-          <div className={styles.stock_container}>
-            <div className={styles.stock_row} style={{
-              justifyContent: 'center'
-            }}>
-              <span className={styles.stock_text} title={stockTitle}>
-                <StatusTag className={styles.stock_tag} label={stockLabel} size='sm' title={stockTitle} tone={stockTone} />
-                {committed > 0 && (onShowCommitments != null && pId != null && pId !== ''
-                  ? (
-                    <button
-                      aria-label={committed === 1 ? 'Ver dónde está la unidad en pedidos' : `Ver dónde están las ${committed} unidades en pedidos`}
-                      className={`${styles.stock_committed} ${styles.stock_committed_button}`}
-                      type='button'
-                      onClick={(event) => {
-                        // Solo abre el localizador: no agrega el producto al carrito.
-                        event.stopPropagation()
-                        onShowCommitments(pId ?? '', pName ?? '')
-                      }}
-                    >
-                      <Icon icon='IconStore' size={10} color='currentColor' style={{ cursor: 'inherit' }} />
-                      {committed} en pedidos
-                    </button>
-                    )
-                  : (
-                    <span className={styles.stock_committed}>
-                      <Icon icon='IconStore' size={10} color='currentColor' style={{ cursor: 'inherit' }} />
-                      {committed} en pedidos
-                    </span>
-                    ))}
-              </span>
-
-            </div>
-          </div>
-        )}
-
         {withQuantity && (
           <div
             className={styles.quantity_container}
@@ -308,6 +243,7 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
               handleSuccessUpdateQuantity={handleSuccessUpdateQuantity}
               handleCancelUpdateQuantity={handleCancelUpdateQuantity}
               handleChangeQuantity={handleChangeQuantity}
+              keepWhileEmpty
               open={openQuantity}
               editable={editable}
               editing={editing}
@@ -336,8 +272,11 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
         )}
 
         <div
-          className={styles.productCardWrapper}
-          onClick={onClick}
+          className={highlighted ? `${styles.productCardWrapper} ${styles.productCardHighlighted}` : styles.productCardWrapper}
+          onClick={event => {
+            if (event.target instanceof Element && event.target.closest(`.${styles.stock_container}`)) return
+            onClick?.()
+          }}
           data-test-id='mini-card-product-container'
           style={{ height, boxShadow: shadow }}
         >
@@ -369,6 +308,41 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
 
               <div className={styles['product-card-image__overlay']} />
             </div>
+
+            {withStock && manageStock && (
+              <div className={styles.stock_container}>
+                <div className={styles.stock_row} style={{
+                  justifyContent: 'center'
+                }}>
+                  <span className={styles.stock_text} title={stockTitle}>
+                    <StatusTag className={styles.stock_tag} label={stockLabel} size='sm' title={stockTitle} tone={stockTone} />
+                    {committed > 0 && (onShowCommitments != null && pId != null && pId !== ''
+                      ? (
+                        <button
+                          aria-label={committed === 1 ? 'Ver dónde está la unidad en pedidos' : `Ver dónde están las ${committed} unidades en pedidos`}
+                          className={`${styles.stock_committed} ${styles.stock_committed_button}`}
+                          type='button'
+                          onClick={(event) => {
+                            // Solo abre el localizador: no agrega el producto al carrito.
+                            event.stopPropagation()
+                            onShowCommitments(pId ?? '', pName ?? '')
+                          }}
+                        >
+                          <Icon icon='IconStore' size={10} color='currentColor' style={{ cursor: 'inherit' }} />
+                          {committed} en pedidos
+                        </button>
+                        )
+                      : (
+                        <span className={styles.stock_committed}>
+                          <Icon icon='IconStore' size={10} color='currentColor' style={{ cursor: 'inherit' }} />
+                          {committed} en pedidos
+                        </span>
+                        ))}
+                  </span>
+
+                </div>
+              </div>
+            )}
 
             <div className={styles['product-card__container_actions']}>
               {Boolean(canDelete && editable) && (
@@ -483,7 +457,10 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
           </div>
 
           {showDot && (
-            <>
+            <div
+              className={styles.sub_items_footer}
+              onClick={(event: React.MouseEvent<HTMLDivElement>) => event.stopPropagation()}
+            >
               <Divider
                 borderBottom={true}
                 marginBottom={getGlobalStyle('--spacing-xs')}
@@ -493,20 +470,22 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
               <div
                 data-test-id='mini-card-product-sub-items'
                 className={styles.container_free}
-                onClick={(event: React.MouseEvent<HTMLDivElement>) => {
-                  event.stopPropagation()
-                  handleGetSubItems()
-                }}
               >
-                <button className={styles.dots_sub_items}>
+                <button
+                  type='button'
+                  className={styles.dots_sub_items}
+                  aria-label={`Extras y opcionales de ${pName}`}
+                  title='Extras y opcionales'
+                  onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
+                    event.stopPropagation()
+                    handleGetSubItems()
+                  }}
+                >
                   <Icon
                     icon='IconBox'
-                    size={20}
-                    color={
-                      Boolean(dataExtra?.length > 0) || Boolean(dataOptional?.length > 0)
-                        ? getGlobalStyle('--color-icons-primary')
-                        : getGlobalStyle('--color-icons-gray')
-                    }
+                    size={18}
+                    color={getGlobalStyle('--color-icons-primary')}
+                    style={{ cursor: 'inherit' }}
                   />
                 </button>
 
@@ -516,7 +495,7 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
                   {optionalText}
                 </div>
               </div>
-            </>
+            </div>
           )}
         </div>
       </div>

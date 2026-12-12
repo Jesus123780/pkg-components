@@ -1,4 +1,3 @@
-
 'use client'
 
 import {
@@ -20,6 +19,7 @@ import type {
 import { Button } from '../../atoms/Button'
 import { BUTTONS_TEXT, MODAL_SIZES } from './constanst'
 import { getGlobalStyle } from '../../../helpers'
+import { isTopOverlay, type OverlayEntry, registerOverlay, wasEscapeConsumed } from '../../../utils/overlayStack'
 import { Icon, Text } from '../../atoms'
 import styles from './styles.module.css'
 
@@ -59,6 +59,13 @@ interface IPropsAwesomeModal {
   customHeight?: any
   submit?: boolean
   header?: boolean
+  /** Controles opcionales junto al título (p. ej. búsqueda y filtros cuando un panel del cuerpo está colapsado). */
+  headerContent?: ReactNode
+  /**
+   * Porcentaje del ancho del encabezado que ocupa el título + `headerContent`
+   * (p. ej. la columna izquierda de un layout dividido). Requiere `headerContent`.
+   */
+  headerSplit?: number
   sizeIconClose?: number
   borderRadius?: string
   onHide?: () => void
@@ -260,6 +267,8 @@ export const AwesomeModal = ({
   customHeight = '',
   submit = false,
   header = true,
+  headerContent,
+  headerSplit,
   sizeIconClose = 30,
   borderRadius = '.3rem',
   onHide = () => {},
@@ -338,6 +347,11 @@ export const AwesomeModal = ({
    */
 
   const modalRef = useRef<HTMLDivElement>(null)
+
+  /** Identity in the shared overlay stack: only the topmost overlay handles the keyboard. */
+  const overlayEntryRef = useRef<OverlayEntry>({
+    getElement: () => modalRef.current
+  })
 
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
@@ -720,6 +734,23 @@ export const AwesomeModal = ({
 
   /**
    * =========================================================
+   * PILA DE OVERLAYS
+   * =========================================================
+   * Con varios modales abiertos solo el superior responde a Escape y Tab.
+   * El registro no depende de `keyboard`: un modal que no cierra con Escape
+   * tampoco deja que se cierre el que tiene debajo.
+   */
+
+  useEffect(() => {
+    if (!isMounted || isClosing) {
+      return
+    }
+
+    return registerOverlay(overlayEntryRef.current)
+  }, [isMounted, isClosing])
+
+  /**
+   * =========================================================
    * TRAMPA DE FOCO
    * =========================================================
    */
@@ -731,6 +762,10 @@ export const AwesomeModal = ({
 
     const handleTabKeyDown = (event: KeyboardEvent): void => {
       if (event.key !== 'Tab') {
+        return
+      }
+
+      if (!isTopOverlay(overlayEntryRef.current)) {
         return
       }
 
@@ -812,6 +847,11 @@ export const AwesomeModal = ({
 
     const handleKeyUp = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape') {
+        return
+      }
+
+      // Otro overlay está encima, o uno ya se cerró con esta misma pulsación.
+      if (!isTopOverlay(overlayEntryRef.current) || wasEscapeConsumed()) {
         return
       }
 
@@ -1118,17 +1158,26 @@ export const AwesomeModal = ({
           onMouseDown={event => event.stopPropagation()}
         >
           {header && (
-            <div className={styles.modal_header}>
-              <Text
-                as='h2'
-                id={titleId}
-                className={styles.modal_title}
-                styles={{
-                  paddingLeft: padding
-                }}
-              >
-                {title}
-              </Text>
+            <div
+              className={headerSplit != null && headerContent != null ? `${styles.modal_header} ${styles.modal_header_split}` : styles.modal_header}
+              style={headerSplit != null && headerContent != null ? { ['--modal-header-split' as string]: `${headerSplit}%` } : undefined}
+            >
+              <div className={styles.modal_header_left}>
+                <Text
+                  as='h2'
+                  id={titleId}
+                  className={styles.modal_title}
+                  styles={{
+                    paddingLeft: padding
+                  }}
+                >
+                  {title}
+                </Text>
+
+                {headerContent != null && (
+                  <div className={styles.modal_header_tools}>{headerContent}</div>
+                )}
+              </div>
 
               <button
                 type='button'

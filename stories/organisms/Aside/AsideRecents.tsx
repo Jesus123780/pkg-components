@@ -1,7 +1,8 @@
 'use client'
 
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useId, useMemo, useState } from 'react'
 import { CustomLinkAside } from './helpers'
+import { resolveBadge, type AsideBadges } from './AsideBadge'
 import styles from './AsideRecents.module.css'
 
 export interface AsideNavEntry {
@@ -17,6 +18,9 @@ interface AsideRecentsProps {
   /** Store id: recents are kept per store, so switching stores never mixes them. */
   scope?: string
   limit?: number
+  /** Heading toggles the list (mobile drawer, where vertical space is scarce). Starts closed. */
+  collapsible?: boolean
+  badges?: AsideBadges
 }
 
 const STORAGE_KEY = 'venty.aside.recents.v1'
@@ -39,8 +43,10 @@ const write = (scope: string, paths: string[]): void => {
  * "Recientes": the last menu pages this person opened in this store, one click away
  * (like recent chats in a chat app). Per browser and per store; never required to navigate.
  */
-export function AsideRecents ({ entries, pathname, scope = 'default', limit = 5 }: AsideRecentsProps): React.ReactElement | null {
+export function AsideRecents ({ entries, pathname, scope = 'default', limit = 5, collapsible = false, badges }: AsideRecentsProps): React.ReactElement | null {
   const [paths, setPaths] = useState<string[]>([])
+  const [open, setOpen] = useState(false)
+  const listId = useId()
   const byPathname = useMemo(() => {
     const map = new Map<string, AsideNavEntry>()
     for (const entry of entries) {
@@ -68,11 +74,22 @@ export function AsideRecents ({ entries, pathname, scope = 'default', limit = 5 
 
   return (
     <nav className={styles.recents} aria-label='Recientes'>
-      <p className={styles.heading}>Recientes</p>
-      {items.map(path => {
-        const entry = byPathname.get(path)
-        return entry != null ? <CustomLinkAside key={path} mPath={entry.path} mName={entry.name} mIcon={entry.icon} /> : null
-      })}
+      {collapsible
+        ? (
+          <button type='button' className={`${styles.heading} ${styles.toggle}`} aria-expanded={open} aria-controls={listId} onClick={() => setOpen(previous => !previous)}>
+            Recientes
+            <svg aria-hidden='true' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' className={styles.chevron} data-open={open}>
+              <path d='m6 9 6 6 6-6' />
+            </svg>
+          </button>
+          )
+        : <p className={styles.heading}>Recientes</p>}
+      <div id={listId} className={styles.list} hidden={collapsible && !open}>
+        {items.map(path => {
+          const entry = byPathname.get(path)
+          return entry != null ? <CustomLinkAside key={path} mPath={entry.path} mName={entry.name} mIcon={entry.icon} badge={resolveBadge(badges, entry.path)} /> : null
+        })}
+      </div>
     </nav>
   )
 }

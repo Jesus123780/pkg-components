@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, type RenderResult } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import '@testing-library/jest-dom'
 import { Options, type OptionsProps } from './index'
@@ -11,13 +11,13 @@ jest.mock('../../atoms', () => ({
 describe('Options Component', () => {
   const handleClick = jest.fn()
   const defaults: OptionsProps = { active: false, handleClick, icon: 'IconBox', index: 1, label: 'Productos', size: 15 }
-  const renderOptions = (props: Partial<OptionsProps> = {}) => render(
+  const renderOptions = (props: Partial<OptionsProps> = {}): RenderResult => render(
     <Options {...defaults} {...props}>
       <a href='/products'>Todos los productos</a>
       <a href='/categories'>Categorías</a>
     </Options>
   )
-  const trigger = () => screen.getByRole('button', { name: 'Productos' })
+  const trigger = (): HTMLElement => screen.getByRole('button', { name: 'Productos' })
   beforeEach(() => jest.clearAllMocks())
 
   describe('Rendering', () => {
@@ -48,6 +48,10 @@ describe('Options Component', () => {
   })
   describe('Accessibility', () => {
     it('provides an accessible name', () => { renderOptions(); expect(trigger()).toHaveAccessibleName('Productos') })
+    it('includes status metadata in the collapsed trigger name', () => {
+      renderOptions({ endAdornment: <span>2 de 4 permisos</span> })
+      expect(screen.getByRole('button', { name: 'Productos 2 de 4 permisos' })).toHaveAttribute('aria-expanded', 'false')
+    })
     it('associates trigger and panel', () => { renderOptions({ active: true }); const panel = screen.getByRole('group'); expect(trigger()).toHaveAttribute('aria-controls', panel.id); expect(panel).toHaveAttribute('aria-labelledby', trigger().id) })
     it('is keyboard focusable', async () => { const user = userEvent.setup(); renderOptions(); await user.tab(); expect(trigger()).toHaveFocus() })
     it.each(['{Enter}', ' '])('supports keyboard activation via %s', async key => { const user = userEvent.setup(); renderOptions(); await user.tab(); await user.keyboard(key); expect(handleClick).toHaveBeenCalledTimes(1) })
@@ -55,6 +59,30 @@ describe('Options Component', () => {
     it('restores trigger focus upon external collapse', () => { const { rerender } = render(<Options {...defaults} active><button>Child action</button></Options>); screen.getByRole('button', { name: 'Child action' }).focus(); rerender(<Options {...defaults}><button>Child action</button></Options>); expect(trigger()).toHaveFocus() })
   })
   describe('Dynamic content and motion', () => {
+    it('keeps nested disclosures independent across an outer collapse', () => {
+      const view = (open: boolean): React.ReactElement => (
+        <Options {...defaults} active={open} motion={false} variant='navigation'>
+          <Options {...defaults} label='Desglose' active variant='ghost' density='compact'>
+            <button type='button'>Ver referencia</button>
+          </Options>
+        </Options>
+      )
+      const { rerender } = render(view(true))
+      const nested = screen.getByRole('button', { name: 'Desglose' })
+      const nestedOptions = nested.parentElement
+      expect(nestedOptions).toHaveAttribute('data-motion', 'true')
+      expect(nestedOptions).toHaveAttribute('data-variant', 'ghost')
+      expect(nestedOptions).toHaveAttribute('data-density', 'compact')
+
+      screen.getByRole('button', { name: 'Ver referencia' }).focus()
+      rerender(view(false))
+      expect(trigger()).toHaveFocus()
+      expect(screen.queryByRole('button', { name: 'Ver referencia' })).not.toBeInTheDocument()
+
+      rerender(view(true))
+      expect(nested).toHaveAttribute('aria-expanded', 'true')
+      expect(screen.getByRole('button', { name: 'Ver referencia' })).toBeInTheDocument()
+    })
     it('supports dynamic content', () => { const { rerender } = render(<Options {...defaults} active><span>Producto 1</span></Options>); rerender(<Options {...defaults} active><span>Producto 1</span><span>Producto 2</span><span>Producto 3</span></Options>); const panel = screen.getByRole('group'); for (const name of ['Producto 1', 'Producto 2', 'Producto 3']) expect(within(panel).getByText(name)).toBeInTheDocument() })
     it('preserves child state when collapsed', async () => { const user = userEvent.setup(); const { rerender } = render(<Options {...defaults} active><input aria-label='Nombre' /></Options>); await user.type(screen.getByRole('textbox', { name: 'Nombre' }), 'Venty'); rerender(<Options {...defaults}><input aria-label='Nombre' /></Options>); rerender(<Options {...defaults} active><input aria-label='Nombre' /></Options>); expect(screen.getByRole('textbox', { name: 'Nombre' })).toHaveValue('Venty') })
     it('remains interactive with motion disabled', async () => { const user = userEvent.setup(); renderOptions({ motion: false }); await user.click(trigger()); expect(handleClick).toHaveBeenCalledTimes(1) })

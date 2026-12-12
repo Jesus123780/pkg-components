@@ -26,7 +26,7 @@ interface LocatorDoubleProps {
   error?: string | null
   onRetry?: () => void
   tableHref?: (tableId: string) => string
-  onOpenPending?: () => void
+  onOpenPending?: (orderId: string) => void
 }
 // El doble expone todas las props que GenerateSales cablea, para que borrar una haga fallar un test.
 jest.mock('../../organisms/CommitmentsLocator', () => ({
@@ -37,7 +37,7 @@ jest.mock('../../organisms/CommitmentsLocator', () => ({
           <span data-testid='table-href'>{tableHref?.('t-1') ?? 'sin tableHref'}</span>
           <button type='button' onClick={onHide}>cerrar</button>
           {onRetry != null && <button type='button' onClick={onRetry}>reintentar</button>}
-          {onOpenPending != null && <button type='button' onClick={onOpenPending}>abrir pendientes</button>}
+          {onOpenPending != null && <button type='button' onClick={() => onOpenPending('order-1')}>abrir pendientes</button>}
         </div>
         )
       : null

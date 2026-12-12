@@ -1,5 +1,4 @@
-#!/bin/sh
-. "$(dirname "$0")/_/husky.sh"
-
-# Run test
-npm run check:eslint
+# Git provides one line per ref it will update on the remote.
+if IFS= read -r ref_update; then
+  npm run check:eslint
+fi

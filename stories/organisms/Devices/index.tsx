@@ -1,10 +1,10 @@
 import React from 'react'
 import { Skeleton } from '../../molecules/Skeleton'
-import { getPlatformIcon, prioritizeCurrentDevice } from './helpers'
-import { Divider, Text } from '../../atoms'
-import { getGlobalStyle } from '../../../utils'
-import styles from './styles.module.css'
+import { Text } from '../../atoms'
 import { useDateFormatter } from '../../../hooks/useDateFormatter'
+import { browserLabel, deviceKind, deviceKindLabel, deviceTitle, known, prioritizeCurrentDevice, systemLabel, uniqueByDeviceId } from './helpers'
+import { deviceKindIcons } from './PlatformIcons'
+import styles from './styles.module.css'
 
 /**
  * Device interface aligned with backend GraphQL schema
@@ -13,7 +13,9 @@ interface Device {
   dId: string
   deviceId: string
   deviceName: string
-  platform: string
+  type?: string | null
+  platform?: string | null
+  version?: string | null
   shortName?: string | null
   locationFormat?: string | null
   family?: string | null
@@ -22,10 +24,9 @@ interface Device {
   ip?: string | null
   isBot?: boolean | null
   dState: number
-  userId: string
-  locationFormation?: string | null
+  userId?: string | null
   createdAt: string
-  updatedAt: string
+  updatedAt?: string | null
 }
 
 interface IDevicesProps {
@@ -34,58 +35,72 @@ interface IDevicesProps {
   loading: boolean
 }
 
+interface DetailProps {
+  icon: React.ReactNode
+  label: string
+  value: string
+}
+
+/**
+ * One labelled detail of a device, with its icon.
+ * @param {DetailProps} props - Icon, label and value.
+ * @returns {JSX.Element} The detail row.
+ */
+const Detail: React.FC<DetailProps> = ({ icon, label, value }) => (
+  <div className={styles.detail}>
+    <span className={styles.detail__icon}>{icon}</span>
+    <dt className={styles.detail__label}>{label}</dt>
+    <dd className={styles.detail__value} title={value}>{value}</dd>
+  </div>
+)
+
 /**
  * DeviceCard component to display a single device
  * @param {Device} device - Device object
- * @param {string | null} currentDeviceId - ID of current device
+ * @param {boolean} current - Whether it is the device in use
  * @returns {JSX.Element} Rendered device card
  */
-const DeviceCard: React.FC<{ device: Device, currentDeviceId: string | null }> = ({ device, currentDeviceId }) => {
+const DeviceCard: React.FC<{ device: Device, current: boolean }> = ({ device, current }) => {
   const { formatDateTime } = useDateFormatter()
+  const kind = deviceKind(device.type, device.os)
+  const title = deviceTitle(device)
+  const browser = browserLabel(device.family, device.version)
+  const system = systemLabel(device.os, device.shortName)
+  const model = known(device.model)
+  const ip = known(device.ip)
+  const location = known(device.locationFormat)
+  const lastSeen = device.updatedAt ?? device.createdAt
+  const date = (value: string): string => formatDateTime(value, { fallback: value })
+
   return (
-  <li className={styles.cardDevice}>
-    <span className={styles.device__icon}>
-      {getPlatformIcon(device.platform as 'win32' | 'Tablet' | 'Mobile' | 'Unknown')}
-    </span>
-    <div className={styles.device__info}>
-      <div className={styles['device__description-wrapper']}>
-        <Text weight='bold' className={styles.device__description}>
-          {device.deviceName} - {device.platform}
-        </Text>
-        {currentDeviceId === device.deviceId && (
-          <Text className={styles.device__current}>Dispositivo actual</Text>
+    <li aria-current={current ? 'true' : undefined} className={`${styles.card} ${current ? styles['card--current'] : ''}`}>
+      <header className={styles.card__header}>
+        <span aria-hidden='true' className={styles.card__kind}>{deviceKindIcons[kind]}</span>
+        <div className={styles.card__heading}>
+          <Text as='h3' className={styles.card__title} title={title} weight='bold'>{title}</Text>
+          <span className={styles.card__subtitle}>{model !== null ? `${deviceKindLabel(kind)} · ${model}` : deviceKindLabel(kind)}</span>
+          {current && <span className={styles.badge}>Este dispositivo</span>}
+        </div>
+      </header>
+
+      <dl className={styles.card__details}>
+        {browser !== null && <Detail icon={deviceKindIcons.Browser} label='Navegador' value={browser} />}
+        {system !== null && <Detail icon={deviceKindIcons.System} label='Sistema' value={system} />}
+        {ip !== null && <Detail icon={deviceKindIcons.Network} label='IP' value={ip} />}
+        {location !== null && <Detail icon={deviceKindIcons.Location} label='Ubicación' value={location} />}
+        <Detail icon={deviceKindIcons.Clock} label='Último acceso' value={date(lastSeen)} />
+        {typeof device.updatedAt === 'string' && device.updatedAt !== device.createdAt && (
+          <Detail icon={deviceKindIcons.Calendar} label='Registrado' value={date(device.createdAt)} />
         )}
-      </div>
+      </dl>
 
-      {/* Device details */}
-      {(typeof device.shortName === 'string' && device.shortName.trim() !== '') && (
-        <Text as='h2' className={styles.device__localization}>
-          {device.shortName}
-        </Text>
+      {device.isBot === true && (
+        <p className={styles.card__warning} role='note'>
+          <span aria-hidden='true' className={styles.detail__icon}>{deviceKindIcons.Bot}</span>
+          Acceso automatizado detectado
+        </p>
       )}
-      {(typeof device.locationFormat === 'string' && device.locationFormat.trim() !== '') && (
-        <Text as='h2' className={styles.device__localization}>
-          {device.locationFormat}
-        </Text>
-      )}
-      {(typeof device.family === 'string' && device.family.trim() !== '') && (
-        <Text as='h2' className={styles.device__localization}>Familia: {device.family}</Text>
-      )}
-      {(typeof device.model === 'string' && device.model.trim() !== '') && (
-        <Text as='h2' className={styles.device__localization}>Modelo: {device.model}</Text>
-      )}
-      {(typeof device.os === 'string' && device.os.trim() !== '') && (
-        <Text as='h2' className={styles.device__localization}>OS: {device.os}</Text>
-      )}
-      {(typeof device.ip === 'string' && device.ip.trim() !== '') && (
-        <Text as='h2' className={styles.device__localization}>IP: {device.ip}</Text>
-      )}
-      {device.isBot === true && <Text as='h2' className={styles.device__localization}>🤖 Bot detectado</Text>}
-
-      <Divider marginTop={getGlobalStyle('--spacing-sm')} />
-      <Text as='h2' className={styles.device__localization}>{formatDateTime(device.createdAt, { fallback: device.createdAt })}</Text>
-    </div>
-  </li>
+    </li>
   )
 }
 
@@ -104,21 +119,26 @@ export const Devices: React.FC<IDevicesProps> = ({
 }) => {
   if (loading) {
     return (
-      <div className={styles.container}>
-        <Skeleton height={75} margin='10px 0' />
+      <div aria-busy='true' className={styles.container}>
+        <Skeleton height={150} margin='0' />
+        <Skeleton height={150} margin='0' />
       </div>
     )
   }
 
-  const prioritizedData = prioritizeCurrentDevice(data, deviceId ?? '')
+  if (data.length === 0) {
+    return <p className={styles.empty}>Aún no hay dispositivos registrados.</p>
+  }
+
+  const prioritizedData = prioritizeCurrentDevice(uniqueByDeviceId(data), deviceId ?? '')
 
   return (
-    <ul className={styles.container}>
+    <ul aria-label='Dispositivos con acceso' className={styles.container}>
       {prioritizedData.map((device) => (
         <DeviceCard
+          current={deviceId !== null && deviceId !== '' && device.deviceId === deviceId}
+          device={device}
           key={device.dId}
-          device={device as Device}
-          currentDeviceId={deviceId}
         />
       ))}
     </ul>

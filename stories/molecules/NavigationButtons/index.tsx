@@ -5,6 +5,8 @@ import styles from './NavigationButtons.module.css'
 import { Icon } from '../../atoms'
 import { getGlobalStyle } from '../../../helpers'
 
+const ICON_SIZE = 24
+
 export const NavigationButtons: React.FC = () => {
   const router = useRouter()
   const [canGoBack, setCanGoBack] = useState<boolean>(false)
@@ -28,28 +30,31 @@ export const NavigationButtons: React.FC = () => {
     globalThis.history.forward()
   }
 
+  const iconColor = getGlobalStyle('--color-icons-primary')
+
   return (
     <div className={styles.container}>
       <button
-        onClick={handleBack}
+        aria-label='Atrás'
+        className={styles.button}
         disabled={!canGoBack}
-        className={`${styles.button} ${canGoBack ? '' : styles.disabled}`}
+        onClick={handleBack}
+        title='Atrás'
+        type='button'
       >
-        <Icon
-          icon='IconArrowLeft'
-          size={15}
-          color={getGlobalStyle('--color-icons-primary')}
-        />
+        <Icon icon='IconArrowLeft' size={ICON_SIZE} color={iconColor} />
       </button>
       <button
-        onClick={handleForward}
+        aria-label='Adelante'
         className={styles.button}
+        onClick={handleForward}
+        title='Adelante'
+        type='button'
       >
-        <Icon
-          icon='IconArrowRight'
-          size={30}
-          color={getGlobalStyle('--color-icons-primary')}
-        />
+        {/* Same glyph mirrored: both arrows share weight, size and optical center. */}
+        <span className={styles.mirrored}>
+          <Icon icon='IconArrowLeft' size={ICON_SIZE} color={iconColor} />
+        </span>
       </button>
     </div>
   )
