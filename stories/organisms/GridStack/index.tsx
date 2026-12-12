@@ -9,10 +9,35 @@ import {
   dragModeType as coreDragModeType,
   placeNewComponent as corePlaceNewComponent
 } from 'gridstackcore'
+import React from 'react'
+
+import { Text } from '../../atoms/Text'
+
+import type { GridStackProps } from 'gridstackcore'
 
 export type { GridItem, GridStackProps } from 'gridstackcore'
 
-export const GridStack = CoreGridStack
+// gridstackcore trae su propia copia de @types/react; se tipa con la de este paquete.
+const Core = CoreGridStack as unknown as React.FC<GridStackProps>
+
+/** Títulos de los items con el componente Text del sistema de diseño. */
+const renderTitle = (title: string): React.ReactNode => (
+  <Text
+    as='span'
+    color='gray-dark'
+    lineHeight='snug'
+    size='md'
+    truncate
+    weight={600}
+  >
+    {title}
+  </Text>
+)
+
+export const GridStack: React.FC<GridStackProps> = (props) => (
+  <Core renderTitle={renderTitle} {...props} />
+)
+
 export const collisionModeType = coreCollisionModeType
 export const dragModeType = coreDragModeType
 

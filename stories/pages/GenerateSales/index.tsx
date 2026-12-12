@@ -45,9 +45,7 @@ import type {
   MiniCardProductProps
 } from '../../organisms/MiniCardProduct/type'
 
-import type {
-  Root
-} from '../../organisms/CategorieProducts/types'
+import type { CategorySummary } from '../../organisms/CategorieProducts/types'
 
 import { HeaderInfo } from './HeaderInfo'
 import { SaleOverview, type SaleOverviewView } from './SaleOverview'
@@ -92,7 +90,7 @@ type SalesDividerPositions = Record<string, number>
 const CENTERED_CONTENT = { justifyContent: 'center' } as const
 
 interface IpropsSliderCategory {
-  data: Root[]
+  data: CategorySummary[]
 
   handleChangeCheck: (id: string) => void
 
@@ -1186,6 +1184,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
               <div className={styles['products-view']}>
                 <ProductsView
                   keyboardLocked={openAside || isSubmittingSale}
+                  loading={loadingProduct}
                   layout={layout}
                   productsFood={productsFood}
                   dispatch={dispatch}

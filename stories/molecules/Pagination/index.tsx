@@ -1,4 +1,3 @@
-
 'use client'
 
 import { useState } from 'react'
@@ -53,6 +52,19 @@ const isValidItems = (items: Array<number | string>): boolean =>
   )
 
 /**
+ * Pages shown on each side of the current one. Fewer siblings as page
+ * numbers get wider, so the bar keeps a bounded width with thousands of pages.
+ *
+ * @param totalPages - Total number of pages.
+ * @returns Sibling count per side.
+ */
+const getSiblingCount = (totalPages: number): number => {
+  if (totalPages >= 1000) return 1
+  if (totalPages >= 100) return 2
+  return 3
+}
+
+/**
  * Pagination component with responsive layouts and skeleton loading.
  *
  * @param props - Pagination configuration.
@@ -74,7 +86,7 @@ export const Pagination: FC<PaginationProps> = ({
   const [pageNumber, setPageNumber] = useState('')
   const [inputError, setInputError] = useState('')
 
-  const safeSize = ICON_SIZE[size] ? size : 'md'
+  const safeSize = ICON_SIZE[size] !== 0 && !Number.isNaN(ICON_SIZE[size]) ? size : 'md'
   const sizeClass = styles[`size-${safeSize}`] ?? styles['size-md']
 
   /**
@@ -166,15 +178,18 @@ export const Pagination: FC<PaginationProps> = ({
     )
   }
 
+  const totalPages = items.length
+  const siblings = getSiblingCount(totalPages)
+
   const visibleItems = items.slice(
-    Math.max(0, currentPage - 4),
-    Math.min(items.length, currentPage + 3)
+    Math.max(0, currentPage - 1 - siblings),
+    Math.min(totalPages, currentPage + siblings)
   )
 
-  const showFirstPage = currentPage > 4
-  const showLeadingEllipsis = currentPage > 5
-  const showTrailingEllipsis = currentPage < items.length - 4
-  const showLastPage = currentPage < items.length - 3
+  const showFirstPage = currentPage - siblings > 1
+  const showLeadingEllipsis = currentPage - siblings > 2
+  const showTrailingEllipsis = currentPage + siblings < totalPages - 1
+  const showLastPage = currentPage + siblings < totalPages
 
   return (
     <nav
