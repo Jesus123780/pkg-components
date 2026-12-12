@@ -2,7 +2,7 @@ import React from 'react'
 import { Skeleton } from '../../molecules/Skeleton'
 import { Text } from '../../atoms'
 import { useDateFormatter } from '../../../hooks/useDateFormatter'
-import { browserLabel, deviceKind, deviceKindLabel, deviceTitle, known, prioritizeCurrentDevice, systemLabel } from './helpers'
+import { browserLabel, deviceKind, deviceKindLabel, deviceTitle, known, prioritizeCurrentDevice, systemLabel, uniqueByDeviceId } from './helpers'
 import { deviceKindIcons } from './PlatformIcons'
 import styles from './styles.module.css'
 
@@ -130,7 +130,7 @@ export const Devices: React.FC<IDevicesProps> = ({
     return <p className={styles.empty}>Aún no hay dispositivos registrados.</p>
   }
 
-  const prioritizedData = prioritizeCurrentDevice(data, deviceId ?? '')
+  const prioritizedData = prioritizeCurrentDevice(uniqueByDeviceId(data), deviceId ?? '')
 
   return (
     <ul aria-label='Dispositivos con acceso' className={styles.container}>

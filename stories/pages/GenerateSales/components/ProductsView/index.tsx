@@ -33,6 +33,7 @@ import { LAYOUT_TYPES } from '../../constants'
 
 import styles from './styles.module.css'
 import { QuantityButtonFloat } from '../../../../molecules/QuantityButtonFloat'
+import { ProductsSkeleton } from './ProductsSkeleton'
 import { numberFormat } from '../../../../../utils'
 
 type SendNotificationFn = (params: {
@@ -63,6 +64,8 @@ export interface ProductsViewProps {
   onShowCommitments?: (pId: string, pName: string) => void
   /** Bloquea el teclado y limpia la selección (p. ej. con el aside de cobro abierto). */
   keyboardLocked?: boolean
+  /** Petición del catálogo en curso: muestra tarjetas de carga en lugar del estado vacío o la página anterior. */
+  loading?: boolean
 }
 
 export const ProductsView: React.FC<
@@ -78,7 +81,8 @@ ProductsViewProps
   handleRedirectCreateProduct,
   canEditProduct = false,
   onShowCommitments,
-  keyboardLocked = false
+  keyboardLocked = false,
+  loading = false
 }) => {
   /**
      * Índice del único producto seleccionado.
@@ -538,7 +542,6 @@ ProductsViewProps
             }
 
             highlighted={isSelected}
-            shadow='none'
 
             ProDescription={
               product.ProDescription
@@ -1090,9 +1093,11 @@ ProductsViewProps
             }
           }}
         >
-          {layout ===
+          {loading
+            ? <ProductsSkeleton layout={layout} />
+            : layout ===
             LAYOUT_TYPES.COLUMN
-            ? (
+              ? (
               <VirtualizedList
                 items={
                   productsFood
@@ -1120,8 +1125,8 @@ ProductsViewProps
                   renderProductCard
                 }
               />
-              )
-            : (
+                )
+              : (
               <div
                 className={
                   styles[
@@ -1202,7 +1207,7 @@ ProductsViewProps
                   }
                 />
               </div>
-              )}
+                )}
         </div>
       </div>
   )

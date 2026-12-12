@@ -4,6 +4,8 @@ import { format, subMonths } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FC } from 'react'
 import { DateRange, type Range } from 'react-date-range'
+import 'react-date-range/dist/styles.css'
+import 'react-date-range/dist/theme/default.css'
 
 import { getGlobalStyle } from '../../../helpers'
 import { Icon, Text } from '../../atoms'

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useId, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon, Text } from '../../../atoms'
 import { Skeleton } from '../../../molecules/Skeleton'
 import styles from './MetricTrendCard.module.css'
@@ -43,6 +44,11 @@ export interface MetricTrendCardDelta {
   direction: 'up' | 'down' | 'flat' | 'unknown'
   /** Context of the comparison (e.g. "vs. periodo anterior"). */
   caption?: string
+  /**
+   * Judgment of the variation, independent of its direction: a drop in costs
+   * can be good and a drop in profit bad. Default: judged by `direction`.
+   */
+  tone?: 'good' | 'bad' | 'neutral'
 }
 
 export interface MetricTrendCardHero {
@@ -68,6 +74,14 @@ export interface MetricTrendCardMetric {
   hint?: string
   /** Category shown as a group heading (ventas, impuestos…). */
   group?: string
+  /** Previous-period figure, already formatted. */
+  previous?: string
+  /** Variation against the previous period, already formatted. */
+  delta?: MetricTrendCardDelta
+  /** The figure is a loss (negative where negative is bad). */
+  loss?: boolean
+  /** Why the figure cannot be shown ("información insuficiente"). */
+  insufficient?: string
 }
 
 export interface MetricTrendCardBreakdownRow {
@@ -216,7 +230,29 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
           </svg>
           <span className={styles.metricLabel}>{metric.label}</span>
         </span>
-        <span className={styles.metricValue}>{metric.value}</span>
+        {metric.insufficient
+          ? (
+            <span className={styles.metricInsufficient}>
+              <strong>Información insuficiente</strong>
+              <span>{metric.insufficient}</span>
+            </span>
+            )
+          : (
+            <>
+              {metric.value !== '' && (
+                <span className={styles.metricValue} data-loss={metric.loss || undefined}>{metric.value}</span>
+              )}
+              {metric.previous !== undefined && (
+                <span className={styles.metricMeta}>Anterior: {metric.previous}</span>
+              )}
+              {metric.delta && (
+                <span className={styles.metricDelta} data-direction={metric.delta.direction} data-tone={metric.delta.tone}>
+                  {metric.delta.direction !== 'unknown' && <span aria-hidden='true'>{DELTA_GLYPH[metric.delta.direction]} </span>}
+                  {metric.delta.text}
+                </span>
+              )}
+            </>
+            )}
       </>
     )
 
@@ -275,7 +311,7 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
                 <div className={styles.heroFigure}>
                   <span className={styles.heroValue}>{hero.value}</span>
                   {hero.delta && (
-                    <span className={styles.delta} data-direction={hero.delta.direction}>
+                    <span className={styles.delta} data-direction={hero.delta.direction} data-tone={hero.delta.tone}>
                       <span aria-hidden='true'>{DELTA_GLYPH[hero.delta.direction]}</span>
                       {hero.delta.text}
                     </span>
@@ -338,10 +374,9 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
     )
   }
 
-  return (
-    <>
-      {expanded && <div aria-hidden='true' className={styles.backdrop} onClick={() => setExpanded(false)} />}
-      <section
+  const backdrop = <div aria-hidden='true' className={styles.backdrop} onClick={() => setExpanded(false)} />
+  const card = (
+    <section
         aria-busy={status === 'loading' || refreshing}
         aria-labelledby={titleId}
         aria-modal={expanded || undefined}
@@ -420,7 +455,12 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
         </header>
 
         {body()}
-      </section>
-    </>
+    </section>
   )
+
+  // Expanded: fixed positioning must escape ancestors with transform/filter/contain, so it renders in <body>.
+  if (expanded && typeof document !== 'undefined') {
+    return createPortal(<>{backdrop}{card}</>, document.body)
+  }
+  return <>{card}</>
 }

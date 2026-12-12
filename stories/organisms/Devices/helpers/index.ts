@@ -81,6 +81,25 @@ interface Device {
 }
 
 /**
+ * One entry per physical device (fingerprint): keeps the most recently seen row.
+ * The backend stores one row per (deviceId, userId), so the same device can come back more than once.
+ * @param {Device[]} data - Devices.
+ * @returns {Device[]} Devices without repeated `deviceId`, in original order of first appearance.
+ */
+export const uniqueByDeviceId = <T extends Device>(data: T[]): T[] => {
+  if (!Array.isArray(data)) return data
+  const lastSeen = (device: Device): number => Date.parse(device.updatedAt ?? device.createdAt ?? '') || 0
+  const latest = new Map<string, T>()
+  for (const device of data) {
+    const key = device?.deviceId ?? device?.dId
+    const previous = latest.get(key)
+    if (previous === undefined || lastSeen(device) > lastSeen(previous)) latest.set(key, device)
+  }
+  const kept = new Set(latest.values())
+  return data.filter(device => kept.has(device))
+}
+
+/**
  * Puts the current device first, keeping the order of the rest.
  * @param {Device[]} data - Devices.
  * @param {string} deviceId - Fingerprint of the current device.

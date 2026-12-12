@@ -64,7 +64,26 @@ export interface TrendSeries {
   group?: string
   /** Short explanation shown as the legend item title. */
   description?: string
+  /**
+   * How the series is drawn. `line` (or omitted) is the standard look (a gradient
+   * under the primary series only). `bar` hangs from the zero line; `area` is a
+   * line with a gradient of its own. All kinds of one chart share its single vertical scale.
+   */
+  kind?: TrendSeriesKind
+  /**
+   * A negative figure is a loss (not just a smaller number): the part below
+   * zero is drawn in the loss color and the tooltip flags it.
+   */
+  negativeIsBad?: boolean
+  /** Same series for the previous period, aligned by index: enables the variation in the tooltip. */
+  previousValues?: readonly TrendRawValue[]
+  /** Text for a point without a figure (not a future one). Default `—`. */
+  missingLabel?: string
+  /** Components of a derived figure for a point (e.g. margin = profit / revenue). */
+  getComponents?: (index: number) => TrendTooltipRow[]
 }
+
+export type TrendSeriesKind = 'line' | 'bar' | 'area'
 
 /** Extra line of the tooltip that is not a plotted series. */
 export interface TrendTooltipRow {
@@ -96,6 +115,11 @@ export interface TrendChartProps {
   formatAxisValue?: (value: number) => string
   /** Whole-number axis ticks, for counts. Default: when the primary series has `unit: 'count'`. */
   integerAxis?: boolean
+  /**
+   * Most series drawn on this scale. Beyond it the extra series are not drawn
+   * and the chart says so. Default: no limit.
+   */
+  maxSeries?: number
   /** Shows the interactive legend. Default: only with 2+ series. */
   showLegend?: boolean
   /** Fixed plot height in px. Default: responsive to the container width. */

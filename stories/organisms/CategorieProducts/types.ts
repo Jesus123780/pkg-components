@@ -1,3 +1,13 @@
+/** Fields needed by the category carousel. Product details can be omitted. */
+export interface CategorySummary {
+  carProId: string
+  pName: string
+  checked?: boolean
+  ProImage?: string | null
+  totalCount?: number | string | null
+  productFoodsAll?: readonly unknown[] | null
+}
+
 export interface Root {
   __typename: string
   carProId: string

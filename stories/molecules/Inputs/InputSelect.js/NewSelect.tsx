@@ -561,6 +561,7 @@ export interface NewSelectProps<
   title?: string
   name?: string
   id?: string
+  style?: React.CSSProperties
   ariaLabel?: string
   required?: boolean
   disabled?: boolean
@@ -689,6 +690,7 @@ export function NewSelect<
   title = '',
   name = '',
   id,
+  style,
   ariaLabel,
   required = false,
   disabled = false,
@@ -2493,6 +2495,7 @@ export function NewSelect<
   return (
     <div
       ref={rootRef}
+      style={style}
       className={
         styles['input-wrapper']
       }

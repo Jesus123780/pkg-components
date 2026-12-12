@@ -144,7 +144,9 @@ import {
   IconCreditCard,
   IconGlobe,
   IconPower,
-  IconRestore
+  IconRestore,
+  IconArchive,
+  IconSidebar
 } from '../../../assets'
 
 type IconMap = Record<string, FC<IconProps>>
@@ -298,7 +300,9 @@ export const Icons: IconMap = {
   IconArrowUpRight,
   IconBanknote,
   IconCreditCard,
-  IconGlobe
+  IconGlobe,
+  IconArchive,
+  IconSidebar
 }
 
 const GetIcon = (key: string): FC<IconProps> | null => {

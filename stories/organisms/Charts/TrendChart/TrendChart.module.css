@@ -152,6 +152,28 @@
   stroke-width: 1;
 }
 
+.zeroLine[data-emphasis] {
+  stroke-opacity: 0.95;
+  stroke-width: 1.5;
+}
+
+.bar {
+  shape-rendering: crispEdges;
+  opacity: 0.9;
+}
+
+.gapMarker {
+  fill: var(--trend-surface);
+  opacity: 0.8;
+  stroke-width: 1.5;
+}
+
+.limitNotice {
+  margin: 0;
+  color: var(--trend-ink-soft);
+  font-size: var(--font-size-sm, 0.75rem);
+}
+
 .axisLabel {
   fill: var(--trend-axis);
   font-size: 0.6875rem;
@@ -316,6 +338,31 @@
 .tooltipRow[data-primary] {
   color: var(--trend-ink);
   font-weight: var(--font-weight-bold, 700);
+}
+
+.tooltipDetail {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-md, 0.5rem);
+  padding-left: 1rem;
+  color: var(--trend-ink-soft);
+  font-size: var(--font-size-xs, 0.688rem);
+  line-height: 1.4;
+}
+
+.tooltipValue[data-loss],
+.tooltipValue[data-tone='bad'] {
+  color: #b3261e;
+}
+
+.tooltipValue[data-tone='good'] {
+  color: #24754a;
+}
+
+.lossTag {
+  font-size: var(--font-size-2xs, 0.625rem);
+  font-weight: var(--font-weight-bold, 700);
+  text-transform: uppercase;
 }
 
 .tooltipSwatch {

@@ -118,7 +118,7 @@ export const AppRail: React.FC<AppRailProps> = ({
               onMouseLeave={hideTip}
               onBlur={hideTip}
             >
-              <Icon icon='IconAside' size={20} color={getGlobalStyle('--color-icons-gray')} />
+              <Icon icon={collapsed ? 'IconSidebar' : 'IconAside'} size={25} color={getGlobalStyle('--color-icons-gray')} />
               {collapsedBadge != null && expandDetail !== '' && <AsideBadgeView badge={collapsedBadge} placement='corner' />}
             </button>
             <span className={styles.separator} role='separator' />

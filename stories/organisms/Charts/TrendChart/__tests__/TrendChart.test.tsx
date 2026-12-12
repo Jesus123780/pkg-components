@@ -196,6 +196,128 @@ describe('TrendChart', () => {
   })
 })
 
+describe('TrendChart financial series', () => {
+  const profit: TrendSeries = {
+    id: 'profit',
+    label: 'Utilidad bruta',
+    unit: 'MONEY',
+    values: [100, -50, null, 80, 20],
+    previousValues: [80, 40, 10, null, 20],
+    negativeIsBad: true,
+    missingLabel: 'Sin datos suficientes',
+    formatValue: money
+  }
+  const paths = (container: HTMLElement, attribute: string): number =>
+    container.querySelectorAll(`path[${attribute}]`).length
+
+  it('draws the part below zero in the loss color and emphasizes the zero line', () => {
+    const { container } = render(<TrendChart labels={LABELS} series={[profit]} />)
+    expect(paths(container, 'data-series-id')).toBe(1)
+    expect(paths(container, 'data-loss-for')).toBe(1)
+    expect(container.querySelector('line[data-emphasis="true"]')).not.toBeNull()
+  })
+
+  it('only overlays a loss on the series that judge the sign', () => {
+    const { container } = render(
+      <TrendChart
+        labels={LABELS}
+        series={[{ ...profit, values: [1, 2, 3, 4, 5] }, { ...SERIES[1], values: [-1, -2, 1, 2, 3] }]}
+      />
+    )
+    expect(paths(container, 'data-loss-for="gross"')).toBe(0)
+    expect(paths(container, 'data-loss-for="profit"')).toBe(1)
+  })
+
+  it('leaves a gap at a null instead of interpolating or drawing zero', () => {
+    const { container } = render(<TrendChart height={200} labels={LABELS} series={[profit]} />)
+    const d = container.querySelector('path[data-series-id="profit"]')?.getAttribute('d') ?? ''
+    expect(d.match(/M/g)?.length).toBe(2)
+    expect(container.querySelectorAll('circle[data-gap-for="profit"]')).toHaveLength(1)
+  })
+
+  it('says "Sin datos suficientes" in the tooltip for a missing figure', () => {
+    render(<TrendChart labels={LABELS} series={[profit]} />)
+    const group = plot()
+    group.focus()
+    fireEvent.keyDown(group, { key: 'Home' })
+    fireEvent.keyDown(group, { key: 'ArrowRight' })
+    fireEvent.keyDown(group, { key: 'ArrowRight' })
+    expect(screen.getAllByText('Sin datos suficientes').length).toBeGreaterThan(0)
+  })
+
+  it('shows period, previous period and variation, and flags a loss', () => {
+    render(<TrendChart labels={LABELS} series={[profit]} />)
+    const group = plot()
+    group.focus()
+    fireEvent.keyDown(group, { key: 'Home' })
+    expect(screen.getByText('Periodo anterior')).toBeInTheDocument()
+    expect(screen.getByText('$ 80.00')).toBeInTheDocument()
+    expect(screen.getByText('+$ 20.00 (+25 %)')).toBeInTheDocument()
+    expect(screen.getByText('+$ 20.00 (+25 %)')).toHaveAttribute('data-tone', 'good')
+
+    fireEvent.keyDown(group, { key: 'ArrowRight' })
+    expect(screen.getByText('pérdida')).toBeInTheDocument()
+    expect(screen.getByText(/\$ -90\.00/)).toHaveAttribute('data-tone', 'bad')
+  })
+
+  it('lists the components of a derived figure', () => {
+    render(
+      <TrendChart
+        labels={LABELS}
+        series={[{
+          id: 'margin',
+          label: 'Margen bruto',
+          unit: 'PERCENT',
+          values: [25, 25, 25, 25, 25],
+          getComponents: () => [
+            { id: 'p', label: 'Utilidad bruta', value: '$ 50' },
+            { id: 'r', label: 'Ingreso', value: '$ 200' }
+          ]
+        }]}
+      />
+    )
+    const group = plot()
+    group.focus()
+    fireEvent.keyDown(group, { key: 'Home' })
+    expect(screen.getByText('Utilidad bruta')).toBeInTheDocument()
+    expect(screen.getByText('$ 200')).toBeInTheDocument()
+  })
+
+  it('draws bars from the zero line, and a loss bar in the loss color', () => {
+    const { container } = render(
+      <TrendChart labels={LABELS} series={[{ ...profit, kind: 'bar', previousValues: undefined }]} />
+    )
+    expect(paths(container, 'data-series-id')).toBe(0)
+    const bars = Array.from(container.querySelectorAll('rect[data-loss]'))
+    expect(bars).toHaveLength(1)
+    // 4 figures: one gap is not a bar.
+    expect(container.querySelectorAll('g[data-bar-series] rect')).toHaveLength(4)
+  })
+
+  it('formats by unit when no formatter is given', () => {
+    render(
+      <TrendChart
+        labels={LABELS}
+        series={[{ id: 'm', label: 'Margen', unit: 'PERCENT', values: [10.5, 0, 0, 0, 0] }]}
+      />
+    )
+    const group = plot()
+    group.focus()
+    fireEvent.keyDown(group, { key: 'Home' })
+    expect(screen.getAllByText(/10,5 %/).length).toBeGreaterThan(0)
+  })
+
+  it('stops at maxSeries and says so, keeping the primary', () => {
+    const many: TrendSeries[] = ['a', 'b', 'c', 'd', 'e'].map((id, index) => ({
+      id, label: id.toUpperCase(), unit: 'MONEY', values: [index, 1, 2, 3, 4]
+    }))
+    const { container } = render(<TrendChart labels={LABELS} maxSeries={4} primarySeriesId='e' series={many} />)
+    expect(linePaths(container)).toHaveLength(4)
+    expect(linePaths(container)).toContain('e')
+    expect(screen.getByText(/Se dibujan 4 de 5 series/)).toBeInTheDocument()
+  })
+})
+
 describe('HorizontalBarChart (backwards compatibility)', () => {
   const data = {
     labels: ['enero', 'febrero', 'marzo'],
@@ -328,6 +450,51 @@ describe('MetricTrendCard', () => {
     expect(screen.getByRole('dialog', { name: 'Tendencia de ventas' })).toBeInTheDocument()
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('MetricTrendCard financial metrics', () => {
+  it('shows previous period and a judged variation on each metric', () => {
+    render(
+      <MetricTrendCard
+        metrics={[
+          {
+            id: 'profit',
+            label: 'Utilidad bruta',
+            value: '$ 100',
+            previous: '$ 150',
+            delta: { text: '-$ 50 (-33,33 %)', direction: 'down', tone: 'bad' }
+          },
+          {
+            id: 'cogs',
+            label: 'Costo',
+            value: '$ 900',
+            previous: '$ 800',
+            delta: { text: '+$ 100 (+12,5 %)', direction: 'up', tone: 'neutral' }
+          }
+        ]}
+        onToggleMetric={jest.fn()}
+        title='Métricas'
+      >
+        <div />
+      </MetricTrendCard>
+    )
+    expect(screen.getByText('Anterior: $ 150')).toBeInTheDocument()
+    expect(screen.getByText(/-\$ 50 \(-33,33 %\)/)).toHaveAttribute('data-tone', 'bad')
+    expect(screen.getByText(/\+\$ 100/)).toHaveAttribute('data-tone', 'neutral')
+  })
+
+  it('explains why a metric has insufficient information instead of a figure', () => {
+    render(
+      <MetricTrendCard
+        metrics={[{ id: 'm', label: 'Margen bruto', value: '—', insufficient: 'Faltan costos de 3 productos' }]}
+        title='Métricas'
+      >
+        <div />
+      </MetricTrendCard>
+    )
+    expect(screen.getByText('Información insuficiente')).toBeInTheDocument()
+    expect(screen.getByText('Faltan costos de 3 productos')).toBeInTheDocument()
   })
 })
 

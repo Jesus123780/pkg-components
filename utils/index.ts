@@ -160,7 +160,6 @@ export const ROUTES = Object.freeze({
   dashboard: '/dashboard',
   profile: '/profile',
   categories: '/categories',
-  configuration: '/configuration',
   orders: '/orders',
   products: '/products',
   notFound: '/404',
@@ -171,7 +170,15 @@ export const ROUTES = Object.freeze({
   'reset-password': '/reset-password',
   merchant: '/merchant',
   login: '/login',
-  success: '/merchant/success'
+  success: '/merchant/success',
+  configuration: '/configuration',
+  'configuration-store': '/configuration/store',
+  'configuration-payment': '/configuration/payment',
+  'configuration-shipping': '/configuration/shipping',
+  'configuration-legal': '/configuration/legal',
+  'configuration-appearance': '/configuration/appearance',
+  'configuration-users': '/configuration/users',
+  'configuration-roles': '/configuration/roles'
 })
 
 /* =========================================

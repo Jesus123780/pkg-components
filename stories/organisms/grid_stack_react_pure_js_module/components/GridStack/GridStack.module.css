@@ -148,16 +148,6 @@
    DROP INDICATOR
    ============================= */
 
-.dropIndicator {
-  position: absolute;
-  z-index: var(--z-index-999, 999);
-
-  background: var(--color-background-secondary-light, rgba(0, 98, 255, 0.06));
-  border: var(--border-width-lg, 2px) dashed var(--color-secondary-blue, rgba(0, 98, 255, 0.8));
-  border-radius: var(--border-radius-md, 6px);
-  will-change: transform, width, height;
-}
-
 @keyframes gs-indicator-pulse {
   0% {
     opacity: var(--opacity-50, 0.5);
@@ -175,26 +165,6 @@
 /* =============================
    HEADER
    ============================= */
-
-.header {
-  height: 40px;
-  display: flex;
-  align-items: center;
-  padding: var(--spacing-sm, 0.5rem) var(--spacing-lg, 0.75rem);
-
-  cursor: grab;
-  user-select: none;
-
-  background: linear-gradient(180deg,
-      var(--color-background-gray-light, rgba(0, 0, 0, 0.03)),
-      transparent);
-
-  border-bottom: var(--border-width-xs, 1px) solid var(--color-neutral-gray, rgba(0, 0, 0, 0.06));
-}
-
-.header:active {
-  cursor: grabbing;
-}
 
 .title {
   flex: 1;
@@ -227,11 +197,6 @@
    SOFT DISPLACEMENT
    ============================= */
 
-.softDisplaced {
-  backface-visibility: hidden;
-  transform-style: preserve-3d;
-}
-
 .gridItemInner.gs-animating * {
   transition: none !important;
   animation: none !important;
@@ -240,10 +205,6 @@
 .gridItem.draggingItem {
   transition: none !important;
   will-change: transform;
-}
-
-.dragLayerRoot {
-  transition: none !important;
 }
 
 /* =============================

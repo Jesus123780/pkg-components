@@ -69,7 +69,8 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
   stock = 0,
   reservedStock,
   availableStock,
-  height = 250,
+  // 264: deja aire bajo la descripción; el contenedor externo (mín. 270) sigue cubriendo la tarjeta.
+  height = 264,
   comment = '',
   style = {},
   shadow = '',

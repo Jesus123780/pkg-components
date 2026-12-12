@@ -1,19 +1,18 @@
 .container {
     position: relative;
-    width: min-content;
+    width: 100%;
     border-radius: 0.5rem;
     align-items: center;
     display: flex;
     padding: 0 1.25rem;
     cursor: pointer;
     justify-content: space-between;
-    max-height: 3rem;
-    height: 3rem;
-    width: 15rem;
-    padding: 1.875rem;
+    max-height: none;
+    height: 68px;
+    padding: 0 1rem;
     border-radius: 5px;
     border: 1px solid var(--color-neutral-gray-silver);
-    margin: 0.625rem 0;
+    margin: 0;
     position: relative;
     background-color: var(--color-base-white);
 
@@ -31,14 +30,38 @@
     left: 0;
 }
 
+.container label:empty { display: none; }
+
 .input_date {
     background-color: var(--color-base-white);
     box-shadow: var(--box-shadow-sm);
     left: 0;
     position: absolute;
-    top: 60px;
-    width: 340px;
+    top: calc(100% + 8px);
+    width: min(340px, calc(100vw - 48px));
     z-index: var(--z-index-99999);
+}
+
+.floating {
+    position: static;
+    width: min(340px, 100%);
+    margin-top: 8px;
+    border-radius: var(--border-radius-sm, 8px);
+    overflow: auto;
+}
+
+.floating[popover] {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--color-neutral-gray-silver);
+}
+
+.floating :global(.rdrCalendarWrapper),
+.floating :global(.rdrMonth) {
+    box-sizing: border-box;
+    width: 100%;
 }
 
 .text_date {

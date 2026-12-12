@@ -47,6 +47,7 @@ export interface HeaderProps {
   setIsOpenOrder?: (open: boolean) => void
   handleOpenMenu?: () => void
   setSalesOpen?: (open: boolean) => void
+  onSalesIntent?: () => void
   toggleTheme?: () => void
   theme?: 'light' | 'dark'
   financialActivity?: readonly FinancialActivityEntry[]
@@ -93,6 +94,7 @@ export const Header: React.FC<HeaderProps> = ({
   setIsOpenOrder = () => undefined,
   handleOpenMenu = () => undefined,
   setSalesOpen = () => undefined,
+  onSalesIntent,
   toggleTheme = () => undefined,
   theme = 'light',
   financialActivity,
@@ -194,6 +196,8 @@ export const Header: React.FC<HeaderProps> = ({
           type='button'
           aria-label='Crear una venta'
           title='Crear una venta'
+          onFocus={onSalesIntent}
+          onPointerEnter={onSalesIntent}
           onClick={() => setSalesOpen(!salesOpen)}
         >
           <Icon

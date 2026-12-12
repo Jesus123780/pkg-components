@@ -169,5 +169,11 @@
 .levelChipDot[data-attention='RESTRICTED'] { background: #b91c1c; }
 @media (max-width: 960px) { .levelChipMeter { display: none; } }
 
+@container app-header (max-width: 920px) {
+  .levelChip { padding: .3rem; }
+  .levelChipText,
+  .levelChipMeter { display: none; }
+}
+
 .levelHistory { display: flex; gap: .5rem; align-items: flex-start; margin: .75rem 0 0; padding: .55rem .75rem; border-radius: 10px; font-size: .84rem; background: color-mix(in srgb, var(--level-color, #8a8a8a) 10%, transparent); }
 .levelChipDot[data-attention='XP_PAUSED'] { background: #ea580c; }

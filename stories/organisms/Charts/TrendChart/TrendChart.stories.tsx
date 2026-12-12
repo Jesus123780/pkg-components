@@ -120,6 +120,62 @@ export const Empty: Story = { args: { labels: [], series: [] } }
 
 export const Refreshing: Story = { args: { labels: DAYS, series: moneySeries.slice(0, 2), refreshing: true } }
 
+/* ---------- Financial series (unit, loss, gaps, comparison) ---------- */
+
+const PROFIT = [42000, 61000, -18000, null, 75000, 30500, -9000, 52000, 88000, 41000]
+const PROFIT_PREVIOUS = [30000, 55000, 12000, 20000, 60000, 41000, 5000, 47000, 70000, 39000]
+const MARGIN = [21.4, 24.8, -6.2, null, 27.9, 19.6, -4.1, 22.3, 30.1, 18.7]
+
+const profitSeries: TrendSeries = {
+  id: 'gross_profit',
+  label: 'Utilidad bruta',
+  values: PROFIT,
+  previousValues: PROFIT_PREVIOUS,
+  unit: 'MONEY',
+  negativeIsBad: true,
+  missingLabel: 'Sin datos suficientes',
+  color: TREND_COLORS.green
+}
+
+/** Negative gross profit is a loss: red below a visible zero line, gaps where the cost is unknown. */
+export const LossAndGaps: Story = {
+  args: { labels: DAYS, series: [profitSeries], maxSeries: 4 }
+}
+
+export const Bars: Story = {
+  args: { labels: DAYS, series: [{ ...profitSeries, kind: 'bar' }] }
+}
+
+export const AreaAndLine: Story = {
+  args: {
+    labels: DAYS,
+    series: [
+      { ...profitSeries, kind: 'area' },
+      { id: 'revenue', label: 'Ingreso sin impuestos', values: GROSS, unit: 'MONEY', kind: 'line', color: TREND_COLORS.blue, dash: 'dashed' }
+    ]
+  }
+}
+
+/** One scale per chart: percentages get their own chart, with the components of the derived figure in the tooltip. */
+export const PercentWithComponents: Story = {
+  args: {
+    labels: DAYS,
+    series: [{
+      id: 'gross_margin',
+      label: 'Margen bruto',
+      values: MARGIN,
+      unit: 'PERCENT',
+      negativeIsBad: true,
+      kind: 'bar',
+      missingLabel: 'Sin datos suficientes',
+      getComponents: (index) => [
+        { id: 'gross_profit', label: 'Utilidad bruta', value: PROFIT[index] === null ? '—' : money(PROFIT[index]) },
+        { id: 'revenue_ex_tax', label: 'Ingreso sin impuestos', value: money(GROSS[index]) }
+      ]
+    }]
+  }
+}
+
 const WIDTHS = [280, 320, 375, 480, 768, 1024, 1440]
 
 export const ContainerWidths: Story = {

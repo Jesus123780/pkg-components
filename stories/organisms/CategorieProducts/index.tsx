@@ -2,12 +2,12 @@ import Link from 'next/link'
 import React from 'react'
 import { Icon } from '../../atoms'
 import { Carousel } from '../../molecules/Slider'
-import type { Root } from './types'
+import type { CategorySummary } from './types'
 import styles from './styles.module.css'
 import { formatNumber } from '../../../utils/numberLocale'
 
 interface CategorieProductsProps {
-  data: Root[]
+  data: CategorySummary[]
   breakpoints: Record<
   string,
   {
@@ -22,7 +22,7 @@ interface CategorieProductsProps {
 }
 
 /** Productos activos de la categoría: `totalCount` del backend o, si falta, los cargados. */
-const countOf = (item: Root): number => {
+const countOf = (item: CategorySummary): number => {
   const total = Number(item?.totalCount)
   if (Number.isFinite(total) && item?.totalCount !== null && item?.totalCount !== undefined) return total
   // Sin conteo del backend: los productos cargados (null = categoría vacía).
@@ -36,7 +36,7 @@ const imageSrcOf = (fileName: unknown): string | null => {
 }
 
 interface CategoryTileProps {
-  item: Root
+  item: CategorySummary
   onSelect: (id: string) => void
 }
 

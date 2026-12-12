@@ -4,6 +4,7 @@
     box-sizing: border-box;
     flex-direction: row;
     position: relative;
+    container: app-header / inline-size;
     --header-options-anchor: static;
     --header-panel-width: min(380px, calc(100% - 24px));
     --header-panel-inset: 12px;

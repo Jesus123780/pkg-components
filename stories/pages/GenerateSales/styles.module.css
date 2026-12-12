@@ -735,27 +735,6 @@
   margin-top: 0.25rem;
 }
 
-.header-info__discount-badge {
-  display: inline-flex;
-  align-items: center;
-
-  gap: 0.1875rem;
-
-  padding: 2px 0.5rem;
-
-  border-radius: 10px;
-
-  background-color: var(--color-primary-red, #e02020);
-
-  color: var(--color-text-white, #fff);
-
-  font-size: 0.6875rem;
-  font-weight: 600;
-
-  line-height: 1.6;
-  white-space: nowrap;
-}
-
 .header-info__discount-amount {
   font-size: 0.6875rem;
   font-weight: 500;
@@ -988,19 +967,6 @@
 /* =========================================================
    CATEGORY ASIDE
 ========================================================= */
-
-.container_circle {
-  width: 10px;
-  height: 10px;
-
-  margin-right: 0.5rem;
-
-  border-radius: 50%;
-
-  background-color: var(--color-background-primary);
-
-  z-index: var(--z-index-50);
-}
 
 .content__categorie__aside {
   position: absolute;

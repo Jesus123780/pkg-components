@@ -3060,3 +3060,114 @@ export const IconRestore: React.FC<IconProps> = (props) => (
     <path d='M3 4v5h5' />
   </LineIcon>
 )
+
+export const IconArchive: React.FC<IconProps> = ({
+  size,
+  color
+}) => {
+  const stroke = color ?? getGlobalStyle('--color-icons-black')
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox='0 0 24 24'
+      fill='none'
+      xmlns='http://www.w3.org/2000/svg'
+      stroke={stroke}
+      strokeWidth={1.7}
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      aria-hidden='true'
+      focusable='false'
+      className='icon-archive'
+    >
+      <style>
+        {`
+          .icon-archive {
+            overflow: visible;
+          }
+
+          .icon-archive__lid {
+            transform-box: fill-box;
+            transform-origin: 3px 5.75px;
+            transition: transform 260ms cubic-bezier(.2, .8, .2, 1);
+          }
+
+          .icon-archive__arrow {
+            transform-box: fill-box;
+            transform-origin: center;
+            transition: transform 260ms cubic-bezier(.2, .8, .2, 1);
+          }
+
+          .icon-archive:hover .icon-archive__lid {
+            transform: rotate(-30deg);
+          }
+
+          .icon-archive:hover .icon-archive__arrow {
+            transform: translateY(2px);
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            .icon-archive__lid,
+            .icon-archive__arrow {
+              transition: none;
+            }
+          }
+        `}
+      </style>
+
+      {/* Línea superior fija para cerrar la caja cuando la tapa se abre */}
+      <path d='M5 8H19' />
+
+      {/* Caja */}
+      <path d='M5 8V19A1.5 1.5 0 0 0 6.5 20.5H17.5A1.5 1.5 0 0 0 19 19V8' />
+
+      {/* Tapa con bisagra a la izquierda */}
+      <rect
+        className='icon-archive__lid'
+        x={3}
+        y={3.5}
+        width={18}
+        height={4.5}
+        rx={1.2}
+      />
+
+      {/* Flecha */}
+      <g className='icon-archive__arrow'>
+        <path d='M12 10.5V16.5' />
+        <path d='M9.5 14L12 16.5L14.5 14' />
+      </g>
+    </svg>
+  )
+}
+
+export const IconSidebar: React.FC<IconProps> = ({ size = 20, color }) => {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox='0 0 20 20'
+      fill='none'
+      xmlns='http://www.w3.org/2000/svg'
+      aria-hidden='true'
+      focusable='false'
+    >
+      <rect
+        x={2.5}
+        y={3.5}
+        width={15}
+        height={13}
+        rx={3}
+        stroke={color ?? 'currentColor'}
+        strokeWidth={1.4}
+      />
+      <path
+        d='M6 7V13'
+        stroke={color ?? 'currentColor'}
+        strokeWidth={1.4}
+        strokeLinecap='round'
+      />
+    </svg>
+  )
+}

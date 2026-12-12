@@ -12,6 +12,11 @@ import React, {
 import { Text } from '../../../atoms'
 import { formatNumber } from '../../../../utils/numberLocale'
 import {
+  computeTrendChange,
+  formatTrendChange,
+  trendFormatterForUnit
+} from './format'
+import {
   buildTrendSeriesGeometry,
   buildTrendTicks,
   computeTrendDomain,
@@ -31,7 +36,9 @@ import type {
   TrendMarkers,
   TrendPlotBox,
   TrendSeries,
-  TrendSeriesGeometry
+  TrendSeriesGeometry,
+  TrendSeriesKind,
+  TrendTooltipRow
 } from './types'
 
 /**
@@ -78,6 +85,8 @@ const AXIS_X_HEIGHT = 26
 const CHAR_WIDTH = 6.4
 const TOOLTIP_GAP = 14
 const TOOLTIP_EDGE = 4
+const MAX_BAR_WIDTH = 36
+const MIN_BAR_WIDTH = 3
 
 interface ResolvedSeries {
   id: string
@@ -86,6 +95,13 @@ interface ResolvedSeries {
   color: string
   unit: string
   data: TrendDatum[]
+  previous: TrendDatum[] | null
+  kind: TrendSeriesKind | null
+  negativeIsBad: boolean
+  missingLabel: string
+  /** The series asked to say "no data" (hollow marks on the baseline and in the tooltip). */
+  marksGaps: boolean
+  getComponents?: (index: number) => TrendTooltipRow[]
   isPrimary: boolean
   strokeWidth: number
   dash: TrendDash
@@ -106,20 +122,6 @@ interface ResolvedSeries {
 const formatCompact = (value: number): string => {
   try {
     return formatNumber(value, { notation: 'compact', maximumFractionDigits: 1 })
-  } catch {
-    return String(value)
-  }
-}
-
-/**
- * Plain localized number, used when a series has no formatter of its own.
- *
- * @param value - Original value.
- * @returns Localized text.
- */
-const formatPlain = (value: number): string => {
-  try {
-    return formatNumber(value)
   } catch {
     return String(value)
   }
@@ -195,6 +197,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   getTooltipRows,
   formatAxisValue = formatCompact,
   integerAxis,
+  maxSeries,
   showLegend,
   height,
   ariaLabel,
@@ -221,21 +224,30 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
     return series.map((item: TrendSeries, index): ResolvedSeries => {
       const isPrimary = item.id === primaryId
-      const area = item.area ?? isPrimary
+      const kind = item.kind ?? null
+      // `kind` only decides the default: an explicit `area` always wins.
+      // A `line` keeps the standard look (gradient under the primary only).
+      const area = item.area ?? (kind === 'area' ? true : kind === 'bar' ? false : isPrimary)
       return {
         id: item.id,
         isVisible: visible.includes(item),
         label: item.label,
         color: item.color ?? PALETTE[index % PALETTE.length],
-        unit: item.unit ?? '',
+        unit: (item.unit ?? '').trim().toLowerCase(),
         data: normalizeTrendValues(item.values, count, pointStatuses),
+        previous: item.previousValues ? normalizeTrendValues(item.previousValues, count) : null,
+        kind,
+        negativeIsBad: item.negativeIsBad === true,
+        missingLabel: item.missingLabel ?? '—',
+        marksGaps: item.missingLabel !== undefined,
+        getComponents: item.getComponents,
         isPrimary,
         strokeWidth: item.strokeWidth ?? (isPrimary ? 2.75 : 1.75),
         dash: item.dash ?? 'solid',
-        areaOpacity: area === false ? 0 : (typeof area === 'object' ? area.opacity : undefined) ?? (isPrimary ? 0.26 : 0.1),
+        areaOpacity: area === false ? 0 : (typeof area === 'object' ? area.opacity : undefined) ?? (kind === 'area' ? 0.22 : isPrimary ? 0.26 : 0.1),
         markers: item.markers ?? (isPrimary ? 'end' : 'none'),
         interpolation: item.interpolation ?? 'monotone',
-        formatValue: item.formatValue ?? formatPlain,
+        formatValue: item.formatValue ?? trendFormatterForUnit(item.unit),
         description: item.description,
         group: item.group
       }
@@ -245,10 +257,17 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const visible = useMemo(() => resolved.filter((item) => item.isVisible), [resolved])
   const primary = visible.find((item) => item.isPrimary) ?? null
   // One vertical scale per chart: only series sharing the primary unit are plotted.
-  const plotted = useMemo(
+  const sameUnit = useMemo(
     () => (primary ? visible.filter((item) => item.unit === primary.unit) : []),
     [visible, primary]
   )
+  // Past the limit the extra series are not drawn (the primary always is).
+  const plotted = useMemo(() => {
+    if (maxSeries === undefined || sameUnit.length <= maxSeries) return sameUnit
+    const rest = sameUnit.filter((item) => !item.isPrimary).slice(0, Math.max(maxSeries - 1, 0))
+    return sameUnit.filter((item) => item.isPrimary || rest.includes(item))
+  }, [sameUnit, maxSeries])
+  const hiddenByLimit = sameUnit.length - plotted.length
 
   const plotHeight = height ?? resolveTrendHeight(width)
   const svgHeight = plotHeight + AXIS_X_HEIGHT
@@ -360,6 +379,12 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const legendVisible = showLegend ?? series.length > 1
   const rootClass = [styles.root, className].filter(Boolean).join(' ')
 
+  const limitNotice = hiddenByLimit > 0 && maxSeries !== undefined && (
+    <p className={styles.limitNotice} role='status'>
+      {`Se dibujan ${plotted.length} de ${sameUnit.length} series: el máximo por gráfica es ${maxSeries}. Oculta alguna para ver las demás.`}
+    </p>
+  )
+
   const legend = legendVisible && (
     <div className={styles.legendRow}>
       <ul aria-label='Series de la gráfica' className={styles.legend}>
@@ -428,6 +453,11 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   }
 
   const { box, ticks, tickLabels, zeroY } = scale
+  const hasNegative = scale.domain.min < 0
+  const lossColor = TREND_COLORS.red
+  const barSeries = plotted.filter((item) => item.kind === 'bar')
+  const slot = count > 1 ? (box.right - box.left) / (count - 1) : box.right - box.left
+  const barWidth = Math.min(MAX_BAR_WIDTH, Math.max(MIN_BAR_WIDTH, (slot * 0.7) / Math.max(barSeries.length, 1)))
   const active = activeIndex !== null && activeIndex < count ? activeIndex : null
   const activeX = active !== null ? scaleTrendX(active, count, box) : 0
   const activeStatus = active !== null ? pointStatuses?.[active] : undefined
@@ -445,7 +475,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     const header = tooltipLabels?.[index] ?? labels[index]
     const parts = visible.map((item) => {
       const datum = item.data[index]
-      return `${item.label}: ${datum.value === null ? 'sin dato' : item.formatValue(datum.value, index)}`
+      if (datum.value === null) return `${item.label}: ${item.marksGaps ? item.missingLabel : 'sin dato'}`
+      const loss = item.negativeIsBad && datum.value < 0 ? ' (pérdida)' : ''
+      return `${item.label}: ${item.formatValue(datum.value, index)}${loss}`
     })
     return [header, ...parts].join('. ')
   }
@@ -457,6 +489,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   return (
     <div className={rootClass} data-refreshing={refreshing || undefined}>
       {legend}
+      {limitNotice}
 
       <div
         aria-label={`${ariaLabel ?? `Gráfica de ${primary?.label ?? 'tendencia'}`}. Usa las flechas para recorrer los puntos.`}
@@ -506,8 +539,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   y1={zeroY}
                   y2={box.bottom}
                 >
-                  <stop offset='0%' stopColor={item.color} stopOpacity='0' />
-                  <stop offset='100%' stopColor={item.color} stopOpacity={item.areaOpacity} />
+                  <stop offset='0%' stopColor={item.negativeIsBad ? lossColor : item.color} stopOpacity='0' />
+                  <stop offset='100%' stopColor={item.negativeIsBad ? lossColor : item.color} stopOpacity={item.areaOpacity} />
                 </linearGradient>
               </React.Fragment>
             ))}
@@ -519,6 +552,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
               <g key={tick.value}>
                 <line
                   className={tick.value === 0 ? styles.zeroLine : styles.gridline}
+                  data-emphasis={tick.value === 0 && hasNegative ? 'true' : undefined}
                   x1={box.left}
                   x2={box.right}
                   y1={tick.y}
@@ -558,8 +592,38 @@ export const TrendChart: React.FC<TrendChartProps> = ({
               </g>
             ))}
 
+            {/* Bars hang from the zero line; a loss is drawn in the loss color */}
+            {barSeries.map((item, barIndex) => {
+              const geometry = geometries[item.id]
+              return (
+                <g className={styles.series} data-bar-series={item.id} key={`bars-${item.id}`}>
+                  {geometry.points.map((point, index) => {
+                    const datum = item.data[index]
+                    if (!point || datum.value === null) return null
+                    const offset = (barIndex - (barSeries.length - 1) / 2) * barWidth
+                    const x = Math.min(Math.max(point.x + offset - barWidth / 2, box.left), Math.max(box.right - barWidth, box.left))
+                    const top = Math.min(point.y, zeroY)
+                    const isLoss = item.negativeIsBad && datum.value < 0
+                    return (
+                      <rect
+                        className={styles.bar}
+                        data-loss={isLoss || undefined}
+                        fill={isLoss ? lossColor : item.color}
+                        height={datum.value === 0 ? 0 : Math.max(Math.abs(point.y - zeroY), 1)}
+                        key={index}
+                        rx={1.5}
+                        width={barWidth}
+                        x={x}
+                        y={top}
+                      />
+                    )
+                  })}
+                </g>
+              )
+            })}
+
             {/* Secondary lines first so the primary stays on top */}
-            {[...plotted].sort((a, b) => Number(a.isPrimary) - Number(b.isPrimary)).map((item) => {
+            {[...plotted].filter((item) => item.kind !== 'bar').sort((a, b) => Number(a.isPrimary) - Number(b.isPrimary)).map((item) => {
               const geometry = geometries[item.id]
               const last = geometry.lastIndex >= 0 ? geometry.points[geometry.lastIndex] : null
               const isolated = geometry.points.filter(Boolean).length === 1
@@ -567,6 +631,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 <g className={styles.series} data-primary={item.isPrimary || undefined} key={item.id}>
                   <path
                     className={styles.line}
+                    clipPath={item.negativeIsBad ? `url(#trendAbove-${uid})` : undefined}
                     d={geometry.line}
                     data-series-id={item.id}
                     fill='none'
@@ -576,6 +641,20 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                     strokeLinejoin='round'
                     strokeWidth={item.strokeWidth}
                   />
+                  {item.negativeIsBad && hasNegative && (
+                    <path
+                      className={styles.line}
+                      clipPath={`url(#trendBelow-${uid})`}
+                      d={geometry.line}
+                      data-loss-for={item.id}
+                      fill='none'
+                      stroke={lossColor}
+                      strokeDasharray={DASH_ARRAY[item.dash]}
+                      strokeLinecap='round'
+                      strokeLinejoin='round'
+                      strokeWidth={item.strokeWidth}
+                    />
+                  )}
                   {item.markers === 'all' && geometry.points.map((point, index) => point && (
                     <circle
                       className={styles.marker}
@@ -595,6 +674,22 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 </g>
               )
             })}
+
+            {/* Intervals without a figure: the line breaks there and a hollow mark says so */}
+            {plotted.map((item) => item.data.map((datum, index) => {
+              if (datum.value !== null || pointStatuses?.[index] === 'future' || !item.marksGaps) return null
+              return (
+                <circle
+                  className={styles.gapMarker}
+                  cx={scaleTrendX(index, count, box)}
+                  cy={zeroY}
+                  data-gap-for={item.id}
+                  key={`gap-${item.id}-${index}`}
+                  r={3}
+                  stroke={item.color}
+                />
+              )
+            }))}
           </g>
 
           {/* X labels */}
@@ -670,14 +765,47 @@ export const TrendChart: React.FC<TrendChartProps> = ({
             <ul className={styles.tooltipRows}>
               {visible.map((item) => {
                 const datum = item.data[active]
+                const isLoss = item.negativeIsBad && datum.value !== null && datum.value < 0
+                const missingText = pointStatuses?.[active] === 'future' || !item.marksGaps ? '—' : item.missingLabel
+                const previousDatum = item.previous?.[active]
+                const change = previousDatum ? computeTrendChange(datum.value, previousDatum.value) : null
+                const components = item.getComponents ? item.getComponents(active) : []
+                const tone = change === null || change.direction === 'flat' || !item.negativeIsBad
+                  ? 'neutral'
+                  : change.direction === 'up' ? 'good' : 'bad'
                 return (
-                  <li className={styles.tooltipRow} data-primary={item.isPrimary || undefined} key={item.id}>
-                    <span aria-hidden='true' className={styles.tooltipSwatch} style={{ backgroundColor: item.color }} />
-                    <span className={styles.tooltipLabel}>{item.label}</span>
-                    <span className={styles.tooltipValue}>
-                      {datum.value === null ? '—' : item.formatValue(datum.value, active)}
-                    </span>
-                  </li>
+                  <React.Fragment key={item.id}>
+                    <li className={styles.tooltipRow} data-primary={item.isPrimary || undefined}>
+                      <span aria-hidden='true' className={styles.tooltipSwatch} style={{ backgroundColor: item.color }} />
+                      <span className={styles.tooltipLabel}>{item.label}</span>
+                      <span className={styles.tooltipValue} data-loss={isLoss || undefined}>
+                        {datum.value === null ? missingText : item.formatValue(datum.value, active)}
+                        {isLoss && <span className={styles.lossTag}> pérdida</span>}
+                      </span>
+                    </li>
+                    {previousDatum && (
+                      <li className={styles.tooltipDetail}>
+                        <span>Periodo anterior</span>
+                        <span className={styles.tooltipValue}>
+                          {previousDatum.value === null ? 'Sin datos' : item.formatValue(previousDatum.value, active)}
+                        </span>
+                      </li>
+                    )}
+                    {change && (
+                      <li className={styles.tooltipDetail}>
+                        <span>Variación</span>
+                        <span className={styles.tooltipValue} data-tone={tone}>
+                          {formatTrendChange(change, item.unit, (value) => item.formatValue(value, active))}
+                        </span>
+                      </li>
+                    )}
+                    {components.map((component) => (
+                      <li className={styles.tooltipDetail} key={component.id}>
+                        <span>{component.label}</span>
+                        <span className={styles.tooltipValue}>{component.value}</span>
+                      </li>
+                    ))}
+                  </React.Fragment>
                 )
               })}
             </ul>

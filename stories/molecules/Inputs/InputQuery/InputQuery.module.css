@@ -3,21 +3,6 @@
   fill: #555;
 }
 
-.formContainerOrders {
-  display: flex;
-}
-
-.quickFilters {
-  align-items: center;
-  display: flex;
-  height: 110px;
-  margin-bottom: 1.25rem;
-  max-width: 100%;
-  overflow-x: auto;
-  padding: 0 0 1.25rem 2.125rem;
-  width: 100%;
-}
-
 .searchContainer {
   align-items: center;
   background-color: var(--color-base-white);

@@ -11,12 +11,6 @@
   margin-bottom: 0em;
 }
 
-.separator {
-  border-bottom: 1px dashed black;
-  margin: 0;
-  margin-bottom: 0em;
-}
-
 .columns {
   display: flex;
   justify-content: space-between;
@@ -26,12 +20,6 @@
 .message {
   font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
   text-align: center;
-}
-
-.columnSeparator {
-  margin-left: 0.25rem;
-  padding-left: 0.25rem;
-  margin-bottom: 0em;
 }
 
 .columnItem {

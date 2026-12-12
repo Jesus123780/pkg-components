@@ -11,17 +11,6 @@
     line-height: 1.25rem;
     color: var(--color-neutral-gray-dark);
 }
-
-.input {
-    font-size: 0.875rem;
-    font-weight: lighter;
-    line-height: 1.25rem;
-    border: 1px solid #e5e5e5;
-    border-radius: 0.25rem;
-    padding: 0.5rem 0.75rem;
-    width: 50%;
-    margin-top: 0.5rem;
-}
 .container_input {
     display: flex;
     align-items: center;

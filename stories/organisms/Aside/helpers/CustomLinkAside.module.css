@@ -73,7 +73,7 @@
 .wrapperActive .link,
 .active {
   background-color: var(--nav-active-bg);
-  color: var(--nav-active);
+  color: var(--color-primary-red);
   font-weight: var(--font-weight-semibold, 600);
 }
 
@@ -84,7 +84,7 @@
   width: 3px;
   height: 20px;
   border-radius: 0 3px 3px 0;
-  background-color: var(--nav-active);
+  background-color: var(--color-primary-red);
   content: '';
   transform: translateY(-50%);
   animation: navIndicator var(--nav-medium) var(--nav-ease);
@@ -144,7 +144,9 @@
 }
 
 .noMotion .link,
-.noMotion .link > span { transition: none; }
+.noMotion .link > span {
+  transition: none;
+}
 
 /* ---------- Badge (counter) ----------
    Inline: a flex item after the label, so it can never be clipped and the
@@ -160,14 +162,26 @@
 }
 
 @keyframes navIndicator {
-  from { height: 0; opacity: 0; }
-  to { height: 20px; opacity: 1; }
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: 20px;
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .link,
   .link > span,
-  .collapsed .link > span:nth-child(2) { transition: none; }
-  .wrapperActive .link::before { animation: none; }
-  .wrapper .link:hover > span:first-child { transform: none; }
+  .collapsed .link > span:nth-child(2) {
+    transition: none;
+  }
+  .wrapperActive .link::before {
+    animation: none;
+  }
+  .wrapper .link:hover > span:first-child {
+    transform: none;
+  }
 }

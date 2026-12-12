@@ -269,6 +269,21 @@
   color: var(--color-primary-red-dark, #a21b11);
 }
 
+.delta[data-tone='neutral'] {
+  background: var(--color-background-gray-light, #f5f5f5);
+  color: var(--card-ink-soft);
+}
+
+.delta[data-tone='good'] {
+  background: #e8f5ee;
+  color: #24754a;
+}
+
+.delta[data-tone='bad'] {
+  background: var(--color-primary-red-bg, #fff4f4);
+  color: var(--color-primary-red-dark, #a21b11);
+}
+
 .heroNote {
   color: var(--card-ink-soft);
 }
@@ -370,6 +385,50 @@ button.metric:disabled {
   font-weight: var(--font-weight-bold, 700);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.metricValue[data-loss] {
+  color: var(--color-primary-red-dark, #a21b11);
+}
+
+.metricMeta {
+  color: var(--card-ink-soft);
+  font-size: var(--font-size-xs, 0.688rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.metricDelta {
+  color: var(--card-ink-soft);
+  font-size: var(--font-size-xs, 0.688rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-bold, 700);
+}
+
+.metricDelta[data-tone='good'] {
+  color: #24754a;
+}
+
+.metricDelta[data-tone='bad'] {
+  color: var(--color-primary-red-dark, #a21b11);
+}
+
+.metricDelta > span {
+  font-size: 0.5rem;
+}
+
+.metricInsufficient {
+  display: flex;
+  max-width: 14rem;
+  flex-direction: column;
+  gap: var(--spacing-xs, 0.125rem);
+  color: var(--card-ink-soft);
+  font-size: var(--font-size-xs, 0.688rem);
+  white-space: normal;
+}
+
+.metricInsufficient strong {
+  color: var(--card-ink);
+  font-size: var(--font-size-sm, 0.75rem);
 }
 
 /* ---------- Notice / chart ---------- */
