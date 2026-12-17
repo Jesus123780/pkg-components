@@ -2,6 +2,7 @@
 
 import React, {
   useEffect,
+  useMemo,
   useRef,
   useState
 } from 'react'
@@ -34,7 +35,11 @@ import { LAYOUT_TYPES } from '../../constants'
 import styles from './styles.module.css'
 import { QuantityButtonFloat } from '../../../../molecules/QuantityButtonFloat'
 import { ProductsSkeleton } from './ProductsSkeleton'
-import { numberFormat } from '../../../../../utils'
+import { getGlobalStyle, numberFormat } from '../../../../../utils'
+
+/** Altura de una tarjeta del catálogo: la misma que reserva VirtualizedList por fila. */
+const PRODUCT_CARD_HEIGHT = 270
+const PRODUCT_CARD_ROW_GAP = 20
 
 type SendNotificationFn = (params: {
   description: string
@@ -68,6 +73,16 @@ export interface ProductsViewProps {
   loading?: boolean
 }
 
+/**
+ * Columna de acciones de la vista de lista: cantidad (100) + 2 acciones de 38 + 2 separaciones de 6
+ * + 12 de relleno a cada lado. Es fija para que los controles nunca queden cortados.
+ */
+const ACTIONS_COLUMN_WIDTH = 212
+/** Ancho del panel desde el que caben las cinco columnas; por debajo se oculta «Creado». */
+const TABLE_FULL_WIDTH = 760
+/** Por debajo de este ancho también se oculta «Stock» (quedan Producto, Precio y Acciones). */
+const TABLE_STOCK_WIDTH = 580
+
 export const ProductsView: React.FC<
 ProductsViewProps
 > = ({
@@ -99,6 +114,43 @@ ProductsViewProps
 
   const productsViewRef =
       useRef<HTMLDivElement>(null)
+
+  /**
+     * Vista de lista: la tabla se adapta al ancho del panel. La columna de acciones
+     * nunca se recorta; con poco ancho se ocultan primero «Creado» y luego «Stock».
+     * 0 = aún sin medir (se muestran todas las columnas).
+     */
+  const tableWrapperRef =
+      useRef<HTMLDivElement>(null)
+  const [tableWidth, setTableWidth] =
+      useState(0)
+
+  useEffect(() => {
+    const node = tableWrapperRef.current
+    if (node === null) return
+    const measure = (): void => { setTableWidth(node.clientWidth) }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => { observer.disconnect() }
+  }, [layout, loading])
+
+  const showCreatedColumn = tableWidth === 0 || tableWidth >= TABLE_FULL_WIDTH
+  const showStockColumn = tableWidth === 0 || tableWidth >= TABLE_STOCK_WIDTH
+
+  const tableTitles = useMemo(() => [
+    { justify: 'flex-start' as const, name: 'Producto', key: 'pName', width: '1.8fr', minWidth: 180, arrow: true },
+    { justify: 'flex-end' as const, name: 'Precio', key: 'ProPrice', width: '1fr', minWidth: 88, arrow: true },
+    ...(showStockColumn
+      ? [{ justify: 'center' as const, name: 'Stock', key: 'stock', width: '0.8fr', arrow: true }]
+      : []),
+    ...(showCreatedColumn
+      ? [{ justify: 'flex-start' as const, name: 'Creado', key: 'createdAt', width: '1.2fr', dataType: 'datetime' as const, displayFormat: 'dateTimeMinutes' as const, arrow: true }]
+      : []),
+    // Ancho fijo y sin redimensionar: cantidad, quitar y comentario siempre completos.
+    { justify: 'center' as const, name: 'Acciones', key: 'actions', width: `${ACTIONS_COLUMN_WIDTH}px`, minWidth: ACTIONS_COLUMN_WIDTH, maxWidth: ACTIONS_COLUMN_WIDTH, resizable: false }
+  ], [showCreatedColumn, showStockColumn])
 
   /**
      * Valida estrictamente que un índice pertenezca
@@ -524,6 +576,7 @@ ProductsViewProps
         >
           <MiniCardProduct
             {...product}
+            height={PRODUCT_CARD_HEIGHT}
 
             openQuantity={
               isExistInSale
@@ -674,6 +727,17 @@ ProductsViewProps
       )
     }
 
+    const productName =
+        product?.pName !== undefined && product.pName !== ''
+          ? product.pName
+          : 'producto'
+    // El tipo lo declara booleano, pero la línea de venta guarda el texto del comentario.
+    const rawComment: unknown = product.comment
+    const hasComment =
+        typeof rawComment === 'string'
+          ? rawComment.trim() !== ''
+          : rawComment === true
+
     return (
         <div
           className={
@@ -688,15 +752,9 @@ ProductsViewProps
             )
           }}
         >
-          <Row
-            alignItems='center'
-            style={{
-              position: 'relative',
-              width: 'fit-content',
-              gap: 'var(--spacing-xs)'
-            }}
-          >
+          <div className={styles.product__stepper}>
             <QuantityButtonFloat
+              label={`cantidad de ${productName}`}
               keepWhileEmpty
               handleSuccessUpdateQuantity={() => {
                 dispatch({
@@ -763,57 +821,63 @@ ProductsViewProps
               }
               quantity={quantity}
             />
+          </div>
 
-            <Button
-              padding='6px'
-              border='none'
-              aria-label='Quitar del carrito'
-              onClick={(event) => {
-                event.stopPropagation()
+          <button
+            type='button'
+            className={styles.product__action}
+            data-tone='delete'
+            aria-label='Quitar del carrito'
+            title='Quitar del carrito'
+            onClick={(event) => {
+              event.stopPropagation()
 
-                handleSelectProduct(
-                  product,
-                  rowIndex
-                )
+              handleSelectProduct(
+                product,
+                rowIndex
+              )
 
-                return dispatch({
-                  type:
-                    'REMOVE_PRODUCT_TO_CART',
-                  payload:
-                    product
-                })
-              }}
-            >
-              <Icon
-                icon='IconDelete'
-                size={20}
-              />
-            </Button>
-
-            <Button
-              padding='6px'
-              border='none'
-              aria-label='Comentario del producto'
-              onClick={(event) => {
-                event.stopPropagation()
-
-                handleSelectProduct(
-                  product,
-                  rowIndex
-                )
-
-                return handleComment(
+              dispatch({
+                type:
+                  'REMOVE_PRODUCT_TO_CART',
+                payload:
                   product
-                )
-              }}
-            >
-              <Icon
-                icon='IconComment'
-                size={20}
-                color='red'
-              />
-            </Button>
-          </Row>
+              })
+            }}
+          >
+            <Icon
+              icon='IconDelete'
+              size={18}
+              style={{ cursor: 'inherit' }}
+            />
+          </button>
+
+          <button
+            type='button'
+            className={styles.product__action}
+            data-tone='comment'
+            aria-label='Comentario del producto'
+            title={hasComment ? 'Editar comentario' : 'Agregar comentario'}
+            onClick={(event) => {
+              event.stopPropagation()
+
+              handleSelectProduct(
+                product,
+                rowIndex
+              )
+
+              handleComment(
+                product
+              )
+            }}
+          >
+            <Icon
+              icon={hasComment ? 'IconEditComment' : 'IconAddComment'}
+              size={18}
+              color={getGlobalStyle('--color-icons-white')}
+              style={{ cursor: 'inherit' }}
+            />
+          </button>
         </div>
     )
   }
@@ -848,15 +912,8 @@ ProductsViewProps
               ProPrice
             ) ?? 0
 
-        // createdAt llega como 'YYYY-MM-DD HH:mm:ss.SSS ±zz'; se muestra 'DD/MM/YYYY HH:mm'.
-        const dateParts =
-            /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(createdAt ?? '')
-        const formattedDate =
-            dateParts !== null
-              ? `${dateParts[3]}/${dateParts[2]}/${dateParts[1]} ${dateParts[4]}:${dateParts[5]}`
-              : createdAt !== ''
-                ? createdAt
-                : '-'
+        // La Table ya aplica el formato elegido en la columna a createdAt (enableColumnFormatting).
+        const formattedDate = createdAt || '-'
 
         const isExistInSale =
             Boolean(
@@ -890,10 +947,13 @@ ProductsViewProps
               columnWidth={titles}
               data-selected={isSelected}
             >
-              {/* Producto */}
+              {/* La tabla empareja celdas y columnas por posición: las columnas ocultas no dejan hueco. */}
+              {[
+              // Producto
               <TableCell
+                key='pName'
                 row={rowIndex}
-                col={1}
+                col={0}
               >
                 <div
                   className={
@@ -984,12 +1044,13 @@ ProductsViewProps
                     </Row>
                   </div>
                 </div>
-              </TableCell>
+              </TableCell>,
 
-              {/* Precio */}
+              // Precio
               <TableCell
+                key='ProPrice'
                 row={rowIndex}
-                col={2}
+                col={1}
               >
                 <div
                   className={
@@ -1013,12 +1074,14 @@ ProductsViewProps
                       </Text>
                   )}
                 </div>
-              </TableCell>
+              </TableCell>,
 
-              {/* Stock */}
+              // Stock
+              ...(showStockColumn ? [
               <TableCell
+                key='stock'
                 row={rowIndex}
-                col={3}
+                col={0}
               >
                 <Text>
                   {(
@@ -1029,11 +1092,13 @@ ProductsViewProps
                     : 'No aplica'}
                 </Text>
               </TableCell>
-
-              {/* Fecha */}
+              ] : []),
+              // Fecha
+              ...(showCreatedColumn ? [
               <TableCell
+                key='createdAt'
                 row={rowIndex}
-                col={5}
+                col={0}
               >
                 <Text>
                   {
@@ -1041,17 +1106,20 @@ ProductsViewProps
                   }
                 </Text>
               </TableCell>
-
-              {/* Acciones */}
+              ] : []),
+              // Acciones
               <TableCell
+                key='actions'
                 row={rowIndex}
-                col={6}
+                col={0}
+                className={styles.product__actionsCell}
               >
                 {renderProductActions(
                   product,
                   rowIndex
                 )}
               </TableCell>
+              ]}
             </Section>
         )
       }
@@ -1107,7 +1175,8 @@ ProductsViewProps
                 columns={undefined}
                 minColumnWidth={130}
                 columnGap={10}
-                itemHeight={250}
+                itemHeight={PRODUCT_CARD_HEIGHT}
+                itemGap={PRODUCT_CARD_ROW_GAP}
                 observeResize
                 className={
                   styles
@@ -1128,6 +1197,7 @@ ProductsViewProps
                 )
               : (
               <div
+                ref={tableWrapperRef}
                 className={
                   styles[
                     'content__table-wrapper'
@@ -1142,66 +1212,7 @@ ProductsViewProps
                   enableKeyboardNav
                   enableColumnResize
                   enableColumnDrag
-                  titles={[
-                    {
-                      justify:
-                        'flex-start',
-                      name:
-                        'Producto',
-                      key:
-                        'pName',
-                      width:
-                        '1.8fr',
-                      arrow: true
-                    },
-                    {
-                      justify:
-                        'flex-end',
-                      name:
-                        'Precio',
-                      key:
-                        'ProPrice',
-                      width:
-                        '1fr',
-                      arrow: true
-                    },
-                    {
-                      justify:
-                        'center',
-                      name:
-                        'Stock',
-                      key:
-                        'stock',
-                      width:
-                        '0.8fr',
-                      arrow: true
-                    },
-                    {
-                      justify:
-                        'flex-start',
-                      name:
-                        'Creado',
-                      key:
-                        'createdAt',
-                      width:
-                        '1.2fr',
-                      dataType:
-                        'datetime',
-                      displayFormat:
-                        'dateTimeMinutes',
-                      arrow: true
-                    },
-                    {
-                      justify:
-                        'center',
-                      name:
-                        'Acciones',
-                      key:
-                        'actions',
-                      width:
-                        '1fr'
-                    }
-                  ]}
+                  titles={tableTitles}
                   renderBody={
                     renderTableBody
                   }

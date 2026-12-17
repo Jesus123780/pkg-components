@@ -150,12 +150,6 @@
   flex: 1;
 }
 
-.total_refunded {
-  color: var(--color-text-gray-light);
-  text-decoration: line-through;
-  text-decoration-thickness: var(--border-width-md);
-}
-
 .secondary {
   margin: 0;
   overflow-wrap: anywhere;
@@ -221,7 +215,6 @@
   font-style: italic;
 }
 
-.sale_details,
 .financial_breakdown {
   display: grid;
   gap: var(--spacing-md);
@@ -230,19 +223,16 @@
   font-size: var(--font-size-sm);
 }
 
-.sale_details > div,
 .financial_breakdown > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: var(--spacing-md);
 }
 
-.sale_details dt,
 .financial_breakdown dt {
   color: var(--color-text-gray-light);
 }
 
-.sale_details dd,
 .financial_breakdown dd {
   display: grid;
   min-width: 0;
@@ -288,7 +278,11 @@
   padding: var(--spacing-sm) 0;
   border: 0;
   background: transparent;
-  color: var(--color-text-primary);
+  /* Neutro: el rojo queda para alertas y la acción principal de la tarjeta. */
+  color: var(--color-text-black, #202124);
+  text-decoration: underline dotted;
+  text-decoration-color: var(--color-background-gray, #e5e7eb);
+  text-underline-offset: 3px;
   font: inherit;
   text-align: start;
   cursor: pointer;
@@ -313,7 +307,7 @@
   padding: var(--spacing-sm) 0;
   border: 0;
   background: var(--color-base-transparent);
-  color: var(--color-text-primary);
+  color: var(--color-text-black, #202124);
   font: inherit;
   font-size: var(--font-size-sm);
   text-align: left;
@@ -610,6 +604,35 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Importe original de una venta devuelta o cancelada: contexto, no cifra principal. */
+.order_card .total_original {
+  font-size: var(--font-size-md, 1rem);
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--oc-muted);
+}
+
+.refund_hero {
+  display: grid;
+  gap: 2px;
+  margin-block-start: 6px;
+}
+
+.inline_link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--oc-accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.inline_link:focus-visible {
+  outline: 2px solid var(--color-secondary-blue, #2563eb);
+  outline-offset: 2px;
+}
+
 .refunded_amount {
   margin: 0;
   line-height: 1.45;
@@ -659,6 +682,8 @@
 }
 
 .meta > li {
+  /* Canal, mesa, pago y caja comparten una línea; un estilo global de li los estiraba al 100 %. */
+  inline-size: auto;
   display: inline-flex;
   align-items: flex-start;
   gap: 5px;
@@ -685,6 +710,14 @@
 
 .client_name {
   font-weight: var(--font-weight-medium, 500);
+}
+
+/* Pago completo: el caso normal se lee como texto con su ícono, sin la pastilla que usa el estado del pedido. */
+.order_card .state_tags > .state_quiet {
+  min-height: 0;
+  padding: 0;
+  background-color: transparent;
+  font-size: var(--font-size-sm, 0.8125rem);
 }
 
 .disclosures {
@@ -755,6 +788,13 @@
     background-color 160ms ease;
 }
 
+/* Acción secundaria: se reconoce como enlace (subrayado) sin competir con «Ver orden». */
+.order_card .action:not(.action_primary) {
+  text-decoration: underline;
+  text-decoration-color: var(--oc-border);
+  text-underline-offset: 3px;
+}
+
 .order_card .action:hover {
   background: var(--oc-soft);
   color: var(--oc-ink);
@@ -780,9 +820,6 @@
   min-inline-size: 0;
 }
 
-.order_card .sale_details > div {
-  align-items: start;
-}
 
 .order_card .financial_breakdown dd {
   min-inline-size: 0;
@@ -801,14 +838,132 @@
   border: 0;
 }
 
+/* «Atención, cobro y caja»: grupos por proximidad separados por una línea fina; etiqueta en columna fija. */
+.order_card .admin {
+  display: grid;
+  padding-block-end: 6px;
+  font-size: var(--font-size-sm, 0.8125rem);
+  line-height: 1.4;
+}
+
+.order_card .admin_group {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-block: 10px;
+}
+
+.order_card .admin_group + .admin_group {
+  border-block-start: 1px solid var(--oc-border);
+}
+
+.order_card .admin_group > div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+}
+
+.order_card .admin_group dt {
+  color: var(--oc-muted);
+}
+
+.order_card .admin_group dd {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--oc-ink);
+  overflow-wrap: anywhere;
+}
+
+.order_card .admin_group .order_operators {
+  gap: 6px;
+}
+
+.order_card .admin_group .order_operator {
+  gap: 4px 8px;
+}
+
+.order_card .admin_group :is(.order_operator_profile, .detail_link) {
+  min-height: 0;
+  padding: 0;
+}
+
+.order_card .admin_group :is(.order_operator_profile, .detail_link):hover {
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+}
+
+/* Rol: dato de contexto en gris; el texto conserva la distinción (SUPERADMIN, Empleado, Dueño vinculado). */
+.order_card .role_tag {
+  --status-fg: var(--oc-muted);
+  --status-bg: var(--oc-soft);
+  min-height: 18px;
+  padding: 1px 6px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.02em;
+}
+
+.order_card .admin_group .detail_link {
+  gap: 5px;
+  color: var(--oc-ink);
+}
+
+.order_card .admin_group .detail_link svg {
+  color: var(--oc-muted);
+}
+
+.order_card .session_register {
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.order_card .technical_id {
+  justify-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  color: var(--oc-muted);
+  font-size: var(--font-size-xs, 0.75rem);
+}
+
+.order_card .technical_id > :last-child {
+  flex: 0 0 auto;
+  inline-size: max-content;
+}
+
+.order_card .technical_id_text {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.order_card .muted {
+  color: var(--oc-muted);
+}
+
+.order_card .nowrap {
+  white-space: nowrap;
+}
+
+.order_card .amount {
+  font-variant-numeric: tabular-nums;
+}
+
 @container order-card (max-width: 300px) {
+  .order_card .admin_group > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
   .state_tags {
     justify-content: flex-start;
     margin-inline-start: 0;
-  }
-  .order_card .sale_details > div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
   }
 }
 

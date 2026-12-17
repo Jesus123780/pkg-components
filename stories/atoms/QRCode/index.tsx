@@ -2,7 +2,6 @@
 
 import React, { type JSX, useEffect } from 'react'
 import { QRCodeSVG } from 'qrcode.react' // <- nuevo import correcto
-import { getGlobalStyle } from '../../../utils'
 import { Column } from '../Column'
 import styles from './styles.module.css'
 
@@ -58,6 +57,7 @@ export const ImageQRCode: React.FC<QRCodeProps> = ({
     }
   }, [size])
 
+  // Colores fijos: los tokens cambian en modo oscuro y el QR dejaría de escanearse.
   return (
     <Column className={styles.container} >
       <QRCodeSVG
@@ -66,8 +66,8 @@ export const ImageQRCode: React.FC<QRCodeProps> = ({
         style={{ width: '100%', height: '100%' }}
         level={level}
         marginSize={marginSize}
-        bgColor={getGlobalStyle('--color-base-white')}
-        fgColor={getGlobalStyle('--color-base-black')}
+        bgColor='#ffffff'
+        fgColor='#000000'
         imageSettings={withImage
           ? {
               src: innerImg, // Ruta del logo (puede ser URL o local public/)

@@ -2,12 +2,10 @@
 
 import React from 'react'
 
-import { Button } from '../../atoms/Button'
-import { EmptyData } from '../../molecules/EmptyData'
 import styles from './styles.module.css'
 
 export interface AppErrorFallbackProps {
-  /** Error capturado (se muestra solo en «Detalle técnico»). */
+  /** Se conserva por compatibilidad. La pantalla nunca muestra el error capturado. */
   error?: Error | null
   /** Vuelve a intentar renderizar la zona que falló. */
   reset?: () => void
@@ -24,15 +22,13 @@ export interface AppErrorFallbackProps {
  * Explica qué pasó en lenguaje llano y ofrece reintentar o recargar.
  */
 export const AppErrorFallback: React.FC<AppErrorFallbackProps> = ({
-  error = null,
   reset,
   onReload,
-  title = 'Algo salió mal en esta pantalla',
-  description = 'Ocurrió un error inesperado. Puedes reintentar; si se repite, recarga la página.',
+  title = 'No pudimos mostrar esta pantalla',
+  description = reset ? 'Inténtalo de nuevo. Si el problema continúa, recarga la página.' : 'Recarga la página para volver a intentarlo.',
   fullScreen = false
 }) => {
   const reload = onReload ?? (() => { if (typeof window !== 'undefined') window.location.reload() })
-  const detail = error?.message?.trim() ?? ''
 
   return (
     <section
@@ -40,26 +36,38 @@ export const AppErrorFallback: React.FC<AppErrorFallbackProps> = ({
       role='alert'
       aria-live='assertive'
     >
-      <EmptyData
-        variant='surprised'
-        height={220}
-        width={220}
-        title={title}
-        description={description}
-        showAction={reset !== undefined}
-        primaryAction
-        actionLabel='Reintentar'
-        onClick={reset}
-      />
+      <svg className={styles.illustration} viewBox='0 0 176 132' aria-hidden='true' focusable='false'>
+        <ellipse cx='88' cy='116' rx='51' ry='5' fill='currentColor' opacity='.08' />
+        <g className={styles.window}>
+          <rect x='42' y='21' width='96' height='78' rx='12' fill='currentColor' opacity='.12' transform='rotate(9 90 60)' />
+          <g transform='rotate(-5 80 64)' stroke='currentColor' strokeWidth='2.5'>
+            <rect x='30' y='26' width='100' height='76' rx='12' className={styles.surface} />
+            <path d='M30 48h100' />
+            <path d='M43 37h.1m8 0h.1m8 0h.1' strokeWidth='4' strokeLinecap='round' />
+            <path d='M49 66h40M49 79h25' strokeWidth='6' strokeLinecap='round' opacity='.2' />
+          </g>
+        </g>
+        <g className={styles.notice}>
+          <circle cx='122' cy='88' r='23' fill='currentColor' strokeWidth='4' />
+          <path d='M122 77v12m0 9v.1' stroke='white' strokeWidth='5' strokeLinecap='round' />
+          <path d='M145 61l6-6m-15 0 2-8m13 23 8-2' stroke='currentColor' strokeWidth='3' strokeLinecap='round' />
+        </g>
+      </svg>
+      <h2 className={styles.title}>{title}</h2>
+      <p className={styles.description}>{description}</p>
       <div className={styles.actions}>
-        <Button onClick={reload} type='button'>Recargar la página</Button>
+        {reset && (
+          <button className={styles.primary} type='button' onClick={reset}>
+            <svg width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'>
+              <path d='M3 4v6h6M3.3 10a9 9 0 1 1 1.1 7' />
+            </svg>
+            Reintentar
+          </button>
+        )}
+        <button className={reset ? styles.secondary : styles.primary} type='button' onClick={reload}>
+          Recargar la página
+        </button>
       </div>
-      {detail !== '' && (
-        <details className={styles.detail}>
-          <summary>Detalle técnico</summary>
-          <code>{detail}</code>
-        </details>
-      )}
     </section>
   )
 }
@@ -115,6 +123,6 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     const { error } = this.state
     if (error === null) return this.props.children
     if (this.props.fallback !== undefined) return this.props.fallback({ error, reset: this.reset })
-    return <AppErrorFallback error={error} reset={this.reset} fullScreen={this.props.fullScreen} />
+    return <AppErrorFallback reset={this.reset} fullScreen={this.props.fullScreen} />
   }
 }

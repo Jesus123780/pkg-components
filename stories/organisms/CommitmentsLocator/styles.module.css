@@ -96,10 +96,8 @@
 .detail_grid dd { margin: var(--spacing-xs) 0 0; overflow-wrap: anywhere; }
 .full_row { grid-column: 1 / -1; }
 .details_inner .note { margin-top: var(--spacing-sm); }
-@supports (interpolate-size: allow-keywords) {
-  .details::details-content { block-size: 0; overflow: clip; interpolate-size: allow-keywords; transition: block-size 240ms cubic-bezier(.2, 0, 0, 1), content-visibility 240ms allow-discrete; }
-  .details[open]::details-content { block-size: auto; }
-}
+/* La animación de apertura (::details-content) vive en index.tsx (DETAILS_MOTION_CSS): el parser de CSS
+   de Turbopack (Lightning CSS de Next 15.2) no reconoce ese pseudo-elemento y rompe la compilación. */
 .primary_action, .secondary_action, .danger_action { display: inline-flex; justify-content: center; align-items: center; gap: var(--spacing-xs); min-height: 2.5rem; min-width: 0; padding: var(--spacing-xs) var(--spacing-sm); border-radius: var(--border-radius-sm); border: 1px solid transparent; font: inherit; font-size: var(--font-size-sm); font-weight: 600; color: var(--accent); background: transparent; cursor: pointer; text-decoration: none; transition: background-color var(--motion), border-color var(--motion), transform var(--motion); }
 .primary_action { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 20%, var(--line)); white-space: nowrap; }
 .danger_action { color: var(--danger); border-color: var(--danger); }
@@ -163,5 +161,5 @@
   .body { overflow: visible; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .locator *, .locator *::before, .locator *::after, .details::details-content { animation: none !important; transition: none !important; }
+  .locator *, .locator *::before, .locator *::after { animation: none !important; transition: none !important; }
 }

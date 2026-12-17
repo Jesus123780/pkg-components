@@ -400,6 +400,12 @@ export const Toast: React.FC<ToastProps> = ({
    */
   const listRef = useRef<RuntimeToastItem[]>([])
 
+  // An exit queue can outlive the parent render that started it.
+  const deleteToastRef = useRef(deleteToast)
+  useEffect(() => {
+    deleteToastRef.current = deleteToast
+  }, [deleteToast])
+
   /**
    * Auto-delete timers.
    */
@@ -726,10 +732,10 @@ export const Toast: React.FC<ToastProps> = ({
       })
 
       if (existingItem?.parentPresent !== false) {
-        deleteToast(String(id))
+        deleteToastRef.current(String(id))
       }
     },
-    [clearAutoDeleteTimer, clearHoverResumeTimer, deleteToast]
+    [clearAutoDeleteTimer, clearHoverResumeTimer]
   )
 
   /**
@@ -1134,24 +1140,24 @@ export const Toast: React.FC<ToastProps> = ({
       const showActionOnLeft = isLeftPosition(groupPosition)
 
       const deleteAction = (
-        <div className={styles['toast-delete-action']}>
-          <button
-            type="button"
-            className={styles['toast-delete-action-button']}
-            aria-label={`Eliminar notificación ${toast.title}`}
-            title="Eliminar notificación"
-            onClick={(event) => {
-              event.stopPropagation()
-              requestDeleteById(toast.id)
-            }}
-          >
+        <button
+          type="button"
+          className={styles['toast-delete-action']}
+          aria-label={`Eliminar notificación ${toast.title}`}
+          title="Eliminar notificación"
+          onClick={(event) => {
+            event.stopPropagation()
+            requestDeleteById(toast.id)
+          }}
+        >
+          <span className={styles['toast-delete-action-button']}>
             <Icon
               icon="IconDelete"
               color={getGlobalStyle('--color-icons-white')}
               size={20}
             />
-          </button>
-        </div>
+          </span>
+        </button>
       )
 
       return (
@@ -1221,7 +1227,7 @@ export const Toast: React.FC<ToastProps> = ({
                     ? `${toastWidth}px`
                     : toastWidth,
                 backgroundColor
-              } satisfies ToastCSSProperties
+              } as ToastCSSProperties
             }
           >
             <div className={styles['toast-header']}>
@@ -1373,22 +1379,26 @@ export const Toast: React.FC<ToastProps> = ({
       return (
         <div
           key={getToastKey(toast.id)}
-          className={styles['toast-card']}
-          data-anchor={depth === 0}
-          data-depth={depth}
-          data-lifecycle={toast.lifecycle}
-          data-sequence={toast.sequence}
-          data-paused={isHovered}
-          data-hovered={isHovered}
-          style={cardStyle}
+          className={styles['toast-row']}
         >
-          {motionElement}
+          <div
+            className={styles['toast-card']}
+            data-anchor={depth === 0}
+            data-depth={depth}
+            data-lifecycle={toast.lifecycle}
+            data-sequence={toast.sequence}
+            data-paused={isHovered}
+            data-hovered={isHovered}
+            style={cardStyle}
+          >
+            {motionElement}
 
-          {depth === 0 && visibleCounter && counter > 0 && (
-            <div className={styles['toast-stack-counter']} aria-hidden="true">
-              +{counter}
-            </div>
-          )}
+            {depth === 0 && visibleCounter && counter > 0 && (
+              <div className={styles['toast-stack-counter']} aria-hidden="true">
+                +{counter}
+              </div>
+            )}
+          </div>
         </div>
       )
     },

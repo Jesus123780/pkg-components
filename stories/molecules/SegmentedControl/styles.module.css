@@ -1,0 +1,79 @@
+.group {
+  --segmented-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--spacing-xs, 4px);
+  width: 100%;
+  padding: var(--spacing-xs, 4px);
+  background: var(--color-background-gray-light, #f6f7f9);
+  border: var(--border-width-xs, 1px) solid var(--color-neutral-gray-silver, #e2e4e9);
+  border-radius: var(--border-radius-md, 12px);
+}
+
+.group[data-variant='chips'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm, 8px);
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.option {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm, 8px);
+  width: auto;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 var(--spacing-md, 12px);
+  color: var(--color-neutral-gray-dark, #6b7180);
+  font: inherit;
+  font-size: var(--font-size-sm, 0.875rem);
+  font-weight: 600;
+  background: transparent;
+  border: var(--border-width-xs, 1px) solid transparent;
+  border-radius: var(--border-radius-sm, 8px);
+  cursor: pointer;
+  transition: background 180ms var(--segmented-ease), color 180ms var(--segmented-ease),
+    border-color 180ms var(--segmented-ease), box-shadow 180ms var(--segmented-ease);
+}
+
+.group[data-variant='chips'] > .option {
+  min-height: 36px;
+  background: var(--color-base-white, #fff);
+  border-color: var(--color-neutral-gray-silver, #e2e4e9);
+  border-radius: 999px;
+}
+
+.option:hover:not(:disabled) { color: var(--color-text-black, #1c1f26); }
+
+.option[data-selected] {
+  color: var(--color-primary-red, #ea1d2c);
+  background: var(--color-base-white, #fff);
+  border-color: var(--color-neutral-gray-silver, #e2e4e9);
+  box-shadow: 0 1px 2px rgb(16 24 40 / 8%);
+}
+
+.group[data-variant='chips'] > .option[data-selected] {
+  background: color-mix(in srgb, var(--color-primary-red, #ea1d2c) 8%, var(--color-base-white, #fff));
+  border-color: var(--color-primary-red, #ea1d2c);
+  box-shadow: none;
+}
+
+.option:focus-visible {
+  outline: 2px solid var(--color-secondary-blue, #236bfe);
+  outline-offset: 2px;
+}
+
+.option:disabled {
+  cursor: not-allowed;
+  opacity: var(--opacity-50, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option { transition: none; }
+}

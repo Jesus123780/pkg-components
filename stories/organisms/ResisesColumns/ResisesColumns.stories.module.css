@@ -1,0 +1,51 @@
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #202834;
+  background: radial-gradient(#e6eaf0 0.8px, transparent 1px) 0 0 / 16px 16px;
+  box-shadow: inset 0 0 0 1px #e5e9ef;
+  font: 600 14px/1.4 system-ui, sans-serif;
+}
+
+.panel strong {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel small {
+  font-size: 14px;
+  color: #536173;
+}
+
+.demo p,
+.toolbar {
+  margin: 12px 0 0;
+  color: var(--color-text-black, #282828);
+  font: 14px/1.5 system-ui, sans-serif;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.toolbar button {
+  background: #202834;
+  color: white;
+  font: inherit;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.toolbar output {
+  font-family: monospace;
+  overflow-wrap: anywhere;
+}

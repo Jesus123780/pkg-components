@@ -3,6 +3,16 @@
 ========================================================= */
 
 .container {
+  /*
+   * Rejilla compartida por catálogo y carrito: las mismas alturas de fila a ambos lados del divisor.
+   * Identidad (categorías | cliente y total), herramientas (búsqueda | barra del carrito) y asa (12px).
+   * En rem con piso en px: crecen con el tamaño de texto del usuario sin encoger los controles fijos.
+   */
+  --pos-row-identity: max(66px, 4.125rem);
+  --pos-row-tools: max(52px, 3.25rem);
+  --pos-control: 40px;
+  --pos-inset: var(--spacing-md, 0.5rem);
+
   display: flex;
 
   width: 100%;
@@ -12,6 +22,7 @@
   min-height: 0;
 
   overflow: hidden;
+
   box-sizing: border-box;
 }
 
@@ -107,7 +118,8 @@
 }
 
 .catalogGrip {
-  width: 24px;
+  /* Mismo trazo que el asa del carrito y la de las acciones (CollapsiblePanel .grip). */
+  width: 20px;
   height: 2px;
   border-radius: 999px;
   background: var(--color-background-primary, #ff8a98);
@@ -141,7 +153,14 @@
 
   width: 100%;
   min-width: 0;
-  min-height: 42px;
+
+  /* Fila de identidad: 1 + 4 + 56 (pestaña) + 4 + 1. La pestaña mide lo mismo que el bloque del total. */
+  --category-tile-height: calc(var(--pos-row-identity) - 10px);
+
+  height: var(--pos-row-identity);
+  padding-inline: var(--pos-inset);
+
+  box-sizing: border-box;
 
   border: 1px solid var(--color-neutral-gray-light);
 
@@ -171,14 +190,16 @@
 
   align-items: center;
 
-  gap: var(--spacing-sm, 0.5rem);
+  gap: var(--pos-inset);
 
   width: 100%;
   min-width: 0;
-  min-height: 42px;
+
+  /* Fila de herramientas: controles de 40px centrados; mismo alto que la barra del carrito. */
+  height: var(--pos-row-tools);
 
   margin: 0;
-  padding: var(--spacing-xs, 0.375rem) var(--spacing-sm, 0.5rem);
+  padding: 0 var(--pos-inset);
 
   box-sizing: border-box;
 
@@ -190,11 +211,13 @@
 .header-query__search {
   width: 100%;
   min-width: 0;
+  height: var(--pos-control);
 }
 
 .header-query__search > * {
   width: 100%;
   min-width: 0;
+  height: 100%;
 }
 
 /* =========================================================
@@ -213,8 +236,8 @@
 
   width: auto;
   min-width: 100px;
-  min-height: 40px;
-  height: 40px;
+  min-height: var(--pos-control, 40px);
+  height: var(--pos-control, 40px);
 
   margin: 0;
   padding: 0 0.875rem;
@@ -372,8 +395,11 @@
 
 /* Contador de filtros activos sobre el botón circular. */
 .filterBadge {
-  display: none;
+  display: flex;
   position: absolute;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
   top: -4px;
   right: -4px;
   align-items: center;
@@ -391,6 +417,17 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
+}
+
+.filterBadge[data-visible='true'] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filterBadge {
+    transition: none;
+  }
 }
 
 /* Controles en el encabezado del modal (panel colapsado): buscador flexible y botones circulares
@@ -437,10 +474,6 @@
   display: inline-flex;
 }
 
-.headerCompact .filterBadge {
-  display: flex;
-}
-
 /* =========================================================
    PRODUCTS VIEW
 ========================================================= */
@@ -485,9 +518,10 @@
 
   width: 100%;
   min-width: 0;
-  min-height: 0;
 
-  padding: 0.375rem 0.75rem;
+  /* El centro de la paginación coincide con el del botón Cobrar: 44px sobre la sangría del pie y 1px de borde. */
+  height: calc(2 * (var(--pos-inset, 0.5rem) + 23px) + 1px);
+  padding: 0 0.75rem;
 
   box-sizing: border-box;
 
@@ -507,39 +541,46 @@
 .cart-pane {
   grid-template-rows:
     auto
-    auto
     minmax(0, 1fr)
     auto;
 
   grid-template-areas:
-    'header-info'
-    'header-info'
+    'cart-controls'
     'scroll'
     'action';
 
   overflow: hidden;
 }
 
-.cart-pane > .cart-header-info {
-  min-height: 0;
-}
 
 /* =========================================================
    HEADER INFO
    Spans the first two rows, like the original layout.
 ========================================================= */
 
-.cart-header-info {
-  grid-area: header-info;
-
-  display: flex;
-  align-items: stretch;
-
-  width: 100%;
-  height: 100%;
+.cartControlsPanel {
+  grid-area: cart-controls;
 
   min-width: 0;
-  min-height: 0;
+  width: 100%;
+}
+
+.cartControlsContent {
+  display: grid;
+  grid-template-rows: auto auto;
+
+  min-width: 0;
+}
+
+.cart-header-info {
+  display: flex;
+  align-items: center;
+
+  width: 100%;
+  min-width: 0;
+
+  /* Fila de identidad: misma altura que las categorías del catálogo. */
+  height: var(--pos-row-identity);
 
   box-sizing: border-box;
 
@@ -557,18 +598,18 @@
  * Existing HeaderInfo styles.
  */
 .header-info {
+  /* Column: el contenido se centra en la fila de identidad. */
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
 
   width: 100%;
   height: 100%;
 
   min-width: 0;
 
-  padding: 0.25rem 0.875rem;
+  padding: 0 var(--pos-inset, 0.5rem);
 
-  border-radius: 4px;
   box-sizing: border-box;
 }
 
@@ -591,14 +632,18 @@
   flex-direction: column;
   align-items: flex-end;
   justify-content: center;
-  gap: 2px;
+  gap: 1px;
 
   flex-shrink: 0;
   width: auto;
-  padding: 0.5rem 0.875rem;
+  /* Mismo alto y radio que una pestaña de categoría: sus bordes quedan en la misma línea. */
+  height: calc(var(--pos-row-identity, 66px) - 10px);
+  padding: 0 0.75rem;
+
+  box-sizing: border-box;
 
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 14px;
 
   background-color: var(--color-background-primary-light);
 
@@ -633,7 +678,7 @@
 .header-info__total {
   font-size: var(--font-size-xl);
   font-weight: var(--font-weight-bold);
-  line-height: 1.15;
+  line-height: 1.25rem;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   color: var(--color-text-black);
@@ -645,7 +690,7 @@
   border-radius: 999px;
   background-color: var(--color-base-white);
   font-size: var(--font-size-xs);
-  line-height: 1.5;
+  line-height: 0.875rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -661,8 +706,9 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
+  /* 40px: igual que la miniatura de las pestañas de categoría. */
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background-color: var(--color-background-primary-light);
 }
@@ -699,6 +745,11 @@
   gap: 0.625rem;
 
   margin-top: 0.1875rem;
+}
+
+/* Sin teléfono no queda fila vacía bajo el nombre: el nombre se centra solo. */
+.header-info__meta:empty {
+  display: none;
 }
 
 .header-info__meta-item {
@@ -745,6 +796,60 @@
 }
 
 /* =========================================================
+   CART TOOLS
+   Misma altura que la fila de búsqueda del catálogo.
+========================================================= */
+
+.cartTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: var(--pos-inset);
+
+  width: 100%;
+  min-width: 0;
+
+  height: var(--pos-row-tools);
+  padding: 0 var(--pos-inset);
+
+  box-sizing: border-box;
+
+  border: 1px solid var(--color-neutral-gray-light);
+}
+
+.cartTools > * {
+  width: auto;
+}
+
+.cartToolsTitle {
+  display: flex;
+  align-items: baseline;
+
+  gap: 0.5rem;
+
+  min-width: 0;
+  margin: 0;
+
+  overflow: hidden;
+
+  color: var(--color-text-gray-light);
+
+  font-size: 0.75rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.cartToolsTitle strong {
+  color: var(--color-text-black);
+
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* =========================================================
    CART PRODUCTS — SCROLL
 ========================================================= */
 
@@ -769,6 +874,8 @@
 
   /* Espacio para la pestaña "Marcar gratis" (top: -20px) de la primera fila. */
   padding-top: calc(var(--spacing-md) + 1.25rem);
+  /* Las tarjetas nacen en la misma x que el encabezado y el cobro. */
+  padding-inline: var(--pos-inset);
 
   box-sizing: border-box;
 
@@ -779,6 +886,35 @@
 
   border: 1px solid var(--color-neutral-gray-light);
 }
+
+/* Vista de lista del carrito: una línea por fila, sin la holgura de la pestaña "Marcar gratis". */
+.content__scrolling--list {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--pos-inset);
+
+  /*
+   * Arriba, el mismo 0.9375rem del catálogo: la primera línea nace a la altura de la primera tarjeta.
+   * A la derecha se reserva siempre el carril (6px) de la barra de desplazamiento, así las líneas no
+   * se mueven al aparecer y su borde coincide con el del encabezado y el del cobro.
+   */
+  padding: 0.9375rem calc(var(--pos-inset) - 6px) var(--pos-inset) var(--pos-inset);
+
+  scrollbar-gutter: stable;
+}
+
+.content__scrolling--list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.content__scrolling--list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.content__scrolling--list::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--color-neutral-gray, #dedede);
+}
+
 
 /* =========================================================
    CART SUMMARY / ACTION
@@ -818,6 +954,9 @@
 
   gap: 0.75rem;
 
+  /* Alto del contador (44px): el bloque no depende del interlineado del total. */
+  height: 44px;
+
   width: 100%;
   min-width: 0;
 }
@@ -828,7 +967,9 @@
 
   align-items: flex-start;
 
-  gap: 0.25rem;
+  justify-content: center;
+
+  gap: 1px;
 
   flex: 1 1 auto;
 
@@ -990,6 +1131,14 @@
   cursor: pointer;
 }
 
+/* A la derecha y dentro del carril de 6px: no pisa el borde de las líneas del carrito. */
+.asideHandle {
+  left: unset;
+  right: 0;
+
+  width: 6px;
+}
+
 .content__categorie__aside::after {
   content: '';
 
@@ -1044,34 +1193,26 @@
    not only to the browser viewport.
 ========================================================= */
 
-/* Columna estrecha: rejilla ordenada.
-   Fila 1: buscador a todo el ancho.
-   Fila 2: Filtros y Limpiar como botones circulares de 44px (área táctil mínima) + Lista/Columnas a la derecha.
-   El texto de los botones queda solo para lectores de pantalla (el nombre accesible se conserva). */
+/* Columna estrecha: la barra sigue en UNA fila (misma altura que la barra del carrito).
+   Buscador flexible + Filtros y Limpiar circulares de 40px + Lista/Columnas solo con iconos.
+   El texto de los botones queda para lectores de pantalla (el nombre accesible se conserva). */
 @container (max-width: 680px) {
   .header-query {
-    grid-template-columns: auto auto minmax(0, 1fr);
-    gap: var(--spacing-sm, 0.5rem);
-    padding: var(--spacing-xs, 0.375rem);
-  }
-
-  .header-query__search {
-    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
   }
 
   .header-query__action,
   .header-query__action--clear {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    min-height: 44px;
+    width: var(--pos-control, 40px);
+    min-width: var(--pos-control, 40px);
     padding: 0;
     border-radius: 50%;
     /* La insignia (.filterBadge) sobresale -4px: no recortarla. */
     overflow: visible;
   }
 
-  .buttonLabel {
+  .buttonLabel,
+  .header-query__layout [data-layout-switcher-label] {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1087,32 +1228,35 @@
     display: inline-flex;
   }
 
-  .filterBadge {
-    display: flex;
+  /* Lista/Columnas compacto: mismos botones cuadrados que el selector del carrito. */
+  .header-query__layout [role='group'] {
+    --ls-horizontal-padding: 3px;
+  }
+
+  .header-query__layout [role='group'] > button {
+    min-width: 0;
+    width: calc(var(--ls-height) - (var(--ls-horizontal-padding) * 2));
+    padding: 0;
+  }
+}
+
+/* Muy estrecho: el buscador pasa a su propia fila (aquí la barra ya no puede medir lo mismo que la del carrito). */
+@container (max-width: 340px) {
+  .header-query {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    row-gap: 6px;
+
+    height: auto;
+    padding-block: 6px;
+  }
+
+  .header-query__search {
+    grid-column: 1 / -1;
   }
 
   .header-query__layout {
     grid-column: 3;
     justify-self: end;
-    justify-content: flex-end;
-  }
-}
-
-@container (max-width: 520px) {
-  .header {
-    min-height: 38px;
-  }
-}
-
-/* Muy estrecho: Lista/Columnas baja a su propia fila a todo el ancho. */
-@container (max-width: 300px) {
-  .header-query__layout {
-    grid-column: 1 / -1;
-    justify-self: stretch;
-  }
-
-  .header-query__layout > * {
-    width: 100%;
   }
 }
 
@@ -1309,21 +1453,30 @@
 
 .saleFooter {
   min-height: 0;
-  gap: 0.375rem;
-  padding: 0.5rem;
+  gap: 0.5rem;
+  /* Misma sangría que el encabezado y las líneas del carrito. */
+  padding: var(--pos-inset, 0.5rem);
 }
 
 .saleDetails {
   display: grid;
-  gap: 0.375rem;
-  padding: 2px;
+  gap: 0.5rem;
+  /* Sin sangría lateral: el resumen y las acciones nacen en la misma x que Cobrar.
+     Arriba y abajo quedan 2px para el anillo de foco (el panel recorta en vertical). */
+  padding: 2px 0;
+}
+
+/* El panel plegable recorta su contenido; en horizontal se deja ver el anillo de foco de los extremos. */
+.saleDetailsPanel > div[aria-hidden] {
+  overflow-x: visible;
+  overflow-y: clip;
 }
 
 /* Clear (icon) · Park · Parked list — same height, one line each. */
 .saleActionsRow {
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0.375rem;
+  grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5rem;
   width: 100%;
   min-width: 0;
 }
@@ -1340,7 +1493,8 @@
   align-items: center;
   justify-content: center;
   gap: 0;
-  width: 42px;
+  /* Cuadrado de 44px, como el alto de la fila. */
+  width: 44px;
   /* Button sets padding inline (10px 20px), which would push the icon off-center. */
   padding: 0 !important;
 }

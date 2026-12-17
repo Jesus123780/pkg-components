@@ -1,6 +1,6 @@
 import type React from 'react'
 import { act, renderHook } from '@testing-library/react'
-import { DRAG_TOGGLE_THRESHOLD, resolvePanelDrag, usePanelDrag, useSwipeToClose } from './useAsideDrag'
+import { DRAG_TOGGLE_THRESHOLD, PANEL_SETTLE_MS, resolvePanelDrag, usePanelDrag, usePanelSettle, useSwipeToClose } from './useAsideDrag'
 
 describe('resolvePanelDrag', () => {
   it('un gesto mínimo es un clic', () => {
@@ -181,6 +181,60 @@ describe('usePanelDrag: ancho en vivo', () => {
     } finally {
       jest.useRealTimers()
     }
+  })
+})
+
+describe('usePanelSettle', () => {
+  beforeEach(() => { jest.useFakeTimers() })
+  afterEach(() => {
+    jest.useRealTimers()
+    delete (window as { matchMedia?: unknown }).matchMedia
+  })
+
+  const setup = (collapsed = false, live = false) =>
+    renderHook(({ c, l }) => usePanelSettle(c, l), { initialProps: { c: collapsed, l: live } })
+
+  it('no se asienta al montar ni al empezar a arrastrar', () => {
+    const hook = setup()
+    expect(hook.result.current).toBe(false)
+    hook.rerender({ c: false, l: true })
+    expect(hook.result.current).toBe(false)
+  })
+
+  it('al alternar se asienta en el mismo render y termina tras la duración', () => {
+    const hook = setup()
+    hook.rerender({ c: true, l: false })
+    expect(hook.result.current).toBe(true)
+    act(() => { jest.advanceTimersByTime(PANEL_SETTLE_MS - 1) })
+    expect(hook.result.current).toBe(true)
+    act(() => { jest.advanceTimersByTime(1) })
+    expect(hook.result.current).toBe(false)
+  })
+
+  it('al soltar el asa se asienta aunque no alterne', () => {
+    const hook = setup(false, true)
+    hook.rerender({ c: false, l: false })
+    expect(hook.result.current).toBe(true)
+    act(() => { jest.advanceTimersByTime(PANEL_SETTLE_MS) })
+    expect(hook.result.current).toBe(false)
+  })
+
+  it('alternar de nuevo a mitad reinicia el asentamiento', () => {
+    const hook = setup()
+    hook.rerender({ c: true, l: false })
+    act(() => { jest.advanceTimersByTime(200) })
+    hook.rerender({ c: false, l: false })
+    act(() => { jest.advanceTimersByTime(200) })
+    expect(hook.result.current).toBe(true)
+    act(() => { jest.advanceTimersByTime(PANEL_SETTLE_MS - 200) })
+    expect(hook.result.current).toBe(false)
+  })
+
+  it('con movimiento reducido no hay asentamiento', () => {
+    window.matchMedia = jest.fn().mockReturnValue({ matches: true })
+    const hook = setup()
+    hook.rerender({ c: true, l: false })
+    expect(hook.result.current).toBe(false)
   })
 })
 

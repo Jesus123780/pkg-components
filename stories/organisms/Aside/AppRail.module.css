@@ -10,6 +10,8 @@
   height: 100vh;
   height: 100dvh;
   padding: 14px 0 10px;
+  /* Opaca: el panel del menú se desliza por detrás al contraer o expandir. */
+  background-color: inherit;
 }
 
 .group,

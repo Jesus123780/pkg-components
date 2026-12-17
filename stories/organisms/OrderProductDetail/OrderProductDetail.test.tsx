@@ -262,6 +262,31 @@ describe('props aditivas de contexto', () => {
     expect(within(tray).getByRole('button', { name: 'Acción Bandeja 3 carnes' })).not.toHaveAttribute('aria-describedby')
   })
 
+  it('la descripción solo se muestra si se pide (una línea, texto completo en title)', () => {
+    const line = { ...base, description: 'Doble carne con queso' }
+    const { rerender } = render(<OrderProductDetail product={line} currency='COP' />)
+    expect(screen.queryByText('Doble carne con queso')).not.toBeInTheDocument()
+    rerender(<OrderProductDetail product={line} currency='COP' showDescription />)
+    expect(screen.getByText('Doble carne con queso')).toHaveAttribute('title', 'Doble carne con queso')
+  })
+
+  it("actionsLayout='bar' marca la línea para la barra de controles; por defecto no", () => {
+    const { rerender } = render(<OrderProductDetail product={base} currency='COP' actions={<button type='button'>Devolver</button>} />)
+    expect(screen.getByRole('article', { name: 'Bandeja 3 carnes' })).not.toHaveAttribute('data-actions')
+    rerender(<OrderProductDetail product={base} currency='COP' actionsLayout='bar' actions={<button type='button'>Devolver</button>} />)
+    expect(screen.getByRole('article', { name: 'Bandeja 3 carnes' })).toHaveAttribute('data-actions', 'bar')
+    expect(screen.getByRole('button', { name: 'Devolver' })).toBeVisible()
+  })
+
+  it('courtesyLabel=null oculta la etiqueta de cortesía sin tocar el importe', () => {
+    const line = { ...base, courtesy: true, productTotal: '0.00', productOriginalTotal: '36000.00' }
+    const { rerender } = render(<OrderProductDetail product={line} currency='COP' />)
+    expect(screen.getByText('Cortesía')).toBeVisible()
+    rerender(<OrderProductDetail product={line} currency='COP' courtesyLabel={null} courtesyNotice={null} />)
+    expect(screen.queryByText('Cortesía')).not.toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'Bandeja 3 carnes' })).toHaveAttribute('data-courtesy', 'true')
+  })
+
   it('el motivo solo aparece si la línea está deshabilitada', () => {
     render(<OrderProductDetail product={base} disabledReason='No aplica' actions={<span>slot</span>} currency='COP' />)
     expect(screen.queryByText('No aplica')).not.toBeInTheDocument()

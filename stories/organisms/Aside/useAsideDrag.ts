@@ -1,7 +1,7 @@
 'use client'
 
 import type React from 'react'
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 /** Distancia mínima (px) para que un arrastre cambie el estado. */
 export const DRAG_TOGGLE_THRESHOLD = 48
@@ -134,6 +134,44 @@ export const usePanelDrag = ({ expanded, onToggle, measure, onWidthPreview }: Pa
   }
 
   return { offset, width, dragging, handlers }
+}
+
+/** Duración (ms) del asentamiento: igual a `--aside-duration` y a la transición de columna del consumidor. */
+export const PANEL_SETTLE_MS = 320
+
+const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/**
+ * Tras soltar el asa o alternar el menú, el layout del consumidor anima la columna hasta
+ * su ancho final. Durante ese tramo devuelve `true`: el panel sigue pintado expandido y
+ * anclado al borde, para que entre o salga deslizándose en vez de aparecer o desaparecer
+ * de golpe. Con `prefers-reduced-motion` no hay asentamiento.
+ * @param collapsed - Estado real del menú.
+ * @param live - Hay un ancho en vivo (se está arrastrando el asa).
+ * @param duration - Duración del asentamiento (ms).
+ * @returns `true` mientras el panel se asienta.
+ */
+export const usePanelSettle = (collapsed: boolean, live: boolean, duration = PANEL_SETTLE_MS): boolean => {
+  const [seen, setSeen] = useState({ collapsed, live })
+  const [run, setRun] = useState(0)
+  const [done, setDone] = useState(0)
+
+  // Estado derivado en el render: el asentamiento empieza en el mismo commit que el cambio,
+  // sin un fotograma intermedio con el panel ya oculto.
+  if (seen.collapsed !== collapsed || seen.live !== live) {
+    const released = seen.live && !live
+    setSeen({ collapsed, live })
+    if ((seen.collapsed !== collapsed || released) && duration > 0 && !prefersReducedMotion()) setRun(run + 1)
+  }
+
+  useEffect(() => {
+    if (run === done) return
+    const timer = window.setTimeout(() => { setDone(run) }, duration)
+    return () => { window.clearTimeout(timer) }
+  }, [run, done, duration])
+
+  return run !== done
 }
 
 interface SwipeOptions {

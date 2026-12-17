@@ -12,7 +12,8 @@ export interface OptionsProps {
   /** Non-interactive status or metadata displayed before the chevron. */
   endAdornment?: React.ReactNode
   index?: number | string | boolean
-  label: string
+  /** Texto o contenido propio del encabezado (p. ej. título + descripción). Va dentro del botón: solo contenido en línea. */
+  label: React.ReactNode
   size?: number
   disabled?: boolean
   motion?: boolean
@@ -22,12 +23,17 @@ export interface OptionsProps {
   variant?: 'default' | 'ghost' | 'bordered' | 'navigation'
   /** Compact headers retain a full touch target on touch devices. */
   density?: 'default' | 'compact'
+  /**
+   * Al terminar de abrirse deja de recortar el contenido: necesario si dentro hay listas desplegables
+   * (selects, buscadores) que sobresalen del panel. Cerrado o animando sigue recortando.
+   */
+  overflowVisible?: boolean
 }
 
 export const Options: React.FC<OptionsProps> = ({
   active = false, children, handleClick, icon = 'none', endAdornment, index = 0,
   label, size = 16, disabled = false, motion = true, className,
-  hasActiveChild = false, variant = 'default', density = 'default'
+  hasActiveChild = false, variant = 'default', density = 'default', overflowVisible = false
 }) => {
   const id = useId()
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -63,6 +69,7 @@ export const Options: React.FC<OptionsProps> = ({
       data-motion={motion}
       data-variant={variant}
       data-density={density}
+      data-overflow={overflowVisible ? 'visible' : undefined}
     >
       <button ref={buttonRef} id={triggerId} type='button' className={styles.row}
         aria-expanded={hasChildren ? isOpen : undefined}

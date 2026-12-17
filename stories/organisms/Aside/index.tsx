@@ -44,7 +44,7 @@ import { UserMenu, type AsideUser, type UserMenuAccountGroup } from './UserMenu'
 import { AsideSearch, type AsideSearchItem } from './AsideSearch'
 import { AppRail, type AppRailItem } from './AppRail'
 import { QuickMenuItem } from './QuickMenuItem'
-import { usePanelDrag, useSwipeToClose } from './useAsideDrag'
+import { usePanelDrag, usePanelSettle, useSwipeToClose } from './useAsideDrag'
 import { AsideBadgeView, aggregateBadges, badgeDescription, badgeKey, resolveBadge, type AsideBadges } from './AsideBadge'
 
 export { QuickMenuItem, QuickMenuItemContent } from './QuickMenuItem'
@@ -179,10 +179,13 @@ const MemoAside: React.FC<MemoAsideProps> = ({
     },
     onWidthPreview
   })
-  const panelCollapsed = menuCollapsed && panelDrag.width == null
+  // Al soltar el asa o alternar, el panel se asienta deslizándose mientras el layout anima la columna.
+  const panelSettling = usePanelSettle(menuCollapsed, panelDrag.width != null)
+  const panelLive = panelDrag.width != null || panelSettling
+  const panelCollapsed = menuCollapsed && !panelLive
 
   useLayoutEffect(() => {
-    if (isMobile || menuCollapsed || panelDrag.dragging) return
+    if (isMobile || menuCollapsed || panelDrag.dragging || panelLive) return
     const width = drawerRef.current?.getBoundingClientRect().width
     if (width != null && width > RAIL_WIDTH) expandedWidthRef.current = width
   })
@@ -480,14 +483,15 @@ const MemoAside: React.FC<MemoAsideProps> = ({
           [styles.rail]: panelCollapsed,
           [styles.withRail]: showRail,
           [styles.panelHidden]: showRail && panelCollapsed,
+          [styles.panelLive]: showRail && panelLive,
           [styles.panelDragging]: panelDrag.width != null,
           [styles.swiping]: swipe.dragging
         })}
         style={swipe.dragging
           ? { transform: `translateX(${swipe.offset}px)` }
-          : panelDrag.width != null
-            // Ancho en vivo; el panel conserva su ancho expandido y se revela/recorta (sin reflujo).
-            ? { width: panelDrag.width, '--aside-panel-width': `${expandedWidthRef.current - RAIL_WIDTH}px` } as React.CSSProperties
+          : panelLive
+            // Ancho en vivo (solo al arrastrar); el panel conserva su ancho expandido y se desliza bajo el rail (sin reflujo).
+            ? { width: panelDrag.width ?? undefined, '--aside-panel-width': `${expandedWidthRef.current - RAIL_WIDTH}px` } as React.CSSProperties
             : undefined}
         {...(isMobile ? swipe.handlers : {})}
         role={isMobile ? 'dialog' : undefined}

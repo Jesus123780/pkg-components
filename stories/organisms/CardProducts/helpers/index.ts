@@ -1,4 +1,3 @@
-
 /* =========================================
    PRODUCT AVAILABILITY
 ========================================= */
@@ -103,8 +102,8 @@ export const availabilityTimeToMinutes = (
  * Convierte minutos a HH:mm.
  */
 export const formatAvailabilityTime = (minutes: number): string => {
-  const normalized = ((minutes % MINUTES_PER_DAY) + MINUTES_PER_DAY)
-    % MINUTES_PER_DAY
+  const normalized = ((minutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) %
+    MINUTES_PER_DAY
 
   const hours = Math.floor(normalized / 60)
   const remainingMinutes = normalized % 60
@@ -147,30 +146,30 @@ const normalizeAvailabilityRecords = (
   return records
     .filter(isActiveAvailabilityRecord)
     .reduce<NormalizedAvailability[]>((result, record) => {
-      const day = Number(record.dayAvailable)
+    const day = Number(record.dayAvailable)
 
-      if (!Number.isInteger(day) || day < 0 || day > 6) {
-        return result
-      }
-
-      const parsedStart = availabilityTimeToMinutes(record.startDate)
-      const parsedEnd = availabilityTimeToMinutes(record.endDate)
-
-      const isAllDay = parsedStart === null || parsedEnd === null
-
-      const start = isAllDay ? 0 : parsedStart
-      const end = isAllDay ? 1439 : parsedEnd
-
-      result.push({
-        day,
-        start: start as number,
-        end: end as number,
-        isAllDay,
-        isOvernight: !isAllDay && (start as number) > (end as number)
-      })
-
+    if (!Number.isInteger(day) || day < 0 || day > 6) {
       return result
-    }, [])
+    }
+
+    const parsedStart = availabilityTimeToMinutes(record.startDate)
+    const parsedEnd = availabilityTimeToMinutes(record.endDate)
+
+    const isAllDay = parsedStart === null || parsedEnd === null
+
+    const start = isAllDay ? 0 : parsedStart
+    const end = isAllDay ? 1439 : parsedEnd
+
+    result.push({
+      day,
+      start,
+      end,
+      isAllDay,
+      isOvernight: !isAllDay && (start) > (end)
+    })
+
+    return result
+  }, [])
 }
 
 /**
@@ -476,7 +475,7 @@ export const getProductAvailabilityInfo = (
         `${endDayName} ${endTime}`
 
       message =
-        `El producto está disponible ahora. ` +
+        'El producto está disponible ahora. ' +
         `Este horario termina ${endDayName} a las ${endTime}.`
     }
   } else if (
@@ -495,7 +494,7 @@ export const getProductAvailabilityInfo = (
     badgeLabel = `Abre ${openingTime}`
 
     message =
-      `El producto no está disponible en este momento. ` +
+      'El producto no está disponible en este momento. ' +
       `Estará habilitado nuevamente hoy desde las ${openingTime}.`
   } else if (todayIntervals.length > 0) {
     /*

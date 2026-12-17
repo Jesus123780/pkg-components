@@ -67,6 +67,7 @@ import type {
 
 import { LAYOUT_TYPES } from './constants'
 import { ProductsView } from './components/ProductsView'
+import { CategoriesSkeleton } from './components/skeletons'
 
 import {
   PendingOrdersManager
@@ -79,6 +80,10 @@ export type { CashCheckoutView } from './CashPaymentFields'
 export type { CashRoundingView } from './CashRoundingNotice'
 // El modal de cobro también ofrece el redondeo: un cambio de total allí (p. ej. propina) anula el consentimiento.
 export { CashRoundingNotice } from './CashRoundingNotice'
+export {
+  SalesShellSkeleton, CategoriesSkeleton, CatalogToolbarSkeleton, CartHeaderSkeleton, CartToolsSkeleton,
+  CartLinesSkeleton, CartFooterSkeleton, PaymentMethodsSkeleton, InlineValueSkeleton
+} from './components/skeletons'
 
 /* =========================================================
    TYPES
@@ -96,6 +101,9 @@ interface IpropsSliderCategory {
 
   /** Ruta de administración de categorías (link bajo el carrusel). */
   manageHref?: string
+
+  /** Primera carga de categorías: se muestran pestañas de relleno. */
+  loading?: boolean
 
   breakpoints: Record<
   string,
@@ -172,6 +180,10 @@ interface GenerateSalesProps {
   openAside?: boolean
 
   loadingClients?: boolean
+  /** El cliente elegido aún no llega: su nombre se muestra como marcador. */
+  clientLoading?: boolean
+  /** Medios de pago aún sin consultar: marcador en el encabezado y en el panel de cobro. */
+  paymentMethodsLoading?: boolean
 
   totalProductPrice?: string | number
 
@@ -307,6 +319,8 @@ interface GenerateSalesProps {
   >
 
   dataFilter?: any
+  /** Se llama al abrir el modal de filtros: permite cargar su configuración solo cuando se necesita. */
+  onOpenFilters?: () => void
 
   onApplyFilters?: (
     selection: Record<string, Set<string>>
@@ -509,9 +523,12 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   isLoading = false,
   isSubmittingSale = false,
   loadingClients = false,
+  clientLoading = false,
+  paymentMethodsLoading = false,
   loadingProduct = false,
 
   dataFilter,
+  onOpenFilters,
 
   client = {
     clientName: '',
@@ -610,9 +627,16 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   }, [normalizedDividerPosition, dividerPositionLoading])
   const headerDividerPosition = liveDividerPositions ?? normalizedDividerPosition
 
-  const dividerPositionKey = dividerPositionLoading
-    ? 'sales-divider-loading'
-    : `sales-divider-${JSON.stringify(normalizedDividerPosition)}`
+  // ResisesColumns solo lee la posición al montar. Se remonta una única vez: cuando llega la primera
+  // distribución guardada y difiere de la pintada por defecto. El eco de cada arrastre persistido
+  // (la caché trae la nueva posición) no remonta: ResisesColumns ya tiene la posición viva.
+  const [settledDividerKey, setSettledDividerKey] = useState<string | null>(
+    () => dividerPositionLoading ? null : JSON.stringify(normalizedDividerPosition)
+  )
+  if (settledDividerKey === null && !dividerPositionLoading) {
+    setSettledDividerKey(JSON.stringify(normalizedDividerPosition))
+  }
+  const dividerPositionKey = `sales-divider-${settledDividerKey ?? JSON.stringify(normalizedDividerPosition)}`
 
   const handleSalesColumnsResize = useCallback(
     (positions: unknown) => {
@@ -670,7 +694,19 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
      GENERAL STATE
   ====================================================== */
 
+  // Medio de pago del encabezado: mientras la caja reconsulta, la lista llega vacía; se conserva el
+  // último nombre resuelto del mismo medio para que no parpadee en cada cobro o cambio de turno.
+  const resolvedPayName = paymentMethods.find(method => method.id === data?.payId)?.name
+  const lastPayRef = useRef<{ id: unknown, name: string } | null>(null)
+  if (resolvedPayName !== undefined) lastPayRef.current = { id: data?.payId, name: resolvedPayName }
+  const shownPayName = resolvedPayName ??
+    (paymentMethodsLoading && lastPayRef.current !== null && lastPayRef.current.id === data?.payId ? lastPayRef.current.name : undefined)
+
   const [showFilter, setShowFilter] = useState(false)
+  const openFilters = (): void => {
+    onOpenFilters?.()
+    setShowFilter(true)
+  }
   const [catalogControlsExpanded, setCatalogControlsExpanded] = useState(true)
   // Texto de búsqueda compartido: el mismo valor se ve en el panel y en el encabezado colapsado.
   const [searchText, setSearchText] = useState('')
@@ -737,6 +773,42 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   const [layout, setLayout] = useState<LAYOUT_TYPES>(
     LAYOUT_TYPES.COLUMN
   )
+
+  // Resumen que titula la barra del carrito: líneas y, si difieren, unidades.
+  const cartLines = Array.isArray(data?.PRODUCT) ? data.PRODUCT.length : 0
+  const cartUnits = Number(data?.counter ?? 0)
+  const cartSummary = cartLines === 0
+    ? 'Vacío'
+    : `${cartLines} ${cartLines === 1 ? 'producto' : 'productos'}${cartUnits > cartLines ? ` · ${cartUnits} unidades` : ''}`
+
+  // Vista del carrito: tarjetas (por defecto) o lista. Se recuerda por operador y navegador; mientras
+  // no llega la clave del operador la elección vive en memoria y se guarda al llegar la clave.
+  const cartLayoutStorageKey = salePanelStorageKey != null && salePanelStorageKey !== '' ? `${salePanelStorageKey}:cart-layout` : null
+  const [cartLayout, setCartLayoutState] = useState<LAYOUT_TYPES>(LAYOUT_TYPES.COLUMN)
+  const pendingCartLayoutRef = useRef<LAYOUT_TYPES | null>(null)
+  useEffect(() => {
+    if (cartLayoutStorageKey === null) return
+    const pending = pendingCartLayoutRef.current
+    pendingCartLayoutRef.current = null
+    try {
+      const saved = window.localStorage.getItem(cartLayoutStorageKey)
+      if (saved === null && pending !== null) {
+        window.localStorage.setItem(cartLayoutStorageKey, pending)
+        return
+      }
+      setCartLayoutState(saved === LAYOUT_TYPES.LIST ? LAYOUT_TYPES.LIST : LAYOUT_TYPES.COLUMN)
+    } catch {
+      // Sin almacenamiento disponible: se queda la vista elegida en memoria.
+    }
+  }, [cartLayoutStorageKey])
+  const setCartLayout = useCallback((next: LAYOUT_TYPES) => {
+    setCartLayoutState(next)
+    if (cartLayoutStorageKey === null) {
+      pendingCartLayoutRef.current = next
+      return
+    }
+    try { window.localStorage.setItem(cartLayoutStorageKey, next) } catch { /* solo preferencia visual */ }
+  }, [cartLayoutStorageKey])
 
   const [showPendingOrders, setShowPendingOrders] = useState(false)
   const [pendingOrderTarget, setPendingOrderTarget] = useState<string | null>(null)
@@ -972,7 +1044,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
       <button
         type='button'
         className={`${styles['header-query__action']} ${showFilter ? styles['header-query__action--active'] : ''}`}
-        onClick={() => setShowFilter(true)}
+        onClick={openFilters}
         aria-label={filterButtonAriaLabel}
         aria-expanded={showFilter}
         title='Filtros'
@@ -984,25 +1056,8 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
           </Text>
         </span>
         <Icon size={24} icon='IconLinesFilter' color={getGlobalStyle('--color-icons-primary')} />
-        {totalActiveFilters > 0 && (
-          <span className={styles.filterBadge} aria-hidden='true'>
-            {totalActiveFilters > 99 ? '99+' : totalActiveFilters}
-          </span>
-        )}
-      </button>
-
-      <button
-        type='button'
-        className={styles['header-query__action--clear']}
-        disabled={totalActiveFilters === 0}
-        onClick={handleClearFilters}
-        title='Limpiar filtros'
-      >
-        <span className={styles.buttonLabel}>
-          <Text color='gray-dark' align='center'>Limpiar</Text>
-        </span>
-        <span className={styles.compactIcon} aria-hidden='true'>
-          <Icon size={16} icon='IconClose' color='currentColor' />
+        <span className={styles.filterBadge} data-visible={totalActiveFilters > 0} aria-hidden='true'>
+          {totalActiveFilters > 99 ? '99+' : totalActiveFilters}
         </span>
       </button>
     </div>
@@ -1055,8 +1110,8 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
       ================================================== */}
 
       <div className={styles.container}>
-        {!dividerPositionLoading &&
-          <ResisesColumns
+        {/* El layout no espera la configuración guardada: arranca con la distribución por defecto. */}
+        <ResisesColumns
             key={dividerPositionKey}
             lastMinWidth='440px'
             padding='0'
@@ -1101,7 +1156,9 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
               >
                 <div className={styles.catalogControlsContent}>
                   <div className={styles.header}>
-                    <CategoriesProducts {...propsSliderCategory} />
+                    {propsSliderCategory?.loading === true && (propsSliderCategory?.data?.length ?? 0) === 0
+                      ? <CategoriesSkeleton />
+                      : <CategoriesProducts {...propsSliderCategory} />}
                   </div>
 
                   <div className={styles['header-query']}>
@@ -1112,7 +1169,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                         handleChange={handleSearchChange}
                         handleSubmit={handleSearchSubmit}
                         loading={loadingProduct}
-                        padding='0 20px'
+                        padding='0'
                         placeholder='Buscar producto por nombre o código'
                       />
                     </div>
@@ -1123,7 +1180,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                         ${styles['header-query__action']}
                         ${showFilter ? styles['header-query__action--active'] : ''}
                       `}
-                      onClick={() => setShowFilter(true)}
+                      onClick={openFilters}
                       data-test-id='filter-advanced'
                       aria-label={filterButtonAriaLabel}
                       aria-expanded={showFilter}
@@ -1172,7 +1229,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                         setLayout={setLayout}
                         disabled={false}
                         ariaLabel='Seleccionar tipo de visualización'
-                        size='md'
+                        size='sm'
                       />
                     </div>
                   </div>
@@ -1234,34 +1291,50 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
               aria-label='Carrito de ventas'
             >
 
-              {/* ROWS 1 + 2: HEADER INFO */}
+              {/* ROWS 1 + 2: CLIENTE/TOTAL + BARRA DEL CARRITO
+                  Mismas alturas que categorías + búsqueda del catálogo: las dos asas y el
+                  inicio de ambas listas quedan en la misma línea. */}
 
-              <div className={styles['cart-header-info']}>
-                <CollapsiblePanel
-                  label='encabezado del carrito'
-                  expandDirection='down'
-                  storageKey={salePanelStorageKey ? `${salePanelStorageKey}:header` : undefined}
-                >
-                <HeaderInfo
-                  client={clientInformation}
-                  handleOpenAside={handleOpenAside}
-                  totalProductPrice={String(totalProductPrice)}
-                  productCount={data?.PRODUCT?.length ?? 0}
-                  discountPercent={data.discountPercent ?? 0}
-                  discountAmount={data?.discountAmount ?? 0}
-                  payId={
-                    paymentMethods.find(
-                      method => method.id === data?.payId
-                    )?.name ?? 'Sin seleccionar'
-                  }
-                />
-                </CollapsiblePanel>
-              </div>
+              <CollapsiblePanel
+                label='encabezado del carrito'
+                className={styles.cartControlsPanel}
+                expandDirection='down'
+                storageKey={salePanelStorageKey ? `${salePanelStorageKey}:header` : undefined}
+              >
+                <div className={styles.cartControlsContent}>
+                  <div className={styles['cart-header-info']}>
+                    <HeaderInfo
+                      client={clientInformation}
+                      handleOpenAside={handleOpenAside}
+                      totalProductPrice={String(totalProductPrice)}
+                      clientLoading={clientLoading}
+                      paymentLoading={paymentMethodsLoading && shownPayName === undefined && Boolean(data?.payId)}
+                      discountPercent={data.discountPercent ?? 0}
+                      discountAmount={data?.discountAmount ?? 0}
+                      payId={shownPayName ?? 'Sin seleccionar'}
+                    />
+                  </div>
+
+                  <div className={styles.cartTools}>
+                    <p className={styles.cartToolsTitle}>
+                      <strong>Carrito</strong>
+                      <span>{cartSummary}</span>
+                    </p>
+                    <LayoutSwitcher
+                      layout={cartLayout}
+                      setLayout={(next) => { setCartLayout(next === LAYOUT_TYPES.LIST ? LAYOUT_TYPES.LIST : LAYOUT_TYPES.COLUMN) }}
+                      ariaLabel='Vista del carrito: cuadrícula o lista'
+                      size='sm'
+                      showLabels={false}
+                    />
+                  </div>
+                </div>
+              </CollapsiblePanel>
 
               {/* ROW 3: CART PRODUCTS */}
 
               <div
-                className={styles.content__scrolling}
+                className={`${styles.content__scrolling} ${cartLayout === LAYOUT_TYPES.LIST ? styles['content__scrolling--list'] : ''}`}
                 style={{
                   display: data?.PRODUCT?.length > 0
                     ? 'grid'
@@ -1269,6 +1342,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                 }}
               >
                 <ProductsSales
+                  layout={cartLayout === LAYOUT_TYPES.LIST ? 'list' : 'grid'}
                   catalog={productsFood}
                   onClick={onClick}
                   isLoading={isLoading}
@@ -1284,11 +1358,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
 
                 <button
                   type='button'
-                  style={{
-                    right: '0.3125rem',
-                    left: 'unset'
-                  }}
-                  className={styles.content__categorie__aside}
+                  className={`${styles.content__categorie__aside} ${styles.asideHandle}`}
                   onClick={handleOpenAside}
                   aria-label='Abrir panel lateral'
                 >
@@ -1400,7 +1470,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                       )
                     : (
                 <div className={styles.saleActions} role='group' aria-label='Acciones de la venta'>
-                  <CollapsiblePanel label='acciones secundarias de la venta' storageKey={salePanelStorageKey}>
+                  <CollapsiblePanel label='acciones secundarias de la venta' className={styles.saleDetailsPanel} storageKey={salePanelStorageKey}>
                     <div className={styles.saleDetails}>
                       <SaleOverview
                         overview={saleOverview}
@@ -1501,7 +1571,6 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
             </section>
 
           </ResisesColumns>
-        }
       </div>
 
       {/* =================================================
@@ -1548,6 +1617,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
         handleOpenAside={handleOpenAside}
         dataClientes={dataClientes}
         loadingClients={loadingClients}
+        paymentMethodsLoading={paymentMethodsLoading}
         openAside={openAside}
       />
 
@@ -1610,6 +1680,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   return (
     <AwesomeModal
       title='Crea una venta'
+      titleIcon={<Icon size={22} icon='IconSales' color={getGlobalStyle('--color-icons-primary')} />}
       show={show}
       useScroll
       size={MODAL_SIZES.large}

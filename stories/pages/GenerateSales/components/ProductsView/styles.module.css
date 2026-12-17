@@ -232,6 +232,70 @@
 }
 
 /* =========================================================
+   ROW ACTIONS (vista de lista)
+   Misma rejilla que la línea del carrito: controles de 38px separados 6px.
+   ========================================================= */
+
+/* La celda centra el grupo; su relleno es fijo para que el ancho de la columna (212px) sea exacto. */
+.product__actionsCell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 12px;
+    overflow: visible;
+}
+
+.product__quantity {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+}
+
+.product__quantity > * {
+    flex: 0 0 auto;
+    width: auto;
+}
+
+/* QuantityButtonFloat nace desplazado -5px (su posición flotante sobre la tarjeta): se compensa. */
+.product__stepper {
+    display: inline-flex;
+    height: 38px;
+    margin-left: 5px;
+    margin-right: -5px;
+}
+
+.product__action {
+    display: inline-grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: var(--color-neutral-gray-white, #fafafa);
+    cursor: pointer;
+    transition: filter 0.15s ease;
+}
+
+.product__action[data-tone='delete'] {
+    background: var(--color-primary-pink-light, #fde8ec);
+}
+
+.product__action[data-tone='comment'] {
+    background: var(--color-feedback-success-dark, #1ca053);
+}
+
+.product__action:hover {
+    filter: brightness(0.96);
+}
+
+.product__action:focus-visible {
+    outline: 2px solid var(--color-text-black, #282828);
+    outline-offset: 2px;
+}
+
+/* =========================================================
    RESPONSIVE
    ========================================================= */
 

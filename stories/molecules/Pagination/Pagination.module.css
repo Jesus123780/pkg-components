@@ -153,6 +153,7 @@
    ========================================================= */
 
 .pageInputContainer {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -214,7 +215,22 @@
   border-color: var(--color-text-error);
 }
 
-.inputError,
+/* Flotante: el aviso no empuja la paginación ni desborda el pie cuando hay poco espacio. */
+.inputError {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 2;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--color-base-white);
+  box-shadow: var(--box-shadow-sm);
+  color: var(--color-text-error);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
 .validationMessage {
   color: var(--color-text-error);
   font-size: 0.75rem;

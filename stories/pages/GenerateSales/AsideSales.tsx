@@ -19,6 +19,7 @@ import {
 } from '../../atoms'
 
 import { getGlobalStyle } from '../../../utils'
+import { PaymentMethodsSkeleton } from './components/skeletons'
 import styles from './AsideSales.module.css'
 import { CheckoutDisclosure } from './CheckoutDisclosure'
 import { CashPaymentFields, type CashCheckoutView } from './CashPaymentFields'
@@ -33,6 +34,8 @@ interface AsideProps {
   isSubmittingSale?: boolean
   overline?: boolean
   loadingClients?: boolean
+  /** Medios de pago aún sin consultar: tarjetas de relleno en vez del aviso de "no hay". */
+  paymentMethodsLoading?: boolean
   payId?: string
   storeTables?: any[]
   paymentMethods?: Methods[]
@@ -114,6 +117,7 @@ export const AsideSales: React.FC<AsideProps> = ({
   disabled,
   isSubmittingSale = false,
   loadingClients = false,
+  paymentMethodsLoading = false,
   payId = '',
   paymentMethods = [],
   paymentKind,
@@ -357,9 +361,11 @@ export const AsideSales: React.FC<AsideProps> = ({
             <section className={styles.payment} aria-label='Medios de pago' {...targetProps('payment')}>
               <h3>Medio de pago</h3>
               <fieldset disabled={isSubmittingSale} className={styles.fields}>
-                <PaymentMethods layout={paymentMethods.length > PAYMENT_GRID_MAX ? 'carousel' : 'grid'} dispatch={handlePaymentDispatch} methods={paymentMethods} payId={payId} />
+                {paymentMethodsLoading && paymentMethods.length === 0
+                  ? <PaymentMethodsSkeleton />
+                  : <PaymentMethods layout={paymentMethods.length > PAYMENT_GRID_MAX ? 'carousel' : 'grid'} dispatch={handlePaymentDispatch} methods={paymentMethods} payId={payId} />}
               </fieldset>
-              {paymentMethods.length === 0 && <p className={styles.hint}>No hay medios de pago disponibles todavía.</p>}
+              {!paymentMethodsLoading && paymentMethods.length === 0 && <p className={styles.hint}>No hay medios de pago disponibles todavía.</p>}
               {authorizationReference?.visible === true && (
                 <div className={styles.referenceField}>
                   <InputHooks

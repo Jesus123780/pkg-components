@@ -5,6 +5,7 @@ import { Column, Icon } from '../../../atoms'
 import { EmptyData } from '../../../molecules'
 import { SwipeableCard } from '../../../molecules/SwipeableCard'
 import { MiniCardProduct } from '../../../organisms'
+import { CartLineRow } from './cart-line-row'
 import styles from './products-sales.module.css'
 
 interface ProductsSalesProps {
@@ -28,6 +29,8 @@ interface ProductsSalesProps {
    * de aquí para que un cambio de portada se vea también en la venta (solo presentación).
    */
   catalog?: ReadonlyArray<{ pId?: string | null, ProImage?: string | null }>
+  /** 'grid' (por defecto): tarjetas `MiniCardProduct`; 'list': una línea debajo de otra. */
+  layout?: 'grid' | 'list'
 }
 
 export const ProductsSales: React.FC<ProductsSalesProps> = ({
@@ -41,7 +44,8 @@ export const ProductsSales: React.FC<ProductsSalesProps> = ({
   handleAddProduct,
   numberFormat,
   highlightedPid = '',
-  catalog = []
+  catalog = [],
+  layout = 'grid'
 }) => {
   const catalogImages = new Map<string, string>()
   for (const item of catalog) {
@@ -77,6 +81,8 @@ export const ProductsSales: React.FC<ProductsSalesProps> = ({
         >
           <SwipeableCard
             ariaLabel={`Acciones del producto ${product.pName}`}
+            // Lista: la fila ocupa todo el ancho (el wrapper mide max-content y la línea no tiene ancho intrínseco).
+            wrapperStyle={layout === 'list' ? { width: '100%' } : undefined}
 
             // Dimensiones
             swipeWidth={52}
@@ -138,7 +144,8 @@ export const ProductsSales: React.FC<ProductsSalesProps> = ({
                 style={{
                   width: '100%',
                   height: '100%',
-                  minHeight: 150,
+                  // Lista: la fila mide ~112px y sus controles ya están a la vista; solo queda «Eliminar».
+                  minHeight: layout === 'list' ? 0 : 150,
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
@@ -181,6 +188,7 @@ export const ProductsSales: React.FC<ProductsSalesProps> = ({
                   />
                 </button>
 
+                {layout !== 'list' && (<>
                 {/* Comentario */}
                 <button
                   type='button'
@@ -243,9 +251,30 @@ export const ProductsSales: React.FC<ProductsSalesProps> = ({
                     icon='IconBox'
                   />
                 </button>
+                </>)}
               </Column>
             }
           >
+            {layout === 'list'
+              ? (
+              <CartLineRow
+                product={product}
+                image={catalogImages.get(String(product.pId)) ?? product.ProImage}
+                onIncrement={() => { handleAddProduct(product) }}
+                onDecrement={() => { handleDecrement(product) }}
+                onToggleEditing={() => { dispatch({ type: 'TOGGLE_EDITING_PRODUCT', payload: product }) }}
+                onChangeQuantity={(event) => {
+                  dispatch({ type: 'ON_CHANGE', payload: { id: product.pId, index, value: event.target.value } })
+                }}
+                onCancelQuantity={() => { dispatch({ type: 'CANCEL_UPDATE_QUANTITY_EDITING_PRODUCT', payload: product }) }}
+                onConfirmQuantity={() => { dispatch({ type: 'UPDATE_SUCCESS_QUANTITY_EDITING_PRODUCT', payload: product }) }}
+                onToggleFree={() => { handleFreeProducts(product) }}
+                onComment={() => { handleComment(product) }}
+                onSubItems={() => { onClick(product) }}
+                onDelete={removeProduct}
+              />
+                )
+              : (
             <MiniCardProduct
               {...product}
               editing={product.editing}
@@ -328,6 +357,7 @@ export const ProductsSales: React.FC<ProductsSalesProps> = ({
                 tag
               }
             />
+                )}
           </SwipeableCard>
         </div>
         )

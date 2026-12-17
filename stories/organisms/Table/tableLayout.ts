@@ -133,3 +133,47 @@ export function paginateRows<T>(rows: T[], pagination?: Pagination, compare?: ((
   const offset = pageOffset(pagination)
   return source.slice(offset, offset + pageLength(pagination))
 }
+
+/**
+ * Header geometry, mirrored from styles.module.css (keep both in sync):
+ * cell padding 0.5rem per side, grip gutter 0.75rem, flow gap 0.25rem,
+ * sort controls 2x24px + 1px borders, format button 24px, floating controls inset 2px.
+ */
+export const HEADER_GEOMETRY = { padding: 8, grip: 12, gap: 4, sort: 50, format: 24, inset: 2, safety: 4 } as const
+
+export interface HeaderFitInput {
+  titleWidth: number
+  justify: string
+  grip: boolean
+  sortable: boolean
+  format: boolean
+}
+
+/** Footprint of the floating controls in centered / end columns (matches --header-controls-reserve). */
+export const headerControlsReserve = ({ sortable, format }: Pick<HeaderFitInput, 'sortable' | 'format'>): number => {
+  const { sort, format: formatWidth, inset } = HEADER_GEOMETRY
+  if (sortable && format) return inset + sort + inset + formatWidth + inset
+  if (sortable) return inset + sort + inset
+  if (format) return inset + formatWidth + inset
+  return 0
+}
+
+/**
+ * Smallest cell width that shows the whole title next to its controls without overlap.
+ * `compact` keeps controls on one side; `mirror` also reserves the opposite side so a
+ * centered title stays on the column axis.
+ */
+export function headerFitWidths (input: HeaderFitInput): { compact: number, mirror: number } {
+  const { padding, grip, gap, sort, format, safety } = HEADER_GEOMETRY
+  const title = Math.max(0, Math.ceil(input.titleWidth))
+  const gutter = input.grip ? grip : 0
+  if (input.justify !== 'center' && input.justify !== 'flex-end') {
+    const controls = (input.sortable ? gap + sort : 0) + (input.format ? gap + format : 0)
+    const width = padding * 2 + gutter + title + controls + safety
+    return { compact: width, mirror: width }
+  }
+  const reserve = headerControlsReserve(input)
+  const compact = padding * 2 + gutter + title + reserve + safety
+  const mirror = padding * 2 + Math.max(gutter, reserve) + title + reserve + safety
+  return { compact, mirror: input.justify === 'center' ? mirror : compact }
+}

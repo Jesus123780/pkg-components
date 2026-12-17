@@ -1,4 +1,5 @@
 import React from 'react'
+import { useArgs } from '@storybook/preview-api'
 import { Toast, type ToastProps } from './index'
 
 export default {
@@ -10,7 +11,19 @@ export default {
 }
 
 const Template = (args: ToastProps) => {
-  return <Toast {...args} />
+  const [, updateArgs] = useArgs<ToastProps>()
+
+  return (
+    <Toast
+      {...args}
+      deleteToast={(id) => {
+        updateArgs({
+          toastList: args.toastList.filter((toast) => String(toast.id) !== id)
+        })
+        args.deleteToast?.(id)
+      }}
+    />
+  )
 }
 
 export const TemplateToast = Template.bind({})
@@ -19,6 +32,7 @@ TemplateToast.args = {
   toastList: [
     {
       backgroundColor: 'red',
+      id: 1,
       title: 'Title',
       description: 'Description'
     }

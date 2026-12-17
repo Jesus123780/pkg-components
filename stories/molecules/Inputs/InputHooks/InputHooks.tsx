@@ -1,5 +1,5 @@
 'use client'
-import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import React, { forwardRef, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { isCC, isEmail, isPassword, onlyLetters, valNit, validatePhoneNumber } from '../../../../utils'
 import { getGlobalStyle } from '../../../../helpers'
 import { Column, Icon, Row, Text } from '../../../atoms'
@@ -118,6 +118,15 @@ export interface InputHooksProps {
   required?: boolean
   title?: string
   messageError?: string
+  /**
+   * Error controlado por el formulario (p. ej. validación propia o respuesta del servidor). Si se define
+   * (incluso vacío) reemplaza al error de la validación interna: texto no vacío = campo inválido con ese mensaje.
+   */
+  errorMessage?: string
+  /** Id del control (etiquetas externas, foco programático); el mensaje usa `${id}-message`. */
+  id?: string
+  inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode']
+  rows?: number
   type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'textarea'
   as?: 'input' | 'textarea'
   value?: string
@@ -154,7 +163,7 @@ export interface InputHooksProps {
  * - Component is memoized and supports forwarding refs to the underlying input/textarea.
  */
 export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, InputHooksProps>((props, forwardedRef) => {
-  const { autoComplete = 'off', border = '', autoFocus = false, disabled = false, email = false, error = false, letters = false, maxWidth = '', marginBottom, name = '', nit = false, numeric = false, paddingInput = '', pass = false, passConfirm, placeholder = '', range = null, containerRef, required = false, title = '', cc = false, messageError = 'El campo no debe estar vacío', type = 'text', as = 'input', value = '', width = '100%', info = '', max = Infinity, step = undefined, tabIndex, onChange = () => undefined, onFocus = () => undefined, onBlur = () => undefined, onKeyDown = () => undefined, validateOn = 'change', debounceMs = 0, revealable = true, ...rest } = props
+  const { autoComplete = 'off', border = '', autoFocus = false, disabled = false, email = false, error = false, letters = false, maxWidth = '', marginBottom, name = '', nit = false, numeric = false, paddingInput = '', pass = false, passConfirm, placeholder = '', range = null, containerRef, required = false, title = '', cc = false, messageError = 'El campo no debe estar vacío', type = 'text', as = 'input', value = '', width = '100%', info = '', max = Infinity, step = undefined, tabIndex, onChange = () => undefined, onFocus = () => undefined, onBlur = () => undefined, onKeyDown = () => undefined, validateOn = 'change', debounceMs = 0, revealable = true, errorMessage, ...rest } = props
   // Internal refs
   const internalRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null)
   // expose internalRef to parent (keeps parity with previous implementation)
@@ -223,13 +232,22 @@ export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, Inp
     }
     return { valid: true, message: '' }
   }, [validationRules])
+  const controlled = errorMessage !== undefined
+  const invalid = controlled ? errorMessage !== '' : errors === true
+  const shownMessage = controlled ? errorMessage : message
+  const inputId = (rest as { id?: string }).id
+  const autoId = useId()
+  // La etiqueta visible es un botón (enfoca el campo): se enlaza como nombre accesible del control.
+  const labelId = title !== '' ? `${inputId ?? autoId}-label` : undefined
+  // El mensaje (error o ayuda) describe al campo para los lectores de pantalla.
+  const messageId = inputId && (invalid || info !== '') ? `${inputId}-message` : undefined
   // keep external error prop in sync (only when prop changes)
   useEffect(() => {
     setErrors(error || false)
   }, [error])
   // Memoize style object to avoid re-creating on each render
   const containerStyle = useMemo<React.CSSProperties>(() => ({
-    boxShadow: errors === true
+    boxShadow: invalid
       ? `${getGlobalStyle('--box-shadow-red-rose')}`
       : focused
         ? `${getGlobalStyle('--box-shadow-xs')}`
@@ -238,10 +256,10 @@ export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, Inp
     marginBottom,
     padding: paddingInput,
     width,
-    border: errors === true ? '1px solid transparent' : `1px solid ${getGlobalStyle('--color-neutral-gray-silver')}`,
+    border: invalid ? '1px solid transparent' : `1px solid ${getGlobalStyle('--color-neutral-gray-silver')}`,
     maxHeight: 'auto',
     minHeight: 'auto'
-  }), [errors, focused, border, maxWidth, marginBottom, paddingInput, width, as])
+  }), [invalid, focused, border, maxWidth, marginBottom, paddingInput, width, as])
   const inputStyle = useMemo<React.CSSProperties>(() => ({
     maxHeight: 'auto',
     minHeight: 'auto',
@@ -382,7 +400,7 @@ export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, Inp
   }, [])
   const Component = as === 'textarea' ? 'textarea' : 'input'
   return (<div ref={containerRef} style={containerStyle} className={styles.wrap_input}>
-    <Component {...(rest as any)} ref={setRef} autoFocus={autoFocus} tabIndex={tabIndex} data-required={Boolean(required)} disabled={Boolean(disabled)} data-required-step={step} name={name} max={typeof range?.max === 'number' ? range.max : undefined} min={typeof range?.min === 'number' ? range.min : undefined} onFocus={handleFocus} onChange={handleChange} onPaste={handlePaste} onBlur={handleBlur} placeholder={placeholder} autoComplete={autoComplete} value={value} aria-invalid={errors === true} onKeyDown={handleKeyDown as any} className={styles.input} type={inputType} style={inputStyle} />
+    <Component {...(rest as any)} ref={setRef} autoFocus={autoFocus} tabIndex={tabIndex} data-required={Boolean(required)} disabled={Boolean(disabled)} data-required-step={step} name={name} max={typeof range?.max === 'number' ? range.max : undefined} min={typeof range?.min === 'number' ? range.min : undefined} onFocus={handleFocus} onChange={handleChange} onPaste={handlePaste} onBlur={handleBlur} placeholder={placeholder} autoComplete={autoComplete} value={value} aria-invalid={invalid} aria-describedby={messageId} aria-labelledby={(rest as { 'aria-labelledby'?: string })['aria-labelledby'] ?? labelId} onKeyDown={handleKeyDown as any} className={styles.input} type={inputType} style={inputStyle} />
     {canReveal && (<button
       type='button'
       className={styles.reveal}
@@ -395,7 +413,7 @@ export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, Inp
     >
       <Icon icon={revealed ? 'IconNoShow' : 'IconShowEye'} size={20} color='currentColor' />
     </button>)}
-    <button type="button" className={styles['label-input']} tabIndex={0} onClick={focusInput} onKeyDown={(e) => {
+    <button type="button" id={labelId} className={styles['label-input']} tabIndex={0} onClick={focusInput} onKeyDown={(e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
         focusInput()
@@ -426,10 +444,10 @@ export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, Inp
         : (<>{title}</>)}
     </button>
 
-    {(errors === true || info !== '') && (<Row className={styles.wrap_tooltip} alignItems='center'>
-      <Icon icon='IconInfo' size={10} color={getGlobalStyle(errors === true ? '--color-icons-error' : '--color-icons-info')} />
-      <span className={styles.tooltip} style={{ color: getGlobalStyle(errors === true ? '--color-text-error' : '--color-text-black') }}>
-        {errors === true ? message : info}
+    {(invalid || info !== '') && (<Row className={styles.wrap_tooltip} alignItems='center'>
+      <Icon icon='IconInfo' size={10} color={getGlobalStyle(invalid ? '--color-icons-error' : '--color-icons-info')} />
+      <span className={styles.tooltip} id={messageId} role={controlled && invalid ? 'alert' : undefined} style={{ color: getGlobalStyle(invalid ? '--color-text-error' : '--color-text-black') }}>
+        {invalid ? shownMessage : info}
       </span>
     </Row>)}
 

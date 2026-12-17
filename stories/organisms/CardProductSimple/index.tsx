@@ -4,9 +4,7 @@ import Image from 'next/image'
 import React from 'react'
 import {
   Button,
-  Column,
   Icon,
-  Row,
   Tag,
   Text
 } from '../../atoms'
@@ -49,7 +47,7 @@ export const MemoCardProductSimple: React.FC<CardProductSimpleProps> = ({
   handleIncrement = () => { },
   onClick = () => { },
   onFileInputChange = () => { },
-  onTargetClick = () => { },
+  onTargetClick,
   handleEdit = () => { }
 }) => {
   // HANDLERS
@@ -105,142 +103,104 @@ export const MemoCardProductSimple: React.FC<CardProductSimpleProps> = ({
         style={{ display: 'none' }}
         type='file'
       />
-      <div style={{
-        position: 'relative',
-        width: '100%',
-        maxWidth: '300px'
-      }}
-        className={styles.card_container_list_categories}>
-        {handleFree != null && (
-          <button
-            className={styles.overlineFree}
-            style={{ top: free ? '-30px' : '0px' }} // Ajuste dinámico
-            onClick={onClick}
-          >
-            <Text>
-              Gratis
-            </Text>
-          </button>
-        )}
+      <div className={styles.card_container_list_categories}>
         <div className={`${styles.card} ${free ? styles.free : ''}`} style={{ height }}>
-          {actions.map((action, index) => Boolean(action) && (
-            <Button
-              key={index}
-              className={action?.className}
-              onClick={action?.onClick}
-              styles={{
-                padding: 0,
-                position: 'absolute',
-                top: `${index * 50 + 10}px`
-              }}
-            >
-              <Icon
-                icon={action.icon}
-                size={20}
-                color={getGlobalStyle('--color-icons-primary')}
-              />
-            </Button>
-          ))}
-          <Column className={styles['dish-card__info']}>
-            <span className={styles.description}>
-              {delivery}
-            </span>
-
-            {/* Mismo orden que MiniCardProduct: precio anterior arriba, precio y porcentaje debajo. */}
-            {hasPreviousPrice && (
-              <span className={styles.price_discount}>
-                {numberFormat(ProDescuento)}
-              </span>
-            )}
-            <div className={styles.price_row}>
-              <span className={styles.price}>
-                {free ? 'Gratis' : priceOrFree}
-              </span>
-              {hasPreviousPrice &&
-                <PercentBadge
-                  baseValue={ProDescuento}
-                  compareValue={ProPrice}
-                  precision={0}
-                />
-              }
-            </div>
-          </Column>
-          {sum && (
-            <div className={styles.quantity_container}>
-              <QuantityButtonFloat
-                handleIncrement={(event) => {
-                  if (event != null) return handleUp(event)
-                }}
-                handleDecrement={(event) => {
-                  if (event != null) return handleDown(event)
-                }}
-                handleChangeQuantity={(event) => {
-                  return dispatch({
-                    type: 'ON_CHANGE',
-                    payload: {
-                      value: String(event.target.value),
-                      name: 'name',
-                      index,
-                      id: pId
-                    }
-                  })
-                }}
-                increment={increment}
-                decrement={decrement}
-                open={true}
-                editable={false}
-                editing={true}
-                quantity={ProQuantity}
-              />
-            </div>
-          )}
-          <Row style={{ padding: '0 1.25rem', marginTop: getGlobalStyle('--spacing-xl'), minWidth: 0 }}>
-            <Column style={{ minWidth: 0, width: '100%' }}>
-              <Text
-                as='h3'
-                className={styles['dish-card__description']}
-                weight='medium'
-              >
-                {pName}
-              </Text>
-              <Text className={styles.description}>
-                {ProDescription}
-              </Text>
-            </Column>
-          </Row>
-          <div
-            className={styles['dish-card__container-image']}
-            onClick={() => {
-              fileInputRef?.current?.click()
-              return onTargetClick()
-            }}
-          >
+          <div className={styles.media}>
             <Image
-              alt={pName !== '' ? pName : ''}
-              blurDataURL={imageSrc}
-              className='store_image'
-              height={275}
-              objectFit='contain'
+              alt={pName}
+              className={styles.image}
               width={300}
+              height={225}
               src={imageSrc}
               unoptimized
-              style={{
-                objectFit: 'contain',
-                width: '100%',
-                height: '100%'
-              }}
             />
+            {(fileInputRef != null || onTargetClick != null) && (
+              <button
+                type='button'
+                className={styles.imageAction}
+                aria-label={pName !== '' ? `Imagen de ${pName}` : 'Seleccionar imagen del producto'}
+                onClick={() => {
+                  fileInputRef?.current?.click()
+                  onTargetClick?.()
+                }}
+              />
+            )}
+            {sum && (
+              <div className={styles.quantity_container}>
+                <QuantityButtonFloat
+                  label={`cantidad de ${pName !== '' ? pName : 'producto'}`}
+                  handleIncrement={(event) => {
+                    if (event != null) return handleUp(event)
+                  }}
+                  handleDecrement={(event) => {
+                    if (event != null) return handleDown(event)
+                  }}
+                  handleChangeQuantity={(event) => {
+                    return dispatch({
+                      type: 'ON_CHANGE',
+                      payload: {
+                        value: String(event.target.value),
+                        name: 'name',
+                        index,
+                        id: pId
+                      }
+                    })
+                  }}
+                  increment={increment}
+                  decrement={decrement}
+                  open={true}
+                  editable={false}
+                  editing={true}
+                  quantity={ProQuantity}
+                />
+              </div>
+            )}
+            {actions.length > 0 && (
+              <div className={styles.actions}>
+                {actions.map(action => (
+                  <Button
+                    key={action.icon}
+                    type='button'
+                    aria-label={action.icon === 'IconDelete' ? 'Eliminar producto' : 'Editar producto'}
+                    className={action.className}
+                    onClick={action.onClick}
+                    padding='0'
+                  >
+                    <Icon icon={action.icon} size={18} color={getGlobalStyle('--color-icons-primary')} />
+                  </Button>
+                ))}
+              </div>
+            )}
           </div>
-          <Column style={{
-            paddingLeft: getGlobalStyle('--spacing-xl')
-          }}>
-            {Boolean(tag?.tag) &&
-              (
-                <div className='tag'>
-                  <Tag label={tag?.tag} />
-                </div>
+          <div className={styles.body}>
+            {Boolean(tag?.tag) && <div><Tag label={tag.tag} /></div>}
+            {pName !== '' && <h3 className={styles.name} title={pName}>{pName}</h3>}
+            {Boolean(ProDescription) && <div className={styles.description}>{ProDescription}</div>}
+            <div className={styles.price_row}>
+              {free && handleFree != null
+                ? <button type='button' className={styles.freePrice} onClick={onClick}>Gratis</button>
+                : <strong className={styles.price}>{free ? 'Gratis' : priceOrFree}</strong>}
+              {hasPreviousPrice && (
+                <>
+                  <s className={styles.price_discount}>{numberFormat(ProDescuento)}</s>
+                  {!free && (
+                    <PercentBadge
+                      className={styles.discount}
+                      baseValue={ProDescuento}
+                      compareValue={ProPrice}
+                      precision={0}
+                    />
+                  )}
+                </>
               )}
-          </Column>
+            </div>
+            <div className={styles.footer}>
+              <span className={styles.delivery}>
+                <Icon icon='IconDelivery' size={18} color='currentColor' />
+                {delivery}
+              </span>
+            </div>
+          </div>
         </div>
         {showCategories && (
           <button

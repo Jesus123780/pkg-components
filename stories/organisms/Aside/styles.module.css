@@ -934,18 +934,28 @@
   left: calc(56px - 7px);
 }
 
-/* Arrastre en vivo: el contenedor toma el ancho del puntero (inline `width`) y el
-   panel conserva su ancho expandido, así se revela/recorta sin reflujo del contenido.
-   `clip-path` deja asomar el asa (right: -6px) fuera del borde. */
-.panelDragging {
-  cursor: ew-resize;
-  user-select: none;
+/* Arrastre en vivo y asentamiento al soltar o alternar: el contenedor sigue al puntero
+   (inline `width`) o a la columna que anima el consumidor, y el panel, con su ancho
+   expandido, queda anclado al borde derecho. Así entra y sale deslizándose entero bajo la
+   barra de accesos: sin reflujo, sin recortar su borde redondeado y sin desvanecerse.
+   `clip-path` crea el contexto de apilamiento (el panel pasa por detrás del rail) y deja
+   asomar el asa (right: -6px) fuera del borde. */
+.panelLive {
   clip-path: inset(0 -8px 0 0);
 }
 
-.panelDragging .sidebar-header-container {
+.panelLive .sidebar-header-container {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: -1;
   flex: none;
   width: calc(var(--aside-panel-width, 210px) - 8px);
+}
+
+.panelDragging {
+  cursor: ew-resize;
+  user-select: none;
 }
 
 /* ---------- Deslizar para cerrar (tablet / móvil) ---------- */

@@ -22,20 +22,55 @@ import styles from './styles.module.css'
 import { getProductAvailabilityInfo } from './helpers'
 import { useProductAvailability } from './Context/ProductAvailabilityContext'
 
-interface CardProductsProps {
+export interface CardProductsProps {
+  /**
+   * Renderiza el contenido (nombre, precio, imagen y disponibilidad).
+   * En `false` solo se pinta el contenedor; sirve para diferir el contenido
+   * hasta que la tarjeta entre en el viewport.
+   */
   isVisible?: boolean
+  /**
+   * Imagen personalizada. Con `null` se usa `next/image` con `food.ProImage`
+   * (o el banner por defecto si está vacío). Cualquier otro valor se pinta tal cual.
+   */
   image?: string | React.ReactNode | null
+  /**
+   * Producto. Campos usados: `pId`, `pName`, `ProDescription`, `ProPrice`,
+   * `ProDescuento`, `ProImage` y `product_availables` / `getAllAvailableProduct`.
+   */
   food?: ProductFood
+  /** Ref al contenedor raíz (callback u objeto). */
   setRef?: React.Ref<HTMLDivElement> | null
+  /** Muestra las acciones Editar y Eliminar. */
   isEdit?: boolean
+  /** Muestra la insignia de porcentaje cuando `ProDescuento > 0`. */
   showDiscount?: boolean
+  /** Muestra el indicador y el panel de horario de disponibilidad. */
   showAvailability?: boolean
+  /** Estado de carga visual (skeleton) del contenedor. */
   loading?: boolean
+  /** Clic en la superficie de la tarjeta. Cierra antes el panel de horario. */
   onClick?: () => void
+  /** Acción Editar. Requiere `isEdit`. */
   redirect?: () => void
+  /** Acción Eliminar; recibe el producto. Requiere `isEdit`. */
   handleDelete?: (food?: ProductFood) => void
 }
 
+/**
+ * Tarjeta de producto del catálogo.
+ *
+ * - Precio con `numberFormat`; si `ProPrice <= 0` muestra «Gratis».
+ * - Si `ProDescuento > 0` muestra ese valor y, con `showDiscount`, su porcentaje.
+ * - Disponibilidad calculada por `getProductAvailabilityInfo` con la hora local:
+ *   `dayAvailable` 0 (domingo) a 6 (sábado), `startDate`/`endDate` en `HH:mm`,
+ *   sin hora = todo el día, `start > end` cruza la medianoche, `state !== 1` se ignora.
+ *   Sin registros, el producto se considera disponible siempre.
+ * - El panel de horario se cierra con clic fuera, Escape, pérdida de foco,
+ *   ventana oculta, al salir el puntero (no táctil) o al usar una acción.
+ * - Dentro de `ProductAvailabilityProvider` solo una tarjeta puede tener el
+ *   panel abierto; fuera de él cada tarjeta guarda su propio estado.
+ */
 export const CardProductsComponent: React.FC<CardProductsProps> = ({
   isVisible = false,
   image = null,

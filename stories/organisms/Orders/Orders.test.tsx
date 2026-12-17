@@ -147,7 +147,7 @@ it('muestra quién cobró, caja y sesión y abre sus destinos', async () => {
   render(<Orders isOpen orders={[{ pCodeRef: 'T-9', cashPaymentEvidence: [payment, { ...payment, id: 'payment-2', methodNameSnapshot: 'Tarjeta' }] }]}
     onViewSession={session} onViewFinancialHistory={history} loadOrderAdministrative={loadAdministrative} onViewEmployee={profile} />)
   const card = within(await screen.findByRole('article'))
-  fireEvent.click(card.getByRole('button', { name: 'Información administrativa' }))
+  fireEvent.click(card.getByRole('button', { name: 'Atención, cobro y caja' }))
   const profileButton = await card.findByRole('button', { name: 'Ver perfil de Ana Pérez' })
   expect(profileButton).toBeVisible()
   expect(card.queryByText('ana@example.com')).not.toBeInTheDocument()
@@ -171,7 +171,7 @@ it('muestra quién cobró, caja y sesión y abre sus destinos', async () => {
 it('no atribuye devoluciones como atención ni inventa datos cuando no hay permisos', async () => {
   const { rerender } = render(<Orders isOpen orders={[{ pCodeRef: 'OLD', cashPaymentEvidence: null }]} />)
   const card = within(await screen.findByRole('article'))
-  fireEvent.click(card.getByRole('button', { name: 'Información administrativa' }))
+  fireEvent.click(card.getByRole('button', { name: 'Atención, cobro y caja' }))
   expect(card.getByText('Información no disponible')).toBeVisible()
   expect(card.queryByRole('button', { name: /Sesión/ })).toBeNull()
   rerender(<Orders isOpen orders={[{ pCodeRef: 'OLD', cashPaymentEvidence: [] }]} />)
@@ -186,7 +186,7 @@ it('muestra la atención de mesa aunque no haya evidencia de cobro disponible', 
   render(<Orders isOpen orders={[{ pCodeRef: 'T-MESA', cashPaymentEvidence: null }]}
     loadOrderAdministrative={loadAdministrative} onViewEmployee={jest.fn()} />)
   const card = within(await screen.findByRole('article'))
-  fireEvent.click(card.getByRole('button', { name: 'Información administrativa' }))
+  fireEvent.click(card.getByRole('button', { name: 'Atención, cobro y caja' }))
   expect(await card.findByRole('button', { name: 'Ver perfil de María Díaz' })).toBeVisible()
   expect(card.getByText('Sin información de cobro')).toBeVisible()
   expect(loadAdministrative).toHaveBeenCalledWith('T-MESA')
@@ -234,7 +234,7 @@ it('presenta el resumen y carga productos solo al expandir, con todo legible sin
   expect(card.getByText('Salsa de ajo')).toBeVisible()
   expect(card.getByText('Sin tomate')).toBeVisible()
   expect(card.queryByRole('button', { name: /personalización/i })).not.toBeInTheDocument()
-  fireEvent.click(card.getByRole('button', { name: 'Información administrativa' }))
+  fireEvent.click(card.getByRole('button', { name: 'Atención, cobro y caja' }))
   expect(card.getByRole('button', { name: 'Productos del pedido' })).toHaveAttribute('aria-expanded', 'true')
 })
 
@@ -380,7 +380,7 @@ it('muestra Atendió sin enlace cuando no hay perfil abrible y distingue al due�
   })
   render(<Orders isOpen orders={[{ pCodeRef: 'T-10' }]} loadOrderAdministrative={loadAdministrative} />)
   const card = within(await screen.findByRole('article'))
-  fireEvent.click(card.getByRole('button', { name: 'Información administrativa' }))
+  fireEvent.click(card.getByRole('button', { name: 'Atención, cobro y caja' }))
   const name = await card.findByText('Laura Gómez')
   expect(name.closest('dd')?.previousElementSibling).toHaveTextContent('Atendió')
   expect(card.queryByRole('button', { name: 'Ver perfil de Laura Gómez' })).not.toBeInTheDocument()
@@ -549,11 +549,28 @@ describe('devoluciones en la tarjeta', () => {
     const card = within(await screen.findByRole('article'))
     expect(card.getByText('Devuelta').closest('[data-tone]')).toHaveAttribute('data-tone', 'refunded')
     expect(card.queryByText('CONCLUIDA')).toBeNull()
-    const operational = card.getByText('Pedido CONCLUIDA').closest('[data-tone]')
+    const operational = card.getByText('Pedido: Concluida').closest('[data-tone]')
     expect(operational).toHaveAttribute('data-tone', 'expired')
     expect(operational?.querySelector('svg')).toBeNull()
     expect(card.queryByText('Devolución total')).toBeNull()
     expect(card.getByText('Venta original')).toBeVisible()
+  })
+
+  it('una devolución total sin monto en el resumen remite al historial financiero sin calcularlo', async () => {
+    const onViewFinancialHistory = jest.fn()
+    render(<Orders isOpen onViewFinancialHistory={onViewFinancialHistory} orders={[{ pCodeRef: 'T-D1', status: 'CONCLUIDA', commercial: { total: '10000.00', currency: 'COP', paymentState: 'FULLY_REFUNDED' } }]} />)
+    const card = within(await screen.findByRole('article'))
+    expect(card.queryByText(/^Devuelto/)).toBeNull()
+    fireEvent.click(card.getByRole('button', { name: 'historial financiero' }))
+    expect(onViewFinancialHistory).toHaveBeenCalledWith('T-D1')
+  })
+
+  it('una devolución total con monto confirmado lo muestra como cifra principal', async () => {
+    render(<Orders isOpen orders={[{ pCodeRef: 'T-D2', status: 'CONCLUIDA', commercial: { total: '10000.00', currency: 'COP', paymentState: 'FULLY_REFUNDED', confirmedRefund: '9000.00' } }]} />)
+    const card = within(await screen.findByRole('article'))
+    expect(card.getByText('Venta original')).toBeVisible()
+    expect(card.getByText('Devuelto')).toBeVisible()
+    expect(card.getByText('Devuelto').nextElementSibling?.textContent).toMatch(/9\.000,00/)
   })
 
   it('una venta cancelada sin cobro encabeza la tarjeta como "Cancelada" sin repetir el estado', async () => {
@@ -563,7 +580,7 @@ describe('devoluciones en la tarjeta', () => {
     ]} />)
     const concluded = within(await screen.findByRole('article', { name: 'Venta T-C1' }))
     expect(concluded.getByText('Cancelada').closest('[data-tone]')).toHaveAttribute('data-tone', 'failed')
-    expect(concluded.getByText('Pedido CONCLUIDA')).toBeVisible()
+    expect(concluded.getByText('Pedido: Concluida')).toBeVisible()
     expect(concluded.queryByText('Cancelada sin cobro')).toBeNull()
     const cancelled = within(screen.getByRole('article', { name: 'Venta T-C2' }))
     expect(cancelled.getByText('Cancelada')).toBeVisible()

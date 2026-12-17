@@ -184,9 +184,11 @@ LayoutSwitcherProps
         const buttonRect =
           activeButton.getBoundingClientRect()
 
+        // El indicador es absoluto respecto al padding box: se descuenta el borde del toolbar.
         const left =
           buttonRect.left -
-          toolbarRect.left
+          toolbarRect.left -
+          toolbar.clientLeft
 
         const width =
           buttonRect.width
@@ -426,6 +428,9 @@ LayoutSwitcherProps
     fullWidth
       ? styles.fullWidth
       : '',
+    showLabels
+      ? ''
+      : styles.iconOnly,
     disabled
       ? styles.disabled
       : '',
@@ -550,9 +555,14 @@ LayoutSwitcherProps
               </span>
 
               {showLabels && (
-                <Text>
-                  {option.label}
-                </Text>
+                <span
+                  className={styles.label}
+                  data-layout-switcher-label=''
+                >
+                  <Text>
+                    {option.label}
+                  </Text>
+                </span>
               )}
             </button>
           )

@@ -71,6 +71,19 @@ describe('AsideSales: checkout adaptado (fase 4)', () => {
     expect(container.querySelector('[data-layout="grid"]')).toBeNull()
   })
 
+  it('mientras se consultan los medios de pago muestra tarjetas de relleno, no el aviso de "no hay"', () => {
+    const { container } = mount({ paymentMethods: [], paymentMethodsLoading: true })
+    expect(screen.getByText('Cargando medios de pago…')).toBeTruthy()
+    expect(screen.queryByText('No hay medios de pago disponibles todavía.')).toBeNull()
+    expect(container.querySelector('[data-layout]')).toBeNull()
+  })
+
+  it('al llegar los medios de pago el relleno desaparece', () => {
+    const { container } = mount({ paymentMethods: methods(2), paymentMethodsLoading: true })
+    expect(screen.queryByText('Cargando medios de pago…')).toBeNull()
+    expect(container.querySelector('[data-layout="grid"]')).not.toBeNull()
+  })
+
   it('PAY-5: tarjeta/transferencia muestra el campo de referencia (opcional) en el checkout', () => {
     const onChange = jest.fn()
     mount({ authorizationReference: { value: '', visible: true, onChange } })

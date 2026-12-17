@@ -33,6 +33,8 @@ type ModalPhase =
 interface IPropsAwesomeModal {
   backgroundColor?: string
   title?: string
+  /** Icono junto al título (p. ej. un `<Icon />`). */
+  titleIcon?: ReactNode
   size?: string
   show?: boolean
   disabled?: any
@@ -242,6 +244,7 @@ const acquireBodyScrollLock = (): (() => void) => {
 export const AwesomeModal = ({
   backgroundColor = '',
   title,
+  titleIcon,
   size = MODAL_SIZES.medium,
   show,
   disabled,
@@ -1163,16 +1166,16 @@ export const AwesomeModal = ({
               style={headerSplit != null && headerContent != null ? { ['--modal-header-split' as string]: `${headerSplit}%` } : undefined}
             >
               <div className={styles.modal_header_left}>
-                <Text
-                  as='h2'
-                  id={titleId}
-                  className={styles.modal_title}
-                  styles={{
-                    paddingLeft: padding
-                  }}
-                >
-                  {title}
-                </Text>
+                <div className={styles.modal_title_group} style={{ paddingLeft: padding }}>
+                  {titleIcon != null && <span className={styles.modal_title_icon} aria-hidden='true'>{titleIcon}</span>}
+                  <Text
+                    as='h2'
+                    id={titleId}
+                    className={styles.modal_title}
+                  >
+                    {title}
+                  </Text>
+                </div>
 
                 {headerContent != null && (
                   <div className={styles.modal_header_tools}>{headerContent}</div>

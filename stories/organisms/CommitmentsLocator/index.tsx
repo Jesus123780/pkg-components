@@ -198,8 +198,22 @@ const LocatorContent = ({ show, productName, locator, loading = false, error = n
   </section>
 }
 
+/**
+ * Apertura animada de los detalles. Se inyecta en tiempo de ejecución porque Lightning CSS (Turbopack,
+ * Next 15.2) rechaza `::details-content` al compilar el módulo CSS; el navegador sí lo entiende y,
+ * sin soporte de interpolate-size, @supports lo ignora.
+ */
+const DETAILS_MOTION_CSS = `@supports (interpolate-size: allow-keywords) {
+  .${styles.details}::details-content { block-size: 0; overflow: clip; interpolate-size: allow-keywords; transition: block-size 240ms cubic-bezier(.2, 0, 0, 1), content-visibility 240ms allow-discrete; }
+  .${styles.details}[open]::details-content { block-size: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .${styles.details}::details-content { transition: none !important; }
+}`
+
 export const CommitmentsLocator: React.FC<CommitmentsLocatorProps> = props => (
   <AwesomeModal title='Unidades en pedidos' customHeight='auto' show={props.show} size={styles.modal_size} header footer={false} borderRadius={getGlobalStyle('--border-radius-md')} onHide={props.onHide} zIndex={getGlobalStyle('--z-index-high')}>
+    <style>{DETAILS_MOTION_CSS}</style>
     <LocatorContent key={props.productName ?? ''} {...props} />
   </AwesomeModal>
 )

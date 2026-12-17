@@ -24,10 +24,11 @@ describe('ErrorBoundary', () => {
     const onError = jest.fn()
     render(<ErrorBoundary onError={onError}><Bomb explode /></ErrorBoundary>)
     expect(screen.getByRole('alert')).toBeInTheDocument()
-    expect(screen.getByText('Algo salió mal en esta pantalla')).toBeInTheDocument()
-    expect(screen.getByText('Amount outside safe public numeric range')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'No pudimos mostrar esta pantalla' })).toBeInTheDocument()
+    expect(screen.queryByText('Detalle técnico')).toBeNull()
+    expect(screen.getByRole('alert')).not.toHaveTextContent('Amount outside safe public numeric range')
     expect(onError).toHaveBeenCalledTimes(1)
-    expect(onError.mock.calls[0][0]).toBeInstanceOf(Error)
+    expect(onError.mock.calls[0][0].message).toBe('Amount outside safe public numeric range')
   })
 
   it('«Reintentar» vuelve a renderizar la zona', () => {
@@ -63,7 +64,8 @@ describe('ErrorBoundary', () => {
 describe('AppErrorFallback', () => {
   it('ofrece recargar y oculta «Reintentar» si no hay reset', () => {
     const onReload = jest.fn()
-    render(<AppErrorFallback onReload={onReload} />)
+    render(<AppErrorFallback error={new Error('Información privada')} onReload={onReload} />)
+    expect(screen.getByRole('alert')).not.toHaveTextContent('Información privada')
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Recargar la página' }))
     expect(onReload).toHaveBeenCalledTimes(1)

@@ -233,6 +233,8 @@ export const OrderCard = React.memo(function OrderCard ({
     statusLabel.toLocaleLowerCase('es').normalize('NFD').replace(/[̀-ͯ]/g, '') !==
       financialOutcome.label.toLocaleLowerCase('es')
   const products = detail?.value.products
+  const hasConfirmedRefund = summary?.confirmedRefund != null && Number(summary.confirmedRefund) > 0
+  const operationalLabel = statusLabel.charAt(0).toLocaleUpperCase('es') + statusLabel.slice(1).toLocaleLowerCase('es')
 
   const renderOperator = (name: string, employeeId?: string | null): React.ReactElement => {
     const identity = (
@@ -363,7 +365,8 @@ export const OrderCard = React.memo(function OrderCard ({
               as='p'
               size='2xl'
               font='bold'
-              className={`${style.total} ${financialOutcome !== null ? style.total_refunded : ''}`}
+              // Con un resultado financiero terminal, el importe original es contexto: tamaño medio y atenuado.
+              className={`${style.total} ${financialOutcome !== null ? style.total_original : ''}`}
             >
               <NumberFormat
                 value={summary.total}
@@ -381,14 +384,47 @@ export const OrderCard = React.memo(function OrderCard ({
               Total no disponible
             </Text>
                 )}
-          {summary?.confirmedRefund != null && Number(summary.confirmedRefund) > 0 && (
+          {hasConfirmedRefund && financialOutcome !== null && (
+            <div className={style.refund_hero}>
+              <Text as='p' size='sm' color='gray-dark' className={style.total_caption}>
+                Devuelto
+              </Text>
+              <Text as='p' size='2xl' font='bold' className={style.total}>
+                <NumberFormat
+                  value={summary?.confirmedRefund}
+                  currency={summary?.currency}
+                  hideZeroCents={false}
+                />
+              </Text>
+            </div>
+          )}
+          {hasConfirmedRefund && financialOutcome === null && (
             <Text as='p' size='sm' color='gray-dark' className={style.refunded_amount}>
               Devuelto{' '}
               <NumberFormat
-                value={summary.confirmedRefund}
-                currency={summary.currency}
+                value={summary?.confirmedRefund}
+                currency={summary?.currency}
                 hideZeroCents={false}
               />
+            </Text>
+          )}
+          {!hasConfirmedRefund && refundKind === 'FULL' && (
+            // El resumen no trae el monto (p. ej. reembolso por cancelación): no se calcula a partir del total.
+            <Text as='p' size='sm' color='gray-dark' className={style.refunded_amount}>
+              {onViewFinancialHistory !== undefined
+                ? (
+                <>
+                  Consulta el monto devuelto en el{' '}
+                  <button
+                    type='button'
+                    className={style.inline_link}
+                    onClick={() => onViewFinancialHistory(order.pCodeRef)}
+                  >
+                    historial financiero
+                  </button>
+                </>
+                  )
+                : 'Monto devuelto no disponible en el resumen'}
             </Text>
           )}
         </div>
@@ -396,15 +432,24 @@ export const OrderCard = React.memo(function OrderCard ({
           <div className={style.state_tags}>
             {showOperationalSecondary && (
               <StatusTag
-                label={`Pedido ${statusLabel}`}
+                // «Pedido:» evita la discordancia de género con estados como CONCLUIDA y se lee como contexto.
+                label={`Pedido: ${operationalLabel}`}
                 tone='expired'
                 hideIcon
                 size='sm'
+                className={style.state_quiet}
                 title={order.statusOrder?.description ?? statusLabel}
               />
             )}
             {paymentState !== undefined && summary?.paymentState !== financialOutcome?.key && (
-              <StatusTag label={paymentState.label} tone={paymentState.tone} size='sm' />
+              <StatusTag
+                label={paymentState.label}
+                tone={paymentState.tone}
+                size='sm'
+                // El cobro completo es el caso normal: se lee como texto para no competir con el estado del pedido.
+                className={summary?.paymentState === 'PAID' ? style.state_quiet : undefined}
+                title={`Pago: ${paymentState.label}`}
+              />
             )}
             {summary?.refundStatus != null &&
               REFUND_STATES[summary.refundStatus] !== undefined &&
@@ -456,9 +501,12 @@ export const OrderCard = React.memo(function OrderCard ({
             </li>
           )}
           {summary?.client != null && (
-            <li className={style.client} title={summary.client}>
+            <li className={style.client} title={`Cliente: ${summary.client}`}>
               <Icon icon='IconUser' size={14} color='currentColor' />
-              <span className={style.client_name}>{summary.client}</span>
+              <span className={style.client_name}>
+                <span className={style.sr_only}>Cliente: </span>
+                {summary.client}
+              </span>
             </li>
           )}
         </ul>
@@ -491,15 +539,6 @@ export const OrderCard = React.memo(function OrderCard ({
           label='Productos del pedido'
           icon='IconShopping'
           active={expanded}
-          endAdornment={
-            summary?.productCount != null
-              ? (
-              <span className={style.count} aria-hidden='true'>
-                {formatNumber(summary.productCount)}
-              </span>
-                )
-              : undefined
-          }
           handleClick={() => setExpanded((previous) => !previous)}
           className={style.disclosure}
         >
@@ -587,183 +626,216 @@ export const OrderCard = React.memo(function OrderCard ({
           density='compact'
           motion
           index={`admin-${id}`}
-          label='Información administrativa'
+          label='Atención, cobro y caja'
           icon='IconInfo'
           active={administrative}
           handleClick={() => setAdministrative((previous) => !previous)}
           className={`${style.disclosure} ${style.administrative}`}
         >
-          <dl className={style.sale_details}>
-            {attendant != null && (
-              <div>
-                <dt>Atendió</dt>
-                <dd>
-                  <div className={style.order_operator}>
-                    {renderOperator(
-                      attendant.name?.trim() !== ''
-                        ? (attendant.name?.trim() ?? 'Empleado registrado')
-                        : 'Empleado registrado',
-                      attendant.employeeId
-                    )}
-                    <StatusTag
-                      label={attendant.role === 'SUPERADMIN' ? 'SUPERADMIN' : 'Empleado'}
-                      tone={attendant.role === 'SUPERADMIN' ? 'submitted' : 'success'}
-                      size='sm'
-                    />
-                  </div>
-                </dd>
-              </div>
-            )}
-            <div>
-              <dt>Cobró</dt>
-              <dd className={style.order_operators}>
-                {operators.size === 0
-                  ? 'Sin información de cobro'
-                  : Array.from(operators, ([key, operator]) => {
-                    const resolved = operatorDetails.get(operator.id)
-                    const employeeName = canViewEmployee
-                      ? resolved?.actorEmployeeName?.trim()
-                      : undefined
-                    const name =
-                        [employeeName, operator.actorName?.trim()].find(
-                          (value) => value != null && value !== ''
-                        ) ?? 'Operador registrado'
-                    const employeeId = resolved?.actorEmployeeId
-                    const actorRole = resolved?.actorRole
-                    const isOwner = actorRole === 'SUPERADMIN'
-                    const linkedOwner =
-                        isOwner &&
-                        operator.actorId != null &&
-                        linkedOwnerIds?.includes(operator.actorId) === true
-                    return (
-                        <div key={key} className={style.order_operator}>
-                          {renderOperator(name, employeeId)}
-                          <StatusTag
-                            label={
-                              linkedOwner
-                                ? 'Dueño vinculado'
-                                : isOwner
-                                  ? 'SUPERADMIN'
-                                  : actorRole === 'EMPLOYEE'
-                                    ? 'Empleado'
-                                    : 'Rol no disponible'
-                            }
-                            title='Relación actual con el comercio'
-                            size='sm'
-                            tone={
-                              isOwner
-                                ? 'submitted'
-                                : actorRole === 'EMPLOYEE'
-                                  ? 'success'
-                                  : 'expired'
-                            }
-                          />
-                        </div>
-                    )
-                  })}
-              </dd>
-            </div>
-            {methods.length > 0 && (
-              <div>
-                <dt>Pago</dt>
-                <dd>{methods.join(', ')}</dd>
-              </div>
-            )}
-            {updatedAt != null && (
-              <div>
-                <dt>Última actualización</dt>
-                <dd>{formatDateTime(updatedAt)}</dd>
-              </div>
-            )}
-            {summary?.confirmedRefund != null && Number(summary.confirmedRefund) > 0 && (
-              <div>
-                <dt>Devolución confirmada</dt>
-                <dd>
-                  <NumberFormat
-                    value={summary.confirmedRefund}
-                    currency={summary.currency}
-                    hideZeroCents={false}
-                  />
-                </dd>
-              </div>
-            )}
-            {summary?.pendingRefund != null && Number(summary.pendingRefund) > 0 && (
-              <div>
-                <dt>Devolución pendiente</dt>
-                <dd>
-                  <NumberFormat
-                    value={summary.pendingRefund}
-                    currency={summary.currency}
-                    hideZeroCents={false}
-                  />
-                </dd>
-              </div>
-            )}
-            {summary?.cancelledRefundCount != null && summary.cancelledRefundCount > 0 && (
-              <div>
-                <dt>Solicitudes de devolución canceladas</dt>
-                <dd>
-                  <span>
-                    {formatNumber(summary.cancelledRefundCount)}
-                    {summary.cancelledRefund != null && (
-                      <>
-                        {' '}
-                        ·{' '}
-                        <NumberFormat
-                          value={summary.cancelledRefund}
-                          currency={summary.currency}
-                          hideZeroCents={false}
-                        />
-                      </>
-                    )}
-                  </span>
-                </dd>
-              </div>
-            )}
-            {summary?.refundVerified === false && (
-              <div>
-                <dt>Conciliación de devoluciones</dt>
-                <dd>
-                  <StatusTag label='Requiere revisión' tone='review' size='sm' />
-                </dd>
-              </div>
-            )}
-            {sessions.length === 0 && (
-              <div>
-                <dt>Caja y sesión</dt>
-                <dd>
-                  {order.cashPaymentEvidence == null
-                    ? 'Información no disponible'
-                    : 'Sin cobro registrado en caja'}
-                </dd>
-              </div>
-            )}
-            {sessions.map((session) => (
-              <div key={session.sessionId}>
-                <dt>{session.registerName ?? 'Caja registrada'}</dt>
-                <dd>
-                  {onViewSession !== undefined
-                    ? (
-                    <button
-                      className={style.detail_link}
-                      type='button'
-                      title={`Sesión ${session.sessionId}`}
-                      onClick={() => onViewSession(session.sessionId, session.registerId)}
-                    >
-                      <Icon icon='time' size={14} color='currentColor' />
-                      {session.sessionOpenedAt != null
-                        ? `Sesión del ${formatDateTime(session.sessionOpenedAt)}`
-                        : `Sesión ${session.sessionId}`}
-                    </button>
-                      )
-                    : (
-                    <span>Sesión {session.sessionId}</span>
+          {/* Tres grupos por proximidad: personas, dinero y caja, seguimiento. Etiquetas en columna fija. */}
+          <div className={style.admin}>
+            <dl className={style.admin_group} aria-label='Personas'>
+              {attendant != null && (
+                <div>
+                  <dt>Atendió</dt>
+                  <dd>
+                    <div className={style.order_operator}>
+                      {renderOperator(
+                        attendant.name?.trim() !== ''
+                          ? (attendant.name?.trim() ?? 'Empleado registrado')
+                          : 'Empleado registrado',
+                        attendant.employeeId
                       )}
-                  <span className={style.secondary}>{session.sessionId}</span>
+                      <StatusTag
+                        className={style.role_tag}
+                        label={attendant.role === 'SUPERADMIN' ? 'SUPERADMIN' : 'Empleado'}
+                        tone={attendant.role === 'SUPERADMIN' ? 'submitted' : 'success'}
+                        hideIcon
+                        size='sm'
+                      />
+                    </div>
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Cobró</dt>
+                <dd className={style.order_operators}>
+                  {operators.size === 0
+                    ? <span className={style.muted}>Sin información de cobro</span>
+                    : Array.from(operators, ([key, operator]) => {
+                      const resolved = operatorDetails.get(operator.id)
+                      const employeeName = canViewEmployee
+                        ? resolved?.actorEmployeeName?.trim()
+                        : undefined
+                      const name =
+                          [employeeName, operator.actorName?.trim()].find(
+                            (value) => value != null && value !== ''
+                          ) ?? 'Operador registrado'
+                      const employeeId = resolved?.actorEmployeeId
+                      const actorRole = resolved?.actorRole
+                      const isOwner = actorRole === 'SUPERADMIN'
+                      const linkedOwner =
+                          isOwner &&
+                          operator.actorId != null &&
+                          linkedOwnerIds?.includes(operator.actorId) === true
+                      return (
+                          <div key={key} className={style.order_operator}>
+                            {renderOperator(name, employeeId)}
+                            <StatusTag
+                              className={style.role_tag}
+                              label={
+                                linkedOwner
+                                  ? 'Dueño vinculado'
+                                  : isOwner
+                                    ? 'SUPERADMIN'
+                                    : actorRole === 'EMPLOYEE'
+                                      ? 'Empleado'
+                                      : 'Rol no disponible'
+                              }
+                              title='Relación actual con el comercio'
+                              hideIcon
+                              size='sm'
+                              tone={
+                                isOwner
+                                  ? 'submitted'
+                                  : actorRole === 'EMPLOYEE'
+                                    ? 'success'
+                                    : 'expired'
+                              }
+                            />
+                          </div>
+                      )
+                    })}
                 </dd>
               </div>
-            ))}
-          </dl>
+            </dl>
+            <dl className={style.admin_group} aria-label='Pago y caja'>
+              {methods.length > 0 && (
+                <div>
+                  <dt>Pago</dt>
+                  <dd>{methods.join(', ')}</dd>
+                </div>
+              )}
+              {sessions.length === 0 && (
+                <div>
+                  <dt>Caja</dt>
+                  <dd className={style.muted}>
+                    {order.cashPaymentEvidence == null
+                      ? 'Información no disponible'
+                      : 'Sin cobro registrado en caja'}
+                  </dd>
+                </div>
+              )}
+              {sessions.map((session) => (
+                <div key={session.sessionId}>
+                  <dt>Caja</dt>
+                  <dd className={style.session}>
+                    <span className={style.session_register}>{session.registerName ?? 'Caja registrada'}</span>
+                    {onViewSession !== undefined
+                      ? (
+                      <button
+                        className={style.detail_link}
+                        type='button'
+                        title={`Sesión ${session.sessionId}`}
+                        onClick={() => onViewSession(session.sessionId, session.registerId)}
+                      >
+                        <Icon icon='time' size={14} color='currentColor' />
+                        {session.sessionOpenedAt != null
+                          ? (
+                          <span>
+                            Sesión del <span className={style.nowrap}>{formatDateTime(session.sessionOpenedAt)}</span>
+                          </span>
+                            )
+                          : `Sesión ${session.sessionId}`}
+                      </button>
+                        )
+                      : (
+                      <span>Sesión {session.sessionId}</span>
+                        )}
+                    <span className={style.technical_id}>
+                      <span className={style.technical_id_text} title={session.sessionId}>
+                        ID {session.sessionId}
+                      </span>
+                      <CopyToClipboard
+                        compact
+                        showText={false}
+                        text={session.sessionId}
+                        label={`Copiar identificador de la sesión ${session.sessionId}`}
+                        copiedMessage='Identificador copiado'
+                      />
+                    </span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {(updatedAt != null ||
+              (summary?.confirmedRefund != null && Number(summary.confirmedRefund) > 0) ||
+              (summary?.pendingRefund != null && Number(summary.pendingRefund) > 0) ||
+              (summary?.cancelledRefundCount != null && summary.cancelledRefundCount > 0) ||
+              summary?.refundVerified === false) && (
+              <dl className={style.admin_group} aria-label='Seguimiento'>
+                {updatedAt != null && (
+                  <div>
+                    <dt>Actualizada</dt>
+                    <dd className={style.nowrap}>{formatDateTime(updatedAt)}</dd>
+                  </div>
+                )}
+                {summary?.confirmedRefund != null && Number(summary.confirmedRefund) > 0 && (
+                  <div>
+                    <dt>Devolución confirmada</dt>
+                    <dd className={style.amount}>
+                      <NumberFormat
+                        value={summary.confirmedRefund}
+                        currency={summary.currency}
+                        hideZeroCents={false}
+                      />
+                    </dd>
+                  </div>
+                )}
+                {summary?.pendingRefund != null && Number(summary.pendingRefund) > 0 && (
+                  <div>
+                    <dt>Devolución pendiente</dt>
+                    <dd className={style.amount}>
+                      <NumberFormat
+                        value={summary.pendingRefund}
+                        currency={summary.currency}
+                        hideZeroCents={false}
+                      />
+                    </dd>
+                  </div>
+                )}
+                {summary?.cancelledRefundCount != null && summary.cancelledRefundCount > 0 && (
+                  <div>
+                    <dt>Solicitudes de devolución canceladas</dt>
+                    <dd className={style.amount}>
+                      <span>
+                        {formatNumber(summary.cancelledRefundCount)}
+                        {summary.cancelledRefund != null && (
+                          <>
+                            {' '}
+                            ·{' '}
+                            <NumberFormat
+                              value={summary.cancelledRefund}
+                              currency={summary.currency}
+                              hideZeroCents={false}
+                            />
+                          </>
+                        )}
+                      </span>
+                    </dd>
+                  </div>
+                )}
+                {summary?.refundVerified === false && (
+                  <div>
+                    <dt>Conciliación de devoluciones</dt>
+                    <dd>
+                      <StatusTag label='Requiere revisión' tone='review' size='sm' />
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            )}
+          </div>
         </Options>
       </div>
       {(onView !== undefined || onViewFinancialHistory !== undefined) && (

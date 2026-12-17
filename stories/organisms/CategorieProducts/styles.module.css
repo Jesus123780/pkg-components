@@ -11,6 +11,69 @@
   min-width: 0;
 }
 
+/*
+ * Flechas del carrusel. El botón ocupa todo el alto y pinta un desvanecido hacia el borde, así la
+ * pestaña cortada se funde en vez de quedar tapada por un círculo oscuro. La flecha es un círculo
+ * blanco de 28px. Sin más pestañas hacia ese lado (o si todas caben), flecha y desvanecido desaparecen.
+ */
+.carousel :global(.swiper-button-prev),
+.carousel :global(.swiper-button-next) {
+  top: 0;
+  width: 48px;
+  height: 100%;
+  margin-top: 0;
+  color: var(--color-text-black, #282828);
+  transition: opacity 0.15s ease;
+}
+
+.carousel :global(.swiper-button-prev) {
+  left: 0;
+  justify-content: flex-start;
+  background: linear-gradient(to right, var(--color-base-white, #fff) 45%, transparent);
+}
+
+.carousel :global(.swiper-button-next) {
+  right: 0;
+  justify-content: flex-end;
+  background: linear-gradient(to left, var(--color-base-white, #fff) 45%, transparent);
+}
+
+.carousel :global(.swiper-button-prev)::after,
+.carousel :global(.swiper-button-next)::after {
+  /* !important: el estilo global de Swiper fija un círculo oscuro de 40px con !important. */
+  width: 28px !important;
+  min-width: 28px !important;
+  height: 28px !important;
+  box-sizing: border-box;
+  border: 1px solid var(--color-neutral-gray, #e5e5e5);
+  background-color: var(--color-base-white, #fff);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  color: var(--color-text-black, #282828) !important;
+  font-size: 0.625rem !important;
+  font-weight: 700;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.carousel :global(.swiper-button-prev):hover::after,
+.carousel :global(.swiper-button-next):hover::after {
+  border-color: var(--color-neutral-gray-silver, #c4c4c4);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+}
+
+.carousel :global(.swiper-button-prev):focus-visible::after,
+.carousel :global(.swiper-button-next):focus-visible::after {
+  outline: 2px solid var(--color-primary-red, #ea1d2c);
+  outline-offset: 1px;
+}
+
+.carousel :global(.swiper-button-prev.swiper-button-disabled),
+.carousel :global(.swiper-button-next.swiper-button-disabled),
+.carousel :global(.swiper-button-prev.swiper-button-lock),
+.carousel :global(.swiper-button-next.swiper-button-lock) {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .tile {
   display: flex;
   align-items: center;
@@ -19,7 +82,8 @@
   width: 100%;
   min-width: 172px;
   max-width: 228px;
-  min-height: 56px;
+  /* El contenedor puede fijar el alto (p. ej. el POS lo iguala al bloque del total). */
+  min-height: var(--category-tile-height, 56px);
   padding: 7px 12px 7px 8px;
   border: 1px solid var(--color-neutral-gray, #e5e5e5);
   border-radius: 14px;
@@ -122,19 +186,24 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  gap: 3px;
+  /* Icono de 18 + 4 + una línea de 0.875rem = 36px, centrados en los 56px de la pestaña. */
+  gap: 4px;
   box-sizing: border-box;
-  width: 76px;
-  padding: 6px;
+  padding: 0 12px;
   border: 1px dashed var(--color-neutral-gray-silver, #c4c4c4);
   border-radius: 14px;
   color: var(--color-primary-red-dark, #a21b11);
   font-size: 0.6875rem;
   font-weight: 600;
-  line-height: 1.15;
+  line-height: 0.875rem;
   text-align: center;
   text-decoration: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.manage_link > * {
+  width: auto;
 }
 
 .manage_link:hover {

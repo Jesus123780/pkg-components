@@ -47,6 +47,18 @@ interface OrderProductDetailProps extends OrderProductActions {
   disabled?: boolean
   /** Visible explanation of why the line is disabled. Shown only when `disabled` is true. */
   disabledReason?: string | null
+  /** Shows `product.description` as one truncated line under the unit price. Off by default. */
+  showDescription?: boolean
+  /**
+   * Where `actions` go. `'stacked'` (default): under the identity, indented with it.
+   * `'bar'`: a full-width control bar under the line that, on wide lines, moves inline between
+   * the identity and the amount so the line stays one row tall (POS cart).
+   */
+  actionsLayout?: 'stacked' | 'bar'
+  /** Tag of a courtesy line. Defaults to «Cortesía»; `null` hides it (the POS cart already shows a pressed «Gratis» control). */
+  courtesyLabel?: string | null
+  /** Explanation under a courtesy line; `null` hides it. */
+  courtesyNotice?: string | null
 }
 
 /** How the extras of a line are drawn. */
@@ -156,7 +168,8 @@ function Adjustment ({ adjustment, currency }: { adjustment: OrderProductAdjustm
  */
 export const OrderProductDetail = React.memo(function OrderProductDetail ({
   product, currency, variant = 'default', defaultBreakdownOpen = false, onOpenProduct, onOpenExtra, onOpenOption,
-  extrasLayout = 'list', actions, disabled = false, disabledReason
+  extrasLayout = 'list', actions, disabled = false, disabledReason, showDescription = false, actionsLayout = 'stacked',
+  courtesyLabel = 'Cortesía', courtesyNotice = 'Producto principal de cortesía. Los complementos conservan sus importes registrados.'
 }: OrderProductDetailProps): React.ReactElement {
   const id = useId()
   const reason = disabled ? disabledReason?.trim() ?? '' : ''
@@ -168,6 +181,7 @@ export const OrderProductDetail = React.memo(function OrderProductDetail ({
   const effectiveDiffers = product.originalUnitPrice != null && product.unitPrice != null && product.originalUnitPrice !== product.unitPrice
   const shownUnit = product.courtesy === true ? product.originalUnitPrice ?? product.unitPrice : product.unitPrice
   const note = product.note?.trim() ?? ''
+  const description = showDescription ? product.description?.trim() ?? '' : ''
   const productId = product.productId ?? null
   const openProduct = productId !== null && product.catalog !== 'removed' ? onOpenProduct : undefined
 
@@ -175,6 +189,7 @@ export const OrderProductDetail = React.memo(function OrderProductDetail ({
     <article
       className={style.product} data-variant={variant} data-courtesy={product.courtesy === true} aria-label={product.name}
       data-disabled={disabled || undefined} aria-disabled={disabled || undefined} aria-describedby={reasonId}
+      data-actions={actionsLayout === 'bar' ? 'bar' : undefined}
     >
       <div className={style.main}>
         <div className={style.thumbnail}>
@@ -184,8 +199,8 @@ export const OrderProductDetail = React.memo(function OrderProductDetail ({
         </div>
         <div className={style.identity}>
           <div className={style.heading}>
-            <Text as='h4' size='md' font='medium' breakWord>{product.name}</Text>
-            {product.courtesy === true && <StatusTag label='Cortesía' tone='submitted' size='sm' />}
+            <Text as='h4' size='md' font='medium' breakWord title={product.name}>{product.name}</Text>
+            {product.courtesy === true && courtesyLabel != null && courtesyLabel !== '' && <StatusTag label={courtesyLabel} tone='submitted' size='sm' />}
             {product.catalog === 'removed' && <StatusTag label='Fuera del catálogo' tone='expired' size='sm' />}
           </div>
           <div className={style.meta}>
@@ -196,6 +211,7 @@ export const OrderProductDetail = React.memo(function OrderProductDetail ({
               {product.courtesy === true || effectiveDiffers ? 'precio original por unidad' : 'precio por unidad'}
             </span>
           </Text>
+          {description.length > 0 && <Text as='p' size='sm' color='gray-dark' className={style.description} title={description}>{description}</Text>}
           </div>
           {productId !== null && openProduct !== undefined && (
             <button type='button' className={style.link} onClick={() => openProduct(productId, product)}>
@@ -222,7 +238,7 @@ export const OrderProductDetail = React.memo(function OrderProductDetail ({
         </div>
       )}
 
-      {product.courtesy === true && <p className={style.notice} data-tone='success'>Producto principal de cortesía. Los complementos conservan sus importes registrados.</p>}
+      {product.courtesy === true && courtesyNotice != null && courtesyNotice !== '' && <p className={style.notice} data-tone='success'>{courtesyNotice}</p>}
       {!product.verified && <p className={style.notice}>Desglose neto no verificado; se muestran datos registrados, sin distribuir descuentos.</p>}
 
       {product.choiceGroups.length > 0 && (

@@ -446,7 +446,8 @@
 
 .dragOverlay {
   position: fixed;
-  z-index: 9999;
+  /* Portaled to body: must sit above any AwesomeModal zIndex (up to 999999999). */
+  z-index: 2147483647;
   pointer-events: none;
   box-sizing: border-box;
   overflow: hidden;
@@ -538,7 +539,7 @@
 /* Portal: global design tokens are used directly (no table ancestor required). */
 .formatMenu {
   position: fixed;
-  z-index: 10000;
+  z-index: 2147483647;
   width: 248px;
   max-width: calc(100vw - 16px);
   max-height: min(520px, calc(100vh - 16px));
@@ -868,8 +869,102 @@
   transform: translateY(-50%);
 }
 
-.headerRow [data-justify='center'] .sortControls + .formatButton {
-  right: 26px;
+/* Sort controls are 2x24px + 1px borders: the format button sits after them, not on top. */
+.headerRow [data-justify='center'] .sortControls + .formatButton,
+.headerRow [data-justify='flex-end'] .sortControls + .formatButton {
+  right: 54px;
+}
+
+/* Anchor the floating controls to the cell (not to the shrink-wrapped title) and reserve
+   their footprint so the title truncates instead of sliding under them. Centered columns
+   reserve both sides to keep the title on the column axis. */
+.headerRow [data-justify='center'] .headerMain,
+.headerRow [data-justify='flex-end'] .headerMain {
+  position: static;
+  box-sizing: border-box;
+  --header-controls-reserve: 0px;
+}
+
+.headerRow [data-justify='center'] .headerMain:has(.sortControls),
+.headerRow [data-justify='flex-end'] .headerMain:has(.sortControls) {
+  --header-controls-reserve: 54px;
+}
+
+.headerRow [data-justify='center'] .headerMain:has(.formatButton),
+.headerRow [data-justify='flex-end'] .headerMain:has(.formatButton) {
+  --header-controls-reserve: 28px;
+}
+
+.headerRow [data-justify='center'] .headerMain:has(.sortControls):has(.formatButton),
+.headerRow [data-justify='flex-end'] .headerMain:has(.sortControls):has(.formatButton) {
+  --header-controls-reserve: 80px;
+}
+
+.headerRow [data-justify='center'] .headerMain {
+  padding-inline: var(--header-controls-reserve);
+}
+
+.headerRow [data-justify='flex-end'] .headerMain {
+  padding-inline-end: var(--header-controls-reserve);
+}
+
+/* Long titles in end-aligned columns reach the left edge: keep the grip gutter free. */
+.headerRow [data-justify='flex-end'] .dragHandle + .headerMain {
+  padding-inline-start: 0.75rem;
+}
+
+/* Not enough room to mirror the reserve (computed in JS from the measured title):
+   keep only the side that avoids the overlap. */
+.headerRow [data-justify='center'][data-header-fit='compact'] .headerMain {
+  padding-inline-start: 0;
+}
+.headerRow [data-justify='center'][data-header-fit='compact'] .dragHandle + .headerMain {
+  padding-inline-start: 0.75rem;
+}
+
+/* Stacked layout (title over controls): controls go back to the flow in the second row. */
+@container (max-width: 132px) {
+  .headerRow [data-justify] .headerMain:has(.sortControls):has(.formatButton) {
+    width: 100%;
+    padding-inline: 0;
+  }
+  /* Grip sits on the title row, in the gutter left free for it. */
+  .headerRow [data-justify] .dragHandle:has(+ .headerMain .sortControls):has(+ .headerMain .formatButton) {
+    top: 5px;
+    left: 4px;
+    transform: none;
+  }
+  .headerRow [data-justify] .dragHandle + .headerMain:has(.sortControls):has(.formatButton) .titleZone {
+    padding-inline-start: 0.75rem;
+  }
+  .headerRow [data-justify] .headerMain:has(.sortControls):has(.formatButton) .sortControls,
+  .headerRow [data-justify] .headerMain:has(.sortControls):has(.formatButton) .formatButton {
+    position: static;
+    transform: none;
+    justify-self: end;
+  }
+}
+
+@container (max-width: 106px) {
+  .headerRow [data-justify] .headerMain:has(.headerActions > *) {
+    width: 100%;
+    padding-inline: 0;
+  }
+  /* Grip sits on the title row, in the gutter left free for it. */
+  .headerRow [data-justify] .dragHandle:has(+ .headerMain .headerActions > *) {
+    top: 5px;
+    left: 4px;
+    transform: none;
+  }
+  .headerRow [data-justify] .dragHandle + .headerMain:has(.headerActions > *) .titleZone {
+    padding-inline-start: 0.75rem;
+  }
+  .headerRow [data-justify] .headerMain:has(.headerActions > *) .sortControls,
+  .headerRow [data-justify] .headerMain:has(.headerActions > *) .formatButton {
+    position: static;
+    transform: none;
+    justify-self: end;
+  }
 }
 
 /* Header cells without a title (e.g. a select-all checkbox column). */

@@ -1,7 +1,7 @@
 import React from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Table, TableCell } from './index'
-import { calculateWidths, collisionIndex, moveItem, reconcileOrder, resizePair } from './tableLayout'
+import { calculateWidths, collisionIndex, headerFitWidths, moveItem, reconcileOrder, resizePair } from './tableLayout'
 
 jest.mock('../../atoms', () => ({ Icon: () => null }))
 jest.mock('../../../helpers', () => ({ getGlobalStyle: () => '' }))
@@ -135,5 +135,44 @@ describe('Table column reorder', () => {
     expect(onColumnDragEnd).toHaveBeenCalledWith(expect.objectContaining({ columnId: 'name', cancelled: true, to: 0 }))
     expect(headers()).toEqual(['name', 'role', 'status'])
     jest.useRealTimers()
+  })
+})
+
+describe('headerFitWidths', () => {
+  it('reserves grip, title and inline controls for start-aligned headers', () => {
+    expect(headerFitWidths({ titleWidth: 70, justify: 'flex-start', grip: true, sortable: true, format: false }))
+      .toEqual({ compact: 16 + 12 + 70 + 54 + 4, mirror: 16 + 12 + 70 + 54 + 4 })
+  })
+
+  it('mirrors the floating reserve only for centered headers', () => {
+    const centered = headerFitWidths({ titleWidth: 70, justify: 'center', grip: true, sortable: true, format: true })
+    expect(centered.compact).toBe(16 + 12 + 70 + 80 + 4)
+    expect(centered.mirror).toBe(16 + 80 + 70 + 80 + 4)
+    const end = headerFitWidths({ titleWidth: 70, justify: 'flex-end', grip: false, sortable: true, format: false })
+    expect(end.mirror).toBe(end.compact)
+  })
+
+  it('is a floor for automatic widths', () => {
+    const fit = headerFitWidths({ titleWidth: 90, justify: 'flex-end', grip: true, sortable: true, format: false }).compact
+    const widths = calculateWidths([{ id: 'a', minWidth: fit }, { id: 'b' }], 200, new Map(), 72, 1000)
+    expect(widths[0]).toBeGreaterThanOrEqual(fit)
+  })
+})
+
+describe('Table date formatting', () => {
+  it('formats backend datetimes with a space before the offset', () => {
+    const raw = '2026-12-12 05:14:22.123 -05:00'
+    render(
+      <Table
+        titles={[{ name: 'Creado', key: 'createdAt', width: '1fr', dataType: 'datetime', displayFormat: 'timeSeconds' }]}
+        data={[{ createdAt: raw }]}
+        renderBody={(rows: any[]) => rows.map((row, r) => (
+          <div role='row' key={r}><TableCell row={r} col={0}>{row.createdAt}</TableCell></div>
+        ))}
+      />
+    )
+    const [cell] = cells()
+    expect(cell).not.toBe(raw)
+    expect(cell).toMatch(/^\d{2}:\d{2}:\d{2}$/)
   })
 })

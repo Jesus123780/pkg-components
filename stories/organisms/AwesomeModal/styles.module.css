@@ -235,6 +235,20 @@
   padding: var(--spacing-lg, 0.75rem) var(--spacing-md, 0.5rem) var(--spacing-md, 0.5rem) var(--spacing-2xl, 1.5rem);
 }
 
+.modal_title_group {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--spacing-sm, 0.5rem);
+  min-width: 0;
+}
+
+.modal_title_icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--color-icons-primary);
+}
+
 .modal_title {
   min-width: 0;
 

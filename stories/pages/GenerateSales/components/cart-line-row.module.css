@@ -1,0 +1,75 @@
+/*
+ * Vista de lista del carrito: una tarjeta por línea.
+ * Rejilla: controles de 38px (el alto del selector de cantidad), separación de 8px y sangría de 12px.
+ * En una sola fila la tarjeta mide 66px (48 de imagen + 2×8 + borde), igual que la fila de identidad del POS.
+ */
+
+.row {
+  --line-control: 38px;
+
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid var(--color-neutral-gray, #e5e5e5);
+  border-radius: 12px;
+  background: var(--color-base-white, #fff);
+}
+
+/* Barra de controles: cantidad y gratis a la izquierda; acciones al borde derecho, bajo el importe. */
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; width: auto; }
+.bar > * { flex: 0 0 auto; width: auto; }
+.tools { display: inline-flex; gap: 6px; margin-left: auto; }
+.tools > * { width: var(--line-control); }
+
+/* QuantityButtonFloat nace desplazado -5px (su posición flotante sobre la tarjeta): se compensa
+   para que su borde izquierdo coincida con el de la imagen. */
+.quantity { display: inline-flex; height: var(--line-control); margin-left: 5px; margin-right: -5px; }
+
+.free {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  /* Ancho fijo: «Marcar gratis» y «Gratis» ocupan lo mismo y las acciones no bailan entre líneas. */
+  min-width: 7rem;
+  height: var(--line-control);
+  padding: 0 12px;
+  border: 1px solid var(--color-neutral-gray, #e5e5e5);
+  border-radius: 999px;
+  background: var(--color-base-white, #fff);
+  color: var(--color-text-gray-light, #666);
+  font: inherit;
+  font-size: var(--font-size-sm, 0.75rem);
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.free > * { width: auto; }
+.free[data-active='true'] {
+  border-color: transparent;
+  background: var(--color-feedback-success-dark, #1ca053);
+  color: var(--color-text-white, #fff);
+}
+
+.icon {
+  display: inline-grid;
+  place-items: center;
+  height: var(--line-control);
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-neutral-gray-white, #fafafa);
+  cursor: pointer;
+}
+.icon[data-tone='comment'] { background: var(--color-feedback-success-dark, #1ca053); }
+.icon[data-tone='delete'] { background: var(--color-primary-pink-light, #fde8ec); }
+
+.free:focus-visible, .icon:focus-visible { outline: 2px solid var(--color-text-black, #282828); outline-offset: 2px; }
+
+/* Línea ancha (la consulta mira el contenedor de la línea, OrderProductDetail): la barra va en la
+   misma fila y no parte; las acciones quedan junto a «gratis», a 8px. */
+@container (min-width: 680px) {
+  .bar { flex-wrap: nowrap; }
+  .tools { margin-left: 0; }
+}

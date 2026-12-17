@@ -1,0 +1,289 @@
+/* Marcadores de carga del punto de venta: cada uno copia la geometría del componente real. */
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+/*
+ * Filas del POS (ver --pos-row-* en GenerateSales): identidad 66px, herramientas 52px, asa 12px.
+ * El esqueleto usa las mismas medidas para que nada salte al montar el POS real.
+ */
+.rowIdentity,
+.toolbar,
+.cartHeader,
+.cartTools {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 0 8px;
+  border: 1px solid var(--color-neutral-gray-light, #f5f5f5);
+  overflow: hidden;
+}
+
+.rowIdentity,
+.cartHeader {
+  height: max(66px, 4.125rem);
+}
+
+.toolbar,
+.cartTools {
+  height: max(52px, 3.25rem);
+}
+
+.rowHandle {
+  flex: 0 0 12px;
+  height: 12px;
+}
+
+/* ---------- Categorías (CategoriesProducts) ---------- */
+
+.categories {
+  display: flex;
+  gap: 12px;
+  padding-block: 4px;
+  overflow: hidden;
+  width: 100%;
+}
+
+.categoryTile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  width: 190px;
+  height: 56px;
+  padding: 7px 12px 7px 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-neutral-gray, #e5e5e5);
+  border-radius: 14px;
+}
+
+/* ---------- Barra de búsqueda y filtros ---------- */
+
+.toolbar {
+  gap: 8px;
+}
+
+.toolbar > * {
+  flex: 0 0 auto;
+}
+
+.toolbar > :first-child {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* ---------- Encabezado del carrito (HeaderInfo) y barra del carrito ---------- */
+
+.cartHeader,
+.cartTools {
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cartHeader > *,
+.cartTools > * {
+  flex: 0 0 auto;
+}
+
+.cartHeaderClient {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+/* ---------- Líneas del carrito (CartLineRow) ---------- */
+
+.cartLines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0.9375rem 8px 8px;
+}
+
+.cartLine {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 112px;
+  padding: 8px 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-neutral-gray, #e5e5e5);
+  border-radius: 12px;
+}
+
+.cartLineMain,
+.cartLineBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cartLineBar {
+  gap: 8px;
+}
+
+.cartLineMain > *,
+.cartLineBar > * {
+  flex: 0 0 auto;
+}
+
+.cartLineMain > .stack {
+  flex: 1 1 0;
+}
+
+.cartLineTools {
+  margin-left: auto;
+}
+
+/* Las líneas siguientes se desvanecen: se lee como "lista", no como bloque. */
+.cartLine:nth-child(2) { opacity: 0.8; }
+.cartLine:nth-child(3) { opacity: 0.6; }
+.cartLine:nth-child(n + 4) { opacity: 0.4; }
+
+/* ---------- Pie del carrito: total y cobrar ---------- */
+
+.cartFooter {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-top: 1px solid var(--color-neutral-gray-light, #e8e8e8);
+}
+
+.cartFooterSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ---------- Medios de pago (AsideSales) ---------- */
+
+.paymentMethods {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.paymentMethod {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 72px;
+  border: 1px solid var(--color-neutral-gray-light, #e8e8e8);
+  border-radius: 12px;
+}
+
+/* ---------- Valor en línea (nombre del cliente, medio de pago) ---------- */
+
+.inline {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* ---------- Punto de venta completo (mientras abre) ---------- */
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--color-base-white, #fff);
+  overflow: hidden;
+}
+
+.shellModal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  animation: shellIn 160ms ease-out;
+}
+
+.shellTopBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 56px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--color-neutral-gray-light, #e8e8e8);
+  flex: 0 0 auto;
+}
+
+.shellBody {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.shellCatalog {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.shellCart {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--color-neutral-gray-light, #e8e8e8);
+  overflow: hidden;
+}
+
+.shellCartLines {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.shellProducts {
+  flex: 1;
+  min-height: 0;
+  /* Primera tarjeta donde nace la del catálogo real (0.9375rem), descontando el relleno propio de la rejilla. */
+  padding: calc(0.9375rem - var(--spacing-xs, 4px));
+  overflow: hidden;
+  border: 1px solid var(--color-neutral-gray-light, #f5f5f5);
+}
+
+@keyframes shellIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 768px) {
+  .shellBody { grid-template-columns: minmax(0, 1fr); }
+  .shellCart { display: none; }
+  .toolbar > :nth-child(n + 3) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shellModal { animation: none; }
+}

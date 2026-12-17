@@ -15,7 +15,7 @@ import {
   resolvePath,
   type SortDirection
 } from './orderColumn'
-import { calculateWidths, canMove, clamp, collisionIndex, columnCenters, edgeVelocity, moveItem, reconcileOrder, resizePair, sameOrder, pageOffset, paginateRows } from './tableLayout'
+import { calculateWidths, canMove, clamp, headerFitWidths, collisionIndex, columnCenters, edgeVelocity, moveItem, reconcileOrder, resizePair, sameOrder, pageOffset, paginateRows } from './tableLayout'
 import { Icon } from '../../atoms'
 import { getGlobalStyle } from '../../../helpers'
 import styles from './styles.module.css'
@@ -225,6 +225,14 @@ interface FormatMenuState {
 }
 
 const DEFAULT_MIN_WIDTH = 72
+const EMPTY_TITLE_WIDTHS: ReadonlyMap<string, number> = new Map()
+
+const sameTitleWidths = (a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>): boolean =>
+  a.size === b.size && Array.from(b).every(([id, width]) => a.get(id) === width)
+
+/** Same rule the header uses to render its sort controls. */
+const isSortableColumn = (column: { key?: string, sortable?: boolean, arrow?: boolean }): boolean =>
+  Boolean(column.key) && column.sortable !== false && (column.arrow === true || column.sortable === true)
 const DEFAULT_MAX_WIDTH = 1000
 const TYPE_SAMPLE_SIZE = 40
 
@@ -232,7 +240,7 @@ const DATE_ONLY_RE =
   /^\d{4}-\d{2}-\d{2}$/
 
 const DATETIME_RE =
-  /^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}(?::?\d{2})?)?$/
+  /^\d{4}-\d{2}-\d{2}[T\s]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?\s?(?:Z|[+-]\d{2}(?::?\d{2})?)?$/
 
 const TIME_ONLY_RE =
   /^\d{1,2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?$/
@@ -551,7 +559,12 @@ const parseTemporalValue = (
   }
 
   if (!DATETIME_RE.test(trimmed)) return null
-  const date = new Date(trimmed)
+  // Backend sends 'YYYY-MM-DD HH:mm:ss.SSS -05:00': normalize to ISO so every engine parses it.
+  const iso = trimmed
+    .replace(' ', 'T')
+    .replace(/\s+(?=[Z+-])/, '')
+    .replace(/([+-]\d{2})(\d{2})?$/, (_match, hours: string, minutes?: string) => `${hours}:${minutes ?? '00'}`)
+  const date = new Date(iso)
 
   return Number.isNaN(date.getTime())
     ? null
@@ -741,7 +754,65 @@ export const Table: React.FC<TableProps> = ({
       return { ...column, displayFormat: storedLayout.formats.get(id) ?? column.displayFormat }
     })
   }, [currentColumnIds, originalColumns, storedLayout])
-  const columnWidthsPx = useMemo(() => calculateWidths(columns, viewportWidth, storedLayout.widths, minColumnWidth, maxColumnWidth), [columns, viewportWidth, storedLayout, minColumnWidth, maxColumnWidth])
+  /**
+   * El tipo se infiere sin almacenarlo en el estado, así cambia con nuevos
+   * datos aunque titles siga siendo el mismo array. Se calcula por id para que
+   * reordenar columnas (preview de arrastre) no vuelva a muestrear los datos.
+   */
+  const dataTypeById = useMemo(() => new Map(originalColumns.map(column => [
+    column.id,
+    autoDetectColumnTypes ? inferColumnDataType(column, data) : column.dataType ?? 'unknown'
+  ])), [autoDetectColumnTypes, data, originalColumns])
+
+  const [titleWidths, setTitleWidths] = useState<ReadonlyMap<string, number>>(EMPTY_TITLE_WIDTHS)
+  const titleSignature = JSON.stringify(originalColumns.map(column => [column.id, column.name]))
+
+  // Real text width of every title, measured with the rendered header font (not with truncated DOM boxes).
+  useLayoutEffect(() => {
+    if (!header || typeof document === 'undefined') return
+    let alive = true
+    const measure = (): void => {
+      const sample = containerRef.current?.querySelector<HTMLElement>(`.${styles.headerRow} .${styles.title}`)
+      const context = document.createElement('canvas').getContext('2d')
+      if (sample == null || context == null) return
+      const style = window.getComputedStyle(sample)
+      context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+      const spacing = Number.parseFloat(style.letterSpacing)
+      const next = new Map<string, number>()
+      for (const column of originalColumns) {
+        const text = typeof column.name === 'string' ? column.name : ''
+        const tracking = Number.isFinite(spacing) ? spacing * text.length : 0
+        next.set(column.id, text === '' ? 0 : Math.ceil(context.measureText(text).width + tracking))
+      }
+      setTitleWidths(previous => sameTitleWidths(previous, next) ? previous : next)
+    }
+    measure()
+    // Web fonts change the metrics once loaded.
+    void document.fonts?.ready.then(() => { if (alive) measure() })
+    return () => { alive = false }
+    // originalColumns is read through titleSignature: only id/name changes require a new measure.
+  }, [titleSignature, header])
+
+  const headerFits = useMemo(() => new Map(columns.map(column => {
+    const type = dataTypeById.get(column.id)
+    return [column.id, headerFitWidths({
+      titleWidth: titleWidths.get(column.id) ?? 0,
+      justify: column.justify ?? 'flex-start',
+      grip: enableColumnDrag && column.draggable !== false,
+      sortable: isSortableColumn(column),
+      format: enableColumnFormatting && Boolean(column.key) && (type === 'date' || type === 'datetime' || type === 'time')
+    })]
+  })), [columns, titleWidths, dataTypeById, enableColumnDrag, enableColumnFormatting])
+
+  // The header's fit width is a floor for layout and manual resize; an explicit maxWidth still wins.
+  const sizedColumns = useMemo(() => columns.map(column => {
+    const fit = headerFits.get(column.id)?.compact ?? 0
+    const cap = Math.min(column.maxWidth ?? Infinity, maxColumnWidth)
+    const floor = Math.min(fit, cap)
+    return floor > (column.minWidth ?? 0) ? { ...column, minWidth: floor } : column
+  }), [columns, headerFits, maxColumnWidth])
+
+  const columnWidthsPx = useMemo(() => calculateWidths(sizedColumns, viewportWidth, storedLayout.widths, minColumnWidth, maxColumnWidth), [sizedColumns, viewportWidth, storedLayout, minColumnWidth, maxColumnWidth])
   const isColumnDragging = dragOverlay !== null && !isColumnDropSettling
   const isColumnResizing = resizeActive
 
@@ -845,20 +916,42 @@ export const Table: React.FC<TableProps> = ({
   }
 
   useLayoutEffect(() => {
-    if (!isColumnDropSettling || !landingRef.current) return
+    if (!isColumnDropSettling || landingRef.current === null) return
     const landing = landingRef.current
     const overlay = dragOverlayRef.current
     const target = headerRefs.current.get(landing.id)
-    if (!overlay || !target || shouldReduceMotion() || typeof overlay.animate !== 'function') { clearLanding(); return }
+    if (overlay === null || target === undefined || shouldReduceMotion() || typeof overlay.animate !== 'function') { clearLanding(); return }
+    // Destination = final slot of the dropped header, measured after the order commit.
+    // The source header is excluded from FLIP, so its rect is already the resting one.
     const rect = target.getBoundingClientRect()
+    const from = `translate3d(${landing.x}px,${landing.y}px,0) scale(1.025)`
+    const to = `translate3d(${rect.left}px,${rect.top}px,0) scale(1)`
+    const distance = Math.hypot(rect.left - landing.x, rect.top - landing.y)
+    // Distance-based duration keeps short and long drops at a similar perceived speed.
+    const duration = Math.round(clamp(160 + distance * 0.35, 180, 320))
+    const easing = 'cubic-bezier(.2,.8,.2,1)'
+    const crossFade = 0.78
     const animation = overlay.animate([
-      { transform: `translate3d(${landing.x}px,${landing.y}px,0) scale(1.025)`, opacity: 1 },
-      { transform: `translate3d(${rect.left}px,${rect.top}px,0) scale(1)`, opacity: 1, offset: 0.82 },
-      { transform: `translate3d(${rect.left}px,${rect.top}px,0) scale(1)`, opacity: 0 }
-    ], { duration: 230, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' })
+      { transform: from, width: `${overlay.offsetWidth}px`, height: `${overlay.offsetHeight}px`, opacity: 1, offset: 0 },
+      { transform: to, width: `${rect.width}px`, height: `${rect.height}px`, opacity: 1, offset: crossFade },
+      { transform: to, width: `${rect.width}px`, height: `${rect.height}px`, opacity: 0, offset: 1 }
+    ], { duration, easing, fill: 'forwards' })
+    // Cross-fade: the real header content appears exactly while the overlay fades on top of it,
+    // so there is never an empty slot nor duplicated content.
+    const contentAnimations = Array.from(target.children)
+      .filter((child): child is HTMLElement => child instanceof HTMLElement && typeof child.animate === 'function')
+      .map(child => child.animate(
+        [{ opacity: 0, offset: 0 }, { opacity: 0, offset: crossFade }, { opacity: 1, offset: 1 }],
+        { duration, easing: 'linear', fill: 'backwards' }
+      ))
     landingAnimationRef.current = animation
     animation.onfinish = () => { if (landingAnimationRef.current === animation) clearLanding() }
-    return () => { animation.onfinish = null; animation.cancel(); if (landingAnimationRef.current === animation) landingAnimationRef.current = null }
+    return (): void => {
+      animation.onfinish = null
+      animation.cancel()
+      contentAnimations.forEach(item => item.cancel())
+      if (landingAnimationRef.current === animation) landingAnimationRef.current = null
+    }
   }, [isColumnDropSettling])
 
   const paintResize = (widths: number[]) => {
@@ -1043,7 +1136,7 @@ export const Table: React.FC<TableProps> = ({
     if (isColumnDropSettling || landingRef.current !== null) clearLanding()
     setFormatMenu(null)
     // Only flag resizing once listeners are bound, otherwise the class could stay stuck.
-    if (bindGesture({ kind: 'resize', pointerId: event.pointerId, index, columns: [...columns], widths: [...columnWidthsPx], nextWidths: [...columnWidthsPx], startX: event.clientX, x: event.clientX, y: event.clientY, startScroll: scrollRef.current.scrollLeft, min: minColumnWidth, max: maxColumnWidth, cleanup: () => {} })) setResizeActive(true)
+    if (bindGesture({ kind: 'resize', pointerId: event.pointerId, index, columns: [...sizedColumns], widths: [...columnWidthsPx], nextWidths: [...columnWidthsPx], startX: event.clientX, x: event.clientX, y: event.clientY, startScroll: scrollRef.current.scrollLeft, min: minColumnWidth, max: maxColumnWidth, cleanup: () => {} })) setResizeActive(true)
   }
 
   /** Double click on a resizer: drop the pair's manual widths and return to the declared ones. */
@@ -1053,7 +1146,7 @@ export const Table: React.FC<TableProps> = ({
     if (!ids.some(id => storedLayout.widths.has(id))) return
     const overrides = new Map(storedLayout.widths)
     ids.forEach(id => overrides.delete(id))
-    const widths = calculateWidths(columns, viewportWidth, overrides, minColumnWidth, maxColumnWidth)
+    const widths = calculateWidths(sizedColumns, viewportWidth, overrides, minColumnWidth, maxColumnWidth)
     persist({ ...storedLayout, order: committedOrder, widths: overrides }, columns, widths)
     setAnnouncement(`Ancho de ${columns[index].name ?? ''} restablecido`)
   }
@@ -1197,15 +1290,6 @@ export const Table: React.FC<TableProps> = ({
   const serverPagination = pagination?.mode === 'server'
   const processed = useMemo(() => paginateRows(Array.isArray(data) ? data : EMPTY_DATA, pagination, comparator), [comparator, data, pagination])
 
-  /**
-   * El tipo se infiere sin almacenarlo en el estado, así cambia con nuevos
-   * datos aunque titles siga siendo el mismo array. Se calcula por id para que
-   * reordenar columnas (preview de arrastre) no vuelva a muestrear los datos.
-   */
-  const dataTypeById = useMemo(() => new Map(originalColumns.map(column => [
-    column.id,
-    autoDetectColumnTypes ? inferColumnDataType(column, data) : column.dataType ?? 'unknown'
-  ])), [autoDetectColumnTypes, data, originalColumns])
 
   const effectiveColumns = useMemo(() => {
     return columns.map((column, index) => ({
@@ -1474,8 +1558,8 @@ export const Table: React.FC<TableProps> = ({
         className={styles.formatMenu}
         style={{
           top: formatMenu.top,
-          left: formatMenu.left,
-          zIndex: 10000
+          left: formatMenu.left
+          // z-index comes from .formatMenu: it must stay above any AwesomeModal layer.
         }}
 
         onKeyDown={event => {
@@ -1598,13 +1682,10 @@ export const Table: React.FC<TableProps> = ({
                     item => item.id === column.id
                   )
 
-                  const sortable =
-                    Boolean(column.key) &&
-                    column.sortable !== false &&
-                    (
-                      column.arrow === true ||
-                      column.sortable === true
-                    )
+                  const sortable = isSortableColumn(column)
+                  const fit = headerFits.get(column.id)
+                  // Centered titles stay on the axis only when both control reserves fit.
+                  const headerFit = fit !== undefined && (columnWidthsPx[index] ?? 0) >= fit.mirror ? 'mirror' : 'compact'
 
                   const isDragSource = isColumnDragging && dragOverlay?.columnId === column.id
                   const isDropSettling = isColumnDropSettling && dragOverlay?.columnId === column.id
@@ -1657,6 +1738,7 @@ export const Table: React.FC<TableProps> = ({
                       data-col-index={index}
                       data-column-id={column.id}
                       data-justify={column.justify ?? 'flex-start'}
+                      data-header-fit={headerFit}
                       role='columnheader'
                       aria-colindex={index + 1}
                       aria-label={

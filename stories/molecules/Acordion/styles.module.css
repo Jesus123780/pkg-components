@@ -153,6 +153,25 @@
   overflow: hidden;
 }
 
+/* overflowVisible: deja de recortar cuando termina la apertura (listas desplegables dentro del panel). */
+.optionMenu[data-overflow='visible'][data-state='open'] > .menuContent > .menuInner {
+  animation: optionsRevealOverflow 0s var(--option-duration) both;
+}
+
+.optionMenu[data-overflow='visible'][data-state='open'][data-motion='false'] > .menuContent > .menuInner {
+  animation-delay: 0s;
+}
+
+@keyframes optionsRevealOverflow {
+  to { overflow: visible; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .optionMenu[data-overflow='visible'][data-state='open'] > .menuContent > .menuInner {
+    animation-delay: 0s;
+  }
+}
+
 .menuBody {
   display: flex;
   flex-direction: column;

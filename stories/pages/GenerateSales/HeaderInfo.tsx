@@ -7,6 +7,7 @@ import {
 } from '../../atoms'
 import { PercentBadge } from '../../molecules'
 import { getGlobalStyle, numberFormat } from '../../../utils'
+import { InlineValueSkeleton } from './components/skeletons'
 import styles from './styles.module.css'
 
 interface HeaderInfoProps {
@@ -23,6 +24,10 @@ interface HeaderInfoProps {
   /** Total number of line items currently in the cart. */
   productCount?: number
   handleOpenAside: () => void
+  /** El cliente elegido aún no llega: marcador en lugar de "Sin cliente". */
+  clientLoading?: boolean
+  /** El medio de pago elegido aún no se resuelve: marcador en lugar de "Sin seleccionar". */
+  paymentLoading?: boolean
 }
 
 export const HeaderInfo: React.FC<HeaderInfoProps> = ({
@@ -37,10 +42,12 @@ export const HeaderInfo: React.FC<HeaderInfoProps> = ({
   discountPercent = 0,
   discountAmount = 0,
   productCount = 0,
-  handleOpenAside = () => { }
+  handleOpenAside = () => { },
+  clientLoading = false,
+  paymentLoading = false
 }) => {
   const hasDiscount = discountPercent > 0 || discountAmount > 0
-  const missingPayment = payId.trim() === '' || payId === 'Sin seleccionar'
+  const missingPayment = !paymentLoading && (payId.trim() === '' || payId === 'Sin seleccionar')
   const resolvedClientName = (client?.clientName ?? '').trim()
   const resolvedPhone = (client?.clientNumber ?? '').trim()
 
@@ -66,7 +73,9 @@ export const HeaderInfo: React.FC<HeaderInfoProps> = ({
               <Text className={styles['header-info__client-name']} title={client?.clientName}>
                 {resolvedClientName !== ''
                   ? resolvedClientName
-                  : 'Sin cliente'
+                  : clientLoading
+                    ? <InlineValueSkeleton width={120} height={14} label='Cargando cliente…' />
+                    : 'Sin cliente'
                 }
               </Text>
 
@@ -117,14 +126,16 @@ export const HeaderInfo: React.FC<HeaderInfoProps> = ({
           type='button'
           className={styles['header-info__client-info_payment']}
           onClick={handleOpenAside}
-          aria-label={`Total ${String(totalProductPrice)}. Método de pago: ${missingPayment ? 'sin seleccionar' : payId}`}
+          aria-label={`Total ${String(totalProductPrice)}. Método de pago: ${paymentLoading ? 'cargando' : missingPayment ? 'sin seleccionar' : payId}`}
         >
           <span className={styles['header-info__total-label']}>Total</span>
           <span className={styles['header-info__total']}>{totalProductPrice}</span>
           <span
             className={`${styles['header-info__pay-chip']} ${missingPayment ? styles['header-info__pay-chip--missing'] : ''}`}
           >
-            {missingPayment ? 'Elegir método de pago' : payId}
+            {paymentLoading
+              ? <InlineValueSkeleton width={72} height={10} label='Cargando medio de pago…' />
+              : missingPayment ? 'Elegir método de pago' : payId}
           </span>
         </button>
       </Row>

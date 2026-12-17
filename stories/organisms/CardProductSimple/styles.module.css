@@ -1,184 +1,205 @@
-.card {
-    align-items: baseline;
-    background-color: var(--color-base-white);
-    border: 1px solid var(--color-neutral-gray);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
-    display: grid;
-    grid-gap: 10px;
-    grid-template:
-        "image" 157px
-        "info-price" auto
-        "info" auto;
-    /* Altura según contenido: filas auto, sin espacios en blanco entre bloques ni al final. */
-    align-content: start;
-    height: auto;
-    overflow: hidden;
-    padding: 0 0 0.75rem;
+.card_container_list_categories {
     position: relative;
-    text-decoration: none;
-    top: 0;
-    transition: 0.2s;
     width: 100%;
-    z-index: var(--z-index-30);
+    max-width: 300px;
+    min-width: 0;
+    font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
+}
+
+.card {
+    position: relative;
+    z-index: var(--z-index-30, 30);
+    width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid var(--color-neutral-gray, #e5e5e5);
+    border-radius: 16px;
+    background: var(--color-base-white, white);
+    color: var(--color-text-black, #282828);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 6%);
 }
 
 .free {
-    box-shadow: 0px 0px 7px 0px var(--color-feedback-success-dark);
+    border-color: var(--color-feedback-success-dark);
 }
 
-.dish-card__container-image,
-.dish-card__info {
-    cursor: pointer;
-    font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
-    font-size: 1rem;
-    list-style: none;
-    text-rendering: optimizeLegibility;
-    width: 100%;
-}
-
-.dish-card__container-image {
-    grid-area: image;
-    height: 100%;
+.media {
     position: relative;
-    border-radius: 4px 4px 0 0;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: var(--color-neutral-gray-white, #f5f5f5);
     overflow: hidden;
-    max-width: 300px;
-    min-height: auto;
 }
 
-.dish-card__info {
-    grid-area: info;
-    display: grid;
-    grid-template-rows: 1fr;
-    box-sizing: border-box;
-    min-width: 0;
-    padding: 0.625rem 1.25rem;
-    height: min-content;
-    line-height: 1.15;
-    margin: 0;
-}
-
-.price {
-    cursor: pointer;
-    font-size: 1rem;
-    line-height: 1.25rem;
-    font-weight: 400;
-    color: var(--color-campaigns-turquoise);
-}
-
-.price_discount {
+.media .image {
     display: block;
-    font-size: 0.75rem;
-    line-height: 1.2;
-    color: var(--color-text-gray-light);
-    text-decoration-line: line-through;
-    overflow-wrap: anywhere;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
 }
 
-/* Precio y porcentaje: bajan de línea en lugar de salirse de la tarjeta. */
-.price_row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 0.5rem;
-    min-width: 0;
-}
-
-.price {
-    overflow-wrap: anywhere;
-}
-
-.dish-card__description,
-.description,
-.overline_categories_list {
-    color: var(--color-text-gray-light);
-    cursor: pointer;
-    display: -webkit-box;
-    font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
-    margin: 0 0 0.625rem 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    text-rendering: optimizeLegibility;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-}
-
-.dish-card__description {
-    cursor: pointer;
-    display: -webkit-box;
-    font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
-    margin: 0 0 0.625rem 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    text-rendering: optimizeLegibility;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    font-size: 1.165rem;
-    line-height: 1.25rem;
-    word-break: break-word;
-    color: var(--color-neutral-black);
-}
-
-.description {
-    font-size: 0.875rem;
-    font-weight: lighter;
-    line-height: 1.25rem;
-    word-break: break-word;
-    color: var(--color-neutral-black);
-}
-
-.overlineFree {
-    background-color: var(--color-feedback-success-dark);
-    border-top-left-radius: 6px;
-    border-top-right-radius: 6px;
-    height: 100px;
-    left: 0;
-    margin: 0 auto;
+.imageAction {
     position: absolute;
-    right: 0;
-    top: 0;
-    transition: 0.2s ease;
-    width: 85%;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    background: transparent;
+    border: none;
 }
 
-.overlineFree>span {
-    color: var(--color-neutral-white);
-    position: absolute;
-    top: 10px;
-    left: 0;
-    right: 0;
-}
-
-.delete-button,
-.edit-button {
+.actions {
+    width: auto;
     position: absolute;
     top: 10px;
     right: 10px;
-    z-index: var(--z-index-10);
-    background-color: var(--color-neutral-white);
-    border: 1px solid var(--color-base-transparent);
-    border-radius: 50%;
-    padding: 0.3125rem;
-    height: 30px;
-    width: 30px;
-    cursor: pointer;
-    transition: 0.2s;
-}
-
-.delete-button {
-    z-index: var(--z-index-5);
-}
-
-/* quantity_container */
-
-.quantity_container {
     display: flex;
-    justify-content: flex-end;
+    gap: 8px;
+}
+
+.actions .delete-button,
+.actions .edit-button {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-base-white, white);
+    box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+}
+
+.media button:focus-visible {
+    outline: 2px solid var(--color-primary-red, #ea1d2c) !important;
+    outline-offset: -3px;
+}
+
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.body .name,
+.description,
+.overline_categories_list {
+    margin: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    text-align: left;
+}
+
+.body .name {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: inherit;
+}
+
+.description,
+.price_discount,
+.delivery,
+.overline_categories_list {
+    color: var(--color-neutral-gray-dark, #666);
+    font-size: .875rem;
+    line-height: 1.45;
+}
+
+.price_row,
+.footer,
+.delivery {
+    display: flex;
+    align-items: center;
+    gap: 6px 8px;
+}
+
+.price_row,
+.footer {
+    flex-wrap: wrap;
+    margin-top: 6px;
+}
+
+.price_row {
+    align-items: baseline;
+}
+
+.price_row .price,
+.price_row .price_discount {
+    white-space: nowrap;
+}
+
+.price {
+    color: inherit;
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.25;
+}
+
+.footer {
+    justify-content: space-between;
+    border-top: 1px solid var(--color-neutral-gray, #e5e5e5);
+    padding-top: 12px;
+}
+
+.delivery {
+    font-size: .8125rem;
+}
+
+.delivery svg {
+    flex-shrink: 0;
+}
+
+.price_row .discount {
+    width: auto;
+    margin: 0;
+}
+
+/* Selector de cantidad flotante sobre la esquina inferior derecha de la imagen:
+   no compite por ancho con el domicilio en tarjetas angostas. */
+.quantity_container {
+    width: auto;
     position: absolute;
-    top: 140px;
-    z-index: var(--z-index-50);
-    margin: auto;
-    justify-content: center;
+    right: 10px;
+    bottom: 10px;
+    z-index: 1;
+    white-space: nowrap;
+}
+
+.quantity_container > div {
+    left: 0;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+}
+
+.quantity_container button {
+    padding: 0;
+    min-width: 28px;
+}
+
+.quantity_container button:nth-child(2) {
+    width: auto;
+    flex-shrink: 0;
+}
+
+.quantity_container button:focus-visible {
+    outline: 2px solid var(--color-primary-red, #ea1d2c);
+    outline-offset: -2px;
+}
+
+.freePrice {
+    border: 0;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background-color: var(--color-feedback-success-dark, #16803c);
+    color: white;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
 }
 
 .card_container_list_categories:hover .overline_categories {
@@ -199,5 +220,3 @@
     width: 100%;
     z-index: var(--z-index--1);
 }
-
-.overline_categories_list {}

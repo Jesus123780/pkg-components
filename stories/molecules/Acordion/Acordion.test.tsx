@@ -23,6 +23,7 @@ describe('Options Component', () => {
   describe('Rendering', () => {
     it('renders with defaults', () => { renderOptions(); expect(trigger()).toBeInTheDocument() })
     it('renders a custom label', () => { renderOptions({ label: 'Inventario' }); expect(screen.getByText('Inventario')).toBeInTheDocument() })
+    it('renders rich label content inside the trigger', () => { renderOptions({ label: <span><strong>Título</strong><span>Detalle</span></span> }); expect(screen.getByRole('button', { name: 'Título Detalle' })).toBeInTheDocument() })
     it('renders a named icon', () => { renderOptions(); expect(screen.getByTestId('icon-IconBox')).toBeInTheDocument() })
     it('renders a React icon', () => { renderOptions({ icon: <span data-testid='custom-icon' /> }); expect(screen.getByTestId('custom-icon')).toBeInTheDocument() })
     it('omits the none icon', () => { renderOptions({ icon: 'none' }); expect(screen.queryByTestId('icon-none')).not.toBeInTheDocument() })

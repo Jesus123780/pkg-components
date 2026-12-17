@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
   type CSSProperties,
+  type ReactElement,
   type ReactNode
 } from 'react'
 import { flushSync } from 'react-dom'
@@ -36,6 +37,8 @@ export interface KanbanColumn<T extends KanbanItem> {
   description?: string | null
   color?: string
   backgroundColor?: string
+  /** Small icon of the column (shown in a pastel tile of its color). Defaults to the title's initial. */
+  icon?: ReactNode
   items: T[]
   totalCount?: number
   dropDisabled?: boolean
@@ -86,6 +89,11 @@ export interface KanbanDndProps<T extends KanbanItem> {
   canDrop?: (item: T, sourceColumnId: string, targetColumnId: string) => boolean
   /** 'bar' (default): handle in a bar above each card. 'item': the card renders `context.dragHandle`. */
   handlePlacement?: 'bar' | 'item'
+  /**
+   * Columns whose cards can be reordered inside the column (a same-column drop calls `onMove` with
+   * equal source and target ids). Absent: a same-column drop is ignored.
+   */
+  canReorder?: (column: KanbanColumn<T>) => boolean
   /** Enables reordering columns by their header handle. */
   onColumnMove?: (move: KanbanColumnMove) => void
   isColumnDragDisabled?: (column: KanbanColumn<T>) => boolean
@@ -93,11 +101,53 @@ export interface KanbanDndProps<T extends KanbanItem> {
   className?: string
   /** id of the horizontal scroll container (e.g. for HorizontalScrollWrapper's minimap). */
   scrollContainerId?: string
+  /**
+   * Optional regions of the board. Each column belongs to at most one group (columns left out
+   * are not rendered). `main` groups lay columns side by side and scroll horizontally (the first
+   * one holds `scrollContainerId` and column reordering: `onColumnMove` indexes count within it);
+   * `aside` groups are a fixed panel with stacked lanes. Cards still move between groups.
+   */
+  groups?: KanbanGroup[]
+}
+
+export interface KanbanGroup {
+  id: string
+  title: ReactNode
+  description?: ReactNode
+  /** Small marks next to the title (e.g. "Personalizable", "Automática"). */
+  badge?: ReactNode
+  headerActions?: ReactNode
+  columnIds: readonly string[]
+  placement?: 'main' | 'aside'
+  /** Rendered when the group has no columns. */
+  emptyState?: ReactNode
 }
 
 type ActiveDrag = { itemId: string, sourceColumnId: string } | null
 
 const COLUMNS_DROPPABLE = '__kanban_columns__'
+
+/** "EN CAMINO" → "En camino"; titles already in mixed case are kept as written. */
+const sentenceCase = (title: string): string =>
+  title === title.toUpperCase() ? title.charAt(0) + title.slice(1).toLocaleLowerCase('es') : title
+const initialOf = (title: string): string => title.trim().charAt(0).toLocaleUpperCase('es')
+
+const GripIcon = (): ReactElement => (
+  <svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true" focusable="false">
+    {[3, 8, 13].flatMap(y => [2.5, 7.5].map(x => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.4" fill="currentColor" />))}
+  </svg>
+)
+
+/** Empty lane: a light inbox glyph and one line, centered; no box competing with real cards. */
+const EmptyState = ({ label, over }: { label: string, over: boolean }): ReactElement => (
+  <div className={styles.empty} data-over={over}>
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M3 13.5 5.6 6.3A2 2 0 0 1 7.5 5h9a2 2 0 0 1 1.9 1.3L21 13.5" />
+      <path d="M3 13.5V18a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4.5h-5.2a1 1 0 0 0-.9.6l-.6 1.3a1 1 0 0 1-.9.6h-2.8a1 1 0 0 1-.9-.6l-.6-1.3a1 1 0 0 0-.9-.6Z" />
+    </svg>
+    <p>{label}</p>
+  </div>
+)
 
 /**
  * RBD 13.1.1 uses position:fixed during dragging.
@@ -110,6 +160,7 @@ export function KanbanDnd<T extends KanbanItem> ({
   columns,
   renderItem,
   onMove,
+  canReorder,
   disabled = false,
   isItemDragDisabled,
   canDrop,
@@ -118,7 +169,8 @@ export function KanbanDnd<T extends KanbanItem> ({
   isColumnDragDisabled,
   ariaLabel = 'Tablero Kanban',
   className = '',
-  scrollContainerId
+  scrollContainerId,
+  groups
 }: KanbanDndProps<T>) {
   const [ready, setReady] = useState(false)
   const [active, setActive] = useState<ActiveDrag>(null)
@@ -145,8 +197,10 @@ export function KanbanDnd<T extends KanbanItem> ({
   const handleBeforeCapture = useCallback((before: BeforeCapture) => {
     const sourceColumnId = columnOf(before.draggableId)
     if (!sourceColumnId) return
+    // Capture this card now: `accepts` runs in the flushSync render below, before onDragStart.
+    activeItemRef.current = findItem(before.draggableId) ?? null
     flushSync(() => setActive({ itemId: before.draggableId, sourceColumnId }))
-  }, [columnOf])
+  }, [columnOf, findItem])
 
   const handleDragStart = useCallback((start: DragStart) => {
     if (start.type !== 'kanban-card') return
@@ -158,13 +212,17 @@ export function KanbanDnd<T extends KanbanItem> ({
   const accepts = useCallback((columnId: string): boolean => {
     if (!active || !canDrop) return true
     if (columnId === active.sourceColumnId) return true
-    const item = activeItemRef.current ?? findItem(active.itemId)
+    // Never trust a card held from an earlier drag: it carries its old column.
+    const held = activeItemRef.current
+    const item = held?.id === active.itemId ? held : findItem(active.itemId)
 
     return item ? canDrop(item, active.sourceColumnId, columnId) : true
   }, [active, canDrop, findItem])
 
   const handleDragEnd = useCallback((result: DropResult) => {
     setActive(null)
+    const held = activeItemRef.current
+    activeItemRef.current = null
     const { source, destination, draggableId, type } = result
     if (!destination || disabled) return
 
@@ -174,15 +232,15 @@ export function KanbanDnd<T extends KanbanItem> ({
       }
       return
     }
-    if (source.droppableId === destination.droppableId) return
-
+    const sameColumn = source.droppableId === destination.droppableId
     const sourceColumn = columns.find(column => column.id === source.droppableId)
     const targetColumn = columns.find(column => column.id === destination.droppableId)
     if (!sourceColumn || !targetColumn || targetColumn.dropDisabled) return
+    if (sameColumn && (source.index === destination.index || !canReorder?.(sourceColumn))) return
 
-    const item = sourceColumn.items[source.index] ?? activeItemRef.current
+    const item = sourceColumn.items[source.index] ?? held
     if (!item || item.id !== draggableId || isItemDragDisabled?.(item)) return
-    if (canDrop && !canDrop(item, sourceColumn.id, targetColumn.id)) return
+    if (!sameColumn && canDrop && !canDrop(item, sourceColumn.id, targetColumn.id)) return
 
     onMove({
       itemId: draggableId,
@@ -191,7 +249,7 @@ export function KanbanDnd<T extends KanbanItem> ({
       sourceIndex: source.index,
       targetIndex: destination.index
     })
-  }, [canDrop, columns, disabled, isItemDragDisabled, onColumnMove, onMove])
+  }, [canDrop, canReorder, columns, disabled, isItemDragDisabled, onColumnMove, onMove])
 
   const renderHandle = (item: T | undefined, provided: DraggableProvided) => (
     <div
@@ -255,14 +313,20 @@ export function KanbanDnd<T extends KanbanItem> ({
                 aria-label={`Reordenar columna ${column.title}`}
                 title="Arrastra para reordenar la columna"
               >
-                <span aria-hidden="true">⋮⋮</span>
+                <GripIcon />
               </span>
               )
-            : <span className={styles.indicator} aria-hidden="true" />}
+            : null}
+          {/* The only colored element of the column: its identity, not a decoration of the whole lane. */}
+          <span className={styles.stageIcon} aria-hidden="true">{column.icon ?? initialOf(column.title)}</span>
           <div className={styles.heading}>
-            <Text as='h2' title={column.title}>{column.title}</Text>
+            <div className={styles.titleRow}>
+              <Text as='h2' title={column.title}>{sentenceCase(column.title)}</Text>
+              <span className={styles.count} aria-label={`${count} elementos`}>{count}</span>
+            </div>
             {column.badge != null && <div className={styles.badge}>{column.badge}</div>}
           </div>
+          {column.headerActions}
           {column.description && (
             <span
               className={styles.info}
@@ -276,8 +340,6 @@ export function KanbanDnd<T extends KanbanItem> ({
               <span id={descriptionId} className={styles.infoPopover}>{column.description}</span>
             </span>
           )}
-          <Text className={styles.count} aria-label={`${count} elementos`} customSize='var(--font-size-sm, 0.75rem)' weight={700}>{count}</Text>
-          {column.headerActions}
         </header>
 
         {ready ? (
@@ -309,9 +371,7 @@ export function KanbanDnd<T extends KanbanItem> ({
                 data-drop={dropState}
               >
                 {column.items.length === 0 && (
-                  <Text as='p' className={styles.empty} data-over={snapshot.isDraggingOver} customSize='var(--font-size-sm, 0.75rem)' customColor='var(--color-text-gray-light, #666)' align='center'>
-                    {column.emptyLabel || 'Sin elementos'}
-                  </Text>
+                  <EmptyState label={column.emptyLabel || 'Sin elementos'} over={snapshot.isDraggingOver} />
                 )}
                 {column.items.map((item, index) => (
                   <Draggable
@@ -336,7 +396,7 @@ export function KanbanDnd<T extends KanbanItem> ({
                   {renderItem(item, { dragging: false, isDropAnimating: false })}
                 </div>
               ))
-              : <Text as='p' className={styles.empty} customSize='var(--font-size-sm, 0.75rem)' customColor='var(--color-text-gray-light, #666)' align='center'>{column.emptyLabel || 'Sin elementos'}</Text>}
+              : <EmptyState label={column.emptyLabel || 'Sin elementos'} over={false} />}
           </div>
         )}
         {column.footer != null && <footer className={styles.footer}>{column.footer}</footer>}
@@ -360,7 +420,8 @@ export function KanbanDnd<T extends KanbanItem> ({
     }
   }
 
-  const board = onColumnMove && ready
+  /** One row of columns; the reorderable row hosts the column droppable (only one per board). */
+  const renderRow = (rowColumns: Array<KanbanColumn<T>>, reorderable: boolean, rowClassName: string): ReactNode => onColumnMove != null && ready && reorderable
     ? (
       <Droppable
         droppableId={COLUMNS_DROPPABLE}
@@ -371,8 +432,8 @@ export function KanbanDnd<T extends KanbanItem> ({
         ignoreContainerClipping={false}
       >
         {provided => (
-          <div ref={provided.innerRef} {...provided.droppableProps} className={styles.columns}>
-            {columns.map((column, index) => (
+          <div ref={provided.innerRef} {...provided.droppableProps} className={rowClassName}>
+            {rowColumns.map((column, index) => (
               <Draggable
                 key={column.id}
                 draggableId={column.id}
@@ -380,7 +441,7 @@ export function KanbanDnd<T extends KanbanItem> ({
                 isDragDisabled={Boolean(disabled || isColumnDragDisabled?.(column))}
               >
                 {(providedColumn, snapshotColumn) => {
-                  const canDrag = !(disabled || isColumnDragDisabled?.(column))
+                  const canDrag = !(disabled || isColumnDragDisabled?.(column) === true)
                   return (
                     <section
                       ref={providedColumn.innerRef}
@@ -401,8 +462,8 @@ export function KanbanDnd<T extends KanbanItem> ({
       </Droppable>
       )
     : (
-      <div className={styles.columns}>
-        {columns.map(column => (
+      <div className={rowClassName}>
+        {rowColumns.map(column => (
           <section key={column.id} {...sectionProps(column)}>
             {renderColumn(column)}
           </section>
@@ -410,27 +471,75 @@ export function KanbanDnd<T extends KanbanItem> ({
       </div>
       )
 
+  const byColumnId = new Map(columns.map(column => [column.id, column]))
+  const firstMain = groups?.find(group => (group.placement ?? 'main') === 'main')?.id
+  // Two tracks only when both regions exist; otherwise one track (no empty column, no stretched aside).
+  const groupsLayout = firstMain != null && groups?.some(group => group.placement === 'aside') === true ? 'split' : 'single'
+  const board = groups != null
+    ? (
+      <div className={styles.groups} data-layout={groupsLayout}>
+        {groups.map(group => {
+          const placement = group.placement ?? 'main'
+          const groupColumns = group.columnIds.map(id => byColumnId.get(id)).filter((column): column is KanbanColumn<T> => column != null)
+          const titleId = `${descriptionPrefix}-group-${group.id}`
+          const isFirstMain = group.id === firstMain
+          return (
+            <div key={group.id} className={styles.group} data-placement={placement} role="group" aria-labelledby={titleId}>
+              <header className={styles.groupHeader}>
+                <div className={styles.groupHeading}>
+                  <div className={styles.groupTitleRow}>
+                    <h2 id={titleId} className={styles.groupTitle}>{group.title}</h2>
+                    {group.badge}
+                  </div>
+                  {group.description != null && <p className={styles.groupDescription}>{group.description}</p>}
+                </div>
+                {group.headerActions}
+              </header>
+              {groupColumns.length === 0
+                ? <div className={styles.groupEmpty}>{group.emptyState}</div>
+                : placement === 'main'
+                  ? (
+                    <div
+                      id={isFirstMain ? scrollContainerId : undefined}
+                      className={styles.groupScroll}
+                      // Focusable so keyboard users can scroll this region horizontally.
+                      tabIndex={0}
+                      role="region"
+                      // Generic name: the enclosing group already carries the title (avoids announcing it twice).
+                      aria-label="Desplazar columnas"
+                    >
+                      {renderRow(groupColumns, isFirstMain, styles.columns)}
+                    </div>
+                    )
+                  : renderRow(groupColumns, false, styles.stack)}
+            </div>
+          )
+        })}
+      </div>
+      )
+    : renderRow(columns, true, styles.columns)
+
   return (
     <div
-      id={scrollContainerId}
+      id={groups != null ? undefined : scrollContainerId}
       className={`${styles.board} ${className}`.trim()}
+      data-grouped={groups != null}
       role="region"
       aria-label={ariaLabel}
-      // Focusable so keyboard users can scroll the board horizontally.
-      tabIndex={0}
+      // Focusable so keyboard users can scroll the board horizontally (grouped: each main group scrolls).
+      tabIndex={groups != null ? undefined : 0}
       data-dragging={active != null}
     >
-      {ready
-        ? (
-          <DragDropContext
-            onBeforeCapture={handleBeforeCapture}
-            onDragStart={handleDragStart}
-            onDragEnd={handleDragEnd}
-          >
-            {board}
-          </DragDropContext>
-          )
-        : board}
+      {/* Always mounted (droppables stay gated by `ready`): swapping it in on mount would remount
+          the board, and a grouped board's scroll node (`scrollContainerId`) would be replaced under
+          consumers that already resolved it (e.g. HorizontalScrollWrapper's minimap). */}
+      <DragDropContext
+        onBeforeCapture={handleBeforeCapture}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+      >
+        {board}
+      </DragDropContext>
     </div>
   )
 }

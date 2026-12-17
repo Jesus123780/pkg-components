@@ -3,61 +3,40 @@ import { CardProductSimple } from './index'
 
 const meta: Meta<typeof CardProductSimple> = {
   component: CardProductSimple,
-  title: 'organisms/CardProductSimple'
+  title: 'organisms/CardProductSimple',
+  parameters: { layout: 'centered' },
+  decorators: [
+    Story => <div style={{ maxWidth: 300, margin: 'auto' }}><Story /></div>
+  ]
 }
 export default meta
 type Story = StoryObj<typeof CardProductSimple>
 
 const productProps = {
-  ProDescription: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nullam auctor, nunc nec, consectetur adipiscing elit. Nullam auctor, nunc nec',
-  ProDescuento: 2000,
-  ProImage: 'https://via.placeholder.com/250',
-  ProPrice: 1500.01,
-  pName: 'Potato and chips, 1kg',
-  fId: null,
-  pId: null,
-  cId: null,
-  colorId: null,
-  ctId: null,
-  dId: null,
-  editing: false,
-  edit: false,
-  ProAssurance: null,
-  ProDelivery: 0,
-  ProHeight: null,
-  ProOutstanding: 0,
-  ProProtegido: null,
-  ProQuantity: 0,
-  ProStar: 0,
-  ProUniDisponibles: null,
-  ProVoltaje: null,
-  ProWeight: undefined,
-  pDatCre: '',
-  pDatMod: '',
-  pState: 1,
-  sTateLogistic: 0,
-  sizeId: null,
-  ValueDelivery: 5000,
-  area: null,
-  comment: false,
-  dataExtra: [],
-  dataOptional: [],
-  feat: null,
-  getOneTags: null,
-  onClick: () => {},
-  render: true,
-  __typename: 'ProductFood'
+  accept: ['image/*'],
+  ProDescription: 'Carne a la parrilla, queso, tocineta y vegetales frescos en pan brioche.',
+  ProDescuento: 24000,
+  ProImage: 'card-burger.webp',
+  ProPrice: 18000,
+  pName: 'Hamburguesa de la casa',
+  ValueDelivery: 5000
 }
+
 export const CardProductSimplePrimary: Story = {
   args: {
     ...productProps
-
   }
 }
 
 export const CardProductSimpleSecondary: Story = {
   args: {
-    ...productProps
+    ...productProps,
+    pName: 'Brahma Duplo Malte',
+    ProDescription: 'Cerveza en lata de 350 ml.',
+    ProImage: 'mini-card-product.avif',
+    ProPrice: 5000,
+    ProDescuento: 0,
+    ValueDelivery: 0
   }
 }
 

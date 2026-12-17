@@ -267,6 +267,28 @@
 }
 
 /* =========================================================
+   LABEL / ICON ONLY
+   ========================================================= */
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* Solo iconos (showLabels=false): botones cuadrados; el nombre accesible va en aria-label. */
+.iconOnly {
+  --ls-horizontal-padding: 3px;
+}
+
+.iconOnly .button {
+  flex: 0 0 auto;
+  min-width: 0;
+  width: calc(var(--ls-height) - (var(--ls-horizontal-padding) * 2));
+  padding: 0;
+}
+
+/* =========================================================
    RESPONSIVE
    ========================================================= */
 
@@ -284,6 +306,15 @@
   .button {
     min-width: 0;
     flex: 1 1 0;
+  }
+
+  .iconOnly {
+    width: fit-content;
+    margin-bottom: 0;
+  }
+
+  .iconOnly .button {
+    flex: 0 0 auto;
   }
 }
 

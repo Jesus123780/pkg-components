@@ -312,17 +312,16 @@ export const Pagination: FC<PaginationProps> = ({
               step={1}
             />
 
-            {pageNumber.length > 0 && (
-              <Button
-                type='button'
-                primary
-                onClick={handleGoToPage}
-                className={styles.goButton}
-                aria-label='Ir a la página indicada'
-              >
-                Ir
-              </Button>
-            )}
+            <Button
+              type='button'
+              primary
+              disabled={pageNumber.length === 0}
+              onClick={handleGoToPage}
+              className={styles.goButton}
+              aria-label='Ir a la página indicada'
+            >
+              Ir
+            </Button>
           </div>
 
           {inputError && (
