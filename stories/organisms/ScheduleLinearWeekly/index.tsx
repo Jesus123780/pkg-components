@@ -1,4 +1,3 @@
-
 'use client'
 
 import React, { useEffect, useState } from 'react'
@@ -226,7 +225,7 @@ const WeeklyTimeline: React.FC<{
 
               return (
                 <div
-                  aria-label={`${day.label}. ${segments.length ? 'Con horario' : 'Cerrado'}`}
+                  aria-label={`${day.label}. ${(segments.length > 0) ? 'Con horario' : 'Cerrado'}`}
                   className={`${styles.dayTrack} ${
                     isToday ? styles.dayTrackToday : ''
                   }`}

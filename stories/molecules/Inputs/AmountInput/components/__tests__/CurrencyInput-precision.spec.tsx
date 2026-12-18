@@ -24,7 +24,7 @@ describe('<AmountInput formatValueOnBlur/> decimalScale', () => {
     expect(onValueChangeSpy).toHaveBeenCalledWith(1.5, undefined, {
       float: 1.5,
       formatted: '£1.50000',
-      value: '1.50000',
+      value: '1.50000'
     })
 
     expect(screen.getByRole('textbox')).toHaveValue('£1.50000')
@@ -49,7 +49,7 @@ describe('<AmountInput formatValueOnBlur/> decimalScale', () => {
     expect(onValueChangeSpy).toHaveBeenCalledWith(1, undefined, {
       float: 1,
       formatted: '£1.00',
-      value: '1.00',
+      value: '1.00'
     })
 
     expect(screen.getByRole('textbox')).toHaveValue('£1.00')

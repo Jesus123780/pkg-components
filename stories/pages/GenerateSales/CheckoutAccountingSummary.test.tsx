@@ -9,8 +9,18 @@ import type { CashCheckoutView } from './CashPaymentFields'
 import { CheckoutAccountingSummary } from './CheckoutAccountingSummary'
 
 const checkout: CashCheckoutView = {
-  kind: 'non-cash', receivedText: '', subtotal: 25000, delivery: 0, total: 25000, received: null,
-  change: 0, missing: 0, canSubmit: true, message: '', hasItems: true, amountsValid: true
+  kind: 'non-cash',
+  receivedText: '',
+  subtotal: 25000,
+  delivery: 0,
+  total: 25000,
+  received: null,
+  change: 0,
+  missing: 0,
+  canSubmit: true,
+  message: '',
+  hasItems: true,
+  amountsValid: true
 }
 const tax = { label: 'impuestos', amount: 2700, included: true }
 const rateRows = (): Array<string | null> => Array.from(document.querySelectorAll('[data-tax="rate"]')).map(row => row.textContent)

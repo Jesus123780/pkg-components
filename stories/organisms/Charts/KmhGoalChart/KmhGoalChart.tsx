@@ -96,8 +96,12 @@ const ProgressLayer = memo(function ProgressLayer ({
   showProgressIndicator, indicatorRadius, indicatorColor
 }: ProgressLayerProps) {
   const visualPercentage = useAnimatedProgress(percentage, {
-    animated, animateOnMount, duration: animationDuration,
-    delay: animationDelay, easing: animationEasing, onComplete: onAnimationComplete
+    animated,
+    animateOnMount,
+    duration: animationDuration,
+    delay: animationDelay,
+    easing: animationEasing,
+    onComplete: onAnimationComplete
   })
   const progressPath = customProgressDash
     ? describeArcSweep(cx, cy, resolvedRadius, arcStart, signedSweep * clamp(visualPercentage, 0, 100) / 100)

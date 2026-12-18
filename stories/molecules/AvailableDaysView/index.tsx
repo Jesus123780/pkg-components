@@ -1,4 +1,3 @@
-
 'use client'
 
 import React from 'react'
@@ -177,11 +176,13 @@ export const AvailableDaysView: React.FC<AvailableDaysViewProps> = ({
                   </Text>
                 </span>
 
-                {isToday ? (
+                {isToday
+                  ? (
                   <span className={styles.todayBadge}>
                     Hoy
                   </span>
-                ) : null}
+                    )
+                  : null}
               </Row>
 
               <Column className={styles.rangeList}>

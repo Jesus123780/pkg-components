@@ -9,7 +9,7 @@ beforeAll(() => { setNumberLocale('en-US') })
 afterAll(() => { setNumberLocale('es-CO') })
 
 jest.mock('../utils/getLocaleConfig', () => ({
-  getLocaleConfig: jest.fn().mockReturnValue({ groupSeparator: ',', decimalSeparator: '.' }),
+  getLocaleConfig: jest.fn().mockReturnValue({ groupSeparator: ',', decimalSeparator: '.' })
 }))
 
 describe('<AmountInput/> no locale', () => {

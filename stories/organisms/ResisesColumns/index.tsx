@@ -74,9 +74,11 @@ const getInitialDividerPos = (
   })
 
   const total = values.reduce((sum, value) => sum + value, 0)
-  if (!total) return Object.fromEntries(
-    values.map((_, index) => [getColumnKey(index), equalPosition])
-  )
+  if (!total) {
+    return Object.fromEntries(
+      values.map((_, index) => [getColumnKey(index), equalPosition])
+    )
+  }
 
   return Object.fromEntries(
     values.map((value, index) => [

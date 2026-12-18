@@ -4,8 +4,16 @@ import React from 'react'
 import { describeFinancialActivity, type FinancialActivityEntry, FinancialActivityList } from './index'
 
 const base: FinancialActivityEntry = {
-  id: 'refund:r1:COMPLETED', kind: 'REFUND_COMPLETED', scope: 'TOTAL', cancellation: false, saleReference: 'T-12755564',
-  amountMinor: '100000', methodName: 'Efectivo', occurredAt: '2026-11-29T08:49:35.042Z', actorName: 'Ana', reason: 'Error en caja'
+  id: 'refund:r1:COMPLETED',
+  kind: 'REFUND_COMPLETED',
+  scope: 'TOTAL',
+  cancellation: false,
+  saleReference: 'T-12755564',
+  amountMinor: '100000',
+  methodName: 'Efectivo',
+  occurredAt: '2026-11-29T08:49:35.042Z',
+  actorName: 'Ana',
+  reason: 'Error en caja'
 }
 
 describe('FinancialActivityList', () => {

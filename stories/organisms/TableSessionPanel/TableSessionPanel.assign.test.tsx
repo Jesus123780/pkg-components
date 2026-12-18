@@ -11,13 +11,31 @@ const props = (overrides: Partial<TableSessionPanelProps> = {}): TableSessionPan
   onClose: jest.fn(),
   table: { tableId: 't1', tableName: 'Mesa 1', tableState: 1, status: 'OCCUPIED', session: null },
   session: {
-    sessionId: 's1', status: 'OPEN', guests: 2, version: 1, openedAt: '2026-11-30T10:00:00.000Z', openedBy: 'u1', assignedTo: 'u1',
-    orderCount: 0, itemCount: 0, consumedTotal: '0', paidTotal: '0', pendingTotal: '0', items: []
+    sessionId: 's1',
+    status: 'OPEN',
+    guests: 2,
+    version: 1,
+    openedAt: '2026-11-30T10:00:00.000Z',
+    openedBy: 'u1',
+    assignedTo: 'u1',
+    orderCount: 0,
+    itemCount: 0,
+    consumedTotal: '0',
+    paidTotal: '0',
+    pendingTotal: '0',
+    items: []
   },
   freeTables: [],
   can: { open: true, update: true, cancel: true, approve: false, charge: true },
-  onOpenSession: jest.fn(), onAddProducts: jest.fn(), onRequestBill: jest.fn(), onReopen: jest.fn(), onCharge: jest.fn(),
-  onTransfer: jest.fn(), onCancel: jest.fn(), onVoidItem: jest.fn(), onUpdateGuests: jest.fn(),
+  onOpenSession: jest.fn(),
+  onAddProducts: jest.fn(),
+  onRequestBill: jest.fn(),
+  onReopen: jest.fn(),
+  onCharge: jest.fn(),
+  onTransfer: jest.fn(),
+  onCancel: jest.fn(),
+  onVoidItem: jest.fn(),
+  onUpdateGuests: jest.fn(),
   assignees: [{ userId: 'u1', name: 'Ana' }, { userId: 'u2', name: 'Beto' }],
   onAssign: jest.fn(),
   ...overrides
@@ -32,7 +50,7 @@ describe('TableSessionPanel — asignar responsable', () => {
     const select = screen.getByLabelText('Nuevo responsable')
     expect(Array.from((select as HTMLSelectElement).options).map(option => option.value)).toEqual(['', 'u2'])
     fireEvent.change(select, { target: { value: 'u2' } })
-    fireEvent.click(screen.getAllByRole('button', { name: 'Asignar' }).at(-1) as HTMLElement)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Asignar' }).at(-1)!)
     expect(p.onAssign).toHaveBeenCalledWith('u2')
   })
 

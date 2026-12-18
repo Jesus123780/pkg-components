@@ -1,4 +1,3 @@
-
 'use client'
 
 import React from 'react'
@@ -19,7 +18,7 @@ interface ProductAvailabilityProviderProps {
 }
 
 export const ProductAvailabilityProvider: React.FC<
-  ProductAvailabilityProviderProps
+ProductAvailabilityProviderProps
 > = ({ children }) => {
   const [activeAvailabilityId, setActiveAvailabilityId] =
     React.useState<string | null>(null)

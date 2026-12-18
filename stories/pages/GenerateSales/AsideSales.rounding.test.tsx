@@ -43,8 +43,18 @@ const rounding = (active: boolean): CashRoundingView => ({
   clear: jest.fn()
 })
 const checkout = {
-  kind: 'cash' as const, receivedText: '', subtotal: 881.02, delivery: 0, total: 881.02, received: null, change: 0, missing: 0,
-  canSubmit: false, message: 'El total $881,02 no se puede pagar exacto en efectivo', hasItems: true, amountsValid: true
+  kind: 'cash' as const,
+  receivedText: '',
+  subtotal: 881.02,
+  delivery: 0,
+  total: 881.02,
+  received: null,
+  change: 0,
+  missing: 0,
+  canSubmit: false,
+  message: 'El total $881,02 no se puede pagar exacto en efectivo',
+  hasItems: true,
+  amountsValid: true
 }
 const mount = (view: CashRoundingView): ReturnType<typeof render> => render(
   <AsideSales {...({ openAside: true, cashCheckout: checkout, cashRounding: view, onCashReceivedChange: jest.fn(), values: {}, paymentMethods: [] } as unknown as React.ComponentProps<typeof AsideSales>)} />

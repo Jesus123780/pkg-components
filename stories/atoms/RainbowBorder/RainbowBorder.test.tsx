@@ -3,7 +3,7 @@ import { act, createEvent, fireEvent, render, screen } from '@testing-library/re
 import { planSparkles, RainbowBorder, type RainbowBorderOptions } from './index'
 import { SPARKLE_PALETTE } from './sparkles'
 
-const box = (): HTMLElement => screen.getByText('contenido').closest('[data-rainbow]') as HTMLElement
+const box = (): HTMLElement => screen.getByText('contenido').closest('[data-rainbow]')!
 const view = (options: RainbowBorderOptions): { rerender: (next: RainbowBorderOptions) => void } => {
   const result = render(<RainbowBorder {...options}><span>contenido</span></RainbowBorder>)
   return { rerender: next => { result.rerender(<RainbowBorder {...next}><span>contenido</span></RainbowBorder>) } }
@@ -109,7 +109,7 @@ describe('RainbowBorder · destellos', () => {
   it('éxito: una sola ráfaga del tamaño pedido, en una capa aparte que no captura clics', () => {
     view({ active: true, variant: 'success', trigger: 1, sparkles: true, sparkleCount: 8 })
     expect(particles()).toHaveLength(8)
-    const layer = particles()[0].parentElement as HTMLElement
+    const layer = particles()[0].parentElement!
     expect(layer.parentElement).toBe(document.body)
     expect(layer).toHaveAttribute('aria-hidden', 'true')
     expect(layer.style.left).toBe('100px')

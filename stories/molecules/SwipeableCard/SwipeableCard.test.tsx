@@ -319,7 +319,7 @@ describe('SwipeableCard • accesibilidad y composición', () => {
   })
 
   it('el padre puede controlar el panel abierto', () => {
-    function Controlled() {
+    function Controlled () {
       const [side, setSide] = useState<SwipeSide | null>(null)
       return (
         <>
@@ -336,7 +336,6 @@ describe('SwipeableCard • accesibilidad y composición', () => {
     fireEvent.keyDown(screen.getByTestId('card'), { key: 'Escape' })
     expect(screen.getByTestId('card').getAttribute('data-state')).toBe('closed')
   })
-
 
   it('permite deshabilitar el full swipe conservando la apertura', () => {
     const onDelete = jest.fn()

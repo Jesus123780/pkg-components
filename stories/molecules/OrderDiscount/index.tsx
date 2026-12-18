@@ -10,7 +10,7 @@ import { numberFormat } from '../../../utils'
 import { getCurrencySymbol } from '../../../utils/numberLocale'
 
 export type { DiscountType } from './discount-state'
-export interface OrderDiscountChange { type: DiscountType; value: number }
+export interface OrderDiscountChange { type: DiscountType, value: number }
 export interface OrderDiscountProps {
   onChange?: (payload: OrderDiscountChange) => void
   discountType?: DiscountType

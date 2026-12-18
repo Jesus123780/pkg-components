@@ -1,4 +1,3 @@
-
 'use client'
 
 import React, {
@@ -19,7 +18,7 @@ export interface FloatingScanButtonsProps {
 }
 
 export const FloatingScanButtons: React.FC<
-  FloatingScanButtonsProps
+FloatingScanButtonsProps
 > = ({
   onOpenQRModal,
   onOpenBarcodeModal,

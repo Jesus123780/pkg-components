@@ -496,19 +496,19 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
   const preferredVisibleCountries = searchQuery
     ? []
     : filteredCountries.filter((country) =>
-        preferredCountries.some(
-          (code) => code.toUpperCase() === country.code.toUpperCase()
-        )
+      preferredCountries.some(
+        (code) => code.toUpperCase() === country.code.toUpperCase()
       )
+    )
 
   const otherVisibleCountries = searchQuery
     ? filteredCountries
     : filteredCountries.filter(
-        (country) =>
-          !preferredCountries.some(
-            (code) => code.toUpperCase() === country.code.toUpperCase()
-          )
-      )
+      (country) =>
+        !preferredCountries.some(
+          (code) => code.toUpperCase() === country.code.toUpperCase()
+        )
+    )
 
   const renderCountryOption = (country: PhoneCountry) => (
     <button

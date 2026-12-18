@@ -130,7 +130,9 @@
     "semantic-release": "semantic-release --branches main",
     "test": "jest --config jest.config.ts",
     "test:generate-output": "jest --json --outputFile=.jest-test-results.json",
-    "update:version": "node increment-version.js && git add ."
+    "update:version": "node increment-version.js && git add .",
+    "check:eslint:ratchet": "node scripts/eslint-ratchet.cjs",
+    "lint:baseline": "node scripts/eslint-ratchet.cjs --update"
   },
-  "version": "2.4.66"
+  "version": "2.4.67"
 }

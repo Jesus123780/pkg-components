@@ -1290,7 +1290,6 @@ export const Table: React.FC<TableProps> = ({
   const serverPagination = pagination?.mode === 'server'
   const processed = useMemo(() => paginateRows(Array.isArray(data) ? data : EMPTY_DATA, pagination, comparator), [comparator, data, pagination])
 
-
   const effectiveColumns = useMemo(() => {
     return columns.map((column, index) => ({
       ...column,

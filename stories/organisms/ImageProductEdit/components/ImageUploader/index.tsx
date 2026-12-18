@@ -145,7 +145,7 @@ export const ImageUploader: React.FC<IImageUploaderProps> = ({
                 className={styles.preview}
               />
             </div>
-          )
+            )
           : (
             <div className={styles.placeholder}>
               <img
@@ -171,7 +171,7 @@ export const ImageUploader: React.FC<IImageUploaderProps> = ({
                 </Text>
               </div>
             </div>
-          )}
+            )}
 
         <div className={styles.actions}>
           {showPreviewImage && (
@@ -197,7 +197,7 @@ export const ImageUploader: React.FC<IImageUploaderProps> = ({
               >
                 Eliminar imagen
               </Button>
-            )
+              )
             : (
               <Button
                 primary={true}
@@ -207,7 +207,7 @@ export const ImageUploader: React.FC<IImageUploaderProps> = ({
               >
                 Seleccionar imagen
               </Button>
-            )}
+              )}
         </div>
 
         <input
@@ -249,7 +249,7 @@ export const ImageUploader: React.FC<IImageUploaderProps> = ({
             <Text as='p'>
               {formattedList} · máx. 20 MB · mín. 300x275
             </Text>
-          )
+            )
           : (
             <>
               <Text as='p'>
@@ -285,7 +285,7 @@ export const ImageUploader: React.FC<IImageUploaderProps> = ({
                 {' '}300x275
               </Text>
             </>
-          )}
+            )}
 
         {Boolean(error) && (
           <Text

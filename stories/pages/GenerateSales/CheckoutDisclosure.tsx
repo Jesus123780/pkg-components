@@ -15,7 +15,7 @@ interface CheckoutDisclosureProps {
 }
 
 /** Keep drafts mounted; preserve manual disclosure choices. */
-export function CheckoutDisclosure({
+export function CheckoutDisclosure ({
   title,
   summary,
   required = false,

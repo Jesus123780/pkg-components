@@ -1077,7 +1077,8 @@ ProductsViewProps
               </TableCell>,
 
               // Stock
-              ...(showStockColumn ? [
+              ...(showStockColumn
+                ? [
               <TableCell
                 key='stock'
                 row={rowIndex}
@@ -1092,9 +1093,11 @@ ProductsViewProps
                     : 'No aplica'}
                 </Text>
               </TableCell>
-              ] : []),
+                  ]
+                : []),
               // Fecha
-              ...(showCreatedColumn ? [
+              ...(showCreatedColumn
+                ? [
               <TableCell
                 key='createdAt'
                 row={rowIndex}
@@ -1106,7 +1109,8 @@ ProductsViewProps
                   }
                 </Text>
               </TableCell>
-              ] : []),
+                  ]
+                : []),
               // Acciones
               <TableCell
                 key='actions'

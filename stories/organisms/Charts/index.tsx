@@ -90,7 +90,7 @@ const hbcNormalizePoints = (input?: ChartData): HbcPoint[] => {
 
   return series.map((raw, index) => {
     const label = typeof labels?.[index] === 'string'
-      ? (labels[index] as string)
+      ? (labels[index])
       : `${index + 1}`
 
     return {

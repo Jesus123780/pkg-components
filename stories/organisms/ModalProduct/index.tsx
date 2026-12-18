@@ -24,6 +24,7 @@ import {
 } from './styled'
 import { describeListRule, toListRule } from '../OptionalExtraProducts/selectionRule'
 import styles from './ModalProduct.module.css'
+import { getGlobalStyle } from '../../../helpers'
 
 /** URL of a complement's image (served by the app at /api/images), or null. */
 const extraImageSrc = (extra: unknown): string | null => {
@@ -32,7 +33,6 @@ const extraImageSrc = (extra: unknown): string | null => {
     ? `/api/images/${encodeURIComponent(name)}`
     : null
 }
-import { getGlobalStyle } from '../../../helpers'
 
 /**
  * Represents a modal displaying product information and options.

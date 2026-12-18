@@ -1,4 +1,4 @@
 # Git provides one line per ref it will update on the remote.
 if IFS= read -r ref_update; then
-  npm run check:eslint
+  npm run check:eslint:ratchet
 fi

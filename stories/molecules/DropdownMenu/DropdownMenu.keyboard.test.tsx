@@ -41,7 +41,7 @@ describe('DropdownMenu — teclado', () => {
   test('Enter ejecuta la opción y cierra; Escape cierra', () => {
     const { menu, actions, onClose } = setup()
     fireEvent.keyDown(menu, { key: 'End' })
-    fireEvent.keyDown(document.activeElement as Element, { key: 'Enter' })
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
     expect(actions.move).toHaveBeenCalledTimes(1)
     expect(onClose).toHaveBeenCalledTimes(1)
     fireEvent.keyDown(document, { key: 'Escape' })

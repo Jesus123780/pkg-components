@@ -1,4 +1,3 @@
-
 'use client'
 
 import React, { type CSSProperties } from 'react'
@@ -15,7 +14,6 @@ export interface StockLevelProps {
 }
 
 type StockStatus = 'empty' | 'low' | 'normal' | 'exceeded'
-
 
 const normalize = (value: number): number =>
   Number.isFinite(value) ? Math.max(0, value) : 0
@@ -97,14 +95,16 @@ export const StockLevel: React.FC<StockLevelProps> = ({
       </div>
 
       <div className={styles.footer}>
-        {showStatus ? (
+        {showStatus
+          ? (
           <span className={styles.status}>
             <span className={styles.statusDot} />
             {statusLabels[status]}
           </span>
-        ) : (
+            )
+          : (
           <span />
-        )}
+            )}
 
         <span className={styles.maximumLabel}>
           Máx: {formatNumber(maximum)}

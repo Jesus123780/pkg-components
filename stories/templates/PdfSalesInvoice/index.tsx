@@ -31,7 +31,7 @@ interface PdfSalesInvoiceProps {
 
 export const PdfSalesInvoice: React.FC<PdfSalesInvoiceProps> = ({
   data,
-  numberFormat = helpersNumberFormat
+  numberFormat = (value: number) => String(helpersNumberFormat(value))
 }) => {
   const {
     date,
@@ -155,7 +155,7 @@ export const PdfSalesInvoice: React.FC<PdfSalesInvoiceProps> = ({
         <Column style={{ alignItems: 'flex-end' }}>
           <Column style={styles.totalizer}>
             <Column>
-              <Text style={{ fontSize: 15 }}>{`Total: ${getCurrencySymbol()} ${numberFormat(total)}`}</Text>
+              <Text style={{ fontSize: 15 }}>{`Total: ${getCurrencySymbol()} ${numberFormat(Number(total))}`}</Text>
             </Column>
           </Column>
             <Image src={qrDataURL} style={styles.qrImage} />
@@ -166,7 +166,7 @@ export const PdfSalesInvoice: React.FC<PdfSalesInvoiceProps> = ({
 }
 interface PdfSalesInvoiceProps {
   data: InterfacePdfSalesInvoice
-  titleFile: string
+  titleFile?: string
   numberFormat?: (number: number) => string
 }
 
@@ -174,8 +174,10 @@ export const generatePdfDocumentInvoice = async ({
   data,
   titleFile = '',
   numberFormat
+  // eslint-disable-next-line
 }: PdfSalesInvoiceProps) => {
   const blob = await pdf(
+  // eslint-disable-next-line
     <PdfSalesInvoice data={data} numberFormat={numberFormat} />
   ).toBlob()
   saveAs(blob, titleFile ?? '')

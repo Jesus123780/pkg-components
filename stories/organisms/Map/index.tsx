@@ -64,7 +64,7 @@ export const MapStore = ({
   handleLogout = () => { },
   setAlertBox = () => { },
   setLocationString = () => { },
-  setShowModal = () => { } ,
+  setShowModal = () => { },
   latitude,
   longitude,
   departments = [],
@@ -76,7 +76,7 @@ export const MapStore = ({
       cName: ''
     }
   },
-  useFormTools = () => { return }
+  useFormTools = () => { }
 }) => {
   const [modal, setModal] = useState(0)
   const circleRef = useRef()
@@ -96,12 +96,12 @@ export const MapStore = ({
   const [{ newLat, newLng }, setNewMarkers] = useState(center)
   const [map, setMap] = useState(null)
 
-  const onLoad = useCallback(function callback(map) {
+  const onLoad = useCallback(function callback (map) {
     const bounds = new window.google.maps.LatLngBounds()
     map.fitBounds(bounds)
     setMap(map)
   }, [])
-  const onUnmount = React.useCallback(function callback() {
+  const onUnmount = React.useCallback(function callback () {
     setMap(null)
   }, [])
 
@@ -233,7 +233,7 @@ export const MapStore = ({
   }
 
   const handleDeleteUserLocations = () => {
-    return
+
   }
 
   const handleSelectLocation = (elem) => {
@@ -256,7 +256,6 @@ export const MapStore = ({
         }
         const location = JSON.stringify(data)
         localStorage.setItem('location.data', location)
-
       })
       .catch(() => {
         return {}
@@ -266,7 +265,6 @@ export const MapStore = ({
     id: 'google-map-script',
     googleMapsApiKey: process.env.REACT_APP_API_KEY_GOOGLE_MAPS
   })
-
 
   const handleSelect = async ({ description }) => {
     const results = await getGeocode({ address: description })
@@ -283,7 +281,6 @@ export const MapStore = ({
       uLocationKnow: description || ''
     })
   }
-
 
   const showAddressLis = value?.length < 4
 
@@ -473,8 +470,8 @@ export const MapStore = ({
           {isLoaded && <LoadScript googleMapsApiKey={process.env.REACT_APP_API_KEY_GOOGLE_MAPS}>
             <GoogleMap
               center={{
-                lat: lat,
-                lng: lng
+                lat,
+                lng
               }}
               mapContainerStyle={mapContainerStyle}
               onLoad={onLoad}

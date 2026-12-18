@@ -199,114 +199,114 @@ export interface InputTagsProps {
 }
 
 export const InputTags:
-  React.FC<InputTagsProps> = ({
-    disabled = false,
-    update = false,
-    loading = false,
-    repeatTag = true,
-    tags,
-    width,
-    tabIndex,
-    setTags,
-    registerTags,
-    sendNotification = () => {},
-    ...props
-  }) => {
-    const refBox =
+React.FC<InputTagsProps> = ({
+  disabled = false,
+  update = false,
+  loading = false,
+  repeatTag = true,
+  tags,
+  width,
+  tabIndex,
+  setTags,
+  registerTags,
+  sendNotification = () => {},
+  ...props
+}) => {
+  const refBox =
       useRef<HTMLInputElement>(
         null
       )
 
-    const [
-      inputValue,
-      setInputValue
-    ] = useState('')
+  const [
+    inputValue,
+    setInputValue
+  ] = useState('')
 
-    const removeTags = (
-      indexToRemove: number
-    ): boolean => {
-      setTags(
-        tags.filter(
-          (_, index) =>
-            index !==
+  const removeTags = (
+    indexToRemove: number
+  ): boolean => {
+    setTags(
+      tags.filter(
+        (_, index) =>
+          index !==
             indexToRemove
-        )
       )
+    )
 
-      return true
-    }
+    return true
+  }
 
-    /**
+  /**
      * Local-only add (legacy behavior, used when `update` is false).
      *
      * Adds the tag to the chip list held in `tags` and clears the input.
      * No persistence happens here.
      */
-    const addToLocalState = (
-      value: string
-    ): void => {
-      const trimmed =
+  const addToLocalState = (
+    value: string
+  ): void => {
+    const trimmed =
         value.trim()
 
-      if (
-        trimmed === ''
-      ) {
-        return
-      }
+    if (
+      trimmed === ''
+    ) {
+      return
+    }
 
-      const tagExists =
+    const tagExists =
         tags.includes(
           trimmed
         )
 
-      if (
-        !repeatTag &&
+    if (
+      !repeatTag &&
         tagExists
-      ) {
-        sendNotification({
-          description:
+    ) {
+      sendNotification({
+        description:
             `El Tag "${trimmed}" ya existe.`,
-          title: 'Error',
-          backgroundColor:
+        title: 'Error',
+        backgroundColor:
             'warning'
-        })
+      })
 
-        return
-      }
+      return
+    }
 
-      const newTags = [
-        ...tags,
-        trimmed
-      ]
+    const newTags = [
+      ...tags,
+      trimmed
+    ]
 
-      setTags(
+    setTags(
+      newTags
+    )
+
+    if (
+      typeof props?.selectedTags ===
+        'function'
+    ) {
+      props.selectedTags(
         newTags
       )
-
-      if (
-        typeof props?.selectedTags ===
-        'function'
-      ) {
-        props.selectedTags(
-          newTags
-        )
-      }
-
-      clearInput()
     }
 
-    /**
+    clearInput()
+  }
+
+  /**
      * Clears the input value (state + uncontrolled ref).
      */
-    const clearInput = (): void => {
-      setInputValue('')
+  const clearInput = (): void => {
+    setInputValue('')
 
-      if (refBox.current) {
-        refBox.current.value = ''
-      }
+    if (refBox.current) {
+      refBox.current.value = ''
     }
+  }
 
-    /**
+  /**
      * Single entry point used by BOTH Enter and the "+" button.
      *
      * Behavior:
@@ -321,45 +321,45 @@ export const InputTags:
      * @param {string} rawValue - Current input value.
      * @returns {Promise<boolean>} Whether a tag was handled/persisted.
      */
-    const createAndPersist = async (
-      rawValue: string
-    ): Promise<boolean> => {
-      const trimmed = (rawValue ?? '').trim()
+  const createAndPersist = async (
+    rawValue: string
+  ): Promise<boolean> => {
+    const trimmed = (rawValue ?? '').trim()
 
-      if (trimmed === '') {
-        return false
-      }
-
-      // Legacy / local-only mode.
-      if (
-        !update ||
-        typeof registerTags !== 'function'
-      ) {
-        addToLocalState(trimmed)
-
-        return true
-      }
-
-      // Create & persist mode: do NOT rely on setTags being flushed.
-      const result = await Promise.resolve(
-        registerTags(trimmed)
-      )
-
-      // `undefined` (void) is treated as success for backward
-      // compatibility; only an explicit `false` keeps the value.
-      const succeeded = result !== false
-
-      if (succeeded) {
-        clearInput()
-      }
-
-      return succeeded
+    if (trimmed === '') {
+      return false
     }
 
-    const handleKeyDown = (
-      event: React.KeyboardEvent<HTMLInputElement>
-    ): void => {
-      /**
+    // Legacy / local-only mode.
+    if (
+      !update ||
+        typeof registerTags !== 'function'
+    ) {
+      addToLocalState(trimmed)
+
+      return true
+    }
+
+    // Create & persist mode: do NOT rely on setTags being flushed.
+    const result = await Promise.resolve(
+      registerTags(trimmed)
+    )
+
+    // `undefined` (void) is treated as success for backward
+    // compatibility; only an explicit `false` keeps the value.
+    const succeeded = result !== false
+
+    if (succeeded) {
+      clearInput()
+    }
+
+    return succeeded
+  }
+
+  const handleKeyDown = (
+    event: React.KeyboardEvent<HTMLInputElement>
+  ): void => {
+    /**
        * ==========================================
        * ENTER
        * ==========================================
@@ -369,37 +369,37 @@ export const InputTags:
        * We always preventDefault so Enter never submits the
        * surrounding product form by accident.
        */
-      if (
-        event.key === 'Enter'
-      ) {
-        event.preventDefault()
-        event.stopPropagation()
+    if (
+      event.key === 'Enter'
+    ) {
+      event.preventDefault()
+      event.stopPropagation()
 
-        const target = event.currentTarget
+      const target = event.currentTarget
 
-        void createAndPersist(inputValue).then(
-          (succeeded) => {
-            /**
+      void createAndPersist(inputValue).then(
+        (succeeded) => {
+          /**
              * Only move focus forward when the tag was handled and a
              * tabIndex exists. Give the browser a frame to settle.
              */
-            if (
-              succeeded &&
+          if (
+            succeeded &&
               tabIndex !== undefined
-            ) {
-              window.requestAnimationFrame(
-                () => {
-                  focusNextByTabIndex(target)
-                }
-              )
-            }
+          ) {
+            window.requestAnimationFrame(
+              () => {
+                focusNextByTabIndex(target)
+              }
+            )
           }
-        )
+        }
+      )
 
-        return
-      }
+      return
+    }
 
-      /**
+    /**
        * ==========================================
        * TAB
        * ==========================================
@@ -409,24 +409,24 @@ export const InputTags:
        * We intentionally do not call
        * preventDefault().
        */
-      if (
-        event.key === 'Tab'
-      ) {
-        return
-      }
-    }
-
     if (
-      !Array.isArray(tags)
+      event.key === 'Tab'
     ) {
-      return <></>
-    }
 
-    const emptyValue =
+    }
+  }
+
+  if (
+    !Array.isArray(tags)
+  ) {
+    return <></>
+  }
+
+  const emptyValue =
       inputValue.trim().length ===
       0
 
-    return (
+  return (
       <>
         <Row
           style={{
@@ -559,5 +559,5 @@ export const InputTags:
           )}
         />
       </>
-    )
-  }
+  )
+}

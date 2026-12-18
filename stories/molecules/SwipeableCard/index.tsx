@@ -170,7 +170,7 @@ const easing: Record<SwipeMotion, string> = {
 
 /** Accessible, bidirectional swipe-to-reveal with optional full/vertical actions. */
 export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>(
-  function SwipeableCard(
+  function SwipeableCard (
     {
       children,
       rightActions,
@@ -472,7 +472,7 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
 
     const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
       if (disabled || removing || verticalPhase || gestureRef.current) return
-      if (event.isPrimary === false || (event.pointerType === 'mouse' && event.button !== 0)) return
+      if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return
       const target = event.target as Element
       if (target.closest('[data-swipe-action-panel]')) return
       if (ignoreInteractiveElements && target.closest(INTERACTIVE_SELECTOR)) return
@@ -793,10 +793,13 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
           {children}
         </div>
         <span className={styles.srOnly} role="status" aria-live="polite" aria-atomic="true">
-          {ready ? 'Suelta para confirmar la acción' :
-            nearDelete ? 'Continúa deslizando para confirmar la acción' :
-              currentOpen === 'right' ? 'Acciones de la derecha disponibles' :
-                currentOpen === 'left' ? 'Acciones de la izquierda disponibles' : ''}
+          {ready
+            ? 'Suelta para confirmar la acción'
+            : nearDelete
+              ? 'Continúa deslizando para confirmar la acción'
+              : currentOpen === 'right'
+                ? 'Acciones de la derecha disponibles'
+                : currentOpen === 'left' ? 'Acciones de la izquierda disponibles' : ''}
         </span>
       </div>
     )

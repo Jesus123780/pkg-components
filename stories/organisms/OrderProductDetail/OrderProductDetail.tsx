@@ -256,7 +256,7 @@ export const OrderProductDetail = React.memo(function OrderProductDetail ({
                           type='button'
                           className={style.link}
                           aria-label={`Ver ${choice.label} en el catálogo`}
-                          onClick={() => onOpenOption(product.productId as string, {
+                          onClick={() => onOpenOption(product.productId!, {
                             groupId: group.catalogOptionalId ?? null, groupLabel: group.label, optionId: choice.catalogId ?? null, optionLabel: choice.label
                           })}
                         >

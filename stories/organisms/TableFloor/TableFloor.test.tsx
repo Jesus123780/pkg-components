@@ -68,8 +68,16 @@ describe('TableFloor', () => {
 
 describe('TableFloor — mesas unificadas', () => {
   const session = {
-    sessionId: 's1', status: 'OPEN' as const, guests: 6, openedAt: new Date().toISOString(), version: 3,
-    orderCount: 2, itemCount: 3, consumedTotal: '45000', paidTotal: '0', pendingTotal: '45000'
+    sessionId: 's1',
+    status: 'OPEN' as const,
+    guests: 6,
+    openedAt: new Date().toISOString(),
+    version: 3,
+    orderCount: 2,
+    itemCount: 3,
+    consumedTotal: '45000',
+    paidTotal: '0',
+    pendingTotal: '45000'
   }
 
   it('una mesa unida muestra a qué mesa pertenece y no repite el saldo del grupo', () => {
