@@ -37,6 +37,15 @@ const InteractiveStepper = (args: StepperProps) => {
 }
 
 const meta = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Navega por una secuencia de pasos. Mantén el índice `active` sincronizado con el panel visible.\n\n' +
+          'Compara las variantes simple, lineal y compacta. Usa `onOver` para la vista previa y `onClick` para confirmar la selección.'
+      }
+    }
+  },
   component: Stepper,
   title: 'molecules/stepper',
   args: {

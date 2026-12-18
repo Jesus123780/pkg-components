@@ -61,4 +61,12 @@ describe('Tooltip', () => {
       expect(trigger.getAttribute('aria-describedby')).toBe(screen.getByRole('tooltip').id)
     })
   })
+
+  it('envuelve un texto en un span enfocable descrito por el tooltip', () => {
+    render(<Tooltip text='Impuestos incluidos'>IVA incluido</Tooltip>)
+    const trigger = screen.getByText('IVA incluido')
+    expect(trigger.tagName).toBe('SPAN')
+    expect(trigger).toHaveAttribute('tabindex', '0')
+    expect(trigger.getAttribute('aria-describedby')).toBe(screen.getByRole('tooltip', { hidden: true }).id)
+  })
 })

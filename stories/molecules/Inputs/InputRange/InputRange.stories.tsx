@@ -6,11 +6,12 @@ const meta: Meta<typeof Range> = {
   component: Range,
   title: 'molecules/Range',
   tags: ['autodocs'],
+  parameters: { docs: { description: { component: 'Selecciona un valor entre `min` y `max`. Prueba las flechas del teclado y ajusta `step` para cambiar el incremento. `showProgress` controla el indicador de progreso.' } } },
   args: {
     min: 0,
     max: 100,
     value: 50,
-    label: 'Volume',
+    label: 'Volumen',
     showProgress: true,
     width: '100%'
   }
@@ -21,7 +22,7 @@ type Story = StoryObj<typeof Range>
 
 export const RangePrimary: Story = {
   args: {
-    label: 'Volume',
+    label: 'Volumen',
     showProgress: true,
     value: 50
   },
@@ -36,7 +37,7 @@ export const RangePrimary: Story = {
 
 export const RangeChangeInteraction: Story = {
   args: {
-    label: 'Brightness',
+    label: 'Brillo',
     value: 30,
     showProgress: true
   },
@@ -48,7 +49,7 @@ export const RangeChangeInteraction: Story = {
 
 export const RangeWithoutProgress: Story = {
   args: {
-    label: 'Brightness',
+    label: 'Brillo',
     showProgress: false,
     value: 30
   }
@@ -56,7 +57,7 @@ export const RangeWithoutProgress: Story = {
 
 export const RangeWithCustomLimits: Story = {
   args: {
-    label: 'Custom Limits',
+    label: 'Límites personalizados',
     min: 10,
     max: 200,
     value: 120,

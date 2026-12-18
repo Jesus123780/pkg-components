@@ -3,6 +3,15 @@ import { type Meta, type StoryObj } from '@storybook/react'
 import { ActionList, ActionListItem } from './index'
 
 const meta = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Reúne acciones relacionadas bajo un mismo encabezado. Define la etiqueta y el manejador de cada opción.\n\n' +
+          'Reserva el tono destructivo para las acciones que eliminan datos. La confirmación y la actualización de la lista corresponden al padre.'
+      }
+    }
+  },
   title: 'molecules/ActionList',
   component: ActionList,
   args: { label: 'Acciones de WhatsApp', title: 'Acciones', children: null }

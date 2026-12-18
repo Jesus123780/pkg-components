@@ -3,6 +3,15 @@ import { type StoryFn, type Meta } from '@storybook/react'
 import { HorizontalBarChart, BarChat } from './index'
 
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Compara cantidades por categoría mediante barras. Alinea las etiquetas del eje con los valores de cada conjunto de datos.\n\n' +
+          'Compara la orientación horizontal y vertical. Para nombres largos, revisa cuánto espacio queda para las etiquetas y para la lectura de los importes.'
+      }
+    }
+  },
   title: 'organisms/Charts',
   component: HorizontalBarChart
 } as Meta

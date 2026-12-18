@@ -4,6 +4,15 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { ContentQueryCard } from './index'
 
 const meta: Meta<typeof ContentQueryCard> = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Resume las ventas de un día. Indica el período en `day` y distingue el importe de domicilio, el del restaurante y el total.\n\n' +
+          'Entrega `totalSales` junto con `delivery` y `restaurant`. Usa `numberFormat` para mantener el formato numérico de la vista.'
+      }
+    }
+  },
   component: ContentQueryCard,
   title: 'molecules/ContentQueryCard',
   argTypes: {

@@ -5,6 +5,7 @@ import { Text } from '../../atoms/Text'
 import { TreeConnector } from './index'
 
 const meta = {
+  tags: ['autodocs'],
   title: 'molecules/TreeConnector',
   component: TreeConnector,
   args: { indentation: 24, gap: 8, lineRadius: 10, variant: 'rounded' },

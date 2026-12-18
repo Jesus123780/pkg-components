@@ -2,6 +2,15 @@ import React, { useState } from 'react'
 import { Pagination } from './index'
 
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Permite recorrer páginas de resultados. Sincroniza `currentPage` con la página que muestra la lista.\n\n' +
+          'Conecta `handlePrevPage`, `handleNextPage` y `handleOnClick` con la consulta de datos. Revisa la primera y la última página, además del estado `loading`.'
+      }
+    }
+  },
   title: 'molecules/Pagination',
   component: Pagination,
   argTypes: {

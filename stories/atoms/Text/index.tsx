@@ -29,6 +29,8 @@ export interface TextProps extends Omit<HTMLAttributes<HTMLElement>, 'color' | '
   lineHeight?: string | number
   /** Render a semantic element, e.g. h1, p, label, or span. */
   as?: ElementType
+  /** Con as="label", usa el id del campo asociado. */
+  htmlFor?: string
   /** Legacy custom styles prop; retained for backwards compatibility. */
   styles?: CSSProperties | Record<string, unknown>
   /** Explicit CSS font-size. Numbers are treated as pixels. */

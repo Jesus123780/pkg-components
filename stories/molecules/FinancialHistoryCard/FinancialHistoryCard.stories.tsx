@@ -16,6 +16,15 @@ const base: FinancialActivityEntry = {
   reason: 'Producto en mal estado'
 }
 const meta = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Reúne la creación de una venta y los movimientos posteriores de `items`. Usa `createdAt` para ubicar el inicio del historial.\n\n' +
+          'Compara un reembolso pendiente con uno completado. Revisa **Empty**, **Loading** y **Narrow** para distinguir la ausencia de movimientos, la espera y la falta de espacio.'
+      }
+    }
+  },
   title: 'molecules/FinancialHistoryCard',
   component: FinancialHistoryCard,
   args: { createdAt: '2026-12-04T11:56:00Z', items: [base] },

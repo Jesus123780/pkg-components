@@ -6,6 +6,15 @@ import {
 } from './index'
 
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Vistas de espera del punto de venta. **Punto de venta** reproduce la distribución completa y **Por componente** separa los bloques.\n\n' +
+          'Usa el bloque que corresponde a la sección pendiente para mantener el resto de la venta visible mientras se cargan los datos.'
+      }
+    }
+  },
   title: 'pages/GenerateSales/Skeletons',
   component: SalesShellSkeleton
 }

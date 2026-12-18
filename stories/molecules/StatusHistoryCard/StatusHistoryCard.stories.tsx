@@ -3,6 +3,15 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { StatusHistoryCard } from './index'
 
 const meta = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Muestra las transiciones de estado, quién las realizó y cuándo ocurrieron. Entrega las transiciones en `items`.\n\n' +
+          'Compara los ejemplos con roles y con más registros. Distingue **Empty** de **Failed** para ofrecer un reintento cuando falló la consulta.'
+      }
+    }
+  },
   title: 'molecules/StatusHistoryCard',
   component: StatusHistoryCard,
   decorators: [(Story) => <div style={{ maxWidth: 520 }}><Story /></div>],

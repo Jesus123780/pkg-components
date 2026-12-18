@@ -33,6 +33,15 @@ function Stateful (props: Omit<RefundProductListProps, 'onChangeQuantity'> & { w
 }
 
 const meta = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Permite elegir las unidades de una venta que se van a devolver. Relaciona `products` con las líneas de devolución en `lines` y conserva la selección en el padre.\n\n' +
+          'Compara los productos parcialmente devueltos, agotados y pendientes. Revisa los ejemplos sin coincidencia para detectar líneas que ya no se pueden asociar al producto original.'
+      }
+    }
+  },
   title: 'organisms/RefundProductList',
   component: Stateful,
   args: { products: [burger], lines: { 'sc-burger': line('sc-burger') }, selection: {}, mode: 'SELECTED', currency: 'COP', onOpenProduct: noop, onOpenExtra: noop },

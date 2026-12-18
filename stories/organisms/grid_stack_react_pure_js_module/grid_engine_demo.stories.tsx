@@ -333,6 +333,7 @@ function GridEngineDemo ({
 // ─── Storybook Meta ─────────────────────────────────────────────────────────
 
 const meta = {
+  tags: ['autodocs'],
   title: 'organisms/GridStack/Engine Demo',
   component: GridEngineDemo,
   parameters: {

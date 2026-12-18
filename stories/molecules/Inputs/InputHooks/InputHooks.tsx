@@ -400,7 +400,7 @@ export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, Inp
   }, [])
   const Component = as === 'textarea' ? 'textarea' : 'input'
   return (<div ref={containerRef} style={containerStyle} className={styles.wrap_input}>
-    <Component {...(rest as any)} ref={setRef} autoFocus={autoFocus} tabIndex={tabIndex} data-required={Boolean(required)} disabled={Boolean(disabled)} data-required-step={step} name={name} max={typeof range?.max === 'number' ? range.max : undefined} min={typeof range?.min === 'number' ? range.min : undefined} onFocus={handleFocus} onChange={handleChange} onPaste={handlePaste} onBlur={handleBlur} placeholder={placeholder} autoComplete={autoComplete} value={value} aria-invalid={invalid} aria-describedby={messageId} aria-labelledby={(rest as { 'aria-labelledby'?: string })['aria-labelledby'] ?? labelId} onKeyDown={handleKeyDown as any} className={styles.input} type={inputType} style={inputStyle} />
+    <Component {...(rest as any)} ref={setRef} autoFocus={autoFocus} tabIndex={tabIndex} data-required={Boolean(required)} disabled={Boolean(disabled)} data-required-step={step} name={name} max={typeof range?.max === 'number' ? range.max : undefined} min={typeof range?.min === 'number' ? range.min : undefined} onFocus={handleFocus} onChange={handleChange} onPaste={handlePaste} onBlur={handleBlur} placeholder={placeholder} autoComplete={autoComplete} value={value} aria-invalid={invalid} aria-describedby={messageId} aria-labelledby={(rest as { 'aria-labelledby'?: string })['aria-labelledby'] ?? (rest['aria-label'] ? undefined : labelId)} onKeyDown={handleKeyDown as any} className={styles.input} type={inputType} style={inputStyle} />
     {canReveal && (<button
       type='button'
       className={styles.reveal}

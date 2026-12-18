@@ -136,6 +136,7 @@ En catálogo, proporciona el texto de disponibilidad y desactiva **+** con \`add
           handleIncrement={() => update({ ProQuantity: quantity + 1, openQuantity: true })}
           handleDecrement={() => update({ ProQuantity: Math.max(1, quantity - 1) })}
           handleToggleEditingStatus={() => {
+            // eslint-disable-next-line
             if (!args.editable) return
             original.current = quantity
             update({ editing: true })
@@ -143,6 +144,7 @@ En catálogo, proporciona el texto de disponibilidad y desactiva **+** con \`add
           handleChangeQuantity={({ target }) => update({ ProQuantity: Number(target.value) })}
           handleSuccessUpdateQuantity={() => update({ editing: false })}
           handleCancelUpdateQuantity={() => update({ editing: false, ProQuantity: original.current })}
+  // eslint-disable-next-line
           handleFreeProducts={() => update({ free: !args.free })}
         />
       </div>

@@ -1,16 +1,25 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import { CardOrderView, type CardOrder } from './index'
+import { CardOrderView } from './index'
 
 const meta: Meta<typeof CardOrderView> = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Resume una orden con la empresa, la fecha y el importe. Usa `comments` y `avatars` para mostrar el contexto del equipo.\n\n' +
+          'Abre las opciones de la tarjeta para encontrar «Imprimir». Conecta `onPrint` con la acción de impresión de la orden seleccionada.'
+      }
+    }
+  },
   component: CardOrderView,
   title: 'organisms/CardOrderView'
 }
 export default meta
 type Story = StoryObj<typeof CardOrderView>
 
-const sampleData: CardOrder = {
-  title: 'Increase sales by 50%',
-  company: 'Medium',
+const sampleData = {
+  title: 'Pedido para recoger',
+  company: 'Café del Parque',
   amount: '$523,121',
   date: new Date().toLocaleString(),
   comments: 12,

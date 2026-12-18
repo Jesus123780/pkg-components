@@ -4,6 +4,15 @@ import React, { useState } from 'react'
 import { SegmentedControl } from './index'
 
 const meta: Meta<typeof SegmentedControl> = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Elige un valor entre opciones relacionadas. Cada opción necesita un valor estable y una etiqueta.\n\n' +
+          'Compara la barra segmentada y las fichas. Actualiza `value` desde `onChange` y proporciona `ariaLabel` o `ariaLabelledBy` para identificar el grupo.'
+      }
+    }
+  },
   title: 'molecules/SegmentedControl',
   component: SegmentedControl
 }

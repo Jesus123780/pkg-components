@@ -1,9 +1,11 @@
+import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react'
 import { Text } from './index'
 
 const meta: Meta<typeof Text> = {
   component: Text,
   title: 'atoms/Text',
+  tags: ['autodocs'],
   parameters: {
     docs: {
       description: {
@@ -248,4 +250,23 @@ export const NoWrap: Story = {
     children: 'Este texto no permite saltos de línea.',
     noWrap: true
   }
+}
+
+/** Cursiva para notas o aclaraciones. */
+export const Italic: Story = { args: { italic: true, size: 'sm', children: 'Precios sujetos a disponibilidad.' } }
+
+/** `as='label'` asociado a un campo. */
+export const AsLabel: Story = {
+  render: (args) => (
+    <div style={{ display: 'grid', gap: 4, width: 240 }}>
+      <Text {...args} as='label' htmlFor='client-name' size='sm' font='medium'>Nombre del cliente</Text>
+      <input id='client-name' style={{ padding: 8 }} />
+    </div>
+  )
+}
+
+/** `title` muestra el texto completo de un texto truncado. */
+export const TruncatedWithTitle: Story = {
+  args: { truncate: true, title: 'Hamburguesa doble con queso cheddar, tocineta y salsa de la casa', children: 'Hamburguesa doble con queso cheddar, tocineta y salsa de la casa' },
+  decorators: [(StoryFn) => <div style={{ width: 200 }}><StoryFn /></div>]
 }

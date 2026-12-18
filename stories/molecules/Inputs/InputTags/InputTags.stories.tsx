@@ -7,6 +7,7 @@ const meta: Meta<typeof InputTags> = {
   title: 'molecules/InputTags',
   component: InputTags,
   tags: ['autodocs'],
+  parameters: { docs: { description: { component: 'Introduce varias etiquetas y consulta la selección en el formulario. El ejemplo conserva la lista en el padre mediante `tags` y `setTags`. Compara el estado vacío, las etiquetas iniciales y la entrada deshabilitada.' } } },
   argTypes: {
     width: { control: 'text' },
     disabled: { control: 'boolean' }

@@ -13,7 +13,22 @@ const entries: CommitmentLocation[] = [
 ]
 const locator: CommitmentLocatorData = { onHand: 9, available: 3, reserved: 6, managed: true, totalOutstanding: 6, deniedOutstanding: 1, viewerIsSuperAdmin: false, entries }
 const base: CommitmentsLocatorProps = { show: true, onHide: () => {}, productName: 'Hamburguesas', locator, onOpenPending: () => {}, tableHref: id => `/tables?table=${id}`, now: Date.parse('2026-12-03T14:00:00Z'), liveConnected: true, lastUpdatedAt: updatedAt }
-const meta = { title: 'Organisms/CommitmentsLocator', component: CommitmentsLocator, args: base, parameters: { layout: 'fullscreen' } } satisfies Meta<typeof CommitmentsLocator>
+const meta = {
+  tags: ['autodocs'],
+  title: 'Organisms/CommitmentsLocator',
+  component: CommitmentsLocator,
+  args: base,
+  parameters: {
+    docs: {
+      story: { inline: false, height: 440 },
+      description: {
+        component: 'Localiza los pedidos que tienen unidades apartadas de un producto. Usa el nombre de producto para que el usuario sepa qué inventario está consultando.\n\n' +
+          'Compara un pedido con varios y revisa los ejemplos sin conexión, con error inicial y con existencias negativas. Una consulta fallida no indica que hayan desaparecido las reservas.'
+      }
+    },
+    layout: 'fullscreen'
+  }
+} satisfies Meta<typeof CommitmentsLocator>
 export default meta
 type Story = StoryObj<typeof meta>
 const Interactive = (args: CommitmentsLocatorProps) => {
@@ -22,7 +37,7 @@ const Interactive = (args: CommitmentsLocatorProps) => {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => { setShow(args.show) }, [args.show])
   useEffect(() => () => { if (timer.current != null) clearTimeout(timer.current) }, [])
-  return <><button type='button' onClick={() => setShow(true)}>Abrir localizador</button><CommitmentsLocator {...args} show={show} onHide={() => { setShow(false); args.onHide() }} loading={args.loading || loading} onRetry={() => { if (timer.current != null) clearTimeout(timer.current); setLoading(true); timer.current = setTimeout(() => setLoading(false), 600) }} /></>
+  return <><button type='button' onClick={() => setShow(true)}>Abrir localizador</button><CommitmentsLocator {...args} show={show} onHide={() => { setShow(false); args.onHide() }} loading={Boolean(args.loading) || loading} onRetry={() => { if (timer.current != null) clearTimeout(timer.current); setLoading(true); timer.current = setTimeout(() => setLoading(false), 600) }} /></>
 }
 export const MultipleOrders: Story = { render: args => <Interactive {...args} />, args: { productName: 'Hamburguesas con una descripción larga para pantalla pequeña' } }
 export const SingleOrder: Story = { args: { locator: { ...locator, onHand: 3, available: 1, reserved: 2, totalOutstanding: 2, deniedOutstanding: 0, entries: [entries[0]] } } }

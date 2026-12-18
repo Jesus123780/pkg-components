@@ -1,0 +1,57 @@
+.root {
+  display: inline-flex;
+  position: relative;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.visual {
+  display: inline-flex;
+  align-items: flex-end;
+}
+
+/* Ventana de un dígito: el carrete 0–9 se desplaza dentro y solo se ve una cifra. */
+.column {
+  display: inline-block;
+  height: 1.15em;
+  overflow: hidden;
+  /* Atenúa el borde superior e inferior para que el giro se lea como profundidad, no como corte. */
+  mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
+}
+
+.reel {
+  display: flex;
+  flex-direction: column;
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.reel > span,
+.symbol {
+  display: block;
+  height: 1.15em;
+  text-align: center;
+}
+
+.symbol {
+  display: inline-block;
+  /* Conserva espacios (p. ej. «$ 1.000») que de otro modo se colapsan. */
+  white-space: pre;
+}
+
+.sr_only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reel {
+    transition: none;
+  }
+}

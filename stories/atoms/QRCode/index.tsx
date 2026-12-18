@@ -26,7 +26,6 @@ export const ImageQRCode: React.FC<QRCodeProps> = ({
   marginSize,
   withImage = false
 }): JSX.Element => {
-  if (value?.trim() === '') return <></>
   const containerRef = React.useRef<HTMLDivElement>(null)
   const [qrSize, setQrSize] = React.useState<number>(size)
   useEffect(() => {
@@ -56,6 +55,9 @@ export const ImageQRCode: React.FC<QRCodeProps> = ({
       window.removeEventListener('resize', updateSize)
     }
   }, [size])
+
+  // Después de los hooks: un retorno anticipado antes cambiaría su número entre renders.
+  if (value?.trim() === '') return <></>
 
   // Colores fijos: los tokens cambian en modo oscuro y el QR dejaría de escanearse.
   return (

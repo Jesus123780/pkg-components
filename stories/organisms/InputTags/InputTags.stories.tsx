@@ -1,23 +1,18 @@
-import React from 'react'
+import type { StoryObj } from '@storybook/react'
 import { TagsInput } from './index'
 
-// More on default export: https://storybook.js.org/docs/react/writing-stories/introduction#default-export
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Recoge varias entradas de texto en forma de etiquetas. Usa `defaultTags` para proporcionar datos iniciales y `onChange` para conservar los cambios.\n\n' +
+          'Activa `emailValidation` cuando el campo represente destinatarios. Explica el formato en `placeholder` y usa `error` para mostrar un problema de entrada.'
+      }
+    }
+  },
   title: 'organisms/TagsInput',
-  component: TagsInput,
-  // More on argTypes: https://storybook.js.org/docs/react/api/argtypes
-  argTypes: {
-    backgroundColor: { control: 'color' }
-  }
+  component: TagsInput
 }
 
-// More on component templates: https://storybook.js.org/docs/react/writing-stories/introduction#using-args
-const Template = (args) => {
-  return <TagsInput {...args} />
-}
-
-export const TemplateTagsInput = Template.bind({})
-// More on args: https://storyb ook.js.org/docs/react/writing-stories/args
-TemplateTagsInput.args = {
-  placeholder: 'Enter'
-}
+export const TemplateTagsInput: StoryObj<typeof TagsInput> = { args: { label: 'Destinatarios', placeholder: 'Escribe un correo', emailValidation: true } }

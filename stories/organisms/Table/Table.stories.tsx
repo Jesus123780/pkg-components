@@ -1,9 +1,17 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react'
 import { Section, Table } from './index'
-import { getGlobalStyle } from '../../../helpers'
 
 const meta: Meta<typeof Table> = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Presenta registros de `data` mediante columnas definidas en `titles`. Usa claves estables y asigna el ancho según el contenido de cada columna.\n\n' +
+          'Compara la tabla con filas y el estado vacío. Ajusta `pagination.pageSize` al tamaño de página y utiliza `renderBody` cuando una celda necesite una presentación especial.'
+      }
+    }
+  },
   component: Table,
   title: 'organisms/Table',
   args: {}
@@ -16,28 +24,28 @@ type Story = StoryObj<typeof Table>
 const data = [
   {
     id: '1',
-    name: 'John Doe Juvinao Perez Jesus David y Maria de los Angeles y los Santos Inocentes y los Pecadores ',
+    name: 'Andrea Rodríguez',
     email: '',
     role: 'Admin',
     status: true
   },
   {
     id: '2',
-    name: 'Jane Doe',
+    name: 'Juan Torres',
     email: '',
-    role: 'User',
+    role: 'Ventas',
     status: false
   },
   {
     id: '3',
-    name: 'John Doe',
+    name: 'Carolina Rivera',
     email: '',
-    role: 'User',
+    role: 'Ventas',
     status: true
   }
 ]
 
-const titles = [
+const titles: React.ComponentProps<typeof Table>['titles'] = [
   {
     name: 'Nombre',
     width: '1fr',
@@ -57,76 +65,36 @@ const titles = [
     key: 'status'
   },
   {
-    name: 'Acciones',
+    name: 'Identificador',
     width: '1fr',
     justify: 'flex-start',
-    key: 'actions'
+    key: 'id'
   }
 ]
 
 export const TablePrimary: Story = {
+  name: 'Equipo de la tienda',
   args: {
-    entryPerView: true,
-    renderBody: (dataB, titles) => {
-      console.log(titles)
-      return dataB?.map((item, index) => (
-        <Section
-          columnWidth={titles}
-          key={index}
-          odd
-          padding='10px 0'
-        >
-          <div style={{ flex: titles[0].width }}>
-            <span>{item.name}</span>
-          </div>
-          <div style={{ flex: titles[1].width }}>
-            <span>{item.role}</span>
-          </div>
-          <div style={{ flex: titles[1].width }}>
-            <span>{item.role}</span>
-          </div>
-          <div style={{ flex: titles[1].width }}>
-            <span>{item.role}</span>
-          </div>
-        </Section>
-      ))
-    },
+    titles,
     data,
-    titles
+    enableColumnResize: true,
+    enableColumnDrag: true,
+    renderBody: (rows, columns) => rows.map(item => (
+      <Section key={item.id} columnWidth={columns} padding='10px 0'>
+        <span>{item.name}</span>
+        <span>{item.role}</span>
+        <span>{item.status === true ? 'Activo' : 'Inactivo'}</span>
+        <span>{item.id}</span>
+      </Section>
+    ))
   }
 }
 
 export const TableWithOutRows: Story = {
-  args: {
-    entryPerView: true,
-    renderBody: (dataB, titles) => {
-      console.log(titles)
-      return dataB?.map((item, index) => (
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            padding: '10px 0',
-            borderBottom: index === dataB.length - 1 ? 'none' : `.5px solid ${getGlobalStyle('--color-neutral-gray')}`
-          }}
-          key={item.id}
-        >
-          <div style={{ flex: titles[0].width }}>
-            <span>{item.name}</span>
-          </div>
-          <div style={{ flex: titles[1].width }}>
-            <span>{item.role}</span>
-          </div>
-          <div style={{ flex: titles[1].width }}>
-            <span>{item.role}</span>
-          </div>
-          <div style={{ flex: titles[1].width }}>
-            <span>{item.role}</span>
-          </div>
-        </div>
-      ))
-    },
-    data,
-    titles
-  }
+  name: 'Sin registros',
+  args: { ...TablePrimary.args, data: [] }
+}
+
+export const Cargando: Story = {
+  args: { ...TablePrimary.args, data: [], loading: true }
 }

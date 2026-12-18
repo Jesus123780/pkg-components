@@ -65,7 +65,7 @@ export function LogoutConfirmDialog ({
     >
       <div ref={dialogRef} role='alertdialog' aria-modal='true' aria-labelledby={titleId} className={styles.dialog}>
         <Text as='h2' id={titleId} className={styles.dialogTitle} customSize='1.375rem' weight={600} align='center'>
-          ¿Cerrar sesión de {appName}?
+          {appName.trim() ? `¿Cerrar sesión de ${appName.trim()}?` : '¿Cerrar sesión?'}
         </Text>
         {user != null && (
           <div className={styles.dialogUser}>

@@ -35,6 +35,7 @@ function Panel ({ name }: { name: string }) {
 
   useEffect(() => {
     const element = ref.current
+    // eslint-disable-next-line
     if (!element) return
     const observer = new ResizeObserver(([entry]) => {
       setWidth(Math.round(entry.contentRect.width))
@@ -164,7 +165,7 @@ export const TemplateResisesColumns: Story = {
   render: (args) => (
     <div className={styles.demo}>
       <ResisesColumns {...args} />
-      <p>{args.disabled
+      <p>{(args.disabled ?? false)
         ? 'Los separadores están bloqueados.'
         : 'Arrastra la barra para ajustar el ancho. Haz doble clic para igualar ambos paneles.'}</p>
     </div>
@@ -244,7 +245,7 @@ function SavedLayout (args: Props) {
         <button type='button' onClick={() => setVisible(!visible)}>
           {visible ? 'Ocultar paneles' : 'Mostrar paneles'}
         </button>
-        <output>{saved ? JSON.stringify(saved) : 'Sin ajustes guardados'}</output>
+        <output>{saved !== null ? JSON.stringify(saved) : 'Sin ajustes guardados'}</output>
       </div>
     </div>
   )

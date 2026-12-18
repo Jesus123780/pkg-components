@@ -1,13 +1,23 @@
 import React from 'react'
-import { type Story, type Meta } from '@storybook/react'
+import { type StoryFn, type Meta } from '@storybook/react'
 import { AwesomeModal, type AwesomeModalProps } from './index'
 
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      story: { inline: false, height: 440 },
+      description: {
+        component: 'Contenedor superpuesto para acciones que requieren atención. Controla la visibilidad con `show` y coloca el contenido en `children`.\n\n' +
+          'Compara los tamaños pequeño, mediano y grande con el ejemplo de cámara. Abre cada variante en su propia historia para probar el cierre y el espacio disponible.'
+      }
+    }
+  },
   title: 'molecules/Modal',
   component: AwesomeModal
 } as Meta
 
-const Template: Story<AwesomeModalProps> = (args) => <AwesomeModal {...args} />
+const Template: StoryFn<AwesomeModalProps> = (args) => <AwesomeModal {...args} />
 
 export const Primary = Template.bind({})
 Primary.args = {

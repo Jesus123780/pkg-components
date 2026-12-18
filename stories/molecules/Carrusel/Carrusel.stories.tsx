@@ -2,6 +2,15 @@ import React, { useState } from 'react'
 import { Carrusel3D } from './Carrusel3d' // Asegúrate de importar el componente correctamente
 
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Presenta una colección de tarjetas con profundidad visual. La tarjeta central concentra la atención y las laterales anticipan el resto del contenido.\n\n' +
+          'Comprueba el espacio disponible para las tarjetas laterales en una ventana estrecha y mantén proporciones similares entre las imágenes.'
+      }
+    }
+  },
   title: 'molecules/Carrusel3D',
 
   component: Carrusel3D

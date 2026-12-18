@@ -1,25 +1,26 @@
-import React from 'react'
+import type { StoryObj } from '@storybook/react'
 import { List } from './index'
 
-// More on default export: https://storybook.js.org/docs/react/writing-stories/introduction#default-export
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Agrupa las opciones de un producto en `list.cards`. Cada opción necesita `id` y `title` para distinguirla al editar o eliminar.\n\n' +
+          'Conecta `editOneItem` y `removeOneItem` con la lista correspondiente. Mantén `selectedItem` sincronizado para que la edición afecte a la opción elegida.'
+      }
+    }
+  },
   title: 'organisms/List',
-  component: List,
-  // More on argTypes: https://storybook.js.org/docs/react/api/argtypes
-  argTypes: {
-    backgroundColor: { control: 'color' }
-  }
+  component: List
 }
 
-// More on component templates: https://storybook.js.org/docs/react/writing-stories/introduction#using-args
-const Template = (args) => {
-  return <List {...args} />
-}
-
-export const TemplateList = Template.bind({})
-// More on args: https://storyb ook.js.org/docs/react/writing-stories/args
-TemplateList.args = {
-  list: {
-    cards: [1, 2, 3]
+export const TemplateList: StoryObj<typeof List> = {
+  args: {
+    listID: 'salsas',
+    list: {
+      id: 'salsas',
+      cards: [{ id: 'ajo', title: 'Salsa de ajo' }, { id: 'mostaza', title: 'Mostaza' }]
+    }
   }
 }

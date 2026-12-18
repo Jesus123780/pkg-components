@@ -8,7 +8,12 @@ import { Column } from '../Column'
 import type { ButtonProps } from 'typesdefs'
 
 /** Toggle buttons expose their state to assistive tech (forwarded to <button> with the rest). */
-type ButtonComponentProps = ButtonProps & { 'aria-pressed'?: boolean }
+/** `size` y `tabIndex` los usa el componente pero no los declara `ButtonProps` de typesdefs. */
+export type ButtonComponentProps = ButtonProps & {
+  'aria-pressed'?: boolean
+  size?: 'small' | 'medium' | 'large'
+  tabIndex?: number
+}
 
 export const Button: React.FC<ButtonComponentProps> = ({
   children,

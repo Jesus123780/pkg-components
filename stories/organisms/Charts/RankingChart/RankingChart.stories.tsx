@@ -4,9 +4,18 @@ import { RankingChart } from './RankingChart'
 
 /** Demo figures live only in stories and tests. */
 const meta: Meta<typeof RankingChart> = {
+  tags: ['autodocs'],
   title: 'organisms/Charts/RankingChart',
   component: RankingChart,
-  parameters: { layout: 'padded' },
+  parameters: {
+    docs: {
+      description: {
+        component: 'Ordena visualmente categorías para comparar su magnitud. Describe la métrica y el período en `ariaLabel`.\n\n' +
+          'Compara productos destacados y medios de pago con participación. Revisa **Missing And Negative** y **Empty** antes de integrar respuestas parciales.'
+      }
+    },
+    layout: 'padded'
+  },
   decorators: [(Story) => <div style={{ maxWidth: 480 }}><Story /></div>]
 }
 export default meta

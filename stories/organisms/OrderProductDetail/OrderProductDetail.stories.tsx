@@ -6,6 +6,15 @@ import { orderProductFixtures as fixtures } from './fixtures'
 const noop = (): void => {}
 
 const meta = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Describe una línea de pedido con su imagen, precio, cantidad y personalizaciones. Define la moneda en `currency`.\n\n' +
+          'Compara los ejemplos sin imagen, con nombres largos y con descuentos. `onOpenProduct` y `onOpenExtra` permiten consultar el producto y sus complementos por separado.'
+      }
+    }
+  },
   title: 'organisms/OrderProductDetail',
   component: OrderProductDetail,
   args: { product: fixtures.simple, currency: 'COP', onOpenProduct: noop, onOpenExtra: noop },

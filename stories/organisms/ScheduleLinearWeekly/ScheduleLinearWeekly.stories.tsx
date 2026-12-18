@@ -1,24 +1,29 @@
-import React from 'react'
-import { ScheduleLinearWeekly } from './index.jsx'
-import { mockData } from './mockData.js'
+import type { StoryObj } from '@storybook/react'
+import { ScheduleLinearWeekly } from './index'
+import { mockData } from './mockData'
 
-// More on default export: https://storybook.js.org/docs/react/writing-stories/introduction#default-export
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Muestra los períodos de atención en una línea semanal. Envía los turnos en `schedules` y comprueba la posición de la hora actual.\n\n' +
+          'Contrasta un intervalo abierto con otro fuera del horario. Usa `handleClick` si seleccionar un tramo debe abrir su detalle.'
+      }
+    }
+  },
   title: 'organisms/ScheduleLinearWeekly',
   component: ScheduleLinearWeekly,
-  // More on argTypes: https://storybook.js.org/docs/react/api/argtypes
   argTypes: {
-    schedules: mockData
+    schedules: { control: 'object', description: 'Turnos distribuidos por día.' }
   }
 }
 
-// More on component templates: https://storybook.js.org/docs/react/writing-stories/introduction#using-args
-const Template = (args) => {
-  return <ScheduleLinearWeekly {...args} />
+export const TemplateScheduleLinearWeekly: StoryObj<typeof ScheduleLinearWeekly> = {
+  args: { schedules: mockData }
 }
 
-export const TemplateScheduleLinearWeekly = Template.bind({})
-// More on args: https://storyb ook.js.org/docs/react/writing-stories/args
-TemplateScheduleLinearWeekly.args = {
-  schedules: mockData
+export const Movil: StoryObj<typeof ScheduleLinearWeekly> = {
+  name: 'Vista móvil',
+  args: { schedules: mockData, isMobile: true }
 }

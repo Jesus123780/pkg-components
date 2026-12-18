@@ -8,6 +8,15 @@ const ITEMS = [
 ]
 
 const meta = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Selecciona destinatarios entre varias fuentes. Actualiza `source` y `query` al cambiar de origen o buscar un contacto.\n\n' +
+          'Usa `selected` y `onChange` para conservar la selección. Explica las fuentes no disponibles con `unavailableReason` y ofrece `onRetry` si falla la consulta.'
+      }
+    }
+  },
   title: 'organisms/RecipientPicker',
   component: RecipientPicker,
   args: {

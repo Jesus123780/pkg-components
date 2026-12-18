@@ -3,9 +3,18 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { CounterAnimation } from './index'
 
 const meta = {
+  tags: ['autodocs'],
   title: 'Molecules/CounterAnimation Pro',
   component: CounterAnimation,
-  parameters: { layout: 'centered' },
+  parameters: {
+    docs: {
+      description: {
+        component: 'Anima la transición hacia el valor de `number`. Compara el indicador de ventas, la insignia compacta y la presentación monetaria.\n\n' +
+          'En **Interactive**, cambia la cifra y revisa la transición. Mantén el formato numérico y el tamaño estables cuando se actualice el indicador.'
+      }
+    },
+    layout: 'centered'
+  },
   args: { number: 1523896.27, size: '44px', numberformat: true }
 } satisfies Meta<typeof CounterAnimation>
 
@@ -83,7 +92,7 @@ export const DecreaseBorrow = () => {
   const [value, setValue] = useState(200)
   return <div style={{ display: 'grid', gap: 20, justifyItems: 'center', padding: 24 }}>
     <CounterAnimation number={value} size="56px" numberformat={false}
-      direction="decrease" staggerOrder="auto" animation="reel"
+      direction="decrease" animation="reel"
       duration={760} stagger={85} tone="danger" variant="card"
       label="Odómetro descendente" />
     <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10 }}>

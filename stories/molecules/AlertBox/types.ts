@@ -8,9 +8,11 @@ export interface AlertContentProps {
 }
 
 export interface ContainerToastProps {
+  /** Contenido del aviso, color semántico y duración en milisegundos. */
+  err?: AlertContentProps['err']
   error?: boolean
   closed?: string | true | undefined
   color?: string
   duration?: number
-  message: string
+  message?: string
 }

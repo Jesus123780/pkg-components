@@ -1,11 +1,19 @@
 import React from 'react'
 import {
   PatternFormat,
-  NumericFormat,
-  NumberFormatBase
+  NumericFormat
 } from './index'
 
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Aplica un patrón visual a una cadena o un formato numérico a un importe.\n\n' +
+          'Compara los ejemplos de máscara, prefijo, sufijo y separador de miles. Para identificadores que incluyen ceros iniciales, prueba también el inicio del campo.'
+      }
+    }
+  },
   title: 'molecules/PatternFormat',
   component: PatternFormat,
   argTypes: {
@@ -67,24 +75,9 @@ const TemplateNumericSuffix: React.FC = () => {
 
 export const TemplateNumericFormatSuffix = TemplateNumericSuffix.bind({})
 
-// MyCustomNumberFormat
-
-export const format = (numStr: string): number | bigint | string => {
-  if (numStr === '') return ''
-
-  return new Intl.NumberFormat('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    currencyDisplay: 'symbol', // Puedes cambiar esto a 'code' o 'name' según prefieras
-    maximumFractionDigits: 0
-  }).format(Number(numStr))
-}
-
-const TemplateMyCustomNumberFormat: React.FC = () => {
-  return <NumberFormatBase value="20020220" defaultValue={0} format={format} />
-}
-
-export const TemplateCustomNumberFormat = TemplateMyCustomNumberFormat.bind({})
+export const TemplateCustomNumberFormat = () => (
+  <NumericFormat value='20020220' prefix='$ ' thousandSeparator='.' decimalSeparator=',' />
+)
 
 // mask
 const TemplateMask: React.FC = () => {

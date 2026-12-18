@@ -1,7 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react'
 import { RewardChallengeCard, RewardsCatalogCard, RewardsLevelCard, RewardsPanel, RewardsSummary } from './index'
 
-const meta = { title: 'Organisms/RewardsDashboard', component: RewardsSummary } satisfies Meta<typeof RewardsSummary>
+const meta = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Resume el progreso del comercio con experiencia, monedas y retos publicados.\n\n' +
+          'Usa `experience` para el nivel y el avance, `coins` para el saldo y `challenges` para las metas. Revisa cómo se identifica el siguiente nivel.'
+      }
+    }
+  // eslint-disable-next-line
+  }, title: 'Organisms/RewardsDashboard', component: RewardsSummary } satisfies Meta<typeof RewardsSummary>
 export default meta
 
 export const Overview: StoryObj<typeof meta> = {

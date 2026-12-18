@@ -3,6 +3,15 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { ChangeHistory } from './index'
 
 const meta: Meta<typeof ChangeHistory> = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Explica qué cambió en una configuración. Cada entrada de `entries` identifica el campo y sus valores anterior y nuevo mediante `from` y `to`.\n\n' +
+          'Compara la lista con **Empty**. Usa `loading` durante la consulta y `formatDate` para aplicar el formato de fecha de la tienda.'
+      }
+    }
+  },
   component: ChangeHistory,
   title: 'molecules/ChangeHistory'
 }

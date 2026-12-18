@@ -14,6 +14,15 @@ function Disclosure (props: OptionsProps) {
 }
 
 const meta = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Agrupa información que el usuario puede consultar sin salir de la vista. El padre controla `active` y recibe el índice en `handleClick`.\n\n' +
+          'Abre el pedido y compara **Nested** con **Disabled**. Usa `endAdornment` para mostrar un total junto al título sin abrir el panel.'
+      }
+    }
+  },
   component: Options,
   title: 'molecules/Acordion',
   args: {

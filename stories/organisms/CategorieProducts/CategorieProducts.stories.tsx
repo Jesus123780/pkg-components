@@ -5,6 +5,15 @@ import { data } from './mockData'
 import { type Root } from './types'
 
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Permite recorrer las categorías del catálogo. Proporciona las categorías en `data` y configura cuántas se ven según el ancho con `breakpoints`.\n\n' +
+          'Usa `manageLabel` para obtener la etiqueta que se muestra y `handleChangeCheck` para sincronizar la selección con la lista de productos.'
+      }
+    }
+  },
   title: 'organisms/CategorieProducts',
   component: CategoriesProducts
 } as Meta<typeof CategoriesProducts>

@@ -3,9 +3,18 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { PaymentBreakdown } from './index'
 
 const meta = {
+  tags: ['autodocs'],
   title: 'molecules/PaymentBreakdown',
   component: PaymentBreakdown,
-  parameters: { layout: 'padded' },
+  parameters: {
+    docs: {
+      description: {
+        component: 'Desglosa un pago con el método, el total de la venta y el importe recibido. Mantén la misma moneda en todo el desglose.\n\n' +
+          'Compara efectivo con redondeo, cambio, tarjeta y pago mixto. En **Incomplete Data**, observa qué datos faltan antes de interpretar una diferencia como cero.'
+      }
+    },
+    layout: 'padded'
+  },
   decorators: [(Story: React.ComponentType) => <div style={{ maxWidth: 360 }}><Story /></div>]
 } satisfies Meta<typeof PaymentBreakdown>
 

@@ -1,23 +1,18 @@
-import React from 'react'
+import type { StoryObj } from '@storybook/react'
 import { Maintenance } from './index'
 
-// More on default export: https://storybook.js.org/docs/react/writing-stories/introduction#default-export
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Pantalla de mantenimiento con una cuenta regresiva en días, horas, minutos y segundos.\n\n' +
+          'La fecha del ejemplo está fijada en la implementación y ya pasó. Los ceros corresponden a una cuenta terminada. La historia no consulta el estado del servicio.'
+      }
+    }
+  },
   title: 'molecules/Maintenance',
-  component: Maintenance,
-  // More on argTypes: https://storybook.js.org/docs/react/api/argtypes
-  argTypes: {
-    backgroundColor: { control: 'color' }
-  }
+  component: Maintenance
 }
 
-// More on component templates: https://storybook.js.org/docs/react/writing-stories/introduction#using-args
-const Template = (args) => {
-  return <Maintenance {...args} />
-}
-
-export const TemplateMaintenance = Template.bind({})
-// More on args: https://storybook.js.org/docs/react/writing-stories/args
-TemplateMaintenance.args = {
-  label: 'Maintenance'
-}
+export const TemplateMaintenance: StoryObj<typeof Maintenance> = {}

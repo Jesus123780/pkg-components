@@ -2,6 +2,15 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { OperationStatus } from './index'
 
 const meta: Meta<typeof OperationStatus> = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Comunica el resultado de una operación y el siguiente paso. Usa `reference` para identificarla y `facts` para resumir los datos relevantes.\n\n' +
+          'Compara **Unknown Outcome**, **Recoverable** y **Rejected**. Cuando el resultado está pendiente de confirmación, ofrece consultar el estado antes de repetir la operación.'
+      }
+    }
+  },
   title: 'molecules/OperationStatus',
   component: OperationStatus
 }

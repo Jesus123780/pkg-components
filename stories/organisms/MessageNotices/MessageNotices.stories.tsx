@@ -2,6 +2,16 @@ import { type Meta, type StoryObj } from '@storybook/react'
 import { MessageNotices } from './index'
 
 const meta = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      story: { inline: false, height: 440 },
+      description: {
+        component: 'Presenta avisos de actividad con remitente, mensaje y hora. Una referencia de venta permite consultar la operación relacionada.\n\n' +
+          'Usa `onViewSale` para abrir la venta y `onDismiss` para retirar un aviso. Mantén un identificador estable por notificación.'
+      }
+    }
+  },
   title: 'organisms/MessageNotices',
   component: MessageNotices,
   args: {

@@ -1,9 +1,20 @@
-import { userEvent, within } from '@storybook/testing-library'
+import { userEvent, within } from '@storybook/test'
+import type { StoryObj } from '@storybook/react'
 import React from 'react'
 import { Icon } from '../../atoms/Icon'
 import { Header } from './index'
 
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      story: { inline: false, height: 440 },
+      description: {
+        component: 'Cabecera de la aplicación con acceso a ventas, sesión y notificaciones. El ejemplo de escritorio y el móvil muestran cómo se distribuyen las acciones.\n\n' +
+          'Prueba una ventana estrecha y compara `isMobile` con `salesOpen`. Mantén el estado de permisos y suscripciones sincronizado con la aplicación.'
+      }
+    }
+  },
   title: 'organisms/Header',
   component: Header,
   argTypes: {
@@ -12,28 +23,18 @@ export default {
   }
 }
 
-const Template = (args) => {
-  return <Header {...args} />
+type Story = StoryObj<typeof Header>
+
+export const Default: Story = {
+  args: { isMobile: false, salesOpen: false }
 }
 
-export const Default = Template.bind({})
-Default.args = {
-  isMobile: false,
-  salesOpen: false
-}
-
-export const TestHeader = {
+export const TestHeader: Story = {
+  args: { ...Default.args, canCreateSale: true },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-
-    // Obtén una referencia al botón que abre el modal de ventas
-    const salesButton = canvas.getByText(/Crear una venta/i)
-    // Simula un clic en el botón
-    await userEvent.click(salesButton)
-    // Si hay otros elementos o acciones que desees probar, puedes continuar aquí...
+    await userEvent.click(within(canvasElement).getByText(/Crear una venta/i))
   }
 }
-TestHeader.args = Default.args // Usa las mismas props que el story Default
 
 export const Responsive = {
   args: {

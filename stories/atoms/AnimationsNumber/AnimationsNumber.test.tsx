@@ -1,31 +1,52 @@
-import { render, screen } from '@testing-library/react'
+import React from 'react'
+import { act, render, screen } from '@testing-library/react'
 import { AnimationsNumber } from './index'
 
+const columns = (container: HTMLElement): HTMLElement[] =>
+  Array.from(container.querySelectorAll<HTMLElement>('[data-digit]'))
+
 describe('AnimationsNumber', () => {
-  it('should render the default text "0.00" when no props are provided', () => {
+  it('expone el valor completo una sola vez a tecnologías de asistencia', () => {
+    const { container } = render(<AnimationsNumber text='3000' />)
+    expect(screen.getByText('3000')).toBeInTheDocument()
+    expect(container.querySelector('[aria-hidden="true"]')).not.toBeNull()
+  })
+
+  it('usa 0.00 por defecto', () => {
     render(<AnimationsNumber />)
-    const spans = screen.getAllByText(/[\d.]/)
-    expect(spans).toHaveLength(4)
-    expect(spans.map((el) => el.textContent).join('')).toBe('0.00')
+    expect(screen.getByText('0.00')).toBeInTheDocument()
   })
 
-  it('should render each character of provided text as individual span', () => {
-    const text = '123.45'
-    render(<AnimationsNumber text={text} />)
-    const spans = screen.getAllByText(/[\d.]/)
-    expect(spans).toHaveLength(text.length)
-    expect(spans.map((el) => el.textContent).join('')).toBe(text)
+  it('crea una columna por dígito y deja los símbolos fijos', () => {
+    const { container } = render(<AnimationsNumber text='$ 1.234,50' />)
+    expect(columns(container).map((column) => column.dataset.digit).join('')).toBe('123450')
+    expect(container.textContent).toContain('$')
   })
 
-  it('should match snapshot with custom text', () => {
-    const text = '99.99'
-    const { container } = render(<AnimationsNumber text={text} />)
-    expect(container.firstChild).toMatchSnapshot()
+  it('arranca en 0 y rueda hasta cada dígito, con retardo de derecha a izquierda', () => {
+    jest.useFakeTimers()
+    const { container } = render(<AnimationsNumber text='3000' stagger={50} />)
+    const reels = columns(container).map((column) => column.firstElementChild as HTMLElement)
+    expect(reels[0].style.transform).toBe('translateY(-0%)')
+    act(() => { jest.runOnlyPendingTimers() })
+    expect(reels[0].style.transform).toBe('translateY(-30%)')
+    expect(reels[0].style.transitionDelay).toBe('150ms')
+    expect(reels[3].style.transitionDelay).toBe('0ms')
+    jest.useRealTimers()
   })
 
-  it('should handle empty text gracefully', () => {
-    render(<AnimationsNumber text="" />)
-    const spans = screen.queryAllByText(/[\s\S]/) // Any character
-    expect(spans.length).toBe(0)
+  it('conserva las columnas al cambiar el valor (sin claves duplicadas)', () => {
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const { container, rerender } = render(<AnimationsNumber text='1000' />)
+    const first = columns(container)[3]
+    rerender(<AnimationsNumber text='1009' />)
+    expect(columns(container)[3]).toBe(first)
+    expect(spy).not.toHaveBeenCalled()
+    spy.mockRestore()
+  })
+
+  it('no renderiza columnas con texto vacío', () => {
+    const { container } = render(<AnimationsNumber text='' />)
+    expect(columns(container)).toHaveLength(0)
   })
 })

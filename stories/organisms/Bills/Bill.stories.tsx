@@ -1,110 +1,34 @@
-import React from 'react'
 import { Bill } from './index'
 
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Presenta el recibo de una compra con los datos de la tienda, el cliente y las líneas de producto.\n\n' +
+          'Usa `products` para las líneas y `total` para el importe final. Revisa las cantidades y los descuentos con el mismo formato de moneda que se usa en la venta.'
+      }
+    }
+  },
   title: 'organisms/Bill',
   component: Bill,
   argTypes: {
-    client: {
-      description: 'Datos del cliente',
-      defaultValue: {
-        clientName: 'Juan Pérez',
-        address: 'Calle 123',
-        tlf: '123-456-789'
-      },
-      control: 'object'
-    },
-    products: {
-      description: 'Lista de productos',
-      defaultValue: [
-        {
-          pName: 'Pízza H',
-          ProQuantity: 1,
-          unitPrice: 50000,
-          dataOptional: [
-            {
-              OptionalProName: 'Elije tu salsa',
-              ExtProductFoodsSubOptionalAll: [
-                { OptionalSubProName: 'Napolitana' },
-                { OptionalSubProName: 'Queso cheda' },
-                { OptionalSubProName: 'Salsa de ajo' }
-              ]
-            }
-          ],
-          dataExtra: [
-            { extraName: 'Porcion de queso extra', extraPrice: 5000, newExtraPrice: 20000 },
-            { extraName: 'Porcion de papas', extraPrice: 3000, newExtraPrice: 12000 }
-          ]
-        }
-      ],
-      control: 'array'
-    },
-    restaurante: {
-      description: 'Datos del restaurante',
-      defaultValue: {
-        name: 'Restaurante XYZ',
-        address: 'Avenida 123',
-        tlf: '987-654-321'
-      },
-      control: 'object'
-    },
-    orderStatus: {
-      description: 'Estado del pedido',
-      defaultValue: 'En Progreso',
-      control: 'text'
-    },
-    totalAmount: {
-      description: 'Monto total del pedido',
-      defaultValue: 30,
-      control: 'number'
-    },
-    paymentMethod: {
-      description: 'Método de pago',
-      defaultValue: 'Efectivo',
-      control: {
-        type: 'select',
-        options: ['Efectivo', 'Tarjeta']
-      }
-    }
+    client: { description: 'Datos del comprador.', control: 'object' },
+    products: { description: 'Líneas de venta con cantidad y precio unitario.', control: 'object' },
+    restaurant: { description: 'Comercio y medio de pago.', control: 'object' },
+    total: { description: 'Total de la compra.', control: 'number' }
   }
 }
 
-const Template = (args) => { return <Bill {...args} /> }
-
-export const Default = Template.bind({})
-Default.args = {
-  client: {
-    clientName: 'Juan Pérez',
-    address: 'Calle 123',
-    tlf: '123-456-789'
-  },
-  products: [
-    {
-      pName: 'Pízza H',
-      ProQuantity: 1,
-      unitPrice: 50000,
-      dataOptional: [
-        {
-          OptionalProName: 'Elije tu salsa',
-          ExtProductFoodsSubOptionalAll: [
-            { OptionalSubProName: 'Napolitana' },
-            { OptionalSubProName: 'Queso cheda' },
-            { OptionalSubProName: 'Salsa de ajo' }
-          ]
-        }
-      ],
-      dataExtra: [
-        { extraName: 'Porcion de queso extra', extraPrice: 5000, newExtraPrice: 20000 },
-        { extraName: 'Porcion de papas', extraPrice: 3000, newExtraPrice: 12000 }
-      ]
-    }
-  ],
-  restaurante: {
-    name: 'Restaurante XYZ',
-    address: 'Avenida 123',
-    tlf: '987-654-321'
-  },
-  orderStatus: 'En Progreso',
-  totalAmount: 30,
-  paymentMethod: 'Efectivo'
+export const Default = {
+  args: {
+    client: { clientName: 'Ana', clientLastName: 'Díaz', ClientAddress: 'Recogida en tienda', clientNumber: '—' },
+    restaurant: { storeName: 'Café del Parque', ref: 'V-025', paymentMethod: 'Efectivo', address: 'Plaza Central', tlf: '—', NitStore: '—' },
+    bill: { date: '20/02/2026' },
+    products: [
+      { pName: 'Café americano', ProQuantity: 2, unitPrice: 4500 },
+      { pName: 'Pan de queso', ProQuantity: 1, unitPrice: 3000 }
+    ],
+    total: 12000
+  }
 }

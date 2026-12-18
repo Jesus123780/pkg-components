@@ -1,2 +1,2 @@
-export * from '../LoadingButton';
-export * from './Loading';
+export * from '../LoadingButton'
+export * from './Loading'

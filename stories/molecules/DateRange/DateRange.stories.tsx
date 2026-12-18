@@ -1,48 +1,25 @@
-import React from 'react'
+import type { Meta, StoryObj } from '@storybook/react'
 import { DateRange } from './index'
 
-export default {
+const meta: Meta<typeof DateRange> = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Presenta los extremos de un período con las etiquetas «Desde» y «Hasta».\n\n' +
+          'Envía `startDate` y `endDate` como cadenas en formato AAAA-MM-DD. Para representar un único día, usa la misma fecha en ambos extremos.'
+      }
+    }
+  },
   title: 'molecules/DateRange',
   component: DateRange
 }
 
-const Template = (args) => { return <DateRange {...args} /> }
-
-export const Default = Template.bind({})
-Default.args = {
-  startDate: '2024-10-01',
-  endDate: '2024-10-03'
-}
-
-Default.argTypes = {
-  startDate: {
-    control: {
-      type: 'date'
-    },
-    description: 'The start date of the range.',
-    defaultValue: '2024-10-01',
-    table: {
-      type: { summary: 'string' },
-      defaultValue: { summary: '2024-10-01' }
-    }
-  },
-  endDate: {
-    control: {
-      type: 'date'
-    },
-    description: 'The end date of the range.',
-    defaultValue: '2024-10-03',
-    table: {
-      type: { summary: 'string' },
-      defaultValue: { summary: '2024-10-03' }
-    }
-  }
-}
-
-Default.parameters = {
-  docs: {
-    description: {
-      component: 'A component to display a date range in the format "1 de Oct - 3 de Octubre".'
-    }
+export default meta
+export const Default: StoryObj<typeof DateRange> = {
+  args: { startDate: '2024-10-01', endDate: '2024-10-03' },
+  argTypes: {
+    startDate: { control: 'text', description: 'Primer día del período.' },
+    endDate: { control: 'text', description: 'Último día del período.' }
   }
 }

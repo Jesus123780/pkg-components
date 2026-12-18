@@ -3,13 +3,12 @@
   "dependencies": {
     "@dnd-kit/core": "6.1.0",
     "@react-google-maps/api": "2.19.3",
-    "@storybook/nextjs": "^8.6.9",
     "@zxing/library": "^0.21.3",
     "clsx": "2.1.1",
     "date-fns": "^3.6.0",
     "file-saver": "2.0.5",
     "framer-motion": "11.0.3",
-    "gridstackcore": "^1.3.1",
+    "gridstackcore": "1.3.2",
     "lightweight-charts": "4.2.1",
     "next-barcode": "1.5.0",
     "qrcode": "^1.5.3",
@@ -20,7 +19,6 @@
     "react-easy-crop": "5.5.0",
     "react-grid-layout": "1.5.1",
     "recharts": "2.12.7",
-    "storybook-addon-next-router": "^4.0.2",
     "styled-components": "6.1.1",
     "swiper": "11.0.4",
     "typesdefs": "1.0.4",
@@ -39,6 +37,7 @@
     "@storybook/addon-interactions": "^8.6.9",
     "@storybook/addon-links": "^8.6.9",
     "@storybook/addon-onboarding": "^8.6.9",
+    "@storybook/nextjs": "^8.6.9",
     "@storybook/react": "^8.6.9",
     "@storybook/react-vite": "^8.6.9",
     "@storybook/test": "^8.6.9",
@@ -76,6 +75,7 @@
     "react-dom": "^19.0.0",
     "semantic-release": "^23.0.2",
     "storybook": "^8.6.9",
+    "storybook-addon-next-router": "^4.0.2",
     "storybook-css-modules": "1.0.8",
     "ts-jest": "^29.4.0",
     "ts-node": "^10.9.2",
@@ -132,5 +132,5 @@
     "test:generate-output": "jest --json --outputFile=.jest-test-results.json",
     "update:version": "node increment-version.js && git add ."
   },
-  "version": "2.4.64"
+  "version": "2.4.66"
 }

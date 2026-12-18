@@ -24,7 +24,8 @@ interface TooltipProps {
    * that clip their content (tables, scroll areas, sticky headers). Default: false.
    */
   portal?: boolean
-  children: React.ReactElement<{ 'aria-describedby'?: string }>
+  /** Disparador. Un elemento recibe `aria-describedby`; texto u otros nodos se envuelven en un span enfocable. */
+  children: React.ReactNode
 }
 
 interface TooltipTextProps {
@@ -208,8 +209,12 @@ export const Tooltip: React.FC<TooltipProps> = ({
       window.removeEventListener('resize', hide)
     }
   }, [anchor, hide, portal])
-  const describedBy = children.props['aria-describedby']
-  const trigger = React.cloneElement(children, {
+  // Texto u otros nodos sin props se envuelven en un span enfocable para poder describirlos.
+  const element = React.isValidElement<{ 'aria-describedby'?: string }>(children)
+    ? children
+    : <span tabIndex={0}>{children}</span>
+  const describedBy = element.props['aria-describedby']
+  const trigger = React.cloneElement(element, {
     'aria-describedby': [describedBy, tooltipId].filter(Boolean).join(' ')
   })
 

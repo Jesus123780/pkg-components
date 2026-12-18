@@ -3,6 +3,11 @@ import '@testing-library/jest-dom'
 
 import { InputHooks } from './InputHooks'
 
+it('prioriza el nombre accesible específico sobre el título compartido', () => {
+  render(<InputHooks name='price' title='Precio unitario' aria-label='Precio de Arroz' value='' />)
+  expect(screen.getByRole('textbox', { name: 'Precio de Arroz' })).toBeVisible()
+})
+
 describe('InputHooks errorMessage', () => {
   it('muestra el error controlado y lo enlaza al campo', () => {
     render(<InputHooks id='doc' name='doc' onChange={() => {}} title='Documento' errorMessage='Escribe el número' value='' />)

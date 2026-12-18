@@ -10,6 +10,15 @@ const methods: Methods[] = [
 ]
 
 const meta: Meta<typeof PaymentMethods> = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Permite elegir un medio de pago. Cada método lleva `id`, `name` e `icon`. La selección emite `PAYMENT_METHOD` con el identificador en `payload`.\n\n' +
+          'Devuelve el identificador elegido en `payId`. Usa `layout="grid"` para nombres largos y prueba las flechas, Inicio y Fin dentro del grupo.'
+      }
+    }
+  },
   title: 'molecules/PaymentMethods',
   component: PaymentMethods,
   args: { methods, dispatch: () => undefined }

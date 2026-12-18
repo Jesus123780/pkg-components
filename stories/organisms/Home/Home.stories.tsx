@@ -1,20 +1,19 @@
-import React from 'react'
+import type { StoryObj } from '@storybook/react'
 import { HomeMain } from './index.jsx'
 
-// More on default export: https://storybook.js.org/docs/react/writing-stories/introduction#default-export
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      story: { inline: false, height: 440 },
+      description: {
+        component: 'Composición de bienvenida para comercios. Reúne la cabecera, la presentación, los pasos de registro y las preguntas frecuentes.\n\n' +
+          'Abre y cierra una pregunta para revisar cómo cambia la altura de la sección. Los textos de la historia son datos de demostración.'
+      }
+    }
+  },
   title: 'organisms/Home',
-  component: HomeMain,
-  // More on argTypes: https://storybook.js.org/docs/react/api/argtypes
-  argTypes: {
-    backgroundColor: { control: 'color' }
-  }
+  component: HomeMain
 }
 
-// More on component templates: https://storybook.js.org/docs/react/writing-stories/introduction#using-args
-const Template = (args) => { return <HomeMain {...args} /> }
-
-export const TemplateHomeMain = Template.bind({})
-// More on args: https://storyb ook.js.org/docs/react/writing-stories/args
-TemplateHomeMain.args = {
-}
+export const TemplateHomeMain: StoryObj<typeof HomeMain> = {}

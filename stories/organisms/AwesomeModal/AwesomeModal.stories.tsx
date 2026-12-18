@@ -2,6 +2,16 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { AwesomeModal } from './index'
 
 const meta: Meta<typeof AwesomeModal> = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      story: { inline: false, height: 440 },
+      description: {
+        component: 'Diálogo para confirmar acciones o completar tareas sin abandonar la vista. El padre abre el diálogo con `show` y lo cierra al recibir `onHide`.\n\n' +
+          'Compara las variantes con y sin cabecera o pie. Elige el tamaño según el contenido y comprueba que la acción principal siga accesible en una ventana baja.'
+      }
+    }
+  },
   component: AwesomeModal,
   title: 'organisms/AwesomeModal'
 }

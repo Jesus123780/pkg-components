@@ -2,6 +2,23 @@ import PropTypes from 'prop-types'
 import React, { useRef } from 'react'
 import styles from './DraggableContainer.module.css'
 
+interface DraggableContainerProps {
+  children: React.ReactNode
+  /** Muestra el panel y el fondo que permite cerrarlo. */
+  isOpen: boolean
+  /** Fracción de la altura de referencia usada como umbral de arrastre. */
+  dragRatio?: number
+  /** Usa un cuarto de la altura del documento como referencia para el gesto. */
+  halfScreen?: boolean
+  /** Desplazamiento vertical final de la animación de cierre, en píxeles. */
+  minFullscreenTranslation?: number
+  /** Referencia al panel para medir y aplicar el desplazamiento táctil. */
+  modalRef?: React.RefObject<HTMLDivElement | null> | null
+  padding?: React.CSSProperties['padding']
+  /** El padre debe actualizar isOpen al recibir la solicitud de cierre. */
+  onClose: () => void
+}
+
 export const DraggableContainer = ({
   children,
   isOpen,
@@ -11,7 +28,7 @@ export const DraggableContainer = ({
   modalRef = null,
   onClose,
   ...props
-}) => {
+}: DraggableContainerProps) => {
   const dragProps = useRef()
 
   const handleDragStart = (e) => {

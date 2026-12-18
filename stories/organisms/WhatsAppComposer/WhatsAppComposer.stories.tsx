@@ -3,6 +3,15 @@ import { type Meta, type StoryObj } from '@storybook/react'
 import { WhatsAppComposer } from './index'
 
 const meta = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Editor de mensajes con vista previa del texto y de la imagen adjunta. Mantén `value` sincronizado con `onChange`.\n\n' +
+          'Prueba el límite `maxLength` y los saltos de línea. Usa `validateImage` antes de conservar el archivo en `onImageChange`. La historia solo presenta la composición del mensaje.'
+      }
+    }
+  },
   title: 'organisms/WhatsAppComposer',
   component: WhatsAppComposer,
   args: { id: 'mensaje', value: '', onChange: () => undefined, maxLength: 4096 }

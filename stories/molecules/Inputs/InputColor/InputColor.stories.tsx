@@ -3,9 +3,18 @@ import { InputColor } from './index'
 export * from './index'
 
 const meta: Meta<typeof InputColor> = {
+  tags: ['autodocs'],
   component: InputColor,
   title: 'molecules/InputColor',
-  parameters: { layout: 'centered' }
+  parameters: {
+    docs: {
+      description: {
+        component: 'Permite consultar y elegir un color. `label` indica qué parte de la interfaz se está modificando.\n\n' +
+          'Compara **Without Label** y **With On Change**. Conserva la selección del usuario en el estado del formulario y pásala de vuelta en `value`.'
+      }
+    },
+    layout: 'centered'
+  }
 }
 
 export default meta

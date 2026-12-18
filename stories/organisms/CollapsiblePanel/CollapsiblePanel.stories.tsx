@@ -3,6 +3,15 @@ import { type Meta, type StoryObj } from '@storybook/react'
 import { CollapsiblePanel } from './index'
 
 const meta = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Permite plegar una sección desde la parte superior o inferior. Asigna un `label` que identifique el contenido incluso con el panel cerrado.\n\n' +
+          'Para controlar el estado, usa `expanded` y `onExpandedChange`. Para iniciar el panel con un estado propio, usa `defaultExpanded`. Asigna una `storageKey` distinta a cada preferencia que quieras recordar.'
+      }
+    }
+  },
   title: 'organisms/CollapsiblePanel',
   component: CollapsiblePanel,
   args: {

@@ -26,6 +26,15 @@ const sections: SettingsSectionSchema[] = [
 ]
 
 const meta: Meta<typeof SettingsPanel> = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Construye un formulario de configuración a partir de `sections` y `values`. Usa la misma clave para la definición del campo y el valor que recibe.\n\n' +
+          'Compara los campos editables con **Read Only**. Procesa `onChange` para actualizar valores y `onReset` para restaurar una preferencia personalizada.'
+      }
+    }
+  },
   component: SettingsPanel,
   title: 'organisms/SettingsPanel'
 }

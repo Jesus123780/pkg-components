@@ -11,6 +11,15 @@ const refundSteps: ProcessStep[] = [
 ]
 
 const meta = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Explica el avance de un proceso. Cada paso incluye identificador, etiqueta y estado. Añade `reason` para explicar un bloqueo.\n\n' +
+          'Compara los estados en curso, bloqueado y finalizado. Conecta `onSelect` para permitir navegación y usa `compactBelow` si el contenedor es estrecho.'
+      }
+    }
+  },
   title: 'Molecules/ProcessStepper',
   component: ProcessStepper,
   args: { steps: refundSteps, ariaLabel: 'Progreso de la devolución' },

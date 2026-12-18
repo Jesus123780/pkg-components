@@ -2,6 +2,15 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { NewSelect } from './NewSelect'
 
 const meta: Meta<typeof NewSelect> = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Selecciona un registro de `options`. Define qué propiedad identifica el registro con `id` y cuál se muestra mediante `optionName`.\n\n' +
+          'En el ejemplo de categorías, `carProId` identifica cada opción y `pName` contiene el nombre. Compara la selección normal, la deshabilitada y la que incluye una acción adicional.'
+      }
+    }
+  },
   component: NewSelect,
   title: 'molecules/NewSelect',
   args: {
@@ -136,7 +145,7 @@ const departments = [
 ]
 export const NewSelectPrimary: Story = {
   args: {
-    title: 'Hola Input select*',
+    title: 'Categoría del producto',
     options: departments ?? [],
     accessor: 'pName',
     optionName: 'pName',
@@ -149,7 +158,7 @@ export const NewSelectPrimary: Story = {
 export const NewSelectDisabled: Story = {
   args: {
     disabled: true,
-    title: 'Hola Input select*',
+    title: 'Categoría del producto',
     options: departments ?? [],
     accessor: 'pName',
     optionName: 'pName',
@@ -162,7 +171,7 @@ export const NewSelectDisabled: Story = {
 export const NewSelectWithAction: Story = {
   args: {
     action: true,
-    title: 'Hola Input select*',
+    title: 'Categoría del producto',
     options: departments ?? [],
     accessor: 'pName',
     optionName: 'pName',

@@ -2,6 +2,15 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { ProfileCard } from './index'
 
 const meta: Meta<typeof ProfileCard> = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Presenta la identidad y el estado de un usuario. La tarjeta muestra `user.name` y `user.email`. Si el correo del usuario es nulo, utiliza `eEmail`.\n\n' +
+          'Usa una o dos iniciales en `displayText` para que quepan en el avatar. La etiqueta refleja el valor de `status`. Prueba una dirección de correo larga dentro de la tarjeta.'
+      }
+    }
+  },
   component: ProfileCard,
   title: 'molecules/ProfileCard'
 }
@@ -11,46 +20,15 @@ type Story = StoryObj<typeof ProfileCard>
 
 export const Primary: Story = {
   args: {
-    eId: 'aa949453-b4c2-40b8-98c0-f9155d6eee2b',
-    idStore: 'bea21f6e-f5f9-bb91-ce2a-6b5225a34b56',
-    idRole: '746ab220-4b8e-49b9-bcaf-0d372a8f21c6',
-    eEmail: 'email@email.com',
-    eState: 1,
-    status: 'INACTIVE',
-    user: {
-      __typename: 'User',
-      id: 'c1a56246-73c3-6c1c-fb75-2dd171cb751f',
-      name: 'USUARIO INVITADO',
-      username: 'USUARIO INVITADO',
-      lastName: '687743',
-      email: 'email@email.com',
-      avatar: null,
-      uToken: null,
-      uPhoNum: null,
-      ULocation: null,
-      upLat: null,
-      uState: '1',
-      upLon: null,
-      upIdeDoc: null,
-      siteWeb: null,
-      description: null,
-      createAt: '2024-08-31T22:43:44.876Z',
-      associateStore: null
-    },
-    roles: {
-      __typename: 'Roles',
-      idRole: '746ab220-4b8e-49b9-bcaf-0d372a8f21c6',
-      name: 'sfgsdfgsd',
-      priority: 5,
-      description: null,
-      permissions: [
-        {
-          action: 'dashboard/update',
-          subject: 'products'
-        }
-      ],
-      createdAt: '2024-08-31T22:44:26.291Z',
-      updatedAt: '2024-09-01T05:29:12.741Z'
-    }
+    eEmail: 'equipo@example.com',
+    status: 'ACTIVE',
+    displayText: 'CL',
+    bgColor: '#EAF2FF',
+    color: '#234D8A',
+    borderColor: '#234D8A',
+    user: { name: 'Camila López', email: 'equipo@example.com' }
   }
+}
+export const Inactivo: Story = {
+  args: { ...Primary.args, status: 'INACTIVE' }
 }

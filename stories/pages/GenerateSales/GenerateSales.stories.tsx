@@ -4,6 +4,16 @@ import { products, data } from './mock'
 import { data as dataCategorie } from '../../organisms/CategorieProducts/mockData'
 
 const meta: Meta<typeof GenerateSales> = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      story: { inline: false, height: 440 },
+      description: {
+        component: 'Integra el catálogo y el carrito de la venta. La pantalla combina datos del cliente, categorías y acciones del pedido.\n\n' +
+          'Prueba el estado de carga con `isLoading` y revisa la distribución al cambiar el ancho. Consulta **GenerateSales / Skeletons** para inspeccionar los marcadores de carga de forma aislada.'
+      }
+    }
+  },
   component: GenerateSales,
   title: 'pages/GenerateSales',
   args: {
@@ -18,7 +28,7 @@ const meta: Meta<typeof GenerateSales> = {
     isLoading: false,
     propsSliderCategory: {
       data: dataCategorie,
-      onChange: () => { console.log('onChange') },
+      handleChangeCheck: () => {},
       breakpoints: {
         320: {
           spaceBetween: 12,

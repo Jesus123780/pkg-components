@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { PercentBadge } from './index'
 
 const meta: Meta<typeof PercentBadge> = {
+  tags: ['autodocs'],
   component: PercentBadge,
   title: 'molecules/PercentBadge',
   parameters: {

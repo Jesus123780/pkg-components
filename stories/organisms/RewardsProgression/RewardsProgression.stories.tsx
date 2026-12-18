@@ -2,7 +2,18 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { useState } from 'react'
 import { AchievementGallery, MerchantLevelChip, ChallengeProgressList, FeatureList, FeatureLockedState, LevelRoadmap, MerchantLevelCard, ProgressionPanel, RewardCelebration, RewardSyncStatus, type ProgressionAchievement, type ProgressionLevel } from './index'
 
-const meta: Meta = { title: 'organisms/RewardsProgression' }
+const meta: Meta = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Conjunto de vistas de niveles, retos, medallas y funcionalidades desbloqueables. **Dashboard** combina varias piezas y **Header Level Chip** resume el nivel en una cabecera.\n\n' +
+          'Compara un requisito pendiente, una función pausada y una recompensa obtenida. En la vista oscura revisa las etiquetas de estado además del color.'
+      }
+    }
+  },
+  title: 'organisms/RewardsProgression'
+}
 export default meta
 
 const level = (code: string, name: string, minXp: string, color: string, icon: string, state: string, requiresNames: string[] = []): ProgressionLevel => ({ code, name, minXp, color, icon, state, requiresNames, unlocks: [] })

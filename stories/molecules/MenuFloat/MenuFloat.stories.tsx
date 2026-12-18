@@ -1,23 +1,19 @@
-import React from 'react'
+import type { StoryObj } from '@storybook/react'
 import { FloatMenu } from './index'
 
-// More on default export: https://storybook.js.org/docs/react/writing-stories/introduction#default-export
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      story: { inline: false, height: 440 },
+      description: {
+        component: 'Demostración de un menú flotante asociado a la posición del puntero.\n\n' +
+          'Mueve el cursor y haz clic en distintos puntos del lienzo. Revisa el comportamiento cerca de los bordes, especialmente en ventanas pequeñas.'
+      }
+    }
+  },
   title: 'molecules/FloatMenu',
-  component: FloatMenu,
-  // More on argTypes: https://storybook.js.org/docs/react/api/argtypes
-  argTypes: {
-    backgroundColor: { control: 'color' }
-  }
+  component: FloatMenu
 }
 
-// More on component templates: https://storybook.js.org/docs/react/writing-stories/introduction#using-args
-const Template = (args) => {
-  return <FloatMenu {...args} />
-}
-
-export const TemplateFloatMenu = Template.bind({})
-// More on args: https://storybook.js.org/docs/react/writing-stories/args
-TemplateFloatMenu.args = {
-  label: 'FloatMenu'
-}
+export const TemplateFloatMenu: StoryObj<typeof FloatMenu> = {}

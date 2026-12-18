@@ -1,52 +1,36 @@
-import React from 'react'
+import { useArgs } from '@storybook/preview-api'
+import { fn } from '@storybook/test'
 import { type Meta, type StoryObj } from '@storybook/react'
 import { LayoutSwitcher } from './index'
 
 const meta: Meta<typeof LayoutSwitcher> = {
-  title: 'molecules/LayoutSwitcher',
-  component: LayoutSwitcher,
-  // Aquí puedes definir controles (argTypes) si quieres limitar los valores de los props
-  argTypes: {
-    // Si tu componente acepta un prop `layout` (o un callback), lo puedes exponer aquí
-    initialLayout: {
-      control: { type: 'radio' },
-      options: ['list', 'grid', 'columns'],
-      description: 'Diseño inicial mostrado por el LayoutSwitcher'
-    },
-    // Si tienes una función callback para cambios de layout
-    onLayoutChange: {
-      action: 'layoutChanged',
-      description: 'Evento cuando cambia el layout'
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Permite alternar entre lista y columnas. El padre mantiene `layout` y responde a `setLayout`.\n\n' +
+          'Compara los ejemplos que inician con etiquetas y en columnas. Si ocultas los textos, conserva una etiqueta accesible mediante `ariaLabel`.'
+      }
     }
   },
-  args: {
-    initialLayout: 'list'
+  title: 'molecules/LayoutSwitcher',
+  component: LayoutSwitcher,
+  argTypes: {
+    layout: { control: 'radio', options: ['list', 'columns'], description: 'Distribución seleccionada.' },
+    showLabels: { control: 'boolean', description: 'Muestra el nombre de cada vista.' }
+  },
+  args: { layout: 'list', setLayout: fn(), ariaLabel: 'Vista de los pedidos' },
+  render: function Example (args) {
+    const [, update] = useArgs()
+    return <LayoutSwitcher {...args} setLayout={layout => {
+      update({ layout })
+      args.setLayout(layout)
+    }} />
   }
 }
 
 export default meta
-
-type Story = StoryObj<typeof meta>
-
-export const Default: Story = {
-  args: {
-    // estos args se van a pasar al componente
-    initialLayout: 'list'
-  },
-  render: (args) => {
-    // Aquí puedes pasar args a tu componente
-    return <LayoutSwitcher {...args} />
-  }
-}
-
-export const StartGrid: Story = {
-  args: {
-    initialLayout: 'grid'
-  }
-}
-
-export const StartColumns: Story = {
-  args: {
-    initialLayout: 'columns'
-  }
-}
+type Story = StoryObj<typeof LayoutSwitcher>
+export const Default: Story = { name: 'Lista' }
+export const StartGrid: Story = { name: 'Con etiquetas', args: { showLabels: true } }
+export const StartColumns: Story = { name: 'Columnas', args: { layout: 'columns' } }

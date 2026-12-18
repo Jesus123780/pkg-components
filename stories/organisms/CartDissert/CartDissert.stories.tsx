@@ -1,21 +1,18 @@
-import React from 'react'
+import type { StoryObj } from '@storybook/react'
 import { Card } from './index'
 
-// More on default export: https://storybook.js.org/docs/react/writing-stories/introduction#default-export
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Edita una opción dentro de una lista de extras. `card` contiene el identificador y el título de la opción. `listID` identifica el grupo.\n\n' +
+          'Al iniciar la edición, actualiza `selectedItem` con la tarjeta elegida. Procesa los cambios en `editOneItem` y usa `removeOneItem` para retirar una opción.'
+      }
+    }
+  },
   title: 'organisms/CartDissert',
-  component: Card,
-  // More on argTypes: https://storybook.js.org/docs/react/api/argtypes
-  argTypes: {
-    backgroundColor: { control: 'color' }
-  }
+  component: Card
 }
 
-// More on component templates: https://storybook.js.org/docs/react/writing-stories/introduction#using-args
-const Template = (args) => {
-  return <Card {...args} />
-}
-
-export const TemplateCartDissert = Template.bind({})
-// More on args: https://storybook.js.org/docs/react/writing-stories/args
-TemplateCartDissert.args = {}
+export const TemplateCartDissert: StoryObj<typeof Card> = { args: { listID: 'salsas', card: { id: 'ajo', title: 'Salsa de ajo' } } }

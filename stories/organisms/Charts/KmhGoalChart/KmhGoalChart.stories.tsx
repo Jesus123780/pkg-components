@@ -5,9 +5,18 @@ import type { Meta, StoryObj } from '@storybook/react'
 import { KmhGoalChart } from './KmhGoalChart'
 
 const meta = {
+  tags: ['autodocs'],
   title: 'Organisms/Charts/KmhGoalChart',
   component: KmhGoalChart,
-  parameters: { layout: 'centered' },
+  parameters: {
+    docs: {
+      description: {
+        component: 'Relaciona el valor acumulado `current` con una meta `goal`. Ajusta `size` al espacio del indicador.\n\n' +
+          'Compara las variantes radial, semicircular y de anillo. En **Goal Exceeded** revisa el mensaje al superar la meta y usa `showGoalReachedLabel` para decidir si se muestra.'
+      }
+    },
+    layout: 'centered'
+  },
   argTypes: {
     chartType: { control: 'select', options: ['gauge', 'semicircle', 'quarter', 'three-quarter', 'radial', 'donut', 'custom'] },
     variant: { control: 'select', options: ['plain', 'soft', 'card', 'outline', 'glass', 'minimal'] },

@@ -1,26 +1,31 @@
 import React from 'react'
 import { DraggableContainer } from './index'
 
-// More on default export: https://storybook.js.org/docs/react/writing-stories/introduction#default-export
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      story: { inline: false, height: 440 },
+      description: {
+        component: 'Panel que se puede desplazar mediante un gesto. Coloca el contenido en `children` y conecta `isOpen` con la visibilidad de la vista.\n\n' +
+          'Prueba el arrastre desde el borde del panel. Ajusta `halfScreen` y `dragRatio` al recorrido deseado y actualiza el estado del padre al recibir `onClose`.'
+      }
+    }
+  },
   title: 'organisms/DraggableContainer',
-  component: DraggableContainer,
-  // More on argTypes: https://storybook.js.org/docs/react/api/argtypes
-  argTypes: {
-    backgroundColor: { control: 'color' }
-  }
+  component: DraggableContainer
 }
 
-// More on component templates: https://storybook.js.org/docs/react/writing-stories/introduction#using-args
-const Template = (args) => {
-  return <DraggableContainer {...args} />
-}
-
-export const TemplateDraggableContainer = Template.bind({})
-// More on args: https://storyb ook.js.org/docs/react/writing-stories/args
-TemplateDraggableContainer.args = {
-  maxWidth: '315px',
-  isOpen: true,
-  hiddenX: false,
-  errorModal: false
+export function TemplateDraggableContainer () {
+  const [open, setOpen] = React.useState(true)
+  const modalRef = React.useRef<HTMLDivElement>(null)
+  return (
+    <>
+      <button type='button' onClick={() => setOpen(true)}>Mostrar pedido</button>
+      <DraggableContainer isOpen={open} modalRef={modalRef} onClose={() => setOpen(false)}>
+        <p>Arrastra hacia abajo en una pantalla táctil para cerrar el pedido.</p>
+        <button type='button' onClick={() => setOpen(false)}>Cerrar</button>
+      </DraggableContainer>
+    </>
+  )
 }

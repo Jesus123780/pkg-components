@@ -3,15 +3,43 @@ import React, { useEffect, useState } from 'react'
 
 import { RainbowBorder, type RainbowIntensity, type RainbowVariant, useRainbowBorder } from './index'
 
+const DESCRIPTION = `
+Borde animado de color que rodea un elemento para señalar **selección**, **procesamiento** o **éxito** (p. ej. la tarjeta de pedido mientras se cobra y al confirmarse).
+
+## Variantes
+- \`selection\`: barrido breve mientras \`active\` es verdadero (1100 ms).
+- \`processing\`: vuelta continua mientras \`active\` (2500 ms por vuelta).
+- \`success\`: ráfaga única al pasar \`active\` a verdadero o con un nuevo \`trigger\` (p. ej. el id del evento confirmado); al terminar llama a \`onComplete\`.
+- \`active={false}\` detiene la animación de inmediato (úsalo ante un error).
+
+## Apariencia
+- \`intensity\`: \`subtle\` (por defecto), \`medium\`, \`vivid\`. \`thickness\`: 1,5–2 px. \`duration\` en ms.
+- \`radius\` debe coincidir con el \`border-radius\` del contenido; \`edge\` con su ancho de borde, para dibujar encima.
+- \`sparkles\` añade destellos efímeros (\`sparkleCount\`, \`sparkleIntensity\`).
+
+## Componente o hook
+- \`RainbowBorder\` envuelve contenido sin caja propia (añade un \`div\`).
+- Si el elemento ya existe (tarjeta, botón), usa \`useRainbowBorder\` y esparce \`props\` en él: no añade nodos.
+
+## Accesibilidad
+Es decorativo: comunica el estado también con texto (\`aria-live\`, etiquetas). Con \`prefers-reduced-motion\` la animación se reduce.
+`
+
 const meta: Meta<typeof RainbowBorder> = {
   component: RainbowBorder,
   title: 'atoms/RainbowBorder',
+  tags: ['autodocs'],
+  parameters: { docs: { description: { component: DESCRIPTION } } },
   argTypes: {
-    variant: { control: 'inline-radio', options: ['selection', 'processing', 'success'] },
-    intensity: { control: 'inline-radio', options: ['subtle', 'medium', 'vivid'] },
-    duration: { control: { type: 'range', min: 600, max: 4000, step: 50 } },
+    active: { control: 'boolean', description: 'Activa la animación; en `success`, el flanco de subida la reproduce.' },
+    variant: { control: 'inline-radio', options: ['selection', 'processing', 'success'], table: { defaultValue: { summary: 'selection' } } },
+    intensity: { control: 'inline-radio', options: ['subtle', 'medium', 'vivid'], table: { defaultValue: { summary: 'subtle' } } },
+    duration: { control: { type: 'range', min: 600, max: 4000, step: 50 }, description: 'ms. Por defecto 1100 / 2500 / 1350 según variante.' },
     thickness: { control: { type: 'range', min: 1, max: 2, step: 0.5 } },
-    trigger: { control: 'number' },
+    trigger: { control: 'number', description: 'Solo `success`: cada valor nuevo reproduce la ráfaga.' },
+    radius: { control: 'text', description: 'Radio del contenido.', table: { defaultValue: { summary: '12px' } } },
+    edge: { control: 'text', description: 'Ancho del borde del contenido.', table: { defaultValue: { summary: '0px' } } },
+    onComplete: { action: 'onComplete', description: 'Fin de la ráfaga `success`.' },
     sparkles: { control: 'boolean' },
     sparkleCount: { control: { type: 'range', min: 0, max: 12, step: 1 } },
     sparkleIntensity: { control: 'inline-radio', options: ['subtle', 'medium', 'vivid'] }

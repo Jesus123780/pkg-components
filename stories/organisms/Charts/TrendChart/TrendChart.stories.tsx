@@ -26,9 +26,18 @@ const moneySeries: TrendSeries[] = [
 ]
 
 const meta: Meta<typeof TrendChart> = {
+  tags: ['autodocs'],
   title: 'organisms/Charts/TrendChart',
   component: TrendChart,
-  parameters: { layout: 'padded' }
+  parameters: {
+    docs: {
+      description: {
+        component: 'Muestra una o varias series a lo largo del tiempo. Mantén los valores de `series` en el mismo orden que `labels`.\n\n' +
+          'Compara la interpolación lineal con los picos aislados. Las historias de devoluciones, períodos negativos y ventas en cero muestran cómo leer cambios alrededor del eje cero.'
+      }
+    },
+    layout: 'padded'
+  }
 }
 export default meta
 

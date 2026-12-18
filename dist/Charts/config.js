@@ -1,4 +1,4 @@
-import { ColorType, LineStyle, LastPriceAnimationMode } from 'lightweight-charts';
+import { ColorType, LineStyle, LastPriceAnimationMode } from 'lightweight-charts'
 export const theme = {
   backgroundColor: 'white',
   textColor: 'rgba(19, 20, 21, 0.5)',
@@ -13,7 +13,7 @@ export const theme = {
   topColorMin: 'rgba(224, 93, 50, .25)',
   bottomColorMin: 'rgba(224, 93, 50, 0)',
   markerBorderColorMin: 'rgba(224, 93, 50, .1)'
-};
+}
 
 // configure chart
 export const chartConfig = {
@@ -58,7 +58,7 @@ export const chartConfig = {
       color: theme.textColor
     }
   }
-};
+}
 
 // configure chart
 export const newChartConfig = {
@@ -102,7 +102,7 @@ export const newChartConfig = {
       color: theme.textColor
     }
   }
-};
+}
 
 // configure line
 export const areaConfig = {
@@ -117,7 +117,7 @@ export const areaConfig = {
   lastPriceAnimation: LastPriceAnimationMode.OnDataUpdate,
   priceLineVisible: false,
   lastValueVisible: false
-};
+}
 export const newAreaConfig = {
   lineWidth: 1.5,
   lineColor: theme.lineColorMax,
@@ -130,4 +130,4 @@ export const newAreaConfig = {
   lastPriceAnimation: LastPriceAnimationMode.OnDataUpdate,
   priceLineVisible: false,
   lastValueVisible: false
-};
+}

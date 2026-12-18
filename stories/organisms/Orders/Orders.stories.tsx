@@ -39,6 +39,16 @@ const orders: OrderInboxItem[] = [
   { pCodeRef: 'T-63999524', createdAt: '2026-12-03T21:42:00Z', status: 'PENDIENTE', syncState: 'synced', commercial: { ...commercial, paymentState: 'UNPAID' }, cashPaymentEvidence: [] }
 ]
 const meta = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      story: { inline: false, height: 440 },
+      description: {
+        component: 'Vista de órdenes recientes. El padre proporciona `orders` y carga el detalle de la orden seleccionada con `loadOrderDetails`.\n\n' +
+          'Compara la carga, los errores de conexión y las devoluciones. Distingue la actualización de la lista mediante `onRefresh` del reintento de una orden concreta mediante `onRetryOrder`.'
+      }
+    }
+  },
   title: 'organisms/orders',
   component: Orders,
   args: {

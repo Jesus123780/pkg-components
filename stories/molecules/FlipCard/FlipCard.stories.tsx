@@ -3,6 +3,15 @@ import { FlipCard } from './index'
 import React from 'react'
 
 const meta: Meta<typeof FlipCard> = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Alterna entre dos caras de una misma tarjeta. Coloca el resumen en `frontChild` y el detalle en `backChild`.\n\n' +
+          'Controla la cara visible con `flipped` y conecta `setFlipped` con el estado del padre. Reserva suficiente altura para la cara con más contenido.'
+      }
+    }
+  },
   component: FlipCard,
   title: 'molecules/FlipCard',
   args: {

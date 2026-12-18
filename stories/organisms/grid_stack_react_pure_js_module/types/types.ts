@@ -37,7 +37,8 @@ export interface GridStackProps {
   isResizable?: boolean
   preventCollision?: boolean
   onLayoutChange?: (layout: Array<GridItem>) => void
-  componentMap?: Record<string, React.ReactNode>
+  /** Componentes por identificador de bloque. Cada uno recibe los datos de item.component. */
+  componentMap?: Record<string, React.ComponentType<any>>
   dragMode?: dragModeType
   collisionMode?: collisionModeType
   animation?: { duration: number, easing: string }

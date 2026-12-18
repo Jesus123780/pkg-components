@@ -2,6 +2,15 @@ import React from 'react'
 import { EmptyData } from './index'
 
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Explica por qué una sección está vacía. Usa `variant` para elegir la ilustración y `title` y `description` para orientar al usuario.\n\n' +
+          'Si hay una acción útil, activa `showAction`, escribe el verbo en `actionLabel` y conecta `onClick`. Compara las variantes **Empty**, **Lost** y **Surprised**.'
+      }
+    }
+  },
   title: 'molecules/EmptyData',
   component: EmptyData
 }

@@ -1,28 +1,31 @@
 import React from 'react'
+import type { StoryFn } from '@storybook/react'
 import { QuantityButton } from './index'
 import { type QuantityButtonProps } from './types'
 
-// More on default export: https://storybook.js.org/docs/react/writing-stories/introduction#default-export
 export default {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Selector de unidades con acciones de aumento y disminución. El padre proporciona `quantity` y actualiza el valor al recibir los eventos.\n\n' +
+          'Prueba el límite inferior y el estado deshabilitado. Con `showNegativeButton` o `showPositiveButton` en true se deshabilita el botón correspondiente.'
+      }
+    }
+  },
   title: 'molecules/QuantityButton',
-  component: QuantityButton,
-  // More on argTypes: https://storybook.js.org/docs/react/api/argtypes
-  argTypes: {
-    backgroundColor: { control: 'color' }
-  }
+  component: QuantityButton
 }
 
-// More on component templates: https://storybook.js.org/docs/react/writing-stories/introduction#using-args
-const Template = (args: QuantityButtonProps) => {
+const Template: StoryFn<QuantityButtonProps> = (args) => {
   return <QuantityButton {...args} />
 }
 
 export const TemplateQuantityButton = Template.bind({})
-// More on args: https://storybook.js.org/docs/react/writing-stories/args
 TemplateQuantityButton.args = {
   quantity: 1
 }
-const EditableTemplate = (args: QuantityButtonProps): JSX.Element => {
+const EditableTemplate: StoryFn<QuantityButtonProps> = (args) => {
   const [quantity, setQuantity] = React.useState(args.quantity)
   return (
     <QuantityButton

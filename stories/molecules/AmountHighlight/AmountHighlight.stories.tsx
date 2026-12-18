@@ -4,6 +4,15 @@ import { StatusTag } from '../../atoms/StatusTag'
 import { AmountHighlight } from './index'
 
 const meta = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Destaca un importe junto a su concepto. Envía el valor en `amount`, la moneda en `currency` y el contexto adicional en `caption`.\n\n' +
+          'Compara el ejemplo sin importe con un valor de cero. Usa **Large Amount** para comprobar cómo encajan las cifras largas.'
+      }
+    }
+  },
   title: 'Molecules/AmountHighlight',
   component: AmountHighlight,
   args: { label: 'Total a devolver', amount: '106000.50', currency: 'COP', caption: '2 productos · 3 unidades seleccionadas' },

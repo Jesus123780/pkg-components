@@ -3,6 +3,15 @@ import { type Meta, type StoryObj } from '@storybook/react'
 import { ContactImportList } from './index'
 
 const meta = {
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component: 'Permite revisar y seleccionar contactos antes de importarlos. Cada fila tiene un identificador y una etiqueta. Añade `disabledReason` para explicar por qué un contacto no está disponible.\n\n' +
+          'Mantén `selected` al día cuando se ejecute `onChange`. Usa `selectionMode` y `maxSelected` para ajustar el tipo de selección y su límite.'
+      }
+    }
+  },
   title: 'organisms/ContactImportList',
   component: ContactImportList,
   args: {

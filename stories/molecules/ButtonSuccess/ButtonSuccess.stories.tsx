@@ -12,7 +12,8 @@ const meta = {
   tags: ['autodocs'],
 
   parameters: {
-    layout: 'centered'
+    layout: 'centered',
+    docs: { description: { component: 'Botón que acompaña una operación desde el envío hasta el resultado. Usa `phase` para distinguir el procesamiento, el éxito y el error. Si conoces el avance, proporciona `progress`. En caso contrario, usa `indeterminate`.' } }
   },
 
   args: {
