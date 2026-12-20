@@ -144,7 +144,7 @@
   "stories/organisms/Map/AddressList.tsx": 1,
   "stories/organisms/Map/Error.tsx": 1,
   "stories/organisms/Map/Form.tsx": 6,
-  "stories/organisms/Map/index.tsx": 35,
+  "stories/organisms/Map/index.tsx": 30,
   "stories/organisms/Map/styled.tsx": 10,
   "stories/organisms/MessageNotices/index.tsx": 5,
   "stories/organisms/MiniCardProduct/index.tsx": 11,

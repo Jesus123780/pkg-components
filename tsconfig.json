@@ -12,7 +12,7 @@
     "moduleResolution": "node",
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "types": ["node", "@storybook/addon-docs/preset"]
+    "types": ["node", "@storybook/addon-docs/preset", "google.maps"]
   },
   "include": [
     "**/*.d.ts",

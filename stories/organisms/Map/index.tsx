@@ -1,14 +1,6 @@
 /* eslint-disable no-undef */
-import {
-  Circle,
-  GoogleMap,
-  LoadScript,
-  Marker,
-  useJsApiLoader
-} from '@react-google-maps/api'
 import PropTypes from 'prop-types'
-import React, { useCallback, useEffect, useRef, useState } from 'react'
-import usePlacesAutocomplete, { getGeocode, getLatLng } from 'use-places-autocomplete'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { PColor, SECBGColor } from '../../../assets/colors'
 import {
   Google,
@@ -25,6 +17,12 @@ import {
 } from '../../atoms'
 import { InputHooks } from '../../molecules/Inputs/InputHooks/InputHooks'
 import { Form } from './Form'
+import {
+  geocodeAddress,
+  GoogleMapView,
+  useGoogleMapsLoaded,
+  usePlacePredictions
+} from './googleMaps'
 import mapStyle from './mapStyles'
 import {
   Address,
@@ -79,7 +77,6 @@ export const MapStore = ({
   useFormTools = () => { }
 }) => {
   const [modal, setModal] = useState(0)
-  const circleRef = useRef()
   const [showCircle, setShowCircle] = useState(false)
   const [show, setShow] = useState(false)
   const center = {
@@ -94,23 +91,10 @@ export const MapStore = ({
   }
   const [handleChange, handleSubmit, setDataValue, { dataForm, errorForm }] = useFormTools()
   const [{ newLat, newLng }, setNewMarkers] = useState(center)
-  const [map, setMap] = useState(null)
 
-  const onLoad = useCallback(function callback (map) {
-    const bounds = new window.google.maps.LatLngBounds()
-    map.fitBounds(bounds)
-    setMap(map)
-  }, [])
-  const onUnmount = React.useCallback(function callback () {
-    setMap(null)
-  }, [])
-
-  const onMapDrag = useCallback((e) => {
+  const onMapDrag = useCallback((position) => {
     setMarkers(() => {
-      return {
-        lat: e.latLng.lat(),
-        lng: e.latLng.lng()
-      }
+      return position
     })
   }, [])
   const countryName = dataCountry?.getOneCountry?.cName || ''
@@ -148,30 +132,15 @@ export const MapStore = ({
       })
   }, [])
 
-  const {
-    suggestions: { data },
-    setValue,
-    value
-  } = usePlacesAutocomplete({
-    requestOptions: {
-      componentRestrictions: { country: 'CO' }
-    }
-  })
+  const { data, setValue, value } = usePlacePredictions({ country: 'CO' })
   const hableSearchLocation = () => {
     setModal(2)
     fetchData()
   }
 
+  // Avisa cuando el marcador se aleja del punto de la dirección ingresada (centro del círculo).
   useEffect(() => {
-    if (circleRef?.current?.props) {
-      const { lat: currentLatApi, lng: currentLngApi } = circleRef?.current?.props?.center || {}
-      if (currentLatApi !== lat) {
-        setShowCircle(true)
-      }
-      if (currentLngApi !== lng) {
-        setShowCircle(true)
-      }
-    }
+    if (lat !== newLat || lng !== newLng) setShowCircle(true)
   }, [lat, lng, newLat, newLng])
 
   const handleSave = async () => {
@@ -261,14 +230,38 @@ export const MapStore = ({
         return {}
       })
   }
-  const { isLoaded } = useJsApiLoader({
-    id: 'google-map-script',
-    googleMapsApiKey: process.env.REACT_APP_API_KEY_GOOGLE_MAPS
-  })
+  const isLoaded = useGoogleMapsLoaded(process.env.REACT_APP_API_KEY_GOOGLE_MAPS)
+  const mapOptions = useMemo(() => {
+    return {
+      fullscreenControl: false,
+      mapTypeControl: false,
+      rotateControl: false,
+      scaleControl: false,
+      streetViewControl: false,
+      zoomControl: false,
+      styles: mapStyle,
+      disableDefaultUI: true,
+      draggable: true,
+      backgroundColor: '#fff',
+      scrollwheel: true,
+      disableDoubleClickZoom: true,
+      mapTypeId: 'roadmap'
+    }
+  }, [])
+  const markerIcon = useMemo(() => {
+    if (!isLoaded) return undefined
+    return {
+      url: './images/icon.png',
+      anchor: new google.maps.Point(17, 46),
+      scaledSize: new google.maps.Size(26, 42)
+    }
+  }, [isLoaded])
+  const circleOptions = useMemo(() => {
+    return { fillColor: showCircle ? '#EE80AE33' : 'transparent', strokeColor: showCircle ? '#EE80AE66' : 'transparent' }
+  }, [showCircle])
 
   const handleSelect = async ({ description }) => {
-    const results = await getGeocode({ address: description })
-    const { lat, lng } = await getLatLng(results[0])
+    const { lat, lng } = await geocodeAddress(description)
     setMarkers(() => {
       return {
         lat,
@@ -467,58 +460,16 @@ export const MapStore = ({
               Has seleccionado una ubicación lejos de la dirección que ingresaste.
             </ContentAlert>
           }
-          {isLoaded && <LoadScript googleMapsApiKey={process.env.REACT_APP_API_KEY_GOOGLE_MAPS}>
-            <GoogleMap
-              center={{
-                lat,
-                lng
-              }}
-              mapContainerStyle={mapContainerStyle}
-              onLoad={onLoad}
-              onUnmount={onUnmount}
-
-              options={{
-                fullscreenControl: false,
-                mapTypeControl: false,
-                rotateControl: false,
-                scaleControl: false,
-                streetViewControl: false,
-                zoomControl: false,
-                styles: mapStyle,
-                disableDefaultUI: true,
-                draggable: true,
-                backgroundColor: '#fff',
-                scrollwheel: true,
-                disableDoubleClickZoom: true,
-                mapTypeId: 'roadmap'
-              }}
+          {isLoaded && (
+            <GoogleMapView
+              center={{ lat, lng }}
+              circle={{ center: { lat: newLat, lng: newLng }, radius: 1000, options: circleOptions }}
+              containerStyle={mapContainerStyle}
+              marker={{ position: { lat, lng }, draggable: true, icon: markerIcon, onDragEnd: onMapDrag }}
+              options={mapOptions}
               zoom={15}
-            >
-              <Circle
-                center={{
-                  lat: newLat,
-                  lng: newLng
-                }}
-                draggable={false}
-                options={{ fillColor: showCircle ? '#EE80AE33' : 'transparent', strokeColor: showCircle ? '#EE80AE66' : 'transparent' }}
-                radius={1000}
-                ref={circleRef}
-              />
-              <Marker
-                draggable={true}
-                icon={{
-                  url: './images/icon.png',
-                  anchor: new google.maps.Point(17, 46),
-                  scaledSize: new google.maps.Size(26, 42)
-                }}
-                onDragEnd={onMapDrag}
-                position={{
-                  lat,
-                  lng
-                }}
-              ></Marker>
-            </GoogleMap>
-          </LoadScript>}
+            />
+          )}
           {modal === 2 && (
             <ContentButton>
               <RippleButton onClick={handleSave} style={{ width: '40%' }}>
