@@ -217,7 +217,7 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
   metrics.forEach((metric) => {
     const name = metric.group ?? ''
     const group = groups.find((candidate) => candidate.name === name)
-    if (group) group.items.push(metric)
+    if (group != null) group.items.push(metric)
     else groups.push({ name, items: [metric] })
   })
 
@@ -249,12 +249,12 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
           : (
             <>
               {metric.value !== '' && (
-                <span className={styles.metricValue} data-loss={metric.loss || undefined}>{metric.value}</span>
+                <span className={styles.metricValue} data-loss={metric.loss === true ? true : undefined}>{metric.value}</span>
               )}
               {metric.previous !== undefined && (
                 <span className={styles.metricMeta}>Anterior: {metric.previous}</span>
               )}
-              {metric.delta && (
+              {metric.delta != null && (
                 <span className={styles.metricDelta} data-direction={metric.delta.direction} data-tone={metric.delta.tone}>
                   {metric.delta.direction !== 'unknown' && <span aria-hidden='true'>{DELTA_GLYPH[metric.delta.direction]} </span>}
                   {metric.delta.text}
@@ -265,7 +265,7 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
       </>
     )
 
-    if (metric.selectable === false || !onToggleMetric) {
+    if (metric.selectable === false || onToggleMetric == null) {
       return <div className={styles.metric} data-static title={metric.hint}>{content}</div>
     }
 
@@ -303,7 +303,7 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
               ? 'Revisa la conexión e inténtalo de nuevo. No se muestran cifras sin confirmar.'
               : 'Inténtalo de nuevo en unos segundos.')}
           </Text>
-          {onRetry && (
+          {onRetry != null && (
             <button className={styles.retry} onClick={onRetry} type='button'>Reintentar</button>
           )}
         </div>
@@ -314,12 +314,12 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
       <>
         {(hero ?? metrics.length > 0) && (
           <div className={styles.summary}>
-            {hero && (
+            {hero != null && (
               <div className={styles.hero}>
                 <Text as='span' className={styles.heroLabel} size='sm' weight={600}>{hero.label}</Text>
                 <div className={styles.heroFigure}>
                   <span className={styles.heroValue}>{hero.value}</span>
-                  {hero.delta && (
+                  {hero.delta != null && (
                     <span className={styles.delta} data-direction={hero.delta.direction} data-tone={hero.delta.tone}>
                       <span aria-hidden='true'>{DELTA_GLYPH[hero.delta.direction]}</span>
                       {hero.delta.text}

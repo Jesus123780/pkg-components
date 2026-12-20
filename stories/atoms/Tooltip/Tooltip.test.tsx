@@ -39,7 +39,8 @@ describe('Tooltip', () => {
     it('queda por encima de paneles y modales (z-index máximo)', () => {
       renderPortal()
       fireEvent.mouseEnter(screen.getByText('Edit'))
-      const anchor = screen.getByRole('tooltip').parentElement as HTMLElement
+      const anchor = screen.getByRole('tooltip').parentElement
+      if (anchor == null) throw new Error('tooltip sin contenedor')
       expect(window.getComputedStyle(anchor).zIndex).toBe('2147483647')
     })
 

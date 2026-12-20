@@ -19,11 +19,12 @@ export interface ProductThumbnailProps {
 export const ProductThumbnail: React.FC<ProductThumbnailProps> = ({ src, size = 56, className }) => {
   const [failed, setFailed] = useState<string | null>(null)
   const usable = src != null && src !== '' && failed !== src
+  const thumbStyle: React.CSSProperties & { '--thumb-size': string } = { '--thumb-size': `${size}px` }
   return (
     <span
       aria-hidden='true'
       className={[styles.thumbnail, className].filter(Boolean).join(' ')}
-      style={{ '--thumb-size': `${size}px` } as React.CSSProperties}
+      style={thumbStyle}
     >
       {usable
         ? <img alt='' decoding='async' height={size} loading='lazy' onError={() => { setFailed(src) }} src={src} width={size} />

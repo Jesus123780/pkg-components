@@ -49,7 +49,7 @@ export const SegmentedProgress: React.FC<SegmentedProgressProps> = ({
       <div aria-label={`${label}. ${summary}`} className={styles.track} role='img'>
         {base > 0 && segments.map(segment => {
           const width = (safe(segment.value) / base) * 100
-          if (width === 0) {return null}
+          if (width === 0) { return null }
           return <span className={`${styles.segment} ${styles[segment.tone]}`} data-tone={segment.tone} key={segment.id} style={{ width: `${width}%` }} />
         })}
       </div>
@@ -61,7 +61,7 @@ export const SegmentedProgress: React.FC<SegmentedProgressProps> = ({
               <span className={styles.text}>
                 <span className={styles.itemLabel}>{segment.label}</span>
                 <span className={styles.value}>{segment.display ?? safe(segment.value)}</span>
-                {segment.hint && <span className={styles.hint}>{segment.hint}</span>}
+                {Boolean(segment.hint) && <span className={styles.hint}>{segment.hint}</span>}
               </span>
             </li>
           ))}

@@ -69,8 +69,8 @@ export const ContextualEmptyState: React.FC<ContextualEmptyStateProps> = ({
     </span>
     <div className={styles.body}>
       <p className={styles.title}>{title}</p>
-      {description && <p className={styles.description}>{description}</p>}
-      {footnote && <p className={styles.footnote}>{footnote}</p>}
+      {Boolean(description) && <p className={styles.description}>{description}</p>}
+      {Boolean(footnote) && <p className={styles.footnote}>{footnote}</p>}
     </div>
     {actions.length > 0 && (
       <div className={styles.actions}>
@@ -83,7 +83,7 @@ export const ContextualEmptyState: React.FC<ContextualEmptyStateProps> = ({
             onClick={action.onClick}
             type='button'
           >
-            {action.icon && <Icon color='currentColor' icon={action.icon} size={14} />}
+            {action.icon != null && action.icon !== '' && <Icon color='currentColor' icon={action.icon} size={14} />}
             {action.label}
           </button>
         ))}

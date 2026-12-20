@@ -156,7 +156,7 @@ export const useElementWidth = (): [(element: HTMLElement | null) => void, numbe
   const [width, setWidth] = useState(FALLBACK_WIDTH)
 
   useIsomorphicLayoutEffect(() => {
-    if (!element) return undefined
+    if (element == null) return undefined
     const measure = (): void => {
       const next = Math.round(element.getBoundingClientRect().width)
       if (next > 0) setWidth((previous) => (previous === next ? previous : next))
@@ -237,7 +237,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         color: item.color ?? PALETTE[index % PALETTE.length],
         unit: (item.unit ?? '').trim().toLowerCase(),
         data: normalizeTrendValues(item.values, count, pointStatuses),
-        previous: item.previousValues ? normalizeTrendValues(item.previousValues, count) : null,
+        previous: item.previousValues != null ? normalizeTrendValues(item.previousValues, count) : null,
         kind,
         negativeIsBad: item.negativeIsBad === true,
         missingLabel: item.missingLabel ?? '—',
@@ -260,7 +260,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const primary = visible.find((item) => item.isPrimary) ?? null
   // One vertical scale per chart: only series sharing the primary unit are plotted.
   const sameUnit = useMemo(
-    () => (primary ? visible.filter((item) => item.unit === primary.unit) : []),
+    () => (primary != null ? visible.filter((item) => item.unit === primary.unit) : []),
     [visible, primary]
   )
   // Past the limit the extra series are not drawn (the primary always is).
@@ -321,7 +321,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     return last
   }, [plotted])
 
-  const firstPendingIndex = pointStatuses ? pointStatuses.findIndex((status) => status !== 'closed') : -1
+  const firstPendingIndex = pointStatuses != null ? pointStatuses.findIndex((status) => status !== 'closed') : -1
 
   const toggleSeries = useCallback((id: string): void => {
     const next = hidden.includes(id) ? hidden.filter((item) => item !== id) : [...hidden, id]
@@ -336,7 +336,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
 
   const pointIndexOf = (event: React.PointerEvent<SVGRectElement>): number => {
     const bounds = event.currentTarget.ownerSVGElement?.getBoundingClientRect()
-    if (!bounds) return -1
+    if (bounds == null) return -1
     return nearestTrendIndex(event.clientX - bounds.left, count, scale.box)
   }
 
@@ -346,7 +346,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   }
 
   const actionOf = (index: number | null): string | null =>
-    index === null || !onPointSelect || !getPointAction ? null : getPointAction(index)
+    index === null || onPointSelect == null || getPointAction == null ? null : getPointAction(index)
 
   // Touch inspects on the first tap and opens on a second tap of the same point; a mouse click opens.
   const tappedIndex = useRef<number | null>(null)
@@ -489,7 +489,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const active = activeIndex !== null && activeIndex < count ? activeIndex : null
   const activeX = active !== null ? scaleTrendX(active, count, box) : 0
   const activeStatus = active !== null ? pointStatuses?.[active] : undefined
-  const extraRows = active !== null && getTooltipRows ? getTooltipRows(active) : []
+  const extraRows = active !== null && getTooltipRows != null ? getTooltipRows(active) : []
   const activeAction = actionOf(active)
   const markerRadius = width < 420 ? 3.5 : 4.5
 
@@ -629,7 +629,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 <g className={styles.series} data-bar-series={item.id} key={`bars-${item.id}`}>
                   {geometry.points.map((point, index) => {
                     const datum = item.data[index]
-                    if (!point || datum.value === null) return null
+                    if (point == null || datum.value === null) return null
                     const offset = (barIndex - (barSeries.length - 1) / 2) * barWidth
                     const x = Math.min(Math.max(point.x + offset - barWidth / 2, box.left), Math.max(box.right - barWidth, box.left))
                     const top = Math.min(point.y, zeroY)
@@ -741,7 +741,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
               <line className={styles.activeLine} x1={activeX} x2={activeX} y1={box.top} y2={box.bottom} />
               {plotted.map((item) => {
                 const point = geometries[item.id].points[active]
-                if (!point) return null
+                if (point == null) return null
                 return (
                   <g key={item.id}>
                     {item.isPrimary && (
@@ -757,7 +757,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           <rect
             className={styles.hitArea}
             height={box.bottom - box.top + AXIS_X_HEIGHT}
-            data-actionable={(onPointSelect && getPointAction) ? true : undefined}
+            data-actionable={(onPointSelect != null && getPointAction != null) ? true : undefined}
             onPointerDown={handlePointerDown}
             onPointerUp={handlePointerUp}
             onPointerLeave={(event) => { if (event.pointerType === 'mouse') setActiveIndex(null) }}
@@ -800,8 +800,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                 const isLoss = item.negativeIsBad && datum.value !== null && datum.value < 0
                 const missingText = pointStatuses?.[active] === 'future' || !item.marksGaps ? '—' : item.missingLabel
                 const previousDatum = item.previous?.[active]
-                const change = previousDatum ? computeTrendChange(datum.value, previousDatum.value) : null
-                const components = item.getComponents ? item.getComponents(active) : []
+                const change = previousDatum != null ? computeTrendChange(datum.value, previousDatum.value) : null
+                const components = item.getComponents != null ? item.getComponents(active) : []
                 const tone = change === null || change.direction === 'flat' || !item.negativeIsBad
                   ? 'neutral'
                   : change.direction === 'up' ? 'good' : 'bad'
@@ -815,7 +815,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                         {isLoss && <span className={styles.lossTag}> pérdida</span>}
                       </span>
                     </li>
-                    {previousDatum && (
+                    {previousDatum != null && (
                       <li className={styles.tooltipDetail}>
                         <span>Periodo anterior</span>
                         <span className={styles.tooltipValue}>
@@ -823,7 +823,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                         </span>
                       </li>
                     )}
-                    {change && (
+                    {change != null && (
                       <li className={styles.tooltipDetail}>
                         <span>Variación</span>
                         <span className={styles.tooltipValue} data-tone={tone}>

@@ -47,7 +47,7 @@ export const ActiveFilters: React.FC<ActiveFiltersProps> = ({
           <li className={styles.chip} key={item.id}>
             <span className={styles.chipLabel}>{item.label}:</span>
             <strong className={styles.chipValue} title={item.value}>{item.value}</strong>
-            {item.onRemove && (
+            {item.onRemove != null && (
               <button
                 aria-label={`Quitar filtro ${item.label}: ${item.value}`}
                 className={styles.remove}
@@ -60,7 +60,7 @@ export const ActiveFilters: React.FC<ActiveFiltersProps> = ({
           </li>
         ))}
       </ul>
-      {onClearAll && removable > 1 && (
+      {onClearAll != null && removable > 1 && (
         <button className={styles.clearAll} onClick={onClearAll} type='button'>{clearAllLabel}</button>
       )}
     </div>

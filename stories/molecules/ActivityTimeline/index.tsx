@@ -46,8 +46,8 @@ export const ActivityTimeline: React.FC<ActivityTimelineProps> = ({ items, label
             <span className={styles.title}>{item.title}</span>
             {item.aside !== undefined && <span className={styles.aside}>{item.aside}</span>}
           </div>
-          {item.meta && <span className={styles.meta}>{item.meta}</span>}
-          {item.action && <span className={styles.action}>{item.action}</span>}
+          {Boolean(item.meta) && <span className={styles.meta}>{item.meta}</span>}
+          {Boolean(item.action) && <span className={styles.action}>{item.action}</span>}
         </div>
       </li>
     ))}

@@ -52,8 +52,8 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
   // The anchor moves with scroll: close instead of leaving the menu floating in the wrong place.
   useEffect(() => {
     if (!show) return
-    const onScroll = (event: Event) => {
-      if (menuRef.current?.contains(event.target as Node)) return
+    const onScroll = (event: Event): void => {
+      if (menuRef.current?.contains(event.target as Node) === true) return
       onClose?.()
     }
     window.addEventListener('scroll', onScroll, true)
@@ -66,13 +66,13 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
 
   // Close on outside click
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+    const handleClickOutside = (e: MouseEvent): void => {
+      if (menuRef.current != null && !menuRef.current.contains(e.target as Node)) {
         onClose?.()
       }
     }
 
-    const handleEscape = (e: KeyboardEvent) => {
+    const handleEscape = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') onClose?.()
     }
 
@@ -94,11 +94,11 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
     first?.focus()
   }, [show])
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     const items = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])') ?? [])
     if (items.length === 0) return
     const index = items.indexOf(document.activeElement as HTMLElement)
-    const go = (next: number) => { event.preventDefault(); items[(next + items.length) % items.length]?.focus() }
+    const go = (next: number): void => { event.preventDefault(); items[(next + items.length) % items.length]?.focus() }
     if (event.key === 'ArrowDown') go(index + 1)
     else if (event.key === 'ArrowUp') go(index - 1)
     else if (event.key === 'Home') go(0)
@@ -122,21 +122,21 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
       {heading != null && <div className={styles.heading} role="presentation">{heading}</div>}
       {options.map((option, i) => (
         <React.Fragment key={`option_${i}`}>
-          {option.separatorBefore && <div className={styles.separator} />}
+          {option.separatorBefore === true && <div className={styles.separator} />}
           <div
             role="menuitem"
             tabIndex={-1}
             aria-disabled={option.disabled === true}
-            data-destructive={option.destructive || undefined}
-            className={`${styles.dropdownItem} ${option.disabled ? styles.disabled : ''}`}
+            data-destructive={option.destructive === true ? true : undefined}
+            className={`${styles.dropdownItem} ${option.disabled === true ? styles.disabled : ''}`}
             onClick={() => {
-              if (!option.disabled) {
+              if (option.disabled !== true) {
                 option.action?.()
                 onClose?.()
               }
             }}
             onKeyDown={event => {
-              if ((event.key === 'Enter' || event.key === ' ') && !option.disabled) {
+              if ((event.key === 'Enter' || event.key === ' ') && option.disabled !== true) {
                 event.preventDefault()
                 option.action?.()
                 onClose?.()
@@ -145,7 +145,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
           >
             {option.icon && (
               <Icon
-                color={option.destructive ? 'currentColor' : getGlobalStyle('--color-icons-black')}
+                color={option.destructive === true ? 'currentColor' : getGlobalStyle('--color-icons-black')}
                 height={20}
                 width={20}
                 size={20}

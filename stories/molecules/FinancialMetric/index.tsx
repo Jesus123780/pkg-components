@@ -91,18 +91,18 @@ export const FinancialMetricCard: React.FC<FinancialMetricCardProps> = ({
       aria-labelledby={labelId}
       className={[styles.card, className].filter(Boolean).join(' ')}
       data-emphasis={emphasis}
-      data-interactive={action ? 'true' : undefined}
-      data-pressed={action?.pressed ? 'true' : undefined}
+      data-interactive={action != null ? 'true' : undefined}
+      data-pressed={action?.pressed === true ? 'true' : undefined}
       data-tone={tone}
     >
       <header className={styles.header}>
-        {icon && (
+        {icon != null && icon !== '' && (
           <span aria-hidden='true' className={styles.badge}>
             <Icon color='currentColor' icon={icon} size={iconSize} style={{ cursor: 'inherit' }} />
           </span>
         )}
         <h3 className={styles.label} id={labelId}>{label}</h3>
-        {info && (
+        {info != null && info !== '' && (
           <Tooltip portal position='top' text={info}>
             <button aria-label={`Cómo se calcula: ${label}`} className={styles.info} type='button'>
               <Icon color='currentColor' icon='IconInfo' size={14} style={{ cursor: 'inherit' }} />
@@ -116,22 +116,22 @@ export const FinancialMetricCard: React.FC<FinancialMetricCardProps> = ({
             <Skeleton height={emphasis === 'primary' ? 28 : 20} width='55%' />
             <Skeleton height={12} width='80%' />
           </div>
-        )
+          )
         : (
           <>
             <p className={styles.value} id={valueId} title={valueTitle ?? value}>{valueContent ?? value}</p>
-            {trend && (
+            {trend != null && (
               <p className={styles.trend} data-direction={trend.direction}>
                 <span aria-hidden='true'>{TREND_ICON[trend.direction]}</span>
                 {trend.label}
               </p>
             )}
-            {description && <p className={styles.description}>{description}</p>}
-            {children && <div className={styles.visual}>{children}</div>}
-            {action && (
+            {Boolean(description) && <p className={styles.description}>{description}</p>}
+            {Boolean(children) && <div className={styles.visual}>{children}</div>}
+            {action != null && (
               <button
                 aria-describedby={`${labelId} ${valueId}`}
-                aria-pressed={action.pressed === undefined ? undefined : action.pressed}
+                aria-pressed={action.pressed}
                 className={styles.action}
                 onClick={action.onClick}
                 type='button'
@@ -143,7 +143,7 @@ export const FinancialMetricCard: React.FC<FinancialMetricCardProps> = ({
               </button>
             )}
           </>
-        )}
+          )}
     </article>
   )
 }
@@ -172,9 +172,9 @@ export const FinancialMetricGroup: React.FC<FinancialMetricGroupProps> = ({ titl
     <section aria-labelledby={titleId} className={[styles.group, className].filter(Boolean).join(' ')} data-kind={kind}>
       <header className={styles.groupHeader}>
         <h2 className={styles.groupTitle} id={titleId}>{title}</h2>
-        {scope && (
+        {Boolean(scope) && (
           <span className={styles.scope}>
-            {scopeIcon && <Icon color='currentColor' icon={scopeIcon} size={12} style={{ cursor: 'inherit' }} />}
+            {scopeIcon != null && scopeIcon !== '' && <Icon color='currentColor' icon={scopeIcon} size={12} style={{ cursor: 'inherit' }} />}
             {scope}
           </span>
         )}
@@ -186,5 +186,5 @@ export const FinancialMetricGroup: React.FC<FinancialMetricGroupProps> = ({ titl
 
 /** Columna de indicadores derivados junto a uno principal (p. ej. vencido y próximos bajo «Por pagar»). */
 export const FinancialMetricStack: React.FC<{ children: React.ReactNode, ariaLabel?: string }> = ({ children, ariaLabel }) => (
-  <div aria-label={ariaLabel} className={styles.stack} role={ariaLabel ? 'group' : undefined}>{children}</div>
+  <div aria-label={ariaLabel} className={styles.stack} role={ariaLabel != null && ariaLabel !== '' ? 'group' : undefined}>{children}</div>
 )

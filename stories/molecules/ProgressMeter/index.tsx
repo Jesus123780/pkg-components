@@ -55,13 +55,13 @@ export const ProgressMeter: React.FC<ProgressMeterProps> = ({
         aria-valuemax={100}
         aria-valuemin={0}
         aria-valuenow={percent}
-        aria-valuetext={caption ? `${percent} %: ${caption}` : `${percent} %`}
+        aria-valuetext={caption != null && caption !== '' ? `${percent} %: ${caption}` : `${percent} %`}
         className={styles.track}
         role='progressbar'
       >
         {percent > 0 && <span className={`${styles.fill} ${styles[appliedTone]}`} data-tone={appliedTone} style={{ width: `${percent}%` }} />}
       </div>
-      {caption && <span className={styles.caption}>{caption}</span>}
+      {Boolean(caption) && <span className={styles.caption}>{caption}</span>}
     </div>
   )
 }

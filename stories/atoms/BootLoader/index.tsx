@@ -46,7 +46,7 @@ export const BootLoader: React.FC<BootLoaderProps> = ({
         <div aria-hidden='true' className={styles.track}>
           <span className={styles.indicator} />
         </div>
-        {label
+        {label !== ''
           ? (
             <p className={styles.label}>
               {label}
@@ -58,7 +58,7 @@ export const BootLoader: React.FC<BootLoaderProps> = ({
                 </span>
               )}
             </p>
-          )
+            )
           : <span className={styles.srOnly}>Cargando</span>}
       </div>
     </div>
