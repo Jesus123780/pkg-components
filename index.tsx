@@ -2,8 +2,6 @@
 
 // Estilos globales: importar 'pkg-components/globals' una vez en el layout raíz.
 
-export * from 'react-grid-layout'
-
 // UI components
 export * from './stories/atoms'
 export * from './stories/molecules'

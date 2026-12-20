@@ -48,7 +48,6 @@ Incluye soporte para:
 - Framer Motion
 - @dnd-kit/core
 - react-beautiful-dnd
-- react-grid-layout
 - react-date-range
 - swiper
 - qrcode / qrcode.react
@@ -148,8 +147,6 @@ El paquete importa automáticamente:
 - `./stories/assets/public/global.dark.css`
 - estilos de `swiper`
 - estilos de `react-date-range`
-- estilos de `react-grid-layout`
-- estilos de `react-resizable`
 
 ---
 

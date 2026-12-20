@@ -16,6 +16,3 @@ import 'swiper/css/scrollbar'
 
 import 'react-date-range/dist/styles.css'
 import 'react-date-range/dist/theme/default.css'
-
-import 'react-grid-layout/css/styles.css'
-import 'react-resizable/css/styles.css'
