@@ -75,7 +75,6 @@
     "react-dom": "^19.0.0",
     "semantic-release": "^23.0.2",
     "storybook": "^8.6.9",
-    "storybook-addon-next-router": "^4.0.2",
     "storybook-css-modules": "1.0.8",
     "ts-jest": "^29.4.0",
     "ts-node": "^10.9.2",
@@ -134,5 +133,5 @@
     "check:eslint:ratchet": "node scripts/eslint-ratchet.cjs",
     "lint:baseline": "node scripts/eslint-ratchet.cjs --update"
   },
-  "version": "2.4.67"
+  "version": "2.4.68"
 }

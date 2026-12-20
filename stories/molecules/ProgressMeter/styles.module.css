@@ -1,0 +1,63 @@
+/* Barra de avance hacia una meta: pista neutra, relleno sobrio; color semántico solo al completar. */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.head {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.label {
+  color: var(--color-text-black, #282828);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.aside {
+  color: var(--color-text-black, #282828);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  /* Translúcida: se distingue sobre superficies blancas y grises. */
+  background: rgb(17 24 39 / 10%);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--meter-color);
+  transition: width 0.2s ease;
+}
+
+.caption {
+  color: var(--color-text-gray-light, #6b7280);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.neutral { --meter-color: #3f4651; }
+.success { --meter-color: #16a34a; }
+.warning { --meter-color: #d97706; }
+
+:global(:root[data-theme='dark']) .track { background: rgb(255 255 255 / 10%); }
+:global(:root[data-theme='dark']) .neutral { --meter-color: #d1d5db; }
+:global(:root[data-theme='dark']) .success { --meter-color: #86efac; }
+:global(:root[data-theme='dark']) .warning { --meter-color: #fcd34d; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fill { transition: none; }
+}

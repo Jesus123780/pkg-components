@@ -6,6 +6,7 @@ import { CopyToClipboard, Icon } from '../../atoms'
 import { StatusTag } from '../../atoms/StatusTag'
 import type { StatusTone } from '../../atoms/StatusTag'
 import { AwesomeModal } from '../AwesomeModal'
+import { getDateFormatter, useDateFormatter } from '../../../hooks/useDateFormatter'
 import { authorizedDetail, deniedMessage, isEmail, isReleasable, matchesEntry, sinceLabel, tagOf, titleOf, units, validDate } from './helpers'
 import styles from './styles.module.css'
 import type { CommitmentLocation, CommitmentLocatorData, CommitmentsLocatorProps } from './types'
@@ -14,12 +15,12 @@ export type { CommitmentLocation, CommitmentLocatorData, CommitmentsLocatorProps
 
 const FILTERS = ['Mesa abierta', 'En espera', 'En curso', 'Pendiente', 'Sin acceso', 'Inconsistente']
 const GROUPS = ['Mesas', 'Pedidos en espera', 'Reservas por revisar'] as const
-const dateFormat = new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short' })
 const numberFormat = new Intl.NumberFormat('es', { maximumFractionDigits: 3 })
 
 const DateValue = ({ value }: { value?: string | null }) => {
+  const { formatDateTime } = useDateFormatter()
   const date = validDate(value)
-  return date == null ? null : <time dateTime={date.toISOString()}>{dateFormat.format(date)}</time>
+  return date == null ? null : <time dateTime={date.toISOString()}>{formatDateTime(date)}</time>
 }
 
 const Inventory = ({ data }: { data: CommitmentLocatorData }) => {
@@ -78,7 +79,7 @@ const EntryCard = ({ entry, at, tableHref, onOpenPending, onHide }: {
       </div>
       <div className={styles.entry_meta}>
         <span className={styles.quantity}><Icon color='currentColor' icon='IconBoxes' size={15} /><strong>{units(entry.outstanding)}</strong></span>
-        {since && <span className={styles.age}><Icon color='currentColor' icon='time' size={15} /><time dateTime={since.toISOString()} title={dateFormat.format(since)}>{sinceLabel(entry.since, at)}</time></span>}
+        {since && <span className={styles.age}><Icon color='currentColor' icon='time' size={15} /><time dateTime={since.toISOString()} title={getDateFormatter().formatDateTime(since)}>{sinceLabel(entry.since, at)}</time></span>}
       </div>
       {detail == null
         ? <p className={styles.denied} role='note'>{deniedMessage(entry)}</p>

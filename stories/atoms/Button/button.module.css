@@ -8,7 +8,8 @@
     font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
     background-color: var(--color-primary-pink-light);
     border: 1px solid var(--color-primary-pink-light);
 }
@@ -40,14 +41,14 @@
 }
 
 
+/* Ocupa todo el botón y centra el spinner en ambos ejes, sea cual sea su alto o padding. */
 .loadingWrapper {
     position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
+    inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    bottom: 5px;
+    pointer-events: none;
 }
 
 .loadingWrapper svg {
@@ -59,6 +60,38 @@
     border: none;
     padding: 0;
     color: var(--color-text-black);
+}
+
+.button--destructive {
+    color: color-mix(in srgb, var(--color-text-error) 82%, var(--color-text-black));
+    border-color: currentColor;
+}
+
+.button--destructive:hover:not(:disabled):not([aria-disabled='true']) {
+    background: var(--color-primary-red-bg);
+}
+
+.button--destructive.button--primary {
+    color: white;
+    background: var(--color-primary-red2);
+    border-color: var(--color-primary-red2);
+}
+
+.button--destructive.button--primary:hover:not(:disabled):not([aria-disabled='true']) {
+    background: var(--color-primary-red-dark);
+    border-color: var(--color-primary-red-dark);
+}
+
+.button--destructive:focus-visible {
+    outline: 2px solid var(--color-text-error);
+    outline-offset: 2px;
+}
+
+.button.button--destructive:disabled,
+.button.button--destructive[aria-disabled='true'] {
+    background: var(--color-neutral-gray-light);
+    border-color: var(--color-neutral-gray);
+    color: var(--color-neutral-gray-dark);
 }
 
 /* Small */

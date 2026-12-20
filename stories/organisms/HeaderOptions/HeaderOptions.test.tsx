@@ -9,7 +9,9 @@ jest.mock('../../molecules', () => ({
   ToggleSwitch: ({ label }: { label: string }) => <input type='checkbox' aria-label={label} />
 }))
 
-const renderOptions = (extra: Partial<React.ComponentProps<typeof Options>> = {}) => render(
+const subscription: PushSubscription = Object.create(null)
+
+const renderOptions = (extra: Partial<React.ComponentProps<typeof Options>> = {}): ReturnType<typeof render> => render(
   <Options
     countOrders={0}
     onClickLogout={jest.fn()}
@@ -68,5 +70,31 @@ describe('HeaderOptions activity panel', () => {
     renderOptions({ showFinancialActivity: false })
     expect(screen.getByRole('button', { name: /Abrir pedidos/ })).toBeInTheDocument()
     expect(screen.queryByText('Actividad financiera')).not.toBeInTheDocument()
+  })
+
+  it('push incompleto: distingue permiso, suscripción y servidor y ofrece una sola acción', () => {
+    renderOptions({ userConsent: 'granted', userSubscription: subscription, pushServerSubscriptionId: null })
+    fireEvent.click(screen.getByRole('button', { name: /Abrir notificaciones/ }))
+    const steps = screen.getByRole('list', { name: 'Estado de la configuración' })
+    expect(steps).toHaveTextContent('Permiso del navegadorListo')
+    expect(steps).toHaveTextContent('Suscripción del dispositivoListo')
+    expect(steps).toHaveTextContent('Registro en el servidorPendiente')
+    expect(screen.getByRole('button', { name: 'Completar configuración' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Enviar prueba' })).not.toBeInTheDocument()
+  })
+
+  it('push activo: sin lista de pasos, solo la prueba', () => {
+    renderOptions({ userConsent: 'granted', userSubscription: subscription, pushServerSubscriptionId: 'sub-1', onClickSendNotification: jest.fn() })
+    fireEvent.click(screen.getByRole('button', { name: /Abrir notificaciones/ }))
+    expect(screen.queryByRole('list', { name: 'Estado de la configuración' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enviar prueba' })).toBeEnabled()
+  })
+
+  it('tooltips en los iconos solo en escritorio', () => {
+    const { unmount } = renderOptions({ countOrders: 2 })
+    expect(screen.getAllByRole('tooltip', { hidden: true }).map(t => t.textContent)).toEqual(['Pedidos · 2 pendientes', 'Cerrar sesión', 'Centro de actividad', 'Cambiar a tema oscuro'])
+    unmount()
+    renderOptions({ compact: true })
+    expect(screen.queryAllByRole('tooltip', { hidden: true })).toHaveLength(0)
   })
 })

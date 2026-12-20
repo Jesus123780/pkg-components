@@ -798,3 +798,50 @@
     animation: none;
   }
 }
+
+/* Compact density: one line for toolbars and card headers. */
+.triggerCompact {
+  gap: var(--spacing-sm, 8px);
+  min-height: 44px;
+  padding: 0.25rem 0.5rem 0.25rem 0.375rem;
+}
+
+.triggerCompact .calendarIcon {
+  flex-basis: 26px;
+  width: 26px;
+  height: 26px;
+}
+
+.triggerCompact .triggerContent {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.triggerCompact .triggerRange {
+  flex: 0 1 auto;
+  width: auto;
+}
+
+.triggerCompact .triggerPreset {
+  flex: 0 0 auto;
+  width: auto;
+  white-space: nowrap;
+}
+
+.triggerCompact .triggerPreset::before {
+  content: '·';
+  margin-right: 6px;
+}
+
+.triggerCompact .chevron {
+  flex-basis: 20px;
+  width: 20px;
+  height: 20px;
+}
+
+/* Compacto (barras de filtros, encabezados): ancho según su texto, no el de la columna. */
+.wrapper[data-density='compact'] {
+  min-width: 200px;
+  width: auto;
+}

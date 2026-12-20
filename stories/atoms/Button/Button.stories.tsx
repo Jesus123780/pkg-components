@@ -9,6 +9,7 @@ Botón base del design system. Renderiza un \`<button>\` nativo; cualquier atrib
 - **Primario** (\`primary\`): fondo rojo y texto blanco. Una sola acción principal por vista o diálogo (Guardar, Cobrar, Confirmar).
 - **Secundario** (por defecto): fondo blanco, borde y texto rojo. Acciones alternativas (Cancelar, Volver, Exportar).
 - **Texto** (\`border='none'\`): sin fondo, borde ni relleno. Acciones de baja prioridad dentro de tarjetas o filas.
+- **Destructivo** (\`destructive\`): usa el tono de peligro para acciones como anular o eliminar. Combínalo con \`primary\` al confirmar.
 
 ## Tipo
 - Pasa siempre \`type\`: \`'button'\` para acciones y \`'submit'\` solo para enviar formularios.
@@ -46,6 +47,7 @@ const meta: Meta<typeof Button> = {
   argTypes: {
     children: { control: 'text', description: 'Contenido del botón.' },
     primary: { control: 'boolean', description: 'Acción principal: fondo rojo y texto blanco.', table: { category: 'Jerarquía', defaultValue: { summary: 'false' } } },
+    destructive: { control: 'boolean', description: 'Tono de peligro para acciones destructivas.', table: { category: 'Jerarquía', defaultValue: { summary: 'false' } } },
     border: { control: 'select', options: [undefined, 'gray', 'none'], description: '`gray`: borde neutro. `none`: botón de texto sin fondo ni relleno.', table: { category: 'Jerarquía' } },
     color: { control: 'select', options: [undefined, 'white', 'black'], description: 'Color del texto; solo se aplica junto con `border`.', table: { category: 'Jerarquía' } },
     type: { control: 'select', options: ['button', 'submit', 'reset'], description: 'Tipo nativo. Por defecto `""`, que equivale a `submit` dentro de un formulario.', table: { category: 'Comportamiento' } },
@@ -82,6 +84,18 @@ export const Primary: Story = {
 /** Acción alternativa. Es el estilo por defecto. */
 export const Secondary: Story = {
   args: { primary: false, type: 'button', children: 'Cancelar' }
+}
+
+export const Destructive: Story = {
+  args: { destructive: true, type: 'button', children: 'Anular factura' },
+  render: args => (
+    <div style={row}>
+      <Button {...args} border='none' />
+      <Button {...args} />
+      <Button {...args} primary>Confirmar anulación</Button>
+      <Button {...args} primary disabled>Confirmar anulación</Button>
+    </div>
+  )
 }
 
 /** `border='none'`: acción de baja prioridad, sin fondo ni relleno. */

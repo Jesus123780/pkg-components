@@ -53,3 +53,13 @@ MainCategorieProducts.args = {
     }
   }
 }
+
+/** Sin conteo: para listas de categorías que no traen productos ni totalCount (p. ej. filtros). */
+export const WithoutCount: Story = (args: any) => (
+  <CategoriesProducts {...args} />
+)
+
+WithoutCount.args = {
+  ...MainCategorieProducts.args,
+  showCount: false
+}

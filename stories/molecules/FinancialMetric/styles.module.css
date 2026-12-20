@@ -1,0 +1,215 @@
+/*
+ * Indicadores financieros. Jerarquía por tamaño y peso, no por color: el tono semántico solo tiñe
+ * el ícono, el borde y (en peligro) el importe, y el consumidor lo omite cuando el valor es cero.
+ */
+.card,
+.group {
+  --fm-surface: var(--color-base-white, #fff);
+  --fm-border: var(--color-neutral-gray-light, #e7e7e7);
+  --fm-text: var(--color-text-black, #1f2328);
+  --fm-muted: var(--color-neutral-gray-dark, #5f6670);
+  --fm-subtle: color-mix(in srgb, var(--fm-text) 4%, var(--fm-surface));
+  --fm-focus: var(--color-secondary-blue, #236bfe);
+  --fm-danger: var(--color-feedback-error-dark, #b3261e);
+  --fm-warning: var(--color-feedback-warning-dark, #9a5b00);
+  --fm-positive: var(--color-text-success, #2e7d4f);
+  /* Texto en peligro fijo: el token de error del tema (#e00) queda en 4:1 sobre blanco, bajo AA. */
+  --fm-danger-text: #b3261e;
+  box-sizing: border-box;
+}
+.card *, .group * { box-sizing: border-box; }
+
+/* Grupo: declara el alcance temporal de sus tarjetas. */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.groupHeader { align-items: baseline; display: flex; flex-wrap: wrap; gap: 4px 10px; min-width: 0; }
+.groupTitle {
+  color: var(--fm-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  margin: 0;
+}
+.scope {
+  align-items: center;
+  background: var(--fm-subtle);
+  border-radius: 999px;
+  color: var(--fm-muted);
+  display: inline-flex;
+  font-size: 0.75rem;
+  gap: 5px;
+  line-height: 1.4;
+  min-width: 0;
+  padding: 1px 8px;
+}
+.group[data-kind='period'] .scope { background: color-mix(in srgb, var(--fm-focus) 8%, var(--fm-surface)); color: color-mix(in srgb, var(--fm-focus) 70%, var(--fm-text)); }
+.groupBody { align-items: stretch; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.stack { display: flex; flex: 1 1 180px; flex-direction: column; gap: 8px; min-width: 0; }
+.stack > .card { flex: 1 1 auto; }
+
+/* Tarjeta */
+.card {
+  --fm-accent: var(--fm-muted);
+  background: var(--fm-surface);
+  border: 1px solid var(--fm-border);
+  border-radius: 12px;
+  color: var(--fm-text);
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  position: relative;
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+.card[data-emphasis='primary'] { flex: 1.5 1 240px; gap: 6px; padding: 14px 16px; }
+.card[data-emphasis='compact'] { gap: 2px; padding: 10px 12px; }
+.card[data-tone='danger'] { --fm-accent: var(--fm-danger); border-color: color-mix(in srgb, var(--fm-danger) 30%, var(--fm-border)); }
+.card[data-tone='warning'] { --fm-accent: var(--fm-warning); border-color: color-mix(in srgb, var(--fm-warning) 30%, var(--fm-border)); }
+.card[data-tone='positive'] { --fm-accent: var(--fm-positive); }
+
+.header { align-items: center; display: flex; gap: 8px; min-width: 0; }
+.badge {
+  align-items: center;
+  background: color-mix(in srgb, var(--fm-accent) 10%, var(--fm-surface));
+  border-radius: 8px;
+  color: var(--fm-accent);
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: 28px;
+  justify-content: center;
+  width: 28px;
+}
+.card[data-emphasis='compact'] .badge { border-radius: 6px; height: 24px; width: 24px; }
+.card[data-tone='neutral'] .badge { background: var(--fm-subtle); color: var(--fm-muted); }
+.label {
+  color: var(--fm-muted);
+  flex: 1 1 auto;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card[data-emphasis='primary'] .label { color: var(--fm-text); font-size: 0.875rem; }
+
+/* El tooltip queda sobre el acceso que cubre la tarjeta. */
+.info {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  color: var(--fm-muted);
+  cursor: help;
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: 24px;
+  justify-content: center;
+  margin: -4px -6px -4px 0;
+  opacity: 0.7;
+  padding: 0;
+  position: relative;
+  transition: background 120ms ease, opacity 120ms ease;
+  width: 24px;
+  z-index: 2;
+}
+.info:hover, .info:focus-visible { background: var(--fm-subtle); opacity: 1; }
+.info:focus-visible { outline: 2px solid var(--fm-focus); outline-offset: 1px; }
+
+.value {
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card[data-emphasis='primary'] .value { font-size: 1.75rem; letter-spacing: -0.02em; }
+.card[data-emphasis='compact'] .value { font-size: 1rem; }
+/* El rojo oscuro conserva contraste AA; el ámbar no, así que en advertencia el importe sigue en texto. */
+.card[data-tone='danger'] .value { color: var(--fm-danger-text); }
+
+.trend {
+  align-items: center;
+  color: var(--fm-muted);
+  display: inline-flex;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  gap: 4px;
+  margin: 0;
+}
+.description {
+  color: var(--fm-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  margin: 0;
+}
+.visual { margin-top: 4px; min-width: 0; }
+.loading { display: flex; flex-direction: column; gap: 6px; padding-top: 2px; }
+
+/* Acceso: el botón cubre la tarjeta con ::after; el texto visible queda al pie. */
+.action {
+  align-items: center;
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  color: var(--fm-muted);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  gap: 4px;
+  margin-top: auto;
+  padding: 4px 0 0;
+  transition: color 160ms ease;
+}
+.action::after { border-radius: 12px; content: ''; inset: 0; position: absolute; z-index: 1; }
+.action:focus-visible { outline: none; }
+.arrow { display: inline-flex; transition: transform 160ms ease; }
+
+.card[data-interactive='true']:hover { border-color: color-mix(in srgb, var(--fm-text) 22%, var(--fm-border)); box-shadow: 0 2px 8px rgb(15 23 42 / 6%); }
+.card[data-interactive='true']:hover .action { color: var(--fm-text); }
+.card[data-interactive='true']:hover .arrow { transform: translateX(2px); }
+.card[data-interactive='true']:active { transform: translateY(1px); }
+.card:has(.action:focus-visible) { outline: 2px solid var(--fm-focus); outline-offset: 2px; }
+.card[data-pressed='true'] {
+  background: color-mix(in srgb, var(--fm-accent) 5%, var(--fm-surface));
+  border-color: color-mix(in srgb, var(--fm-accent) 55%, var(--fm-border));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fm-accent) 35%, transparent);
+}
+.card[data-pressed='true'] .action { color: var(--fm-text); }
+
+:global([data-theme='dark']) .card,
+:global([data-theme='dark']) .group {
+  --fm-surface: #171b23;
+  --fm-border: #2c3340;
+  --fm-text: #e6e9ef;
+  --fm-muted: #a3acb9;
+  --fm-danger: #ff8a80;
+  --fm-danger-text: #ff8a80;
+  --fm-warning: #f2b45a;
+  --fm-positive: #6fd39b;
+  --fm-focus: #7aa7ff;
+}
+:global([data-theme='dark']) .card[data-interactive='true']:hover { box-shadow: 0 2px 10px rgb(0 0 0 / 35%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .arrow, .action, .info { transition: none; }
+  .card[data-interactive='true']:hover .arrow { transform: none; }
+  .card[data-interactive='true']:active { transform: none; }
+}

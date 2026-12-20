@@ -205,7 +205,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   emptyTitle = 'No hay datos para mostrar',
   emptyDescription = 'No hay información disponible para el periodo seleccionado.',
   className,
-  legendAside
+  legendAside,
+  getPointAction,
+  onPointSelect
 }) => {
   const uid = useId().replace(/:/g, '')
   const tooltipRef = useRef<HTMLDivElement | null>(null)
@@ -332,11 +334,31 @@ export const TrendChart: React.FC<TrendChartProps> = ({
     setActiveIndex(Math.min(count - 1, Math.max(0, index)))
   }, [count])
 
-  const handlePointer = (event: React.PointerEvent<SVGRectElement>): void => {
+  const pointIndexOf = (event: React.PointerEvent<SVGRectElement>): number => {
     const bounds = event.currentTarget.ownerSVGElement?.getBoundingClientRect()
-    if (!bounds) return
-    const index = nearestTrendIndex(event.clientX - bounds.left, count, scale.box)
+    if (!bounds) return -1
+    return nearestTrendIndex(event.clientX - bounds.left, count, scale.box)
+  }
+
+  const handlePointer = (event: React.PointerEvent<SVGRectElement>): void => {
+    const index = pointIndexOf(event)
     if (index >= 0) setActiveIndex(index)
+  }
+
+  const actionOf = (index: number | null): string | null =>
+    index === null || !onPointSelect || !getPointAction ? null : getPointAction(index)
+
+  // Touch inspects on the first tap and opens on a second tap of the same point; a mouse click opens.
+  const tappedIndex = useRef<number | null>(null)
+  const handlePointerDown = (event: React.PointerEvent<SVGRectElement>): void => {
+    const index = pointIndexOf(event)
+    tappedIndex.current = event.pointerType !== 'mouse' && index === activeIndex ? index : null
+    if (index >= 0) setActiveIndex(index)
+  }
+  const handlePointerUp = (event: React.PointerEvent<SVGRectElement>): void => {
+    const index = pointIndexOf(event)
+    if (index < 0 || actionOf(index) === null) return
+    if (event.pointerType === 'mouse' ? event.button === 0 : tappedIndex.current === index) onPointSelect?.(index)
   }
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
@@ -360,6 +382,12 @@ export const TrendChart: React.FC<TrendChartProps> = ({
         break
       case 'Escape':
         setActiveIndex(null)
+        break
+      case 'Enter':
+        if (actionOf(activeIndex) !== null && activeIndex !== null) {
+          event.preventDefault()
+          onPointSelect?.(activeIndex)
+        }
         break
       default:
         break
@@ -462,6 +490,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
   const activeX = active !== null ? scaleTrendX(active, count, box) : 0
   const activeStatus = active !== null ? pointStatuses?.[active] : undefined
   const extraRows = active !== null && getTooltipRows ? getTooltipRows(active) : []
+  const activeAction = actionOf(active)
   const markerRadius = width < 420 ? 3.5 : 4.5
 
   let tooltipLeft = 0
@@ -479,7 +508,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       const loss = item.negativeIsBad && datum.value < 0 ? ' (pérdida)' : ''
       return `${item.label}: ${item.formatValue(datum.value, index)}${loss}`
     })
-    return [header, ...parts].join('. ')
+    const action = actionOf(index)
+    return [header, ...parts, ...(action ? [`Enter: ${action}`] : [])].join('. ')
   }
 
   const pendingX = firstPendingIndex >= 0
@@ -492,7 +522,7 @@ export const TrendChart: React.FC<TrendChartProps> = ({
       {limitNotice}
 
       <div
-        aria-label={`${ariaLabel ?? `Gráfica de ${primary?.label ?? 'tendencia'}`}. Usa las flechas para recorrer los puntos.`}
+        aria-label={`${ariaLabel ?? `Gráfica de ${primary?.label ?? 'tendencia'}`}. Usa las flechas para recorrer los puntos${onPointSelect && getPointAction ? ' y Enter para abrir su detalle' : ''}.`}
         className={styles.plot}
         onBlur={() => setActiveIndex(null)}
         onKeyDown={handleKeyDown}
@@ -727,7 +757,9 @@ export const TrendChart: React.FC<TrendChartProps> = ({
           <rect
             className={styles.hitArea}
             height={box.bottom - box.top + AXIS_X_HEIGHT}
-            onPointerDown={handlePointer}
+            data-actionable={(onPointSelect && getPointAction) ? true : undefined}
+            onPointerDown={handlePointerDown}
+            onPointerUp={handlePointerUp}
             onPointerLeave={(event) => { if (event.pointerType === 'mouse') setActiveIndex(null) }}
             onPointerMove={handlePointer}
             width={Math.max(box.right - box.left + 16, 0)}
@@ -823,6 +855,12 @@ export const TrendChart: React.FC<TrendChartProps> = ({
                   </li>
                 ))}
               </ul>
+            )}
+            {activeAction !== null && (
+              <p className={styles.tooltipAction}>
+                <span aria-hidden='true'>↗</span>
+                {activeAction}
+              </p>
             )}
           </div>
         )}

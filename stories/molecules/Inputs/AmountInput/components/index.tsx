@@ -7,6 +7,7 @@ import React, {
   useRef,
   forwardRef,
   useMemo,
+  useId,
   useImperativeHandle
 } from 'react'
 import {
@@ -160,6 +161,7 @@ CurrencyInputProps
       onKeyUp,
       transformRawValue,
       formatValueOnBlur = false,
+      density = 'default',
       ...props
     }: CurrencyInputProps,
     ref
@@ -237,6 +239,10 @@ CurrencyInputProps
     })
 
     const [dirty, setDirty] = useState(false)
+    // Etiqueta flotante: arriba con foco o con valor (0 incluido).
+    const [focused, setFocused] = useState(false)
+    const autoId = useId()
+    const fieldId = id ?? autoId
     const [cursor, setCursor] = useState(0)
     const [changeCount, setChangeCount] = useState(0)
 
@@ -526,6 +532,7 @@ CurrencyInputProps
     const handleOnFocus = (
       event: React.FocusEvent<HTMLInputElement>
     ): number => {
+      setFocused(true)
       onFocus && onFocus(event)
 
       return stateValue ? stateValue.length : 0
@@ -537,6 +544,7 @@ CurrencyInputProps
     const handleOnBlur = (
       event: React.FocusEvent<HTMLInputElement>
     ): void => {
+      setFocused(false)
       const {
         target: { value }
       } = event
@@ -965,7 +973,7 @@ CurrencyInputProps
     const inputProps: React.ComponentPropsWithRef<'input'> = {
       type: 'text',
       inputMode: 'decimal',
-      id,
+      id: fieldId,
       name,
       className,
       onChange: handleOnChange,
@@ -988,15 +996,25 @@ CurrencyInputProps
     const label = String(
       inputProps.label ?? ''
     )
+    const renderedValue = String(inputProps.value ?? '')
+    const floating = focused || renderedValue !== ''
+    const invalid = inputProps['aria-invalid'] === true || inputProps['aria-invalid'] === 'true'
 
     return (
       <div
         style={{
           position: 'relative'
         }}
+        className={styles.wrapper}
+        data-density={density}
+        data-floating={floating}
+        data-focused={focused}
+        data-invalid={invalid}
+        data-disabled={Boolean(disabled)}
+        data-has-label={label !== ''}
       >
         {label !== '' && (
-          <label className={`${styles.label} ${label.length > 28 ? styles.labelLong : ''}`} title={label.replace('*', '')}>
+          <label htmlFor={fieldId} className={`${styles.label} ${label.length > 28 ? styles.labelLong : ''}`} title={label.replace('*', '')}>
             {label?.includes('*')
               ? (
                 <>

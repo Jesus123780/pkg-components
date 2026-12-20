@@ -1,7 +1,8 @@
 'use client'
 
-import React, { useRef } from 'react'
+import React, { useEffect, useRef } from 'react'
 
+import { getNumberLocale } from '../../../utils/numberLocale'
 import { Icon } from '../../atoms'
 import styles from './styles.module.css'
 
@@ -12,6 +13,8 @@ export interface SegmentedOption<V extends string = string> {
   icon?: string
   /** Texto de ayuda nativo (atributo `title`). */
   hint?: string
+  /** Contador opcional (p. ej. registros por estado); se omite si es null/undefined. */
+  count?: number | null
 }
 
 export interface SegmentedControlProps<V extends string = string> {
@@ -25,8 +28,8 @@ export interface SegmentedControlProps<V extends string = string> {
   ariaDescribedBy?: string
   /** Se aplica a la opción enfocable (la marcada o, si no hay, la primera): permite enfocar el grupo por id. */
   id?: string
-  /** `segmented`: barra de ancho completo con segmentos iguales. `chips`: píldoras que se ajustan en varias líneas. */
-  variant?: 'segmented' | 'chips'
+  /** Barra de segmentos iguales, fichas en varias líneas o filtros subrayados en una fila desplazable. */
+  variant?: 'segmented' | 'chips' | 'underline'
   disabled?: boolean
   className?: string
 }
@@ -51,12 +54,25 @@ export const SegmentedControl = <V extends string = string>({
   const selectedIndex = options.findIndex(option => option.value === value)
   const focusIndex = selectedIndex >= 0 ? selectedIndex : 0
 
+  // Al restaurar un filtro desde la URL se desplaza únicamente la barra, nunca la página.
+  useEffect(() => {
+    if (variant !== 'underline') return
+    const item = refs.current[focusIndex]
+    if (item == null) return
+    const group = item.parentElement
+    if (group == null || group.scrollWidth <= group.clientWidth) return
+    const bounds = group.getBoundingClientRect()
+    const rect = item.getBoundingClientRect()
+    if (rect.left < bounds.left) group.scrollLeft += rect.left - bounds.left
+    else if (rect.right > bounds.right) group.scrollLeft += rect.right - bounds.right
+  }, [focusIndex, variant, options])
+
   const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number): void => {
     const forward = event.key === 'ArrowRight' || event.key === 'ArrowDown'
     const backward = event.key === 'ArrowLeft' || event.key === 'ArrowUp'
-    if (!forward && !backward) return
+    if (!forward && !backward && event.key !== 'Home' && event.key !== 'End') return
     event.preventDefault()
-    const next = (index + (forward ? 1 : -1) + options.length) % options.length
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : (index + (forward ? 1 : -1) + options.length) % options.length
     onChange(options[next].value)
     refs.current[next]?.focus()
   }
@@ -65,7 +81,7 @@ export const SegmentedControl = <V extends string = string>({
     <div
       aria-describedby={ariaDescribedBy}
       aria-disabled={disabled || undefined}
-      aria-label={ariaLabelledBy ? undefined : ariaLabel}
+      aria-label={ariaLabelledBy != null && ariaLabelledBy !== '' ? undefined : ariaLabel}
       aria-labelledby={ariaLabelledBy}
       className={[styles.group, className].filter(Boolean).join(' ')}
       data-variant={variant}
@@ -92,6 +108,8 @@ export const SegmentedControl = <V extends string = string>({
           >
             {option.icon != null && <Icon color='currentColor' icon={option.icon} size={16} />}
             <span>{option.label}</span>
+            {option.count != null && <span aria-hidden='true' className={styles.count}>{option.count.toLocaleString(getNumberLocale())}</span>}
+            {option.count != null && <span className={styles.srOnly}>{`, ${option.count}`}</span>}
           </button>
         )
       })}

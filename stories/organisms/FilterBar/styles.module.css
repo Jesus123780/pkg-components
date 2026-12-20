@@ -1,0 +1,199 @@
+/* The host app resets some elements to width: 100%: every flex item declares its width. */
+.bar {
+  --filter-bar-gap: var(--spacing-lg, 0.75rem);
+  --filter-bar-control-height: 44px;
+
+  background: var(--color-background-white, #fff);
+  border: 1px solid var(--color-neutral-gray, #e5e5e5);
+  border-radius: var(--border-radius-md, 0.75rem);
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md, 0.5rem);
+  min-width: 0;
+  padding: var(--spacing-lg, 0.75rem);
+  position: relative;
+  width: 100%;
+}
+
+/* Thin indeterminate line while results load. */
+.progress {
+  border-radius: var(--border-radius-md, 0.75rem) var(--border-radius-md, 0.75rem) 0 0;
+  height: 2px;
+  left: 0;
+  opacity: 0;
+  overflow: hidden;
+  position: absolute;
+  right: 0;
+  top: 0;
+  transition: opacity 160ms ease;
+  width: auto;
+}
+
+.progress::after {
+  animation: filter-bar-progress 1.1s ease-in-out infinite;
+  background: var(--color-text-primary, #da291c);
+  content: '';
+  height: 100%;
+  left: 0;
+  position: absolute;
+  width: 30%;
+}
+
+.progress[data-active='true'] { opacity: 1; }
+
+@keyframes filter-bar-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(340%); }
+}
+
+/* Two levels: views + toggles on top, search + fields below. */
+.controls {
+  align-items: center;
+  display: grid;
+  gap: var(--spacing-md, 0.5rem) var(--filter-bar-gap);
+  grid-template-areas:
+    'views end'
+    'search fields';
+  grid-template-columns: minmax(220px, 380px) minmax(0, 1fr);
+  width: 100%;
+}
+
+.views { grid-area: views; min-width: 0; width: auto; }
+.search { grid-area: search; min-width: 0; width: 100%; }
+
+.fields {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md, 0.5rem);
+  grid-area: fields;
+  min-width: 0;
+  width: auto;
+}
+
+.fields > * { flex: 0 1 auto; min-width: 0; width: auto; }
+
+.end {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md, 0.5rem);
+  grid-area: end;
+  justify-content: flex-end;
+  justify-self: end;
+  width: auto;
+}
+
+/* Without views the toggles share the first row with the search. */
+.controls:not(:has(.views)) {
+  grid-template-areas: 'search fields end';
+  grid-template-columns: minmax(220px, 380px) minmax(0, 1fr) auto;
+}
+
+/* Wide containers: a single row. */
+@container (min-width: 1180px) {
+  .bar[data-layout='auto'] .controls {
+    grid-template-areas: 'views search fields end';
+    grid-template-columns: auto minmax(220px, 340px) minmax(0, 1fr) auto;
+  }
+}
+
+/* Narrow containers: one column, the search first after the views. */
+@container (max-width: 640px) {
+  .controls,
+  .controls:not(:has(.views)) {
+    grid-template-areas: 'views' 'end' 'search' 'fields';
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .end { justify-self: start; justify-content: flex-start; }
+  .fields > * { flex: 1 1 100%; }
+}
+
+.meta {
+  align-items: center;
+  display: flex;
+  gap: var(--spacing-md, 0.5rem) var(--filter-bar-gap);
+  justify-content: space-between;
+  width: 100%;
+}
+
+.chips { flex: 1 1 auto; min-width: 0; }
+
+.count {
+  color: var(--color-text-gray-light, #666);
+  flex: 0 0 auto;
+  font-size: var(--font-size-sm, 0.75rem);
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+  width: auto;
+}
+
+/* FilterToggle: compact checkbox inside a chip. */
+.toggle {
+  --checkbox-color: var(--color-neutral-gray-dark, #666);
+
+  align-items: center;
+  background: var(--color-background-white, #fff);
+  border: 1px solid var(--color-neutral-gray, #e5e5e5);
+  border-radius: var(--border-radius-full, 999px);
+  display: inline-flex;
+  min-height: 36px;
+  padding: 0 12px;
+  transition: background-color 160ms ease, border-color 160ms ease;
+  width: auto;
+}
+
+.toggle:hover:not([data-disabled='true']) { border-color: var(--color-neutral-gray-dark, #666); }
+.toggle[data-tone='warning'][data-checked='true'] {
+  --checkbox-color: var(--color-feedback-warning-dark, #cc870f);
+  background: color-mix(in srgb, var(--color-feedback-warning-light, #f0a92e) 12%, white);
+  border-color: var(--color-feedback-warning-dark, #cc870f);
+}
+.toggle[data-tone='info'][data-checked='true'] {
+  --checkbox-color: var(--color-secondary-blue, #00819f);
+  background: var(--color-secondary-blue-bg, #e4f7fc);
+  border-color: var(--color-secondary-blue, #00819f);
+}
+.toggle[data-tone='neutral'][data-checked='true'] {
+  --checkbox-color: var(--color-text-black, #282828);
+  border-color: var(--color-text-black, #282828);
+}
+.toggle[data-disabled='true'] { opacity: 0.55; }
+
+.toggleLabel {
+  align-items: center;
+  color: var(--color-text-black, #282828);
+  display: inline-flex;
+  font-size: var(--font-size-md, 0.875rem);
+  font-weight: var(--font-weight-semibold, 600);
+  gap: 6px;
+  line-height: 1.4;
+  white-space: nowrap;
+  width: auto;
+}
+
+.toggleCount {
+  background: var(--color-neutral-gray-white, #f9f9f9);
+  border-radius: var(--border-radius-full, 999px);
+  color: var(--color-text-gray-light, #666);
+  font-size: var(--font-size-xs, 0.688rem);
+  font-variant-numeric: tabular-nums;
+  padding: 1px 7px;
+  width: auto;
+}
+
+.srOnly {
+  clip: rect(0 0 0 0);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress::after { animation-duration: 3s; }
+  .toggle { transition: none; }
+}

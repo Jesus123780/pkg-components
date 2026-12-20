@@ -162,6 +162,12 @@ export interface TableProps {
 
   /** Se dispara al soltar o cancelar un arrastre de columna. */
   onColumnDragEnd?: (change: TableColumnDragEnd) => void
+
+  /** Fija la primera columna (cabecera y cuerpo) durante el desplazamiento horizontal. */
+  stickyFirstColumn?: boolean
+
+  /** Clase adicional para el contenedor externo. */
+  className?: string
 }
 
 export interface TableColumnDragStart {
@@ -703,7 +709,9 @@ export const Table: React.FC<TableProps> = ({
   reorderBodyChildren = true,
   pagination,
   onColumnDragStart,
-  onColumnDragEnd
+  onColumnDragEnd,
+  stickyFirstColumn = false,
+  className
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
@@ -1636,6 +1644,8 @@ export const Table: React.FC<TableProps> = ({
     <div
       className={[
         styles.tableOuter,
+        stickyFirstColumn ? styles.stickyFirstColumn : '',
+        className ?? '',
         isColumnDragging
           ? styles.columnDragging
           : '',

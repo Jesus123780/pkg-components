@@ -12,27 +12,88 @@
 }
 
 .label {
-    background-color: var(--color-base-white);
+    /* Etiqueta flotante (mismo comportamiento que InputHooks): en reposo dentro del campo,
+       arriba sobre el borde con foco o con valor. */
+    --amount-border-top: 0.625rem; /* margen superior del input */
+    position: absolute;
+    top: 50%;
+    left: 0.6875rem;
+    z-index: 1;
+    box-sizing: border-box;
+    max-width: calc(100% - 1.5rem);
+    padding: 0 0.25rem;
+    overflow: hidden;
+    border-radius: 4px;
+    background-color: transparent;
     color: var(--color-neutral-gray-dark);
     font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
     font-size: 1rem;
-    left: 15px;
-    pointer-events: none;
-    position: absolute;
+    line-height: 1.25;
     text-align: left;
-    top: -3px;
-    transition: color 0.2s ease;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
     user-select: none;
-    padding: 0.3125rem;
+    transform: translateY(-50%);
+    transform-origin: left center;
+    transition:
+        top 180ms cubic-bezier(.2, 0, 0, 1),
+        transform 180ms cubic-bezier(.2, 0, 0, 1),
+        color 150ms ease,
+        background-color 150ms ease;
+}
+
+.wrapper[data-floating='true'] .label,
+.wrapper:has(.input:-webkit-autofill) .label {
+    top: var(--amount-border-top);
+    max-width: calc((100% - 1rem) / 0.8125);
+    background-color: var(--color-base-white);
+    transform: translateY(-50%) scale(0.8125);
+}
+
+.wrapper[data-focused='true'] .label {
+    color: var(--color-text-black);
+}
+
+.wrapper[data-invalid='true'] .label {
+    color: var(--color-text-error, var(--color-feedback-error-dark));
+}
+
+.wrapper[data-disabled='true'] .label {
+    color: var(--color-neutral-gray-silver);
+}
+
+/* Con etiqueta en reposo el placeholder se oculta: aparece al subir la etiqueta. */
+.wrapper[data-has-label='true'][data-floating='false'] .input::placeholder {
+    color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .label {
+        transition: none;
+    }
 }
 
 /* Rótulos de más de ~28 caracteres: una sola línea sobre el borde, con cuerpo menor y «…» si aun así no caben
    (el texto completo va en title). Los rótulos cortos no se tocan. */
 .labelLong {
-    box-sizing: border-box;
-    max-width: calc(100% - 30px);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     font-size: 0.875rem;
+}
+/* Densidad compacta: control de 44 px sin márgenes externos; el espaciado lo pone el formulario. */
+.wrapper[data-density='compact'] .input {
+    box-sizing: border-box;
+    height: 2.75rem;
+    margin: 0;
+    padding: 0 0.75rem;
+    font-size: var(--font-size-md);
+}
+
+.wrapper[data-density='compact'] .label {
+    --amount-border-top: 0px;
+    left: 0.5rem;
+    font-size: var(--font-size-md, 0.875rem);
+}
+
+.wrapper[data-density='compact'] .labelLong {
+    font-size: 0.8125rem;
 }

@@ -95,6 +95,8 @@ export interface MetricTrendCardBreakdownRow {
 
 export interface MetricTrendCardProps {
   title: string
+  /** Name of an `Icon` shown in a badge before the title. */
+  icon?: string
   description?: string
   /** Selected period, already formatted. */
   periodLabel?: string
@@ -107,6 +109,11 @@ export interface MetricTrendCardProps {
   controls?: readonly MetricTrendCardControl[]
   /** Extra header actions. */
   actions?: ReactNode
+  /**
+   * Row below the header for the active filters (chips + "clear"). It stays
+   * visible in every status so a filter can be removed from an empty or failed view.
+   */
+  filters?: ReactNode
   /** Adds the "expand" action. Default `true`. */
   expandable?: boolean
   /** `loading` = first load; `error`/`offline` = nothing to show. */
@@ -174,6 +181,7 @@ const Segmented: React.FC<MetricTrendCardControl> = ({ label, value, options, on
  */
 export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
   title,
+  icon,
   description,
   periodLabel,
   hero,
@@ -182,6 +190,7 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
   period,
   controls = [],
   actions,
+  filters,
   expandable = true,
   status = 'ready',
   errorMessage,
@@ -328,8 +337,11 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
             {groups.length > 0 && (
               <div className={styles.metricGroups}>
                 {groups.map((group) => (
-                  <div className={styles.metricGroup} key={group.name || 'default'}>
-                    <Text as='span' className={styles.metricGroupName} size='sm' weight={700}>{group.name}</Text>
+                  // Without a name the group does not reserve the heading column.
+                  <div className={styles.metricGroup} data-unnamed={group.name === '' || undefined} key={group.name || 'default'}>
+                    {group.name !== '' && (
+                      <Text as='span' className={styles.metricGroupName} size='sm' weight={700}>{group.name}</Text>
+                    )}
                     <ul className={styles.metrics}>
                       {group.items.map((metric) => <li key={metric.id}>{renderMetric(metric)}</li>)}
                     </ul>
@@ -387,6 +399,11 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
         <header className={styles.header}>
           <div className={styles.heading}>
             <div className={styles.titleRow}>
+              {icon && (
+                <span aria-hidden='true' className={styles.titleIcon}>
+                  <Icon color='var(--color-icons-primary)' icon={icon} size={16} />
+                </span>
+              )}
               <Text as='h2' className={styles.title} id={titleId} size='xl' weight={700}>{title}</Text>
               {refreshing && (
                 <span aria-label='Actualizando información' className={styles.refreshing} role='status' />
@@ -453,6 +470,8 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
             )}
           </div>
         </header>
+
+        {filters && <div className={styles.filters}>{filters}</div>}
 
         {body()}
     </section>

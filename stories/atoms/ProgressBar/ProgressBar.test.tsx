@@ -19,6 +19,11 @@ describe('ProgressBar', () => {
     expect(screen.getByTestId('progress-bar')).toHaveAttribute('aria-valuenow', '0')
   })
 
+  it('keeps fractional progress below completion for assistive technology', () => {
+    render(<ProgressBar progress={99.9} />)
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '99.9')
+  })
+
   it('hides itself from assistive tech when hidden', () => {
     render(<ProgressBar progress={100} hidden />)
     expect(screen.getByTestId('progress-bar')).toHaveAttribute('aria-hidden', 'true')

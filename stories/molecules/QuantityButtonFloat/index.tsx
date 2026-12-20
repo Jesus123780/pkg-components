@@ -1,6 +1,6 @@
 'use client'
 
-import { type MouseEvent, type FC } from 'react'
+import { type MouseEvent, type FC, useRef } from 'react'
 import { Icon, Text } from '../../atoms'
 import { EditableInput, type EditableInputProps } from './helpers/EditableInput'
 import styles from './styles.module.css'
@@ -41,12 +41,26 @@ export const QuantityButtonFloat: FC<QuantityButtonFloatProps> = ({
   handleCancelUpdateQuantity = () => null,
   handleSuccessUpdateQuantity = () => null
 } = {}) => {
+  /**
+   * Al cerrar, la cantidad ya llegó a 0: se conserva el último valor visible
+   * para que el número se desvanezca sin mostrar «0» mientras se contrae.
+   */
+  const lastVisibleQuantity = useRef(quantity)
+  if (open && quantity > 0) lastVisibleQuantity.current = quantity
+  /** El rebote de cierre solo aplica si estuvo abierto: no se anima al montar el catálogo. */
+  const hasOpened = useRef(open)
+  if (open) hasOpened.current = true
+  const closing = !open && hasOpened.current
+  const displayQuantity = open ? quantity : lastVisibleQuantity.current
+  const collapsedProps = open ? {} : { tabIndex: -1, 'aria-hidden': true }
+
   return (
     <div style={{
       position: 'relative',
       width: open ? '100px' : '38px'
     }}
-    className={`${styles['quick-add']} ${!open && styles['quick-add_initial']} ${editing && styles['quick-add_editing']}`}
+    data-open={open}
+    className={[styles['quick-add'], !open ? styles['quick-add_initial'] : '', closing ? styles['quick-add_closed'] : '', editing ? styles['quick-add_editing'] : ''].filter(Boolean).join(' ')}
     >
       <>
         {(editable && editing)
@@ -67,7 +81,7 @@ export const QuantityButtonFloat: FC<QuantityButtonFloatProps> = ({
           : (
           <>
             {decrement &&
-              <button type='button' aria-label={label !== undefined ? `Disminuir ${label}` : undefined} disabled={disabled || disableDecrement} onClick={(event) => {
+              <button type='button' className={styles.collapsible} {...collapsedProps} aria-label={label !== undefined ? `Disminuir ${label}` : undefined} disabled={disabled || disableDecrement} onClick={(event) => {
                 return handleDecrement(event)
               }} style={{
                 paddingRight: 0
@@ -80,18 +94,18 @@ export const QuantityButtonFloat: FC<QuantityButtonFloatProps> = ({
                 />
               </button>
             }
-            <button type='button' aria-label={label} disabled={disabled} onClick={() => {
+            <button type='button' className={styles.collapsible} {...collapsedProps} aria-label={label} disabled={disabled} onClick={() => {
               return handleToggleEditingStatus()
             }} >
               <Text
                 align='center'
                 className={styles.quantity}
               >
-                {quantity}
+                {displayQuantity}
               </Text>
             </button>
             {increment &&
-              <button type='button' aria-label={label !== undefined ? `Aumentar ${label}` : undefined} disabled={disabled || disableIncrement} onClick={(event) => {
+              <button type='button' className={styles.increment} aria-label={label !== undefined ? `Aumentar ${label}` : undefined} disabled={disabled || disableIncrement} onClick={(event) => {
                 return handleIncrement(event)
               }}>
                 <Icon icon='IconPlus' />

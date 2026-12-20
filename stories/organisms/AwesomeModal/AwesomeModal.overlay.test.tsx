@@ -3,6 +3,7 @@ import '@testing-library/jest-dom'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import React from 'react'
 
+import { NewSelect } from '../../molecules/Inputs/InputSelect.js/NewSelect'
 import { LateralModal } from '../../molecules/Side'
 import { AwesomeModal } from './index'
 
@@ -23,6 +24,29 @@ const settle = async (): Promise<void> => {
 }
 
 describe('AwesomeModal: pila de overlays y Escape', () => {
+  it('Escape con la lista de un NewSelect abierta solo cierra la lista; el siguiente cierra el modal', async () => {
+    // jsdom no implementa scrollIntoView (la lista lleva la opción resaltada a la vista).
+    Element.prototype.scrollIntoView = jest.fn()
+    const onHide = jest.fn()
+    render(
+      <AwesomeModal {...modalProps} show title='Con lista' onHide={onHide} onCancel={noop}>
+        <NewSelect ariaLabel='Impuesto' autoSelectDefault={false} getOptionLabel={(option: { id: string, name: string }) => option.name} getOptionValue={(option: { id: string, name: string }) => option.id} options={[{ id: 'a', name: 'Uno' }]} value='' />
+      </AwesomeModal>
+    )
+    const combobox = screen.getByRole('combobox', { name: 'Impuesto' })
+    fireEvent.click(combobox)
+    fireEvent.keyDown(combobox, { key: 'ArrowDown' })
+    await waitFor(() => expect(combobox).toHaveAttribute('aria-expanded', 'true'))
+    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(combobox, { key: 'Escape' })
+    fireEvent.keyUp(window, { key: 'Escape' })
+    await settle()
+    expect(combobox).toHaveAttribute('aria-expanded', 'false')
+    expect(onHide).not.toHaveBeenCalled()
+    escape()
+    await waitFor(() => expect(onHide).toHaveBeenCalledTimes(1), { timeout: 2000 })
+  })
+
   it('un solo modal se cierra con Escape', async () => {
     const onHide = jest.fn()
     render(<AwesomeModal {...modalProps} show title='Único' onHide={onHide} onCancel={noop}>contenido</AwesomeModal>)

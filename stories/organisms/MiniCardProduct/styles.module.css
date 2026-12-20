@@ -196,10 +196,9 @@
 .quantity_container {
   position: absolute;
   top: 60px;
-  left: 50%;
-  transform: translateX(-50%);
+  right: var(--spacing-lg);
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   width: min-content;
   z-index: var(--z-index-50);
 }

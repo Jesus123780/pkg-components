@@ -31,6 +31,7 @@
 }
 
 .icon {
+  display: inline-flex;
   flex-shrink: 0;
 }
 
@@ -39,11 +40,11 @@
   text-overflow: ellipsis;
 }
 
-.pending   { --status-fg: #c2410c; --status-bg: #fde8d7; }
+.pending   { --status-fg: #b53c0b; --status-bg: #fde8d7; }
 .progress  { --status-fg: #1d4ed8; --status-bg: #dbe6fb; }
 .submitted { --status-fg: #6d4fd8; --status-bg: #e9e3fc; }
-.review    { --status-fg: #a16207; --status-bg: #fdf2c8; }
-.success   { --status-fg: #15803d; --status-bg: #d8f2e0; }
+.review    { --status-fg: #945a06; --status-bg: #fdf2c8; }
+.success   { --status-fg: #137538; --status-bg: #d8f2e0; }
 .failed    { --status-fg: #be123c; --status-bg: #fbdde3; }
 .expired   { --status-fg: #4b5563; --status-bg: #e5e7eb; }
 .refunded  { --status-fg: #0e7490; --status-bg: #d5f1f6; }

@@ -1,0 +1,199 @@
+.root {
+  --boot-bg: var(--color-base-white, #fff);
+  --boot-accent: var(--color-background-primary, #ea1d2c);
+  --boot-track: color-mix(in srgb, var(--boot-accent) 12%, var(--boot-bg));
+  --boot-text: var(--color-text-gray-light, #666);
+  --boot-width: 160px;
+  --boot-height: 2px;
+  --boot-cycle: 1600ms;
+  --boot-enter: 420ms;
+  --boot-exit: 360ms;
+  --boot-ease: cubic-bezier(0.65, 0, 0.35, 1);
+
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 2rem;
+  background: var(--boot-bg);
+  color: var(--boot-text);
+  font-family: var(--font-family-regular, system-ui), system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--boot-exit) ease-out,
+    visibility 0s linear;
+}
+
+/* Capa fija y opaca: el contenido se monta debajo y aparece con el fundido de salida (sin destello blanco). */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-index-high, 999999999);
+}
+
+.inline {
+  position: relative;
+  width: 100%;
+  min-height: 140px;
+  border-radius: var(--border-radius-lg, 1.25rem);
+}
+
+.exiting {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--boot-exit) ease-out,
+    visibility 0s linear var(--boot-exit);
+}
+
+.content {
+  display: flex;
+  justify-content: center;
+  margin-inline: auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: min(100%, 280px);
+  text-align: center;
+  animation: bootFadeIn var(--boot-enter) ease-out both;
+}
+
+.track {
+  position: relative;
+  width: min(100%, var(--boot-width));
+  height: var(--boot-height);
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--boot-track);
+  /* Capa propia: evita parpadeos del recorte en Chromium (Electron) en Windows y macOS. */
+  transform: translateZ(0);
+}
+
+/* Segmento del 40 % del riel que recorre de -100 % a 250 % de su ancho: entra y sale fuera del riel, sin saltos. */
+.indicator {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent 0%, var(--boot-accent) 45%, var(--boot-accent) 55%, transparent 100%);
+  transform: translate3d(-100%, 0, 0);
+  will-change: transform;
+  animation: bootSlide var(--boot-cycle) var(--boot-ease) infinite;
+}
+
+.label {
+  /* El reset global da width:100% y text-align:start a div/p: se anulan para centrar. */
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  width: auto;
+  margin: 0;
+  max-width: 100%;
+  text-align: center;
+  color: var(--boot-text);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  letter-spacing: 0.025em;
+  overflow-wrap: anywhere;
+}
+
+/* Ancho reservado: los puntos solo cambian opacidad y el texto no se desplaza. */
+.dots {
+  display: inline-flex;
+  flex: none;
+  width: 0.9em;
+}
+
+.dots > span {
+  display: inline-block;
+  width: 0.3em;
+  text-align: start;
+  opacity: 0.2;
+  animation: bootDot 1200ms ease-in-out infinite;
+}
+
+.dots > span::before {
+  content: '.';
+}
+
+.dots > span:nth-child(2) {
+  animation-delay: 160ms;
+}
+
+.dots > span:nth-child(3) {
+  animation-delay: 320ms;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes bootFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes bootSlide {
+  from { transform: translate3d(-100%, 0, 0); }
+  to { transform: translate3d(250%, 0, 0); }
+}
+
+@keyframes bootDot {
+  0%, 100% { opacity: 0.2; }
+  40% { opacity: 1; }
+}
+
+@keyframes bootPulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.85; }
+}
+
+@media (max-width: 480px) {
+  .root {
+    --boot-width: 128px;
+    padding: 1.5rem;
+  }
+
+  .label {
+    font-size: 0.6875rem;
+  }
+}
+
+/* Movimiento reducido: sin desplazamiento; barra completa con fundido lento y puntos fijos. */
+@media (prefers-reduced-motion: reduce) {
+  .indicator {
+    width: 100%;
+    background: var(--boot-accent);
+    transform: none;
+    will-change: auto;
+    animation: bootPulse 2400ms ease-in-out infinite;
+  }
+
+  .dots > span {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+@media (forced-colors: active) {
+  .track {
+    background: GrayText;
+  }
+
+  .indicator {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}

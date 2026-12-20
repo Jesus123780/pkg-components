@@ -18,6 +18,10 @@ export interface FinancialHistoryCardProps {
   /** DOM id so the page can scroll to the card. */
   id?: string
   title?: string
+  /** Header toggles the timeline (disclosure). Default false keeps the card always open. */
+  collapsible?: boolean
+  /** Initial state when `collapsible`. Default false (collapsed). */
+  defaultOpen?: boolean
 }
 
 const KIND_VIEW: Record<FinancialActivityKind, { icon: string, label: string, tone: StatusTone }> = {
@@ -32,20 +36,25 @@ const KIND_VIEW: Record<FinancialActivityKind, { icon: string, label: string, to
  * cancellation. Presentation only; amounts come from the persisted read model.
  */
 export const FinancialHistoryCard: React.FC<FinancialHistoryCardProps> = ({
-  items, loading = false, createdAt, id, title = 'Historial financiero'
+  items, loading = false, createdAt, id, title = 'Historial financiero', collapsible = false, defaultOpen = false
 }) => {
+  const bodyId = React.useId()
+  const [open, setOpen] = React.useState(!collapsible || defaultOpen)
+  const expanded = !collapsible || open
   const { formatDateTime } = useDateFormatter()
   const titleId = `${id ?? 'financial-history'}-title`
   const hasCreation = createdAt != null && createdAt !== ''
   const empty = items.length === 0
 
-  return (
-    <section id={id} className={styles.card} aria-labelledby={titleId} aria-busy={loading} data-empty={empty && !loading}>
-      <header className={styles.header}>
+  const headerContent = (
+    <>
         <span className={styles.badge} aria-hidden='true'><Icon icon='IconHistory' size={16} color='currentColor' /></span>
-        <h2 id={titleId} className={styles.title}>{title}</h2>
+        {collapsible ? <span id={titleId} className={styles.title}>{title}</span> : <h2 id={titleId} className={styles.title}>{title}</h2>}
         {!loading && !empty && <span className={styles.count}>{`${items.length} ${items.length === 1 ? 'movimiento' : 'movimientos'}`}</span>}
-      </header>
+    </>
+  )
+  const content = (
+    <>
       {loading && empty
         ? <p className={styles.state} role='status'>Consultando movimientos…</p>
         : (
@@ -86,6 +95,44 @@ export const FinancialHistoryCard: React.FC<FinancialHistoryCardProps> = ({
           </ol>
           )}
       {!loading && empty && <p className={styles.state}>Esta venta no tiene devoluciones ni cancelaciones.</p>}
+    </>
+  )
+
+  return (
+    <section
+      id={id}
+      className={styles.card}
+      aria-labelledby={titleId}
+      aria-busy={loading}
+      data-empty={empty && !loading}
+      data-collapsible={collapsible}
+      data-open={expanded}
+    >
+      {collapsible
+        ? (
+          <h2 className={styles.heading}>
+            <button
+              type='button'
+              className={styles.header}
+              aria-expanded={open}
+              aria-controls={bodyId}
+              onClick={() => { setOpen(current => !current) }}
+            >
+              {headerContent}
+              <span className={styles.chevron} data-open={open} aria-hidden='true'><Icon icon='IconArrowBottom' size={12} color='currentColor' /></span>
+            </button>
+          </h2>
+          )
+        : <header className={styles.header}>{headerContent}</header>}
+      {collapsible
+        ? (
+          <div id={bodyId} className={styles.collapse} data-open={open} inert={!open} aria-hidden={!open}>
+            <div className={styles.collapseInner}>
+              <div className={styles.collapseBody}>{content}</div>
+            </div>
+          </div>
+          )
+        : content}
     </section>
   )
 }

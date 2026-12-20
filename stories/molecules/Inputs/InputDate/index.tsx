@@ -18,6 +18,8 @@ import { useDateFormatter } from '../../../../hooks/useDateFormatter'
 import { markEscapeConsumed } from '../../../../utils/overlayStack'
 
 interface InputDateProps {
+  /** Nombre accesible cuando no hay `label` visible (p. ej. una celda de tabla: «Fecha de vencimiento de Leche»). */
+  ariaLabel?: string
   date?: Date | null
   id?: string
   keySelection?: string
@@ -39,6 +41,7 @@ interface InputDateProps {
 
 export const InputDate: React.FC<InputDateProps> = ({
   id = 'input-date',
+  ariaLabel,
   placeholder,
   value,
   label,
@@ -168,71 +171,64 @@ export const InputDate: React.FC<InputDateProps> = ({
         width: style?.width ?? 'min-content',
         minWidth: 0
       }}>
-      <div
-        className={styles.container}
-        ref={triggerRef}
-        style={style}
-        onClick={handleOpen}
-        onKeyDown={event => {
-          if (disabled || event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
-          event.preventDefault()
-          handleOpen()
-        }}
-        role='button'
-        tabIndex={disabled ? -1 : 0}
-        aria-haspopup='dialog'
-        aria-expanded={open}
-        aria-controls={floating && open ? `calendar-${id}` : undefined}
-        aria-label={fieldLabel === '' ? placeholderText : fieldLabel}
-      >
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          width: '100%',
-          alignItems: 'center'
-        }}>
-          <label id={`input-date_id_${id}`} style={{
-            color: getGlobalStyle('--color-neutral-gray-dark')
+      <div className={styles.field}>
+        <div
+          className={styles.container}
+          ref={triggerRef}
+          style={style}
+          onClick={handleOpen}
+          onKeyDown={event => {
+            if (disabled || event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
+            event.preventDefault()
+            handleOpen()
+          }}
+          role='button'
+          tabIndex={disabled ? -1 : 0}
+          aria-haspopup='dialog'
+          aria-expanded={open}
+          aria-controls={floating && open ? `calendar-${id}` : undefined}
+          aria-describedby={`input-date_value_${id}`}
+          aria-disabled={disabled}
+          aria-label={ariaLabel ?? (fieldLabel === '' ? placeholderText : fieldLabel)}
+        >
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            width: '100%',
+            alignItems: 'center'
           }}>
-            {label ?? placeholder}
-          </label>
+            <label id={`input-date_id_${id}`} style={{
+              color: getGlobalStyle('--color-neutral-gray-dark')
+            }}>
+              {label ?? placeholder}
+            </label>
 
-          <span className={styles.text_date}>
-            {formattedDate === '' ? placeholderText : formattedDate}
-          </span>
-          {showClearButton &&
-            <button
-              aria-label={fieldLabel === '' ? 'Quitar fecha' : `Quitar ${fieldLabel.toLowerCase()}`}
-              disabled={disabled}
-              type='button'
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                padding: 0,
-                margin: 0
-              }}
-              onClick={(e) => {
-                e.stopPropagation()
-                if (floating) {
-                  setOpen(false)
-                  triggerRef.current?.focus({ preventScroll: true })
-                }
-                onCleanValue()
-              }}
-            >
-              <Icon
-                color={getGlobalStyle('--color-icons-black')}
-                icon='IconCancel'
-              />
-            </button>
-          }
-          <Icon
-            color={getGlobalStyle(date !== null ? '--color-icons-primary' : '--color-icons-black')}
-            icon='IconCalendar'
-          />
+            <span id={`input-date_value_${id}`} className={styles.text_date}>
+              {formattedDate === '' ? placeholderText : formattedDate}
+            </span>
+            <Icon
+              color={getGlobalStyle(date !== null ? '--color-icons-primary' : '--color-icons-black')}
+              icon='IconCalendar'
+            />
+          </div>
         </div>
-
+        {showClearButton && (
+          <button
+            aria-label={fieldLabel === '' ? 'Quitar fecha' : `Quitar ${fieldLabel.toLowerCase()}`}
+            className={styles.clear}
+            disabled={disabled}
+            type='button'
+            onClick={() => {
+              if (floating) {
+                setOpen(false)
+                triggerRef.current?.focus({ preventScroll: true })
+              }
+              onCleanValue()
+            }}
+          >
+            <Icon color={getGlobalStyle('--color-icons-black')} icon='IconCancel' />
+          </button>
+        )}
       </div>
       {open && <div
         aria-label={floating ? 'Calendario' : undefined}
@@ -245,6 +241,8 @@ export const InputDate: React.FC<InputDateProps> = ({
           <Calendar
             dateDisplayFormat='dd MMM yyyy'
             date={value ?? undefined}
+            minDate={minDate}
+            maxDate={maxDate}
             fixedHeight
             locale={locale}
             color={getGlobalStyle('--color-icons-primary')}

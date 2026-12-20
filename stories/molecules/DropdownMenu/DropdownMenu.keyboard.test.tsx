@@ -15,7 +15,7 @@ describe('DropdownMenu — teclado', () => {
         { optionName: 'Abrir', action: actions.open },
         { optionName: 'Copiar', action: actions.copy },
         { optionName: 'Bloqueado', action: actions.blocked, disabled: true },
-        { optionName: 'Mover a LISTOS', action: actions.move, separatorBefore: true }
+        { optionName: 'Mover a LISTOS', action: actions.move, destructive: true, separatorBefore: true }
       ]}
     />)
     return { actions, onClose, menu: screen.getByRole('menu', { name: 'Acciones de la orden T-1' }) }
@@ -41,6 +41,7 @@ describe('DropdownMenu — teclado', () => {
   test('Enter ejecuta la opción y cierra; Escape cierra', () => {
     const { menu, actions, onClose } = setup()
     fireEvent.keyDown(menu, { key: 'End' })
+    expect(document.activeElement).toHaveAttribute('data-destructive', 'true')
     fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
     expect(actions.move).toHaveBeenCalledTimes(1)
     expect(onClose).toHaveBeenCalledTimes(1)

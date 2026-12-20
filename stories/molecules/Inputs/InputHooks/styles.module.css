@@ -4,6 +4,9 @@
     border: 1px solid var(--color-neutral-gray-silver);
     margin: 0.625rem 0;
     position: relative;
+    /* Como hijo de grid/flex no se estira a la altura de la fila: la caja mide lo que el control.
+       Estirada, la etiqueta en reposo (top: 50%) y el borde de error quedaban fuera del input. */
+    align-self: start;
 }
 
 .input {
@@ -21,37 +24,120 @@
     box-sizing: border-box;
 }
 
+.wrap_input > .wrap_tooltip,
 .wrap_tooltip {
+    /* Anclado bajo el borde inferior, en el margen que deja la caja: una sola línea. Con mensaje,
+       InputHooks suma su alto al margen inferior (data-message) para no invadir lo que sigue.
+       Texto completo en `title`. */
     position: absolute;
-    bottom: -15px;
+    top: calc(100% + 2px);
+    left: 0;
+    right: 0;
+    gap: 0.25rem;
+    align-items: center;
+    pointer-events: none;
+}
+
+.wrap_tooltip > svg {
+    flex-shrink: 0;
 }
 
 .tooltip {
-
+    display: block;
+    min-width: 0;
+    margin: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    pointer-events: none;
-        display: block;
-    margin-top: var(--spacing-3xs, 0.25rem);
+    white-space: nowrap;
     color: var(--color-primary-red, #ea1d2c);
     font-size: 0.75rem;
-    position: absolute;
-        left: 15px;
-    top: -5px;
+    line-height: 1.3;
+    /* Permite el `title` con el texto completo al pasar el cursor. */
+    pointer-events: auto;
 }
 
 .label-input {
+    /* Etiqueta flotante: en reposo dentro del campo, centrada; arriba sobre el borde con foco,
+       valor o autocompletado (el placeholder es transparente en reposo y no la sube). Solo se
+       animan top, transform y color. */
     position: absolute;
-    transition: 0.2s ease;
-    text-align: left;
-    pointer-events: none;
-    text-overflow: ellipsis;
+    top: 50%;
+    left: 0.6875rem;
+    z-index: 1;
+    box-sizing: border-box;
+    max-width: calc(100% - 1.5rem);
+    margin: 0;
+    padding: 0 0.25rem;
     overflow: hidden;
-    background-color: var(--color-base-white);
+    border-radius: 4px;
+    background-color: transparent;
     color: var(--color-neutral-gray-dark);
     font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
     font-size: var(--font-size-lg);
-    left: 15px;
+    line-height: 1.25;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translateY(-50%);
+    transform-origin: left center;
+    transition:
+        top 180ms cubic-bezier(.2, 0, 0, 1),
+        transform 180ms cubic-bezier(.2, 0, 0, 1),
+        color 150ms ease,
+        background-color 150ms ease;
+}
+
+/* Textarea: en reposo sobre la primera línea, no centrada en toda la altura. */
+.wrap_input:has(textarea) .label-input {
+    /* margen + relleno del textarea */
+    top: 20px;
+    transform: none;
+}
+
+.wrap_input[data-floating='true'] .label-input,
+.wrap_input:has(textarea)[data-floating='true'] .label-input {
+    top: 0;
+    max-width: calc((100% - 1rem) / 0.8125);
+    background-color: var(--color-base-white);
+    transform: translateY(-50%) scale(0.8125);
+}
+
+.wrap_input[data-focused='true'] .label-input {
+    color: var(--color-text-black);
+}
+
+.wrap_input[data-invalid='true'] .label-input {
+    color: var(--color-text-error, var(--color-feedback-error-dark));
+}
+
+.wrap_input[data-disabled='true'] .label-input {
+    color: var(--color-neutral-gray-silver);
+}
+
+/* Autocompletado del navegador: el valor llega sin evento de React. Reglas separadas: un selector
+   desconocido invalidaría la lista completa. */
+.wrap_input:has(.input:-webkit-autofill) .label-input {
+    top: 0;
+    background-color: var(--color-base-white);
+    transform: translateY(-50%) scale(0.8125);
+}
+
+.wrap_input:has(.input:autofill) .label-input {
+    top: 0;
+    background-color: var(--color-base-white);
+    transform: translateY(-50%) scale(0.8125);
+}
+
+/* Con título en reposo el placeholder se oculta: aparece cuando el título sube. */
+.wrap_input[data-has-label='true'][data-floating='false'] .input::placeholder {
+    color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .label-input {
+        transition: none;
+    }
 }
 
 .range_counter_container {
@@ -96,4 +182,65 @@
 .reveal:disabled {
     cursor: not-allowed;
     opacity: 0.5;
+}
+
+/* Densidad compacta: control de 44 px sin márgenes externos; el espaciado lo pone el formulario. */
+.wrap_input[data-density='compact'] {
+    margin: 0;
+}
+
+.wrap_input[data-density='compact'] .input {
+    margin: 0;
+    padding: 0.6875rem 0.75rem;
+    font-size: var(--font-size-md);
+    line-height: 1.25rem;
+}
+
+.wrap_input[data-density='compact'] textarea.input {
+    min-height: 4.5rem;
+    /* Deja libre el renglón del contador de caracteres. */
+    padding-bottom: 1.25rem;
+}
+
+.wrap_input[data-density='compact'] .label-input {
+    left: 0.5rem;
+    font-size: var(--font-size-md);
+}
+
+.wrap_input[data-density='compact'][data-floating='false']:has(textarea) .label-input {
+    top: 11px;
+}
+
+.wrap_input[data-density='compact'] .range_counter_container {
+    right: 0.5rem;
+    width: auto;
+}
+
+/* Compacto: el mensaje de error/ayuda va en flujo bajo el campo y empuja el contenido siguiente. */
+.compact_field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    width: 100%;
+}
+
+.message_inline {
+    gap: 0.25rem;
+    align-items: flex-start;
+    min-width: 0;
+}
+
+.message_inline > svg {
+    flex-shrink: 0;
+    margin-top: 0.1875rem;
+}
+
+.message_inline .tooltip {
+    position: static;
+    margin: 0;
+    overflow: visible;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    white-space: normal;
 }

@@ -9,7 +9,6 @@ import React, {
 } from 'react'
 import { createPortal } from 'react-dom'
 
-import { PColor } from '../../../assets/colors'
 import { SwipeableCard } from '../SwipeableCard'
 import { Icon } from '../../atoms'
 import { getGlobalStyle } from '../../../utils'
@@ -216,7 +215,8 @@ const HOVER_RESUME_GRACE = 120
 const COLOR_MAP: Record<string, string> = {
   success: '#50a773',
   warning: '#ebbc26',
-  error: `${PColor}69`
+  // Rojo opaco y atenuado (contraste 5:1 con texto blanco); PColor (#ff0000) satura demasiado y con alfa transparentaba el fondo.
+  error: '#c93c3c'
 }
 
 const ICON_MAP: Record<string, string> = {

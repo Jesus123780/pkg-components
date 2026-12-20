@@ -13,6 +13,15 @@ describe('StatusTag', () => {
     expect(container.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
   })
 
+  it('renders one decorative catalog icon and respects hideIcon', () => {
+    const { container, rerender } = render(<StatusTag tone='review' label='Parcial' icon='IconPartialReceipt' />)
+    expect(container.querySelectorAll('svg')).toHaveLength(1)
+    expect(container.querySelector('[aria-hidden="true"] svg circle')).toBeTruthy()
+    rerender(<StatusTag tone='review' label='Parcial' icon='IconPartialReceipt' hideIcon />)
+    expect(container.querySelector('svg')).toBeNull()
+    expect(screen.getByText('Parcial')).toBeTruthy()
+  })
+
   it('can hide the icon', () => {
     const { container } = render(<StatusTag tone='success' label='Activa' hideIcon />)
 

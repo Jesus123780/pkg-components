@@ -1,5 +1,6 @@
 'use client'
 
+import { getDateFormatter } from '../../../hooks/useDateFormatter'
 import Link from 'next/link'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { AchievementBadge } from '../../atoms/AchievementBadge'
@@ -24,12 +25,15 @@ export interface ProgressionFeature {
 export const USABLE_FEATURE_STATES: ReadonlySet<string> = new Set(['UNLOCKED', 'NOT_GATED', 'PROVISIONAL', 'GRACE_PERIOD'])
 export const isFeatureUsable = (state: string): boolean => USABLE_FEATURE_STATES.has(state)
 
-/** Unambiguous deadline in the merchant's timezone: "lunes 7 de diciembre a las 7:31 a. m." (no d/m vs m/d doubt). */
+/**
+ * Unambiguous deadline in the store's timezone and language (regional settings):
+ * "lunes 7 de diciembre a las 7:31 a. m." (no d/m vs m/d doubt). The name stays for compatibility.
+ */
 export const bogotaDate = (iso: string): string => {
-  const at = new Date(iso)
-  const day = at.toLocaleDateString('es-CO', { timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')
-  const time = at.toLocaleTimeString('es-CO', { timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit' })
-  return `${day} a las ${time}`
+  const { formatDateIntl } = getDateFormatter()
+  const day = formatDateIntl(iso, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '')
+  const time = formatDateIntl(iso, { hour: 'numeric', minute: '2-digit' })
+  return day !== '' ? `${day} a las ${time}` : ''
 }
 
 /** Short, non-accusatory status of a feature for lists and tooltips. */

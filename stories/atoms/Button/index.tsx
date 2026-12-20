@@ -11,6 +11,10 @@ import type { ButtonProps } from 'typesdefs'
 /** `size` y `tabIndex` los usa el componente pero no los declara `ButtonProps` de typesdefs. */
 export type ButtonComponentProps = ButtonProps & {
   'aria-pressed'?: boolean
+  /** Deshabilitado accesible: se ve deshabilitado pero sigue recibiendo el clic (p. ej. para explicar por qué no avanza). */
+  'aria-disabled'?: boolean
+  /** Tono de peligro para acciones destructivas. Combínalo con primary al confirmar. */
+  destructive?: boolean
   size?: 'small' | 'medium' | 'large'
   tabIndex?: number
 }
@@ -25,6 +29,7 @@ export const Button: React.FC<ButtonComponentProps> = ({
   border,
   color,
   primary = false,
+  destructive = false,
   loading = false,
   iconSize,
   size,
@@ -39,15 +44,15 @@ export const Button: React.FC<ButtonComponentProps> = ({
   ...res
 }) => {
   const buttonStyle = {
-    padding: padding ?? (size ? undefined : '10px 20px'),
+    padding: padding ?? (size !== undefined ? undefined : '10px 20px'),
     borderRadius: borderRadius ?? '',
-    cursor: 'pointer',
-    outline: 'none',
+    cursor: res['aria-disabled'] === true ? 'not-allowed' : 'pointer',
+    outline: destructive ? undefined : 'none',
     width,
     fontSize,
-    color: primary
-      ? 'white'
-      : getGlobalStyle('--color-primary-red'),
+    color: destructive
+      ? undefined
+      : primary ? 'white' : getGlobalStyle('--color-primary-red'),
     ...styles
   }
 
@@ -77,14 +82,14 @@ export const Button: React.FC<ButtonComponentProps> = ({
             icon={iconName}
             size={
               iconSize ??
-              (size
+              (size !== undefined
                 ? defaultIconSize[size]
                 : 18)
             }
             color={
-              primary
-                ? '#fff'
-                : getGlobalStyle('--color-primary-red')
+              destructive
+                ? 'currentColor'
+                : primary ? '#fff' : getGlobalStyle('--color-primary-red')
             }
           />
         </Column>
@@ -110,6 +115,9 @@ export const Button: React.FC<ButtonComponentProps> = ({
           [style['button--primary']]:
             primary,
 
+          [style['button--destructive']]:
+            destructive,
+
           [style[`button--border-${border}`]]:
             border !== undefined,
 
@@ -134,11 +142,11 @@ export const Button: React.FC<ButtonComponentProps> = ({
             icon='IconLoading'
               size={
               iconSize ??
-              (size
+              (size !== undefined
                 ? defaultIconSize[size]
                 : 30)
             }
-            color={getGlobalStyle(primary ? '--color-base-white' : '--color-icons-primary')}
+            color={destructive ? 'currentColor' : getGlobalStyle(primary ? '--color-base-white' : '--color-icons-primary')}
           />
         </div>
       )}

@@ -174,6 +174,12 @@
   color: var(--color-primary-red-dark, #a21b11);
 }
 
+/* En oscuro el rojo oscuro sobre el fondo seleccionado no se lee (#7a0f0c sobre #232425). */
+:global(:root[data-theme='dark']) .tile_selected .tile_name,
+:global(:root[data-theme='dark']) .tile_selected .tile_count {
+  color: var(--color-text-primary, #ff6b6b);
+}
+
 .tile_selected .thumb[data-empty] {
   background: var(--color-primary-red, #ea1d2c);
   color: #fff;

@@ -25,6 +25,13 @@ export interface ImageGalleryProps {
   accept?: string
   /** Optional ref to the hidden file input (to open the picker from elsewhere). */
   fileInputRef?: React.RefObject<HTMLInputElement | null>
+  /**
+   * `compact`: miniaturas menores y, sin imágenes, una franja de carga de una sola línea
+   * en lugar del recuadro cuadrado (la altura crece con la cantidad de imágenes).
+   */
+  density?: 'default' | 'compact'
+  /** Oculta el título visualmente (sigue nombrando la región) cuando un contenedor ya lo muestra. */
+  hideTitle?: boolean
   onAddFiles: (files: File[]) => void
   onRemove: (id: string) => void
   onSetCover: (id: string) => void
@@ -75,6 +82,8 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
   disabled = false,
   accept = 'image/jpeg,image/jpg,image/png,image/webp,image/gif',
   fileInputRef,
+  density = 'default',
+  hideTitle = false,
   onAddFiles,
   onRemove,
   onSetCover,
@@ -122,10 +131,10 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
   }
 
   return (
-    <section className={styles.gallery} aria-labelledby={`${uid}-title`} aria-busy={busy}>
+    <section className={styles.gallery} aria-labelledby={`${uid}-title`} aria-busy={busy} data-density={density} data-empty={images.length === 0 || undefined}>
       <header className={styles.header}>
         <div>
-          <p id={`${uid}-title`} className={styles.title}>{title}</p>
+          <p id={`${uid}-title`} className={hideTitle ? styles.srOnly : styles.title}>{title}</p>
           {hint != null && hint !== '' && <p className={styles.hint}>{hint}</p>}
         </div>
         <span className={styles.counter} aria-label={`${images.length} de ${limit} imágenes`}>

@@ -42,4 +42,21 @@ describe('SegmentedControl', () => {
     fireEvent.keyDown(screen.getByRole('radio', { name: 'Tres' }), { key: 'ArrowRight' })
     expect(onChange).toHaveBeenLastCalledWith('a')
   })
+
+  it('la fila subrayada conserva el foco y permite saltar a los extremos', () => {
+    const onChange = jest.fn()
+    render(<SegmentedControl ariaLabel='Estado' onChange={onChange} options={OPTIONS} value='b' variant='underline' />)
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Dos' }), { key: 'End' })
+    expect(onChange).toHaveBeenLastCalledWith('c')
+    expect(screen.getByRole('radio', { name: 'Tres' })).toHaveFocus()
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Tres' }), { key: 'Home' })
+    expect(onChange).toHaveBeenLastCalledWith('a')
+    expect(screen.getByRole('radio', { name: 'Uno' })).toHaveFocus()
+  })
+
+  it('muestra el contador y lo incluye en el nombre accesible', () => {
+    render(<SegmentedControl ariaLabel='Estado' onChange={jest.fn()} options={[{ value: 'a', label: 'Todas', count: 1200 }, { value: 'b', label: 'Vacías', count: null }]} value='a' />)
+    expect(screen.getByRole('radio', { name: /Todas.*1200/ })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Vacías' })).toBeInTheDocument()
+  })
 })

@@ -22,7 +22,7 @@ export const Default: StoryObj<typeof DropdownMenu> = {
   args: {
     options: [
       { optionName: 'Editar producto', icon: 'IconEdit', action: fn() },
-      { optionName: 'Eliminar producto', icon: 'IconDelete', separatorBefore: true, action: fn() }
+      { optionName: 'Eliminar producto', icon: 'IconDelete', destructive: true, separatorBefore: true, action: fn() }
     ],
     ariaLabel: 'Acciones del producto',
     show: true,

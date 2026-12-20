@@ -537,3 +537,48 @@ describe('BarChat', () => {
     expect(screen.getByText('No hay datos para mostrar')).toBeInTheDocument()
   })
 })
+
+describe('TrendChart drill-down', () => {
+  const action = (index: number): string | null => (index === 1 ? null : `Ver documentos de ${LABELS[index]}`)
+
+  it('opens the active point with Enter and shows the action in the tooltip', () => {
+    const onPointSelect = jest.fn()
+    render(<TrendChart getPointAction={action} labels={LABELS} onPointSelect={onPointSelect} series={SERIES} />)
+    expect(plot()).toHaveAttribute('aria-label', expect.stringContaining('Enter para abrir su detalle'))
+    fireEvent.keyDown(plot(), { key: 'Home' })
+    expect(screen.getByText('Ver documentos de Lun')).toBeInTheDocument()
+    fireEvent.keyDown(plot(), { key: 'Enter' })
+    expect(onPointSelect).toHaveBeenCalledWith(0)
+  })
+
+  it('does nothing for a point without action', () => {
+    const onPointSelect = jest.fn()
+    render(<TrendChart getPointAction={action} labels={LABELS} onPointSelect={onPointSelect} series={SERIES} />)
+    fireEvent.keyDown(plot(), { key: 'Home' })
+    fireEvent.keyDown(plot(), { key: 'ArrowRight' })
+    expect(screen.queryByText(/Ver documentos/)).not.toBeInTheDocument()
+    fireEvent.keyDown(plot(), { key: 'Enter' })
+    expect(onPointSelect).not.toHaveBeenCalled()
+  })
+
+  it('is not actionable without onPointSelect', () => {
+    render(<TrendChart getPointAction={action} labels={LABELS} series={SERIES} />)
+    fireEvent.keyDown(plot(), { key: 'Home' })
+    expect(screen.queryByText(/Ver documentos/)).not.toBeInTheDocument()
+  })
+})
+
+describe('MetricTrendCard header slots', () => {
+  it('keeps the filters row visible when the card fails', () => {
+    render(
+      <MetricTrendCard
+        filters={<button type='button'>Quitar proveedor</button>}
+        icon='IconPurchaseTrend'
+        status='error'
+        title='Tendencia de compras'
+      />
+    )
+    expect(screen.getByRole('button', { name: 'Quitar proveedor' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+  })
+})

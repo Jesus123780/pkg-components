@@ -98,3 +98,10 @@ export const TableWithOutRows: Story = {
 export const Cargando: Story = {
   args: { ...TablePrimary.args, data: [], loading: true }
 }
+
+/** Contenedor angosto: la primera columna queda fija durante el desplazamiento horizontal. */
+export const PrimeraColumnaFija: Story = {
+  name: 'Primera columna fija',
+  args: { ...TablePrimary.args, stickyFirstColumn: true, enableColumnDrag: false },
+  decorators: [(StoryFn) => <div style={{ maxWidth: 360 }}><StoryFn /></div>]
+}

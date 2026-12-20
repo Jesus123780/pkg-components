@@ -26,7 +26,7 @@ export const ConImagen: Story = {
     const [value, setValue] = useState('*Promo* de hoy 🍕\n- 2x1 en pizzas\n> Solo hasta las 10 p. m.')
     const [image, setImage] = useState<File | null>(null)
     return (
-      <div style={{ maxWidth: 460 }}>
+      <div style={{ maxWidth: 560, marginInline: 'auto' }}>
         <WhatsAppComposer
           {...args}
           value={value}

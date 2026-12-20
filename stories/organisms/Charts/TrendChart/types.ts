@@ -133,6 +133,13 @@ export interface TrendChartProps {
   className?: string
   /** Rendered next to the legend (e.g. view controls). */
   legendAside?: ReactNode
+  /**
+   * Drill-down: label of the action available for a point (e.g. "Ver las facturas del día"),
+   * or `null` when the point has nothing to open. With it, a click (mouse), a second tap on
+   * the same point (touch) or Enter (keyboard) calls `onPointSelect`.
+   */
+  getPointAction?: (index: number) => string | null
+  onPointSelect?: (index: number) => void
 }
 
 /* ---------- Geometry (pure) ---------- */

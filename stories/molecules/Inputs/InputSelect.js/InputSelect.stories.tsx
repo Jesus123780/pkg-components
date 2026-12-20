@@ -180,3 +180,18 @@ export const NewSelectWithAction: Story = {
     name: 'carProId'
   }
 }
+
+/** Densidad compacta (44 px) para alinear con InputHooks y AmountInput compactos. */
+export const NewSelectCompact: Story = {
+  args: {
+    action: true,
+    title: 'Categoría (opcional)',
+    options: departments ?? [],
+    accessor: 'pName',
+    optionName: 'pName',
+    value: '1',
+    id: 'carProId',
+    name: 'carProId',
+    density: 'compact'
+  }
+}

@@ -1963,7 +1963,7 @@ export const IconDrink: React.FC<IconProps> = ({ size, color }) => (
   </svg>
 )
 
-export const IconDrag: React.FC<IconProps> = ({ size, color }) => {
+export const IconDrag: React.FC<IconProps> = ({ size }) => {
   return <svg
     xmlns='http://www.w3.org/2000/svg'
     width={size ?? 24}
@@ -2817,6 +2817,16 @@ export const IconLock: React.FC<IconProps> = ({ size, color }) => {
   )
 }
 
+/** Cambio de estado: del estado anterior (arriba) al nuevo (abajo). No confundir con IconTransfer (dinero). */
+export const IconStatusChange: React.FC<IconProps> = ({ size, color }) => (
+  <svg xmlns='http://www.w3.org/2000/svg' width={size} height={size} viewBox='0 0 24 24' fill='none' stroke={color ?? 'currentColor'} strokeWidth='1.8' strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'>
+    <rect x='3' y='3.5' width='9' height='6' rx='2' />
+    <rect x='12' y='14.5' width='9' height='6' rx='2' />
+    <path d='M7.5 9.5v4.5a3.5 3.5 0 0 0 3.5 3.5h1' />
+    <path d='m10 15.5 2 2-2 2' />
+  </svg>
+)
+
 export const IconActivity: React.FC<IconProps> = ({ size, color }) => {
   return (
     <svg xmlns='http://www.w3.org/2000/svg'
@@ -2946,6 +2956,22 @@ export const IconRefund: React.FC<IconProps> = (props) => (
     <path d='M3.5 3.5V8H8' />
     <path d='M12 7.5v9' />
     <path d='M14.25 9.25h-3a1.5 1.5 0 0 0 0 3h1.5a1.5 1.5 0 0 1 0 3h-3' />
+  </LineIcon>
+)
+
+/** Centro de actividad: bandeja de entrada con pulso (avisos y movimientos recientes). */
+export const IconActivityCenter: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M3 13.5h4.5l1.5 2.5h6l1.5-2.5H21' />
+    <path d='M5.6 4h12.8L21 13.5V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4.5z' />
+    <path d='M6.5 9.5h2.5l1.5-3 2.5 5 1.5-2h3' />
+  </LineIcon>
+)
+
+/** Cierre discreto: aspa sin círculo (paneles y diálogos). */
+export const IconX: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M18 6 6 18M6 6l12 12' />
   </LineIcon>
 )
 
@@ -3171,3 +3197,213 @@ export const IconSidebar: React.FC<IconProps> = ({ size = 20, color }) => {
     </svg>
   )
 }
+
+/** Proveedor: camión de reparto con carga. */
+export const IconSupplier: React.FC<IconProps> = ({ size = 20, color }) => {
+  const stroke = color ?? 'currentColor'
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox='0 0 20 20'
+      fill='none'
+      xmlns='http://www.w3.org/2000/svg'
+      aria-hidden='true'
+      focusable='false'
+    >
+      <path
+        d='M2.5 5.5a1 1 0 0 1 1-1h7.5a1 1 0 0 1 1 1v7h-9.5v-7Z'
+        stroke={stroke}
+        strokeWidth={1.4}
+        strokeLinejoin='round'
+      />
+      <path
+        d='M12 7.5h2.8a1 1 0 0 1 .83.45l1.7 2.55a1 1 0 0 1 .17.55v1.45H12'
+        stroke={stroke}
+        strokeWidth={1.4}
+        strokeLinejoin='round'
+      />
+      <circle cx={6} cy={15} r={1.5} stroke={stroke} strokeWidth={1.4} />
+      <circle cx={14.5} cy={15} r={1.5} stroke={stroke} strokeWidth={1.4} />
+    </svg>
+  )
+}
+
+/**
+ * Line icon on a 20×20 grid with the same stroke as IconSupplier.
+ * @param props size and color; paths are drawn with `currentColor` when color is omitted
+ * @returns decorative SVG (hidden from assistive technology)
+ */
+const lineIcon = (draw: (stroke: string) => React.ReactNode): React.FC<IconProps> => {
+  const LineIcon: React.FC<IconProps> = ({ size = 20, color }) => (
+    <svg width={size} height={size} viewBox='0 0 20 20' fill='none' xmlns='http://www.w3.org/2000/svg' aria-hidden='true' focusable='false'>
+      {draw(color ?? 'currentColor')}
+    </svg>
+  )
+  return LineIcon
+}
+const line = { strokeWidth: 1.4, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
+
+/** Orden de compra: tablero con lista de productos pedidos. */
+export const IconPurchaseOrder = lineIcon(stroke => (
+  <>
+    <path d='M7 3.5h6v2H7z' stroke={stroke} {...line} />
+    <path d='M13 4.5h1.5a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1H7' stroke={stroke} {...line} />
+    <path d='m7 9.5.8.8 1.4-1.6M11 9.5h2.5M7 13h.01M9.5 13h4' stroke={stroke} {...line} />
+  </>
+))
+
+/** Entrega parcial. El sector es un símbolo de estado, sin representar una cantidad. */
+export const IconPartialReceipt: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <circle cx='12' cy='12' r='9' strokeWidth='1.8' />
+    <path d='M12 6a6 6 0 0 0 0 12Z' stroke='none' fill='currentColor' />
+  </LineIcon>
+)
+
+/** Recepción de mercancía: caja abierta recibiendo una flecha. */
+export const IconGoodsReceipt = lineIcon(stroke => (
+  <>
+    <path d='M3.5 9.5 10 12.5l6.5-3v5.2a1 1 0 0 1-.58.9L10 18.3l-5.92-2.7a1 1 0 0 1-.58-.9V9.5Z' stroke={stroke} {...line} />
+    <path d='M10 12.5v5.8M3.5 9.5 6 8M16.5 9.5 14 8' stroke={stroke} {...line} />
+    <path d='M10 2v6.5M7.6 6.2 10 8.6l2.4-2.4' stroke={stroke} {...line} />
+  </>
+))
+
+/** Factura de proveedor: recibo con borde dentado. */
+export const IconSupplierBill = lineIcon(stroke => (
+  <>
+    <path d='M5 2.5h10v15l-1.67-1.2-1.66 1.2L10 16.3l-1.67 1.2-1.66-1.2L5 17.5v-15Z' stroke={stroke} {...line} />
+    <path d='M7.5 6h5M7.5 9h5M7.5 12h2.5' stroke={stroke} {...line} />
+  </>
+))
+
+/** Pago a proveedor: billete saliendo con flecha. */
+export const IconSupplierPayment = lineIcon(stroke => (
+  <>
+    <rect x={2.5} y={6} width={12} height={8} rx={1} stroke={stroke} {...line} />
+    <circle cx={8.5} cy={10} r={1.6} stroke={stroke} {...line} />
+    <path d='M14.5 8.5h3m0 0-1.3-1.3M17.5 8.5l-1.3 1.3' stroke={stroke} {...line} />
+  </>
+))
+
+/** Valoración de inventario: etiqueta de precio. */
+export const IconStockValuation = lineIcon(stroke => (
+  <>
+    <path d='M3 4a1 1 0 0 1 1-1h5.17a1 1 0 0 1 .7.3l6.8 6.79a1 1 0 0 1 0 1.41l-5.18 5.18a1 1 0 0 1-1.41 0L3.29 9.87A1 1 0 0 1 3 9.17V4Z' stroke={stroke} {...line} />
+    <circle cx={6.5} cy={6.5} r={1.2} stroke={stroke} {...line} />
+  </>
+))
+
+/** Receta: olla con vapor. */
+export const IconRecipe = lineIcon(stroke => (
+  <>
+    <path d='M3.5 9.5h13v3.5a4 4 0 0 1-4 4h-5a4 4 0 0 1-4-4V9.5Z' stroke={stroke} {...line} />
+    <path d='M2 9.5h1.5M16.5 9.5H18M7.5 3.5c-.6.7-.6 1.5 0 2.2s.6 1.5 0 2.2M10.5 3.5c-.6.7-.6 1.5 0 2.2s.6 1.5 0 2.2M13.5 3.5c-.6.7-.6 1.5 0 2.2' stroke={stroke} {...line} />
+  </>
+))
+
+/** Cuándo: calendario con marca de verificación. */
+export const IconCalendarCheck = lineIcon(stroke => (
+  <>
+    <rect x={3} y={4} width={14} height={13} rx={1.5} stroke={stroke} {...line} />
+    <path d='M3 8h14M7 2.5V5M13 2.5V5M7.5 12.3l1.6 1.6 3.4-3.4' stroke={stroke} {...line} />
+  </>
+))
+
+/** Movimiento de existencias: cajas apiladas con flechas de entrada y salida. */
+export const IconStockMovement = lineIcon(stroke => (
+  <>
+    <rect x={2.5} y={11} width={6} height={6} rx={0.8} stroke={stroke} {...line} />
+    <rect x={8.5} y={11} width={6} height={6} rx={0.8} stroke={stroke} {...line} />
+    <rect x={5.5} y={5} width={6} height={6} rx={0.8} stroke={stroke} {...line} />
+    <path d='M16.5 3v6m0-6-1.5 1.5M16.5 3 18 4.5' stroke={stroke} {...line} />
+  </>
+))
+
+/** Cuentas y contabilidad: libro mayor con moneda. */
+export const IconLedger = lineIcon(stroke => (
+  <>
+    <path d='M4 3.5a1 1 0 0 1 1-1h9.5v12H5a1 1 0 0 0-1 1V3.5Z' stroke={stroke} {...line} />
+    <path d='M4 15.5a1 1 0 0 0 1 1h9.5v-2M7 6h4.5M7 9h3' stroke={stroke} {...line} />
+    <circle cx={15} cy={15} r={2.5} stroke={stroke} {...line} />
+  </>
+))
+
+/** Siguiente paso: brújula. */
+export const IconCompass = lineIcon(stroke => (
+  <>
+    <circle cx={10} cy={10} r={7.5} stroke={stroke} {...line} />
+    <path d='m12.9 7.1-1.6 4.2-4.2 1.6 1.6-4.2 4.2-1.6Z' stroke={stroke} {...line} />
+  </>
+))
+
+/** Despliegue: chevrón hacia abajo. */
+export const IconChevronDown = lineIcon(stroke => (
+  <path d='m5.5 8 4.5 4.5L14.5 8' stroke={stroke} {...line} />
+))
+
+/** Nota crédito: documento con signo menos (resta de una factura). */
+export const IconCreditNote: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z' />
+    <path d='M14 3v5h5' />
+    <path d='M9 14h6' />
+  </LineIcon>
+)
+
+/** Próximo a vencer: calendario con reloj. */
+export const IconCalendarClock: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M20 10.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h5.5' />
+    <path d='M3 9h17M8 2.5v3M15 2.5v3' />
+    <circle cx={17} cy={17} r={4.5} />
+    <path d='M17 15v2l1.25 1.25' />
+  </LineIcon>
+)
+
+/** Vencido: calendario con alerta. */
+export const IconCalendarAlert: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M21 12V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h8' />
+    <path d='M3 9h18M8 2.5v3M16 2.5v3' />
+    <path d='M18.5 14.5v3.5M18.5 21h.01' />
+  </LineIcon>
+)
+
+/** Tendencia de compras: bolsa con línea ascendente. */
+export const IconPurchaseTrend: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M5 8h14l-1 7.5' />
+    <path d='M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8' />
+    <path d='M5 8l1.2 11a2 2 0 0 0 2 1.8h4.3' />
+    <path d='m14.5 20 2.5-2.5 1.75 1.75L22 16' />
+  </LineIcon>
+)
+
+/** Periodo sin movimientos: calendario con línea plana. */
+export const IconCalendarEmpty: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M19 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z' />
+    <path d='M3 9h18M8 2.5v3M16 2.5v3' />
+    <path d='M8 15h8' />
+  </LineIcon>
+)
+
+/** Filtro sin resultados: embudo tachado. */
+export const IconFilterOff: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M9 4h11l-6.5 8v5.5L10.5 20v-8L7.6 8.4' />
+    <path d='M4 4h1' />
+    <path d='m3 3 18 18' />
+  </LineIcon>
+)
+
+/** Error de consulta en una gráfica: ejes con alerta. */
+export const IconChartAlert: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M3 3v16a2 2 0 0 0 2 2h8' />
+    <path d='m7 14 3.5-4 3 2.5L18 7' />
+    <path d='M19 14v3.5M19 20.5h.01' />
+  </LineIcon>
+)

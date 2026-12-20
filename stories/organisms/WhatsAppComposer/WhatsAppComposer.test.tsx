@@ -52,7 +52,7 @@ describe('parseWhatsAppInline', () => {
   })
 })
 
-const Harness = (props: Partial<WhatsAppComposerProps> & { initial?: string, onImage?: (file: File | null) => void }) => {
+const Harness = (props: Partial<WhatsAppComposerProps> & { initial?: string, onImage?: (file: File | null) => void }): React.ReactElement => {
   const [value, setValue] = useState(props.initial ?? '')
   const [image, setImage] = useState<File | null>(null)
   return (
@@ -77,7 +77,7 @@ describe('WhatsAppComposer', () => {
 
   it('aplica negrita a la selección desde la barra', () => {
     render(<Harness initial='hola mundo' />)
-    const textarea = screen.getByLabelText(/Mensaje/)
+    const textarea = screen.getByLabelText<HTMLTextAreaElement>(/Mensaje/)
     textarea.setSelectionRange(5, 10)
     fireEvent.click(screen.getByRole('button', { name: 'Negrita (*texto*)' }))
     expect(textarea.value).toBe('hola *mundo*')
@@ -86,7 +86,7 @@ describe('WhatsAppComposer', () => {
 
   it('inserta un emoji en el cursor', () => {
     render(<Harness initial='hola ' />)
-    const textarea = screen.getByLabelText(/Mensaje/)
+    const textarea = screen.getByLabelText<HTMLTextAreaElement>(/Mensaje/)
     textarea.setSelectionRange(5, 5)
     fireEvent.click(screen.getByRole('button', { name: 'Insertar emoji' }))
     fireEvent.click(screen.getByRole('tab', { name: 'Gestos' }))
@@ -124,7 +124,7 @@ describe('WhatsAppComposer', () => {
 
   it('marca el exceso de caracteres sin recortar el texto', () => {
     render(<Harness initial='abcdef' maxLength={5} />)
-    const textarea = screen.getByLabelText(/Mensaje/)
+    const textarea = screen.getByLabelText<HTMLTextAreaElement>(/Mensaje/)
     expect(textarea.getAttribute('aria-invalid')).toBe('true')
     expect(screen.getByText('6/5 · supera el máximo')).toBeTruthy()
   })

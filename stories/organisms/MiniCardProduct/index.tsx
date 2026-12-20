@@ -249,6 +249,7 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
               editable={editable}
               editing={editing}
               quantity={ProQuantity}
+              label={pName === undefined || pName === null ? undefined : String(pName)}
             />
           </div>
         )}

@@ -56,3 +56,20 @@ export const Lost = () => {
   />
   )
 }
+
+/** Estado dentro de una tabla o tarjeta: título neutro y espaciado reducido. */
+export const Compact = () => {
+  return (
+    <EmptyData
+      compact
+      variant='sleeping'
+      height={140}
+      width={140}
+      title='Aún no hay proveedores'
+      description='Registra un proveedor para asociar productos y gestionar sus compras.'
+      showAction
+      primaryAction
+      actionLabel='Registrar proveedor'
+    />
+  )
+}

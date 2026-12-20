@@ -1,4 +1,5 @@
 .gallery {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -256,4 +257,52 @@
   .spinner {
     animation-duration: 2s;
   }
+}
+
+/* ---------- Densidad compacta ---------- */
+
+.gallery[data-density='compact'] {
+  gap: 6px;
+}
+
+.gallery[data-density='compact'] .dropArea {
+  padding: 0;
+}
+
+.gallery[data-density='compact'] .grid {
+  grid-template-columns: repeat(auto-fill, minmax(72px, 96px));
+  gap: 8px;
+}
+
+/* Sin imágenes: la casilla de carga es una franja horizontal de una línea, no un cuadrado vacío. */
+.gallery[data-density='compact'][data-empty] .grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.gallery[data-density='compact'][data-empty] .addTile {
+  aspect-ratio: auto;
+}
+
+.gallery[data-density='compact'][data-empty] .addButton {
+  flex-direction: row;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 12px;
+}
+
+.gallery[data-density='compact'][data-empty] .addButton small::before {
+  content: '·';
+  margin-right: 8px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }

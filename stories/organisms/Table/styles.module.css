@@ -975,3 +975,28 @@
 .headerRow [data-justify='center'] .customTitleContent {
   max-width: none;
 }
+
+/* Primera columna fija (opt-in): la celda toma el fondo de su fila, incluido el hover. */
+.stickyFirstColumn .headerRow > :first-child,
+.stickyFirstColumn .body > [role='row'] > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: inherit;
+}
+
+.stickyFirstColumn .headerRow > :first-child {
+  z-index: 3;
+  background: var(--color-background-white, #fff);
+}
+
+.stickyFirstColumn .headerRow > :first-child::after,
+.stickyFirstColumn .body > [role='row'] > :first-child::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  right: -1px;
+  width: 1px;
+  background: var(--color-neutral-gray, #e5e5e5);
+  pointer-events: none;
+}

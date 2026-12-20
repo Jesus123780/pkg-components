@@ -23,3 +23,41 @@
   padding: 0.5rem 0.75rem;
   background-color: var(--color-base-white);
 }
+
+.searchSpinner {
+  animation: searchSpin 0.7s linear infinite;
+  border: 2px solid var(--color-neutral-gray);
+  border-radius: 50%;
+  border-top-color: var(--color-primary-red, #ea1d2c);
+  box-sizing: border-box;
+  flex: none;
+  height: 18px;
+  margin: 0 1px 0 0.5rem;
+  width: 18px;
+}
+
+@keyframes searchSpin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .searchSpinner {
+    animation-duration: 1.6s;
+  }
+}
+
+/* Densidad compacta: 44 px, alineada con NewSelect y ReportDateRangePicker compactos. */
+.searchContainer[data-density='compact'] {
+  height: 44px;
+  padding: 0 0.625rem 0 0.25rem;
+}
+
+.searchContainer[data-density='compact'] .searchInput {
+  font-size: 0.875rem;
+  height: 100%;
+  padding: 0 0.5rem;
+}
+
+.searchContainer[data-density='compact']:focus-within {
+  border-color: var(--color-neutral-gray-dark, #666);
+}

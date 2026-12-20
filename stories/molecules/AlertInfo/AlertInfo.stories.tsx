@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react'
+import { Button } from '../../atoms'
 import { AlertInfo } from './index'
 
 const meta: Meta<typeof AlertInfo> = {
@@ -44,5 +45,20 @@ export const AlertInfoError: Story = {
   args: {
     type: 'error',
     message: 'No se pudo guardar el pedido.'
+  }
+}
+
+export const AlertInfoWithActions: Story = {
+  args: {
+    type: 'warning',
+    size: 'sm',
+    title: '1 producto necesita revisión',
+    message: 'Corrige la información pendiente para continuar.',
+    actions: (
+      <>
+        <Button primary type='button'>Revisar producto</Button>
+        <Button type='button'>Omitir producto</Button>
+      </>
+    )
   }
 }

@@ -74,6 +74,85 @@
   opacity: var(--opacity-50, 0.5);
 }
 
+.count {
+  min-width: 20px;
+  padding: 0 6px;
+  color: var(--color-neutral-gray-dark, #6b7180);
+  font-size: var(--font-size-xs, 0.75rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+  text-align: center;
+  background: var(--color-neutral-gray-white, #eceef2);
+  border-radius: 999px;
+  transition: background 180ms var(--segmented-ease), color 180ms var(--segmented-ease);
+}
+
+.option[data-selected] > .count {
+  color: var(--color-primary-red, #ea1d2c);
+  background: color-mix(in srgb, var(--color-primary-red, #ea1d2c) 10%, var(--color-base-white, #fff));
+}
+
+.group[data-variant='underline'] {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.group[data-variant='underline'] > .option {
+  position: relative;
+  flex: none;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 8px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  color: var(--color-text-gray-light, #626873);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.group[data-variant='underline'] > .option:focus-visible { outline-offset: -3px; }
+.group[data-variant='underline'] > .option:hover:not(:disabled) { background: var(--color-background-gray-light, #f6f7f9); }
+
+.group[data-variant='underline'] > .option[data-selected] {
+  color: var(--color-text-black, #20242b);
+  font-weight: 700;
+  background: transparent;
+  box-shadow: inset 0 -2px currentColor;
+}
+
+.group[data-variant='underline'] .count {
+  box-sizing: border-box;
+  min-width: 21px;
+  color: inherit;
+  font-size: 0.75rem;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border-radius: 6px;
+}
+
+.group[data-variant='underline'] > .option[data-selected] > .count {
+  background: var(--color-text-black, #20242b);
+  color: var(--color-background-white, #fff);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .option { transition: none; }
+  .option, .count { transition: none; }
 }

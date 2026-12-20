@@ -1,0 +1,171 @@
+/* Contextual block tinted by setup state; quiet once everything is active. */
+.card {
+  --push-tint: var(--color-neutral-gray-white, #f6f6f7);
+  --push-accent: var(--color-text-gray-light, #6b7280);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--push-tint);
+  transition: background-color 180ms ease;
+}
+
+.card > * { grid-column: 1 / -1; }
+
+.card[data-state='pending'] { --push-tint: #fff7ed; --push-accent: #c2410c; }
+.card[data-state='blocked'] { --push-tint: #fff1f2; --push-accent: #be123c; }
+.card[data-state='inactive'] { --push-tint: #eff4ff; --push-accent: #1d4ed8; }
+.card[data-state='active'] { --push-tint: transparent; --push-accent: #15803d; padding-block: 8px; }
+
+:global(:root[data-theme='dark']) .card[data-state='pending'] { --push-tint: rgb(234 88 12 / 12%); --push-accent: #fdba74; }
+:global(:root[data-theme='dark']) .card[data-state='blocked'] { --push-tint: rgb(225 29 72 / 12%); --push-accent: #fda4af; }
+:global(:root[data-theme='dark']) .card[data-state='inactive'] { --push-tint: rgb(37 99 235 / 14%); --push-accent: #93c5fd; }
+:global(:root[data-theme='dark']) .card[data-state='active'] { --push-accent: #86efac; }
+
+/* Active: description and test action share one line. */
+.card[data-state='active'] .description { grid-column: 1; }
+.card[data-state='active'] .ghostAction { grid-column: 2; }
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--push-accent);
+  background: var(--color-base-white, #fff);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 4%);
+}
+
+.card[data-state='active'] .icon { background: var(--color-neutral-gray-white, #f6f6f7); box-shadow: none; }
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text-black);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.tag { flex-shrink: 0; }
+
+.description {
+  margin: 0;
+  padding-inline-start: 36px;
+  color: var(--color-text-gray-light, #6b7280);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.steps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 36px;
+  list-style: none;
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--color-text-black);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.stepIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  border: 1.5px dashed var(--push-accent);
+}
+
+.steps li[data-done='true'] .stepIcon {
+  border: 0;
+  color: #fff;
+  background: #15803d;
+}
+
+:global(:root[data-theme='dark']) .steps li[data-done='true'] .stepIcon { color: #0b1f12; background: #86efac; }
+
+.stepState {
+  margin-inline-start: auto;
+  color: var(--color-text-gray-light, #6b7280);
+  font-size: 0.75rem;
+}
+
+.steps li[data-done='false'] .stepState { color: var(--push-accent); font-weight: 600; }
+
+.error {
+  margin: 0;
+  padding-inline-start: 36px;
+  color: var(--color-feedback-error-dark, #be123c);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.primaryAction {
+  justify-self: stretch;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: filter 160ms ease;
+}
+
+.primaryAction:hover:not(:disabled) { filter: brightness(0.94); }
+
+.primaryAction:disabled { cursor: progress; opacity: 0.75; }
+
+.primaryAction:focus-visible,
+.ghostAction:focus-visible {
+  outline: 2px solid var(--color-secondary-blue);
+  outline-offset: 2px;
+}
+
+.ghostAction {
+  justify-self: end;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-secondary-blue);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.ghostAction:hover:not(:disabled) { background: var(--color-secondary-blue-bg, #eaf1ff); }
+.ghostAction:disabled { cursor: not-allowed; opacity: 0.6; }
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .primaryAction,
+  .ghostAction { transition: none; }
+}

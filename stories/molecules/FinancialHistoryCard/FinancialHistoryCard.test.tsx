@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import React from 'react'
 
 import { type FinancialActivityEntry } from '../FinancialActivityList'
@@ -40,5 +40,23 @@ describe('FinancialHistoryCard', () => {
     render(<FinancialHistoryCard items={[]} loading />)
     expect(screen.getByRole('status')).toHaveTextContent('Consultando')
     expect(screen.queryByText(/no tiene devoluciones/)).toBeNull()
+  })
+
+  it('plegable: arranca cerrada, el encabezado resume y alterna el contenido', () => {
+    render(<FinancialHistoryCard collapsible items={[refund]} createdAt='2026-11-28T10:00:00Z' />)
+    const toggle = screen.getByRole('button', { name: /Historial financiero/ })
+    expect(screen.getByRole('heading', { name: /Historial financiero/ })).toBeTruthy()
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveTextContent('1 movimiento')
+    const body = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
+    expect(body).toHaveAttribute('aria-hidden', 'true')
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(body).toHaveAttribute('aria-hidden', 'false')
+  })
+
+  it('sin collapsible conserva el comportamiento actual (sin botón)', () => {
+    render(<FinancialHistoryCard items={[refund]} />)
+    expect(screen.queryByRole('button', { name: /Historial financiero/ })).toBeNull()
   })
 })

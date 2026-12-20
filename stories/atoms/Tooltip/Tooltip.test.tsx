@@ -36,6 +36,13 @@ describe('Tooltip', () => {
       expect(document.body.contains(tooltip)).toBe(true)
     })
 
+    it('queda por encima de paneles y modales (z-index máximo)', () => {
+      renderPortal()
+      fireEvent.mouseEnter(screen.getByText('Edit'))
+      const anchor = screen.getByRole('tooltip').parentElement as HTMLElement
+      expect(window.getComputedStyle(anchor).zIndex).toBe('2147483647')
+    })
+
     it('closes on mouse leave, on blur and on scroll', () => {
       renderPortal()
       const trigger = screen.getByText('Edit')

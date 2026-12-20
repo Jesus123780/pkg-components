@@ -1145,7 +1145,21 @@
    PROGRESS
    ========================================================= */
 
+/* El riel cubre la tarjeta y hereda su radio: la barra de 3px sigue las esquinas sin desbordar. */
 .toast-progress-track {
+  position: absolute;
+
+  inset: 0;
+
+  overflow: hidden;
+
+  border-radius: inherit;
+
+  pointer-events: none;
+}
+
+.toast-progress-track::before,
+.toast-progress {
   position: absolute;
 
   left: 0;
@@ -1153,20 +1167,15 @@
   bottom: 0;
 
   height: 3px;
+}
 
-  overflow: hidden;
-
-  border-radius: 0 0 10px 10px;
+.toast-progress-track::before {
+  content: '';
 
   background: rgba(255, 255, 255, 0.16);
-
-  pointer-events: none;
 }
 
 .toast-progress {
-  position: absolute;
-
-  inset: 0;
 
   transform-origin: left center;
 

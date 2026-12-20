@@ -13,19 +13,64 @@
     left: -5px;
     overflow: hidden;
     position: relative;
-    transition: all 0.2s ease-in-out;
+    --quick-add-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    transition:
+      width 0.28s var(--quick-add-ease),
+      border-radius 0.28s var(--quick-add-ease),
+      box-shadow 0.2s ease;
   }
-  
+
+  /* Cerrado: círculo con solo «+». Radio en px (mitad de 38) para que interpole limpio con 8px. */
   .quick-add_initial {
-    align-items: center;
-    background-color: var(--color-base-white);
-    border-radius: 50%;
-    box-shadow: var(--box-shadow-sm);
-    display: flex;
-    height: 38px;
-    justify-content: flex-end;
-    transition: all 0.2s ease-in-out;
+    border-radius: 19px;
     width: 38px;
+  }
+
+  /* «−» y número: se repliegan hacia el «+» (anclado a la derecha) con fade y escala. */
+  .quick-add .collapsible {
+    flex: 1 1 0;
+    min-width: 0;
+    opacity: 1;
+    transform: scale(1);
+    transition:
+      flex-grow 0.28s var(--quick-add-ease),
+      opacity 0.18s ease,
+      transform 0.28s var(--quick-add-ease);
+  }
+
+  .quick-add_initial .collapsible {
+    flex-grow: 0;
+    opacity: 0;
+    transform: scale(0.4);
+    pointer-events: none;
+  }
+
+  /* Abierto: «−», número y «+» se reparten el ancho por igual (el número queda centrado).
+     Cerrado: los otros dos crecen 0 y el «+» ocupa el círculo completo. */
+  .quick-add .increment {
+    flex: 1 1 0;
+    min-width: 0;
+    transition: transform 0.28s var(--quick-add-ease);
+  }
+
+  /* Al cerrar, el «+» da un pequeño rebote para marcar el regreso al estado inicial. */
+  .quick-add_closed .increment {
+    animation: quickAddSettle 0.32s var(--quick-add-ease);
+  }
+
+  @keyframes quickAddSettle {
+    0% { transform: scale(0.85); }
+    60% { transform: scale(1.06); }
+    100% { transform: scale(1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .quick-add,
+    .quick-add .collapsible,
+    .quick-add .increment {
+      transition: none;
+      animation: none;
+    }
   }
   
   .quick-add_editing {
@@ -44,8 +89,9 @@
   }
   
   .quick-add button {
-    width: 100%;
     height: 100%;
+    padding: 0;
+    overflow: hidden;
     align-items: center;
     justify-content: center;
     cursor: pointer;

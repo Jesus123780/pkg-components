@@ -158,10 +158,14 @@ const TooltipText = styled.span<TooltipTextProps>`
   }
 `
 
-/** Zero-size fixed anchor placed on the trigger edge; the tooltip positions itself against it. */
+/**
+ * Zero-size fixed anchor placed on the trigger edge; the tooltip positions itself against it.
+ * Máximo z-index admitido: los modales usan --z-index-modal (que el navegador limita a ese valor) y el
+ * portal se agrega después en el DOM, así el tooltip queda sobre paneles y modales.
+ */
 const PortalAnchor = styled.span`
   position: fixed;
-  z-index: 100000;
+  z-index: 2147483647;
   width: 0;
   height: 0;
   pointer-events: none;

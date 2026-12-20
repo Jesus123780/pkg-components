@@ -21,6 +21,8 @@ interface EmptyDataProps extends React.SVGProps<SVGSVGElement> {
   actionLabel?: string
   /** Renders the action as a primary Button (default: secondary). */
   primaryAction?: boolean
+  /** Dense layout for states inside tables or cards: neutral, smaller title and tighter spacing. */
+  compact?: boolean
 }
 export const EmptyData: React.FC<EmptyDataProps> = ({
   height = 590,
@@ -32,6 +34,7 @@ export const EmptyData: React.FC<EmptyDataProps> = ({
   description,
   actionLabel = 'Ir a crear',
   primaryAction = false,
+  compact = false,
   ...props
 }) => {
   return (
@@ -193,16 +196,17 @@ export const EmptyData: React.FC<EmptyDataProps> = ({
         </svg>
             )}
       </div>
-      <Divider marginTop={getGlobalStyle('--spacing-2xl')} />
+      <Divider marginTop={getGlobalStyle(compact ? '--spacing-md' : '--spacing-2xl')} />
       <Column
         alignItems='center'
         justifyContent='center'
       >
         <Text
           align='center'
-          size='3xl'
+          as={compact ? 'h2' : undefined}
+          size={compact ? 'lg' : '3xl'}
           weight='bold'
-          color='primary'
+          color={compact ? 'black' : 'primary'}
         >
           {title}
         </Text>
@@ -217,7 +221,7 @@ export const EmptyData: React.FC<EmptyDataProps> = ({
             {description}
           </Text>
         }
-        <Divider marginTop={getGlobalStyle('--spacing-2xl')} />
+        <Divider marginTop={getGlobalStyle(compact ? '--spacing-lg' : '--spacing-2xl')} />
 
         {showAction &&
           <Button onClick={onClick} primary={primaryAction}>

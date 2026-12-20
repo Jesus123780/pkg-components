@@ -19,6 +19,8 @@ interface CategorieProductsProps {
   /** Ruta para administrar las categorías; muestra un link bajo el carrusel. */
   manageHref?: string
   manageLabel?: string
+  /** Muestra «N productos» bajo el nombre. Apágalo si los datos no traen el conteo. Por defecto true. */
+  showCount?: boolean
 }
 
 /** Productos activos de la categoría: `totalCount` del backend o, si falta, los cargados. */
@@ -38,9 +40,10 @@ const imageSrcOf = (fileName: unknown): string | null => {
 interface CategoryTileProps {
   item: CategorySummary
   onSelect: (id: string) => void
+  showCount: boolean
 }
 
-const CategoryTile: React.FC<CategoryTileProps> = ({ item, onSelect }) => {
+const CategoryTile: React.FC<CategoryTileProps> = ({ item, onSelect, showCount }) => {
   const selected = item?.checked === true
   const count = countOf(item)
   const src = imageSrcOf(item?.ProImage)
@@ -80,10 +83,12 @@ const CategoryTile: React.FC<CategoryTileProps> = ({ item, onSelect }) => {
       </span>
       <span className={styles.tile_copy}>
         <span className={styles.tile_name}>{item.pName}</span>
-        <span className={styles.tile_meta}>
-          <span className={styles.tile_count}>{formatNumber(count)}</span>
-          {' '}{count === 1 ? 'producto' : 'productos'}
-        </span>
+        {showCount && (
+          <span className={styles.tile_meta}>
+            <span className={styles.tile_count}>{formatNumber(count)}</span>
+            {' '}{count === 1 ? 'producto' : 'productos'}
+          </span>
+        )}
       </span>
     </button>
   )
@@ -100,7 +105,8 @@ export const CategoriesProducts: React.FC<CategorieProductsProps> = ({
     return id
   },
   manageHref,
-  manageLabel = 'Ver categorías'
+  manageLabel = 'Ver categorías',
+  showCount = true
 }) => {
   return (
     <div className={styles.wrapper}>
@@ -111,6 +117,7 @@ export const CategoriesProducts: React.FC<CategorieProductsProps> = ({
               key={item.carProId}
               item={item}
               onSelect={handleChangeCheck}
+              showCount={showCount}
             />
           ))}
         </Carousel>

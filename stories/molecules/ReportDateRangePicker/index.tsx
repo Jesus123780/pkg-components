@@ -37,10 +37,20 @@ export interface ReportDateRangeValue {
 }
 
 export interface ReportDateRangePickerProps {
-  /** Controlled date range. */
-  value: ReportDateRangeValue
+  /**
+   * Controlled date range. `null` means "no date filter": the trigger shows `emptyLabel`
+   * and the calendar starts at today when opened.
+   */
+  value: ReportDateRangeValue | null
   /** Called only after the user confirms the selection. */
   onChange: (value: ReportDateRangeValue) => void
+  /**
+   * Enables the "no date filter" choice: an extra option at the top of the presets.
+   * Called when the user applies it.
+   */
+  onClear?: () => void
+  /** Text for the empty value and its option. Default "Todas las fechas". */
+  emptyLabel?: string
   /** Earliest selectable calendar date. */
   minDate?: Date
   /** Latest selectable calendar date. Defaults to today. */
@@ -51,6 +61,11 @@ export interface ReportDateRangePickerProps {
   disabled?: boolean
   /** Optional field label. */
   label?: string
+  /**
+   * `compact`: single-line trigger (44 px, same as compact selects and inputs) for toolbars and card headers; the
+   * preset is shown as a muted suffix. Default `default`.
+   */
+  density?: 'default' | 'compact'
 }
 
 interface PresetDef {
@@ -82,6 +97,14 @@ const PRESET_LABELS = PRESETS.reduce<Record<ReportDatePresetKey, string>>(
   },
   {}
 )
+
+/**
+ * Human label of a preset ("Este mes", "Últimos 3 meses"…), the same one the picker shows.
+ *
+ * @param preset - Preset identifier.
+ * @returns The label; "Personalizado" for an unknown key.
+ */
+export const reportPresetLabel = (preset: ReportDatePresetKey): string => PRESETS.find((item) => item.key === preset)?.label ?? 'Personalizado'
 
 /** Returns true when the provided value is a valid JavaScript Date. */
 const isValidDate = (value: unknown): value is Date =>
@@ -161,6 +184,29 @@ export const resolvePreset = (
     default:
       return { startDate: addDays(today, -29), endDate: today }
   }
+}
+
+/**
+ * Named preset that resolves exactly to the given range today (e.g. a single day equal to
+ * today is "today"), so a range stored only as dates can show its friendly name.
+ *
+ * @param range - Inclusive local calendar range.
+ * @param referenceDate - Date used as the current day; defaults to now.
+ * @returns The first matching preset, or "custom".
+ */
+export const inferReportPreset = (
+  range: Pick<ReportDateRangeValue, 'startDate' | 'endDate'>,
+  referenceDate: Date = new Date()
+): ReportDatePresetKey => {
+  if (!isValidDate(range.startDate) || !isValidDate(range.endDate)) return 'custom'
+  const start = startOfDay(range.startDate).getTime()
+  const end = startOfDay(range.endDate).getTime()
+  const match = PRESETS.find((preset) => {
+    if (preset.key === 'custom') return false
+    const resolved = resolvePreset(preset.key, referenceDate)
+    return resolved.startDate.getTime() === start && resolved.endDate.getTime() === end
+  })
+  return match?.key ?? 'custom'
 }
 
 /**
@@ -254,10 +300,16 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
   maxDate,
   error,
   disabled = false,
-  label = 'Periodo'
+  label = 'Periodo',
+  density = 'default',
+  onClear,
+  emptyLabel = 'Todas las fechas'
 }) => {
+  const isEmpty = value == null
   const [open, setOpen] = useState(false)
-  const [draftValue, setDraftValue] = useState<ReportDateRangeValue>(() => normalizeValue(value))
+  const [draftValue, setDraftValue] = useState<ReportDateRangeValue>(() => normalizeValue(value ?? { ...resolvePreset('today'), preset: 'today' }))
+  // Staged "no date filter" choice; only meaningful when `onClear` is provided.
+  const [draftEmpty, setDraftEmpty] = useState(isEmpty)
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [popoverPlacement, setPopoverPlacement] = useState<PopoverPlacement>({ left: 0, maxHeight: null })
@@ -289,7 +341,10 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
   const dialogTitleId = useId()
   const presetListId = useId()
 
-  const normalizedValue = useMemo(() => normalizeValue(value), [value])
+  const normalizedValue = useMemo(
+    () => normalizeValue(value ?? { ...resolvePreset('today'), preset: 'today' }),
+    [value]
+  )
   const normalizedMinDate = useMemo(
     () => (isValidDate(minDate) ? startOfDay(minDate) : undefined),
     [minDate]
@@ -325,17 +380,20 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
 
   // Calendar days picked locally: format the local YYYY-MM-DD with the store pattern.
   const { formatDate } = useDateFormatter()
-  const rangeLabel = useMemo(() => {
-    const start = formatDate(format(normalizedValue.startDate, 'yyyy-MM-dd'))
-    const end = formatDate(format(normalizedValue.endDate, 'yyyy-MM-dd'))
-    return `${start} — ${end}`
-  }, [formatDate, normalizedValue.startDate, normalizedValue.endDate])
-
-  const draftRangeLabel = useMemo(() => {
-    const start = formatDate(format(draftValue.startDate, 'yyyy-MM-dd'))
-    const end = formatDate(format(draftValue.endDate, 'yyyy-MM-dd'))
-    return `${start} — ${end}`
-  }, [formatDate, draftValue.startDate, draftValue.endDate])
+  // A single day is shown once instead of "19/12/2026 — 19/12/2026".
+  const formatRange = useCallback((startDate: Date, endDate: Date): string => {
+    const start = formatDate(format(startDate, 'yyyy-MM-dd'))
+    const end = formatDate(format(endDate, 'yyyy-MM-dd'))
+    return start === end ? start : `${start} — ${end}`
+  }, [formatDate])
+  const rangeLabel = useMemo(
+    () => (isEmpty ? emptyLabel : formatRange(normalizedValue.startDate, normalizedValue.endDate)),
+    [emptyLabel, formatRange, isEmpty, normalizedValue.startDate, normalizedValue.endDate]
+  )
+  const draftRangeLabel = useMemo(
+    () => (onClear != null && draftEmpty ? emptyLabel : formatRange(draftValue.startDate, draftValue.endDate)),
+    [draftEmpty, draftValue.startDate, draftValue.endDate, emptyLabel, formatRange, onClear]
+  )
 
   const closePicker = useCallback((restoreFocus = false): void => {
     setOpen(false)
@@ -344,12 +402,14 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
 
   const cancelSelection = useCallback((): void => {
     setDraftValue(normalizedValue)
+    setDraftEmpty(isEmpty)
     closePicker(true)
-  }, [closePicker, normalizedValue])
+  }, [closePicker, isEmpty, normalizedValue])
 
   const openPicker = (): void => {
     if (!canInteract) return
     setDraftValue(normalizedValue)
+    setDraftEmpty(isEmpty)
     setOpen(true)
   }
 
@@ -391,6 +451,7 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
 
   const handlePreset = (preset: ReportDatePresetKey): void => {
     if (!canInteract) return
+    setDraftEmpty(false)
 
     if (preset === 'custom') {
       setDraftValue((current) => ({ ...current, preset: 'custom' }))
@@ -421,11 +482,18 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
     const startDate = selectedStart <= selectedEnd ? selectedStart : selectedEnd
     const endDate = selectedStart <= selectedEnd ? selectedEnd : selectedStart
 
+    setDraftEmpty(false)
     setDraftValue({ startDate, endDate, preset: 'custom' })
   }
 
   const applySelection = (): void => {
-    if (!canInteract || !isRangeValid(draftValue)) return
+    if (!canInteract) return
+    if (onClear != null && draftEmpty) {
+      onClear()
+      closePicker(true)
+      return
+    }
+    if (!isRangeValid(draftValue)) return
     onChange({
       startDate: startOfDay(draftValue.startDate),
       endDate: startOfDay(draftValue.endDate),
@@ -434,11 +502,13 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
     closePicker(true)
   }
 
-  const presetLabel = PRESET_LABELS[normalizedValue.preset] ?? 'Personalizado'
-  const isApplyDisabled = !isRangeValid(draftValue)
+  // Ranges stored only as dates ("custom") still show their name when they match a preset.
+  const shownPreset = normalizedValue.preset === 'custom' ? inferReportPreset(normalizedValue) : normalizedValue.preset
+  const presetLabel = isEmpty ? '' : PRESET_LABELS[shownPreset] ?? 'Personalizado'
+  const isApplyDisabled = !(onClear != null && draftEmpty) && !isRangeValid(draftValue)
 
   return (
-    <div className={styles.wrapper} ref={containerRef}>
+    <div className={styles.wrapper} data-density={density} ref={containerRef}>
       {label != null && label !== '' && (
         <Text
           as='span'
@@ -455,7 +525,8 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
       <button
         ref={triggerRef}
         type='button'
-        className={`${styles.trigger} ${open ? styles.triggerOpen : ''} ${displayError ? styles.triggerError : ''}`}
+        className={`${styles.trigger} ${density === 'compact' ? styles.triggerCompact : ''} ${open ? styles.triggerOpen : ''} ${displayError ? styles.triggerError : ''}`}
+        data-density={density}
         onClick={open ? cancelSelection : openPicker}
         disabled={!canInteract}
         aria-haspopup='dialog'
@@ -467,7 +538,7 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
           <Icon
             icon='IconCalendar'
             color='var(--color-icons-primary)'
-            size={19}
+            size={density === 'compact' ? 15 : 19}
           />
         </span>
 
@@ -483,14 +554,16 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
           >
             {rangeLabel}
           </Text>
-          <Text
-            as='span'
-            className={styles.triggerPreset}
-            customSize='0.75rem'
-            customColor='var(--color-text-gray-light)'
-          >
-            {presetLabel}
-          </Text>
+          {presetLabel !== '' && (
+            <Text
+              as='span'
+              className={styles.triggerPreset}
+              customSize='0.75rem'
+              customColor='var(--color-text-gray-light)'
+            >
+              {presetLabel}
+            </Text>
+          )}
         </span>
 
         <span className={`${styles.chevron} ${open ? styles.chevronOpen : ''}`} aria-hidden='true'>
@@ -575,8 +648,23 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
                 </Text>
 
                 <div className={styles.presets}>
+                  {onClear != null && (
+                    <button
+                      type='button'
+                      className={`${styles.presetButton} ${draftEmpty ? styles.presetActive : ''}`}
+                      onClick={() => setDraftEmpty(true)}
+                      aria-pressed={draftEmpty}
+                    >
+                      <span className={styles.presetLabel}>{emptyLabel}</span>
+                      {draftEmpty && (
+                        <span className={styles.presetIndicator} aria-hidden='true'>
+                          <Icon icon='MiniCheck' color='var(--color-icons-primary)' size={14} />
+                        </span>
+                      )}
+                    </button>
+                  )}
                   {PRESETS.map((preset) => {
-                    const active = draftValue.preset === preset.key
+                    const active = !(onClear != null && draftEmpty) && draftValue.preset === preset.key
                     const unavailable = !isPresetAvailable(preset.key)
 
                     return (
@@ -633,7 +721,7 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
                       font='semibold'
                       weight={600}
                     >
-                      {draftValue.preset === 'custom' ? 'A medida' : PRESET_LABELS[draftValue.preset]}
+                      {onClear != null && draftEmpty ? 'Sin filtro' : draftValue.preset === 'custom' ? 'A medida' : PRESET_LABELS[draftValue.preset]}
                     </Text>
                   </span>
                 </div>

@@ -1,0 +1,211 @@
+/* Mismo patrón que las secciones plegables del detalle de orden. */
+.section {
+  min-width: 0;
+  overflow: hidden;
+  background: var(--color-base-white, #fff);
+  border: 1px solid var(--color-neutral-gray, #e5e5e5);
+  border-radius: 14px;
+  box-sizing: border-box;
+}
+
+.section * {
+  box-sizing: border-box;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.heading {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.toggle:hover {
+  background: var(--color-background-gray-light, #f7f8fa);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--color-secondary-blue, #0062ff);
+  outline-offset: -2px;
+}
+
+.icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--color-background-gray-light, #f7f8fa);
+  color: var(--color-text-gray-light, #696969);
+}
+
+.icon > * {
+  width: auto;
+}
+
+.copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  width: auto;
+  min-width: 0;
+}
+
+.title {
+  width: auto;
+  color: var(--color-text-black, #282828);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subtitle {
+  width: auto;
+  overflow: hidden;
+  color: var(--color-text-gray-light, #666);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  /* Una línea: el encabezado conserva su altura; el texto completo queda en el contenido. */
+  white-space: nowrap;
+}
+
+.summary {
+  /* El resumen manda sobre el subtítulo: este se recorta primero. */
+  flex: 0 0 auto;
+  overflow: hidden;
+  width: auto;
+  min-width: 0;
+  max-width: 45%;
+  color: var(--color-text-black, #282828);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity 180ms ease;
+}
+
+.section[data-open='true'] .summary {
+  opacity: 0;
+}
+
+.chevron {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: auto;
+  color: var(--color-text-gray-light, #696969);
+  transition: transform 200ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.section[data-open='true'] .chevron {
+  transform: rotate(180deg);
+}
+
+.actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding-right: 16px;
+}
+
+.collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  /* Cerrado: visibility oculta el cuerpo al foco y a lectores también en React 18,
+     que no pinta el booleano `inert`. Se difiere hasta terminar la animación. */
+  visibility: hidden;
+  transition:
+    grid-template-rows 220ms cubic-bezier(.22, 1, .36, 1),
+    visibility 0s linear 220ms;
+}
+
+.section[data-open='true'] .collapse {
+  grid-template-rows: 1fr;
+  /* Abierto: visible de inmediato para no cortar la animación. */
+  visibility: visible;
+  transition:
+    grid-template-rows 220ms cubic-bezier(.22, 1, .36, 1),
+    visibility 0s linear 0s;
+}
+
+.collapseInner {
+  min-height: 0;
+  overflow: hidden;
+  border-top: 1px solid transparent;
+  transition: border-color 220ms ease;
+}
+
+.section[data-open='true'] .collapseInner {
+  border-top-color: var(--color-neutral-gray, #e5e5e5);
+}
+
+.body {
+  padding: 16px;
+}
+
+/* ---------- Densidad compacta ---------- */
+
+.section[data-density='compact'] {
+  border-radius: 12px;
+}
+
+.section[data-density='compact'] .toggle {
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.section[data-density='compact'] .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.section[data-density='compact'] .title {
+  font-size: 0.875rem;
+}
+
+.section[data-density='compact'] .actions {
+  padding-right: 12px;
+}
+
+.section[data-density='compact'] .body {
+  padding: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle,
+  .summary,
+  .chevron,
+  .collapse,
+  .section[data-open='true'] .collapse,
+  .collapseInner {
+    transition: none;
+  }
+}

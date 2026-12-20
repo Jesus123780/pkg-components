@@ -37,6 +37,9 @@ export interface AlertInfoProps {
 
   /** Permite personalizar el rol de accesibilidad */
   role?: 'alert' | 'status'
+
+  /** Acciones de la alerta (p. ej. «Revisar» y «Omitir»); se muestran bajo el mensaje. */
+  actions?: React.ReactNode
 }
 
 export const AlertInfo: React.FC<AlertInfoProps> = ({
@@ -49,7 +52,8 @@ export const AlertInfo: React.FC<AlertInfoProps> = ({
   className,
   onClose,
   closeLabel = 'Cerrar alerta',
-  role
+  role,
+  actions
 }) => {
   const colors: Record<AlertInfoProps['type'], string> = {
     warning: getGlobalStyle('--color-campaigns-yellow'),
@@ -97,6 +101,7 @@ export const AlertInfo: React.FC<AlertInfoProps> = ({
         <Text className={styles.message} color='default'>
           {message}
         </Text>
+        {actions != null && <div className={styles.actions}>{actions}</div>}
       </div>
 
       {onClose && (

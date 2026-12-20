@@ -1,5 +1,6 @@
 'use client'
 
+import { getDateFormatter } from '../../../hooks/useDateFormatter'
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { getGlobalStyle, numberFormat } from '../../../utils'
@@ -115,11 +116,8 @@ type Confirm = { kind: 'cancel' } | { kind: 'transfer' } | { kind: 'assign' } | 
 /** Adds or removes an id from a selection list. */
 const toggleId = (list: string[], id: string): string[] => (list.includes(id) ? list.filter(value => value !== id) : [...list, id])
 
-const timeOf = (iso: string): string => {
-  const date = new Date(iso)
-
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })
-}
+/** Hora con la zona y el idioma del comercio. */
+const timeOf = (iso: string): string => getDateFormatter().formatTime(iso)
 
 /**
  * Selected optionals as "Group: option, option" (same fields the receipt prints).
@@ -373,7 +371,7 @@ export const TableSessionPanel: React.FC<TableSessionPanelProps> = ({
               <ul className={styles.historyList}>
                 {history.map(entry => (
                   <li key={entry.sessionId} className={styles.historyRow}>
-                    <span>{new Date(entry.openedAt).toLocaleDateString('es-CO')} · {timeOf(entry.openedAt)}</span>
+                    <span>{getDateFormatter().formatDate(entry.openedAt)} · {timeOf(entry.openedAt)}</span>
                     {entry.status === 'CLOSED'
                       ? (
                         <span className={styles.historyValue}>

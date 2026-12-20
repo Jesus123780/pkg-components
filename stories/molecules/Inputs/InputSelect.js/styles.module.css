@@ -1220,3 +1220,14 @@
             scaleY(1);
     }
 }
+
+/* Densidad compacta: misma altura que InputHooks/AmountInput compactos. */
+.input-wrapper[data-density='compact'] {
+    --ns-height: 44px;
+    --ns-option-height: 40px;
+}
+
+/* El borde del contenedor se suma a la altura del contenido: sin restarlo, el compacto medía 46 px. */
+.input-wrapper[data-density='compact'] .input-wrapper_content {
+    height: calc(var(--ns-height) - 2 * var(--ns-border-width));
+}

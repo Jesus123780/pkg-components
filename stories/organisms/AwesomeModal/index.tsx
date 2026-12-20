@@ -38,6 +38,11 @@ interface IPropsAwesomeModal {
   size?: string
   show?: boolean
   disabled?: any
+  /**
+   * Desactiva solo el botón de confirmar (formulario incompleto). A diferencia de `disabled`,
+   * deja «Cancelar» activo para que la persona siempre pueda salir.
+   */
+  confirmDisabled?: boolean
   display?: any
   zIndex?: any
   cancel?: string
@@ -248,6 +253,7 @@ export const AwesomeModal = ({
   size = MODAL_SIZES.medium,
   show,
   disabled,
+  confirmDisabled = false,
   display,
   zIndex,
   cancel,
@@ -1227,7 +1233,7 @@ export const AwesomeModal = ({
 
               {btnConfirm && (
                 <Button
-                  disabled={disabled || isClosing}
+                  disabled={disabled || confirmDisabled || isClosing}
                   primary
                   border='primary'
                   onClick={clickConfirm}

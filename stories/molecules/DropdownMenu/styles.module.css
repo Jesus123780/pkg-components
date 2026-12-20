@@ -71,3 +71,8 @@
   margin: 4px 6px;
   background: var(--color-neutral-gray, #e5e5e5);
 }
+
+.dropdownItem[data-destructive] { color: var(--color-feedback-error-dark, #b42318); }
+.dropdownItem[data-destructive]:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}

@@ -1,5 +1,6 @@
 import React from 'react'
 
+import { Icon } from '../Icon'
 import styles from './styles.module.css'
 
 /**
@@ -31,6 +32,8 @@ export interface StatusTagProps {
   size?: StatusTagSize
   /** Hide the leading icon (e.g. very dense tables). */
   hideIcon?: boolean
+  /** Optional catalog icon for a domain-specific status. The tone still controls both colors. */
+  icon?: string
   /** Accessible text when `label` is not plain text. */
   title?: string
   className?: string
@@ -105,6 +108,7 @@ export const StatusTag: React.FC<StatusTagProps> = ({
   label,
   size = 'md',
   hideIcon = false,
+  icon,
   title,
   className,
   color,
@@ -112,9 +116,9 @@ export const StatusTag: React.FC<StatusTagProps> = ({
 }) => {
   const fg = safeStatusColor(color)
   const bg = safeStatusColor(backgroundColor)
-  const custom = fg !== undefined || bg !== undefined
-    ? { ...(fg !== undefined && { '--status-fg': fg }), ...(bg !== undefined && { '--status-bg': bg }) } as React.CSSProperties
-    : undefined
+  const custom: React.CSSProperties & { '--status-fg'?: string, '--status-bg'?: string } = {}
+  if (fg !== undefined) custom['--status-fg'] = fg
+  if (bg !== undefined) custom['--status-bg'] = bg
   const iconSize = size === 'sm' ? 13 : 16
 
   return (
@@ -124,7 +128,13 @@ export const StatusTag: React.FC<StatusTagProps> = ({
       title={title}
       style={custom}
     >
-      {!hideIcon && (
+      {!hideIcon && (icon != null && icon !== ''
+        ? (
+        <span aria-hidden='true' className={styles.icon}>
+          <Icon color='currentColor' icon={icon} size={iconSize} style={{ cursor: 'inherit' }} />
+        </span>
+          )
+        : (
         <svg
           className={styles.icon}
           width={iconSize}
@@ -140,7 +150,7 @@ export const StatusTag: React.FC<StatusTagProps> = ({
         >
           {ICON_PATHS[tone]}
         </svg>
-      )}
+          ))}
       <span className={styles.label}>{label}</span>
     </span>
   )

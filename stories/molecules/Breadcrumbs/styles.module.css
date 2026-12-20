@@ -130,3 +130,11 @@
     display: none;
   }
 }
+
+.description {
+  width: auto;
+  margin: 0;
+  font-size: var(--font-size-md);
+  line-height: 1.45;
+  color: var(--color-text-gray-light, #626873);
+}

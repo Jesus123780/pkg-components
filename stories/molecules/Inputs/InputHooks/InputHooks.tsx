@@ -154,6 +154,13 @@ export interface InputHooksProps {
   revealable?: boolean
   /** Nombre accesible del campo cuando no hay `title` visible (se aplica al input/textarea). */
   'aria-label'?: string
+  /**
+   * Densidad del control. `compact` (44 px de alto, sin márgenes verticales externos) para formularios
+   * administrativos con muchos campos; `default` conserva la medida histórica.
+   */
+  density?: 'default' | 'compact'
+  /** Solo lectura: se reenvía al control; la etiqueta flota solo con foco o con valor (igual que editable). */
+  readOnly?: boolean
 }
 /**
  * InputHooks
@@ -163,7 +170,7 @@ export interface InputHooksProps {
  * - Component is memoized and supports forwarding refs to the underlying input/textarea.
  */
 export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, InputHooksProps>((props, forwardedRef) => {
-  const { autoComplete = 'off', border = '', autoFocus = false, disabled = false, email = false, error = false, letters = false, maxWidth = '', marginBottom, name = '', nit = false, numeric = false, paddingInput = '', pass = false, passConfirm, placeholder = '', range = null, containerRef, required = false, title = '', cc = false, messageError = 'El campo no debe estar vacío', type = 'text', as = 'input', value = '', width = '100%', info = '', max = Infinity, step = undefined, tabIndex, onChange = () => undefined, onFocus = () => undefined, onBlur = () => undefined, onKeyDown = () => undefined, validateOn = 'change', debounceMs = 0, revealable = true, errorMessage, ...rest } = props
+  const { autoComplete = 'off', border = '', autoFocus = false, disabled = false, email = false, error = false, letters = false, maxWidth = '', marginBottom, name = '', nit = false, numeric = false, paddingInput = '', pass = false, passConfirm, placeholder = '', range = null, containerRef, required = false, title = '', cc = false, messageError = 'El campo no debe estar vacío', type = 'text', as = 'input', value = '', width = '100%', info = '', max = Infinity, step = undefined, tabIndex, onChange = () => undefined, onFocus = () => undefined, onBlur = () => undefined, onKeyDown = () => undefined, validateOn = 'change', debounceMs = 0, revealable = true, errorMessage, density = 'default', ...rest } = props
   // Internal refs
   const internalRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null)
   // expose internalRef to parent (keeps parity with previous implementation)
@@ -237,10 +244,29 @@ export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, Inp
   const shownMessage = controlled ? errorMessage : message
   const inputId = (rest as { id?: string }).id
   const autoId = useId()
-  // La etiqueta visible es un botón (enfoca el campo): se enlaza como nombre accesible del control.
-  const labelId = title !== '' ? `${inputId ?? autoId}-label` : undefined
+  // El control siempre tiene id: el título es un <label for> semántico y su nombre accesible.
+  const fieldId = inputId ?? autoId
+  const labelId = title !== '' ? `${fieldId}-label` : undefined
+  // Etiqueta flotante: arriba con foco o con cualquier valor (incluido 0). En reposo el placeholder
+  // se oculta para no superponerse al título. El autocompletado se cubre en CSS (:autofill).
+  const hasValue = value !== undefined && value !== null && String(value) !== ''
+  const floating = focused || hasValue
   // El mensaje (error o ayuda) describe al campo para los lectores de pantalla.
-  const messageId = inputId && (invalid || info !== '') ? `${inputId}-message` : undefined
+  const hasMessage = invalid || info !== ''
+  const messageId = hasMessage ? `${fieldId}-message` : undefined
+  const compact = density === 'compact'
+  // Densidad default: el mensaje es absoluto bajo el borde, en el margen inferior. Con mensaje se
+  // reserva su alto (una línea + separación) sobre el margen del consumidor o el de la clase
+  // (0.625rem, igual que `.wrap_input`) para que no invada el elemento siguiente.
+  const reserveMessage = hasMessage && !compact
+  // Solo longitudes, calc() o var() entran al calc: 'none', 'auto', 'unset'… lo invalidarían y el
+  // navegador volvería al margen de la clase (0.625rem), que es la base efectiva en esos casos.
+  const baseMarginBottom = typeof marginBottom === 'number' || (typeof marginBottom === 'string' && /^-?\d*\.?\d+$/.test(marginBottom))
+    ? `${marginBottom}px`
+    : typeof marginBottom === 'string' && /^(-?\d*\.?\d+(px|rem|em|%|vh|vw)|calc\(.+\)|var\(.+\))$/.test(marginBottom.trim())
+      ? marginBottom
+      : '0.625rem'
+  const containerMarginBottom = reserveMessage ? `calc(${baseMarginBottom} + 1.125rem)` : marginBottom
   // keep external error prop in sync (only when prop changes)
   useEffect(() => {
     setErrors(error || false)
@@ -253,13 +279,13 @@ export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, Inp
         ? `${getGlobalStyle('--box-shadow-xs')}`
         : border,
     maxWidth,
-    marginBottom,
+    marginBottom: containerMarginBottom,
     padding: paddingInput,
     width,
     border: invalid ? '1px solid transparent' : `1px solid ${getGlobalStyle('--color-neutral-gray-silver')}`,
     maxHeight: 'auto',
     minHeight: 'auto'
-  }), [invalid, focused, border, maxWidth, marginBottom, paddingInput, width, as])
+  }), [invalid, focused, border, maxWidth, containerMarginBottom, paddingInput, width, as])
   const inputStyle = useMemo<React.CSSProperties>(() => ({
     maxHeight: 'auto',
     minHeight: 'auto',
@@ -394,13 +420,17 @@ export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, Inp
   const setRef = useCallback((node: HTMLInputElement | HTMLTextAreaElement | null) => {
     internalRef.current = node
   }, [])
-  // focus helper for label button
-  const focusInput = useCallback(() => {
-    internalRef.current?.focus()
-  }, [])
   const Component = as === 'textarea' ? 'textarea' : 'input'
-  return (<div ref={containerRef} style={containerStyle} className={styles.wrap_input}>
-    <Component {...(rest as any)} ref={setRef} autoFocus={autoFocus} tabIndex={tabIndex} data-required={Boolean(required)} disabled={Boolean(disabled)} data-required-step={step} name={name} max={typeof range?.max === 'number' ? range.max : undefined} min={typeof range?.min === 'number' ? range.min : undefined} onFocus={handleFocus} onChange={handleChange} onPaste={handlePaste} onBlur={handleBlur} placeholder={placeholder} autoComplete={autoComplete} value={value} aria-invalid={invalid} aria-describedby={messageId} aria-labelledby={(rest as { 'aria-labelledby'?: string })['aria-labelledby'] ?? (rest['aria-label'] ? undefined : labelId)} onKeyDown={handleKeyDown as any} className={styles.input} type={inputType} style={inputStyle} />
+  // Mensaje de error/ayuda. En densidad compacta va en flujo, debajo del campo: sin márgenes
+  // externos, el mensaje absoluto se superpone a lo que sigue.
+  const messageNode = hasMessage && (<Row className={compact ? styles.message_inline : styles.wrap_tooltip} alignItems='center'>
+      <Icon icon='IconInfo' size={10} color={getGlobalStyle(invalid ? '--color-icons-error' : '--color-icons-info')} />
+      <span className={styles.tooltip} id={messageId} role={controlled && invalid ? 'alert' : undefined} title={compact ? undefined : String(invalid ? shownMessage : info)} style={{ color: getGlobalStyle(invalid ? '--color-text-error' : '--color-text-black') }}>
+        {invalid ? shownMessage : info}
+      </span>
+    </Row>)
+  const box = (<div ref={containerRef} style={containerStyle} className={styles.wrap_input} data-density={density} data-message={reserveMessage} data-floating={floating} data-has-label={title !== ''} data-focused={focused} data-invalid={invalid} data-disabled={Boolean(disabled)}>
+    <Component {...(rest as any)} id={fieldId} ref={setRef} autoFocus={autoFocus} tabIndex={tabIndex} data-required={Boolean(required)} disabled={Boolean(disabled)} data-required-step={step} name={name} max={typeof range?.max === 'number' ? range.max : undefined} min={typeof range?.min === 'number' ? range.min : undefined} onFocus={handleFocus} onChange={handleChange} onPaste={handlePaste} onBlur={handleBlur} placeholder={placeholder} autoComplete={autoComplete} value={value} aria-invalid={invalid} aria-describedby={messageId} aria-labelledby={(rest as { 'aria-labelledby'?: string })['aria-labelledby'] ?? (rest['aria-label'] ? undefined : labelId)} onKeyDown={handleKeyDown as any} className={styles.input} type={inputType} style={inputStyle} />
     {canReveal && (<button
       type='button'
       className={styles.reveal}
@@ -413,20 +443,7 @@ export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, Inp
     >
       <Icon icon={revealed ? 'IconNoShow' : 'IconShowEye'} size={20} color='currentColor' />
     </button>)}
-    <button type="button" id={labelId} className={styles['label-input']} tabIndex={0} onClick={focusInput} onKeyDown={(e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault()
-        focusInput()
-      }
-    }} style={{
-      top: typeof value === 'string' && value.trim() !== '' ? '-8px' : '20px',
-      border: 'none',
-      padding: 0,
-      margin: 0,
-      width: 'auto',
-      textAlign: 'left',
-      cursor: 'pointer'
-    }}>
+    {title !== '' && (<label id={labelId} htmlFor={fieldId} className={styles['label-input']}>
       {title?.includes('*')
         ? (<>
           {title.replace('*', '')}
@@ -442,14 +459,8 @@ export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, Inp
           </span>
         </>)
         : (<>{title}</>)}
-    </button>
+    </label>)}
 
-    {(invalid || info !== '') && (<Row className={styles.wrap_tooltip} alignItems='center'>
-      <Icon icon='IconInfo' size={10} color={getGlobalStyle(invalid ? '--color-icons-error' : '--color-icons-info')} />
-      <span className={styles.tooltip} id={messageId} role={controlled && invalid ? 'alert' : undefined} style={{ color: getGlobalStyle(invalid ? '--color-text-error' : '--color-text-black') }}>
-        {invalid ? shownMessage : info}
-      </span>
-    </Row>)}
 
     {typeof range?.max !== 'undefined' && range?.max !== null && typeof value === 'string' && as === 'textarea' && (<Column className={styles.range_counter_container} alignItems='flex-end'>
       <Text className={styles.range_counter_text} color='gray'>
@@ -461,6 +472,12 @@ export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, Inp
         </span>/ {range.max}
       </Text>
     </Column>)}
+    {!compact && messageNode}
+  </div>)
+  if (!compact) return box
+  return (<div className={styles.compact_field}>
+    {box}
+    {messageNode}
   </div>)
 })
 // memo for preventing unnecessary re-renders when props shallowly equal

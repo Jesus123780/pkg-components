@@ -16,6 +16,7 @@ import {
 } from '../../../atoms'
 
 import { getGlobalStyle } from '../../../../helpers'
+import { markEscapeConsumed } from '../../../../utils/overlayStack'
 import styles from './styles.module.css'
 
 export type SelectRecord =
@@ -668,6 +669,8 @@ export interface NewSelectProps<
    * Tab / Shift + Tab remain native browser behaviour.
    */
   tabIndex?: number
+  /** Densidad del control. `compact`: 44 px de alto, para formularios con muchos campos. */
+  density?: 'default' | 'compact'
 }
 
 export function NewSelect<
@@ -731,7 +734,8 @@ export function NewSelect<
   icon = true,
   defaultOptionKey,
   step,
-  tabIndex
+  tabIndex,
+  density = 'default'
 }: NewSelectProps<TOption>) {
   const generatedId =
     useId()
@@ -2154,6 +2158,8 @@ export function NewSelect<
             }
 
             event.preventDefault()
+            // Este Escape solo cierra la lista: el modal que la contiene no debe cerrarse con la misma pulsación.
+            markEscapeConsumed()
 
             setInputValue(
               displayValue
@@ -2499,6 +2505,7 @@ export function NewSelect<
       className={
         styles['input-wrapper']
       }
+      data-density={density}
       data-open={open}
       data-disabled={
         disabled

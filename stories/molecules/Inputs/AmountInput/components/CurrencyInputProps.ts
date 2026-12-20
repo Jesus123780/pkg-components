@@ -39,6 +39,12 @@ export type CurrencyInputProps = Overwrite<
 React.ComponentPropsWithRef<'input'>,
 {
   /**
+   * Densidad del control. `compact`: 44 px de alto y sin márgenes verticales externos.
+   * Default = 'default'
+   */
+  density?: 'default' | 'compact'
+
+  /**
      * Allow decimals
      *
      * Default = true

@@ -162,6 +162,9 @@
 .product, .product *, .product *::before, .product *::after { box-sizing: border-box; }
 .main, .identity, .amount, .choices, .choice_group, .extras, .extra, .extra_identity, .extra_amount,
 .ledger, .row, .note, .disclosure, .actions { width: auto; min-width: 0; max-width: 100%; }
+/* El Acordion fija `inline-size: 100%` con la misma especificidad que `.disclosure`; según el orden de
+   carga del CSS ganaba y, sumado al margen de la miniatura, desbordaba la tarjeta. */
+.product .disclosure { inline-size: auto; min-inline-size: 0; max-inline-size: 100%; }
 .row dt, .row dd, .choice_group dt, .choice_group dd { width: auto; }
 
 .percent { display: inline-flex; width: auto; }

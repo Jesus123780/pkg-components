@@ -22,6 +22,8 @@ export interface BreadcrumbsProps {
   icon?: string | null
   /** Href of the "Inicio" level. Pass null to hide it. */
   homeHref?: string | null
+  /** Optional one-line summary shown under the title. */
+  description?: React.ReactNode
   /** Optional content aligned to the right of the title (actions). */
   actions?: React.ReactNode
   className?: string
@@ -37,6 +39,7 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({
   title,
   icon,
   homeHref = '/dashboard',
+  description,
   actions,
   className
 }) => {
@@ -57,6 +60,7 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({
 
       <div className={styles.body}>
         <h1 className={styles.title} title={heading}>{heading}</h1>
+        {description != null && description !== '' && <p className={styles.description}>{description}</p>}
 
         <nav aria-label='Ruta de navegación'>
           <ol className={styles.list}>

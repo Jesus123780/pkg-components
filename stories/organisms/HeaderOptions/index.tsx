@@ -1,15 +1,17 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   Icon,
-  Overline
+  Overline,
+  Tooltip
 } from '../../atoms'
 import { FinancialActivityList, type FinancialActivityEntry, ToggleSwitch } from '../../molecules'
 import { getGlobalStyle } from '../../../helpers'
 import { LogoutConfirmDialog } from '../Aside/LogoutConfirmDialog'
 import { type AsideUser, getDisplayName, getInitials } from '../Aside/UserMenu'
+import { PushSetupCard } from './PushSetupCard'
 import styles from './styles.module.css'
 
 interface OptionsProps {
@@ -48,16 +50,6 @@ interface OptionsProps {
   showActivity?: boolean
   /** Financial activity list inside the activity center. */
   showFinancialActivity?: boolean
-}
-
-type PushState = 'unsupported' | 'blocked' | 'active' | 'pending' | 'inactive'
-
-const PUSH_STATE_LABEL: Record<PushState, string> = {
-  unsupported: 'No disponible',
-  blocked: 'Bloqueadas',
-  active: 'Activas',
-  pending: 'Incompletas',
-  inactive: 'Desactivadas'
 }
 
 const readSeen = (key: string): number => {
@@ -101,10 +93,17 @@ export const Options = ({
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
-  const closePanel = useCallback(() => {
+  // Closing with the pointer still returns focus to the trigger (a11y) but keeps its
+  // tooltip and focus ring quiet until the user moves on or uses the keyboard.
+  const [quietTrigger, setQuietTrigger] = useState(false)
+  const closePanel = useCallback((byPointer: boolean = false) => {
     setPanelOpen(false)
+    setQuietTrigger(byPointer)
     triggerRef.current?.focus()
   }, [])
+  const handleOpenSale = useMemo(() => onOpenSale === undefined
+    ? undefined
+    : (reference: string) => { closePanel(); onOpenSale(reference) }, [closePanel, onOpenSale])
   const [confirmLogout, setConfirmLogout] = useState(false)
   const [seenUntil, setSeenUntil] = useState(0)
   useEffect(() => { setSeenUntil(readSeen(activitySeenKey)) }, [activitySeenKey])
@@ -117,16 +116,6 @@ export const Options = ({
     if (newest > readSeen(activitySeenKey)) writeSeen(activitySeenKey, newest)
   }, [panelOpen, financialActivity, activitySeenKey, showActivity, showFinancialActivity])
   useEffect(() => { if (!panelOpen) setSeenUntil(readSeen(activitySeenKey)) }, [panelOpen, activitySeenKey])
-  const isConsentGranted = userConsent === 'granted'
-  const hasBrowserSubscription = Boolean(userSubscription)
-  const hasServerSubscription = Boolean(pushServerSubscriptionId)
-  const canSendTest = hasBrowserSubscription && hasServerSubscription && isConsentGranted
-  const pushState: PushState = !pushNotificationSupported
-    ? 'unsupported'
-    : userConsent === 'denied'
-      ? 'blocked'
-      : canSendTest ? 'active' : isConsentGranted ? 'pending' : 'inactive'
-
   useEffect(() => {
     if (!panelOpen) return
     if (!showActivity && !compact) {
@@ -157,52 +146,6 @@ export const Options = ({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [closePanel, compact, panelOpen, showActivity])
 
-  const handleEnableNotifications = async (): Promise<void> => {
-    if (loadingPush) return
-
-    // Preferred atomic flow: permission -> browser subscription -> backend persistence.
-    if (onClickEnablePushNotifications) {
-      await onClickEnablePushNotifications()
-      return
-    }
-
-    // Backward-compatible flow for consumers not yet using the updated hook.
-    if (!isConsentGranted) {
-      if (!onClickAskUserPermission) return
-      // Request permission first; let React refresh the props before the next step.
-      await onClickAskUserPermission()
-      return
-    }
-    if (!hasBrowserSubscription) {
-      const subscribe = onClickSubscribeToPushNotification || onClickSusbribeToPushNotification
-      if (subscribe) await subscribe()
-    }
-    if (!hasServerSubscription && onClickSendSubscriptionToPushServer) {
-      await onClickSendSubscriptionToPushServer()
-    }
-  }
-
-  const handleSendTest = async (): Promise<void> => {
-    if (loadingPush || !onClickSendNotification) return
-    await onClickSendNotification({
-      title: 'Notificación de prueba',
-      description: 'Tu aplicación está configurada para recibir notificaciones push.',
-      url: '/'
-    })
-  }
-
-  const permissionDescription = loadingPush && !pushNotificationSupported
-    ? 'Comprobando la compatibilidad del navegador...'
-    : !pushNotificationSupported
-        ? 'Este navegador o contexto no admite notificaciones push. Usa HTTPS o localhost y un navegador compatible.'
-        : userConsent === 'denied'
-          ? 'El permiso está bloqueado en el navegador. Habilítalo desde los permisos del sitio.'
-          : canSendTest
-            ? 'Las notificaciones están activas y sincronizadas con el servidor.'
-            : isConsentGranted
-              ? 'El permiso está concedido. Completa la suscripción para registrar este dispositivo.'
-              : 'Activa las notificaciones para recibir novedades y actualizaciones.'
-
   const themeControl = (
     <ToggleSwitch
       checked={theme === 'dark'}
@@ -215,32 +158,37 @@ export const Options = ({
     />
   )
   const settingsLink = settingsHref != null && (
-    <Link className={styles.footerLink} href={settingsHref} onClick={closePanel}>
+    <Link className={styles.footerLink} href={settingsHref} onClick={() => closePanel(true)}>
       <Icon icon='IconConfig' size={18} color='var(--color-icons-primary)' />
       <span>Configuración</span>
       <span className={styles.chevron} aria-hidden='true'>›</span>
     </Link>
   )
 
+  // Icon-only triggers get a visible name on pointer devices; touch/compact layouts skip it.
+  const withTip = (text: string, node: React.ReactElement): React.ReactElement => compact
+    ? node
+    : <span className={styles.tip}><Tooltip text={text} position='bottom'>{node}</Tooltip></span>
+
   return (
     <div className={`${styles.container} ${compact ? styles.compact : ''}`}>
-      <Overline show={panelOpen} onClick={closePanel} />
+      <Overline show={panelOpen} onClick={() => closePanel(true)} />
 
-      {showOrders && <button
+      {showOrders && withTip(countOrders > 0 ? `Pedidos · ${countOrders} pendientes` : 'Pedidos', <button
         type='button'
         className={`${styles.buttonOption} ${styles.inlineOrders}`}
         onClick={() => setIsOpenOrder(true)}
-        aria-label={`Abrir pedidos${countOrders ? ` (${countOrders} pendientes)` : ''}`}
+        aria-label={`Abrir pedidos${countOrders > 0 ? ` (${countOrders} pendientes)` : ''}`}
       >
-        <Icon icon='IconNotification' size={25} color={getGlobalStyle('--color-icons-primary')} />
+        <Icon icon='IconTicket' size={24} color={getGlobalStyle('--color-icons-primary')} />
         {countOrders > 0 && (
           <span className={styles.notificationCount} aria-label={`${countOrders} pedidos pendientes`}>
             {countOrders}
           </span>
         )}
-      </button>}
+      </button>)}
 
-      {!compact && (
+      {!compact && withTip('Cerrar sesión', (
         <button
           type='button'
           className={styles.buttonOption}
@@ -250,7 +198,7 @@ export const Options = ({
         >
           <Icon icon='IconLogout' size={20} color={getGlobalStyle('--color-icons-primary')} />
         </button>
-      )}
+      ))}
 
       <LogoutConfirmDialog
         open={confirmLogout}
@@ -261,28 +209,30 @@ export const Options = ({
         }}
       />
 
-      {(showActivity || compact) && <button
+      {(showActivity || compact) && withTip(showActivity ? (unseenIds.size > 0 ? `Centro de actividad · ${unseenIds.size} nuevas` : 'Centro de actividad') : 'Más acciones', <button
         type='button'
         className={styles.buttonOption}
         ref={triggerRef}
-        onClick={() => { if (panelOpen) closePanel(); else setPanelOpen(true) }}
-        aria-label={showActivity ? `Abrir notificaciones y acciones${unseenIds.size ? ` (${unseenIds.size} nuevas)` : ''}` : 'Abrir acciones del encabezado'}
+        onClick={(event) => { if (panelOpen) closePanel(event.detail > 0); else setPanelOpen(true) }}
+        onBlur={() => setQuietTrigger(false)}
+        onKeyDown={() => setQuietTrigger(false)}
+        data-quiet={quietTrigger}
+        aria-label={showActivity ? `Abrir notificaciones y acciones${unseenIds.size > 0 ? ` (${unseenIds.size} nuevas)` : ''}` : 'Abrir acciones del encabezado'}
         aria-haspopup='dialog'
         aria-controls={panelId}
-        title={showActivity ? 'Centro de actividad y acciones' : 'Acciones del encabezado'}
         aria-expanded={panelOpen}
       >
         <Icon
-          icon='IconDotsVertical'
-          size={20}
+          icon={showActivity ? 'IconActivityCenter' : 'IconDotsVertical'}
+          size={showActivity ? 24 : 20}
           color={getGlobalStyle('--color-icons-primary')}
         />
         {unseenIds.size > 0 && (
           <span className={styles.notificationCount} aria-hidden='true'>{unseenIds.size}</span>
         )}
-      </button>}
+      </button>)}
 
-      {!compact && <div className={`${styles.buttonOption} ${styles.inlineTheme}`}>{themeControl}</div>}
+      {!compact && withTip(theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro', <div className={`${styles.buttonOption} ${styles.inlineTheme}`}>{themeControl}</div>)}
 
       <div
         className={styles.panel}
@@ -299,95 +249,66 @@ export const Options = ({
             type='button'
             className={styles.iconButton}
             ref={closeRef}
-            onClick={closePanel}
+            onClick={(event) => closePanel(event.detail > 0)}
             aria-label='Cerrar panel'
           >
-            <Icon icon='IconCancel' size={14} color={getGlobalStyle('--color-icons-gray')} />
+            <Icon icon='IconX' size={18} color='currentColor' />
           </button>
         </header>
 
-        {compact && <div className={styles.panelActions}>
-          {showOrders && (
-            <button type='button' className={`${styles.footerLink} ${styles.panelOrders}`} onClick={() => { closePanel(); setIsOpenOrder(true) }}>
-              <Icon icon='IconNotification' size={18} color='var(--color-icons-primary)' />
-              <span>Abrir pedidos{countOrders > 0 ? ` (${countOrders} pendientes)` : ''}</span>
+        <div className={styles.panelBody}>
+          {compact && <div className={styles.panelActions}>
+            {showOrders && (
+              <button type='button' className={`${styles.footerLink} ${styles.panelOrders}`} onClick={() => { closePanel(); setIsOpenOrder(true) }}>
+                <Icon icon='IconTicket' size={18} color='var(--color-icons-primary)' />
+                <span>Abrir pedidos{countOrders > 0 ? ` (${countOrders} pendientes)` : ''}</span>
+              </button>
+            )}
+            <div className={styles.footerLink}>{themeControl}</div>
+            {settingsLink}
+            <button
+              type='button'
+              className={styles.footerLink}
+              aria-haspopup='dialog'
+              onClick={() => { closePanel(); setConfirmLogout(true) }}
+            >
+              <Icon icon='IconLogout' size={18} color='var(--color-icons-primary)' />
+              <span>Cerrar sesión</span>
             </button>
-          )}
-          <div className={styles.footerLink}>{themeControl}</div>
-          {settingsLink}
-          <button
-            type='button'
-            className={styles.footerLink}
-            aria-haspopup='dialog'
-            onClick={() => { closePanel(); setConfirmLogout(true) }}
-          >
-            <Icon icon='IconLogout' size={18} color='var(--color-icons-primary)' />
-            <span>Cerrar sesión</span>
-          </button>
-        </div>}
+          </div>}
 
-        {showActivity && <section className={styles.card} aria-labelledby={`${panelId}-push`}>
-          <div className={styles.cardHead}>
-            <span className={styles.iconBubble} aria-hidden='true'>
-              <Icon icon='IconNotification' size={18} color={getGlobalStyle('--color-icons-primary')} />
-            </span>
-            <div className={styles.cardText}>
-              <div className={styles.cardTitleRow}>
-                <h3 id={`${panelId}-push`} className={styles.cardTitle}>Notificaciones push</h3>
-                <span className={styles.pill} data-state={pushState} role='status'>{PUSH_STATE_LABEL[pushState]}</span>
-              </div>
-              <p className={styles.cardDescription}>{permissionDescription}</p>
+          {showActivity && (
+            <PushSetupCard
+              headingId={`${panelId}-push`}
+              userConsent={userConsent}
+              pushNotificationSupported={pushNotificationSupported}
+              userSubscription={userSubscription}
+              pushServerSubscriptionId={pushServerSubscriptionId}
+              onClickAskUserPermission={onClickAskUserPermission}
+              onClickSubscribeToPushNotification={onClickSubscribeToPushNotification}
+              onClickSusbribeToPushNotification={onClickSusbribeToPushNotification}
+              onClickSendSubscriptionToPushServer={onClickSendSubscriptionToPushServer}
+              onClickSendNotification={onClickSendNotification}
+              onClickEnablePushNotifications={onClickEnablePushNotifications}
+              loadingPush={loadingPush}
+              errorPush={errorPush}
+            />
+          )}
+
+          {showActivity && showFinancialActivity && <section className={styles.activity} aria-labelledby={`${panelId}-activity`}>
+            <div className={styles.sectionHeader}>
+              <h3 id={`${panelId}-activity`} className={styles.sectionTitle}>Actividad financiera</h3>
+              {unseenIds.size > 0 && <span className={styles.newCount}>{unseenIds.size} {unseenIds.size === 1 ? 'nueva' : 'nuevas'}</span>}
             </div>
-          </div>
-
-          {isConsentGranted && (hasBrowserSubscription || hasServerSubscription) && (
-            <ul className={styles.chips} aria-label='Estado de la suscripción'>
-              <li data-ok={hasBrowserSubscription}>Dispositivo {hasBrowserSubscription ? 'suscrito' : 'pendiente'}</li>
-              <li data-ok={hasServerSubscription}>Servidor {hasServerSubscription ? 'sincronizado' : 'pendiente'}</li>
-            </ul>
-          )}
-
-          {errorPush && <p className={styles.error} role='alert'>{errorPush.message}</p>}
-
-          {pushState !== 'unsupported' && pushState !== 'blocked' && (
-            <div className={styles.actions}>
-              {!canSendTest && (
-                <button
-                  type='button'
-                  className={styles.primaryAction}
-                  disabled={loadingPush}
-                  onClick={() => { void handleEnableNotifications() }}
-                >
-                  {loadingPush ? 'Procesando…' : isConsentGranted ? 'Completar configuración' : 'Activar notificaciones'}
-                </button>
-              )}
-              {canSendTest && (
-                <button
-                  type='button'
-                  className={styles.secondaryAction}
-                  disabled={loadingPush || !onClickSendNotification}
-                  onClick={() => { void handleSendTest() }}
-                >
-                  {loadingPush ? 'Enviando…' : 'Enviar prueba'}
-                </button>
-              )}
-            </div>
-          )}
-        </section>}
-
-        {showActivity && showFinancialActivity && <section className={styles.activity} aria-labelledby={`${panelId}-activity`}>
-          <div className={styles.sectionHeader}>
-            <h3 id={`${panelId}-activity`} className={styles.cardTitle}>Actividad financiera</h3>
-            {unseenIds.size > 0 && <span className={styles.pill} data-state='new'>{unseenIds.size} nuevas</span>}
-          </div>
-          <FinancialActivityList
-            items={financialActivity}
-            loading={financialActivityLoading}
-            onOpenSale={onOpenSale === undefined ? undefined : (reference) => { closePanel(); onOpenSale(reference) }}
-            unseenIds={unseenIds}
-          />
-        </section>}
-        {!compact && settingsLink}
+            <FinancialActivityList
+              items={financialActivity}
+              loading={financialActivityLoading}
+              onOpenSale={handleOpenSale}
+              unseenIds={unseenIds}
+            />
+          </section>}
+          {!compact && settingsLink}
+        </div>
       </div>
     </div>
   )

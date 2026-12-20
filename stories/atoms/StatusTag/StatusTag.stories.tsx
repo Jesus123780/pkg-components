@@ -63,6 +63,11 @@ type Story = StoryObj<typeof StatusTag>
 
 export const Default: Story = {}
 
+/** Un icono del catálogo puede indicar el significado específico del estado. */
+export const RecepcionParcial: Story = {
+  args: { icon: 'IconPartialReceipt', label: 'Parcial', tone: 'review' }
+}
+
 export const AllTones: Story = {
   render: (args) => (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>

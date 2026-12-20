@@ -112,6 +112,16 @@ ProductsViewProps
     setSelectedProductIndex
   ] = useState<number | null>(null)
 
+  /**
+     * Selección efectiva: solo cuenta si el producto está en el carrito.
+     * Un clic que no llega a agregar (p. ej. sin stock) no deja la tarjeta seleccionada.
+     */
+  const activeProductIndex =
+      selectedProductIndex !== null &&
+      Boolean(productsFood[selectedProductIndex]?.existsInSale)
+        ? selectedProductIndex
+        : null
+
   const productsViewRef =
       useRef<HTMLDivElement>(null)
 
@@ -213,7 +223,7 @@ ProductsViewProps
        * Sin selección activa.
        */
     if (
-      selectedProductIndex === null
+      activeProductIndex === null
     ) {
       return false
     }
@@ -242,7 +252,7 @@ ProductsViewProps
        */
     return (
       index ===
-        selectedProductIndex
+        activeProductIndex
     )
   }
 
@@ -400,7 +410,7 @@ ProductsViewProps
          * No existe producto seleccionado.
          */
       if (
-        selectedProductIndex === null
+        activeProductIndex === null
       ) {
         return
       }
@@ -410,7 +420,7 @@ ProductsViewProps
          */
       if (
         !isValidProductIndex(
-          selectedProductIndex
+          activeProductIndex
         )
       ) {
         return
@@ -464,7 +474,7 @@ ProductsViewProps
 
       const selectedProduct =
           productsFood[
-            selectedProductIndex
+            activeProductIndex
           ]
 
       if (!selectedProduct) {
@@ -502,7 +512,7 @@ ProductsViewProps
     }
   }, [
     keyboardLocked,
-    selectedProductIndex,
+    activeProductIndex,
     productsFood,
     handleAddProduct,
     handleDecrement
@@ -552,9 +562,9 @@ ProductsViewProps
        */
     const isSelected =
         validIndex !== null &&
-        selectedProductIndex !== null &&
+        activeProductIndex !== null &&
         validIndex ===
-        selectedProductIndex
+        activeProductIndex
 
     return (
         <div

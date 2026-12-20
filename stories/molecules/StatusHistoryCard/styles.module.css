@@ -76,3 +76,6 @@
 }
 
 .arrow { display: inline-flex; color: var(--color-text-gray-light); }
+
+/* Mayor especificidad que .count del módulo compartido, sin depender del orden de carga. */
+span.countError { color: var(--color-text-error); }

@@ -1,0 +1,124 @@
+/* Línea de tiempo: marcador circular con icono y conector vertical. Tonos de StatusTag. */
+.timeline {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  width: auto;
+  padding-bottom: 16px;
+}
+
+.item:last-child {
+  padding-bottom: 0;
+}
+
+/* Conector entre marcadores. */
+.item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 30px;
+  bottom: 2px;
+  left: 13.5px;
+  width: 1px;
+  background: var(--color-neutral-gray, #e5e5e5);
+}
+
+.marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--status-fg);
+  background: var(--status-bg);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+.head {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.title {
+  min-width: 0;
+  color: var(--color-text-black, #282828);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.aside {
+  flex: none;
+  color: var(--color-text-black, #282828);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.meta {
+  color: var(--color-text-gray-light, #6b7280);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.action {
+  margin-top: 2px;
+  font-size: 0.75rem;
+}
+
+/* Compacta: marcador de 22 px, conector alineado y filas con resalte al pasar el puntero. */
+.compact .item {
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+  padding-bottom: 12px;
+}
+
+.compact .item:not(:last-child)::before {
+  top: 24px;
+  left: 10.5px;
+}
+
+.compact .marker {
+  width: 22px;
+  height: 22px;
+}
+
+.compact .body { padding-top: 1px; }
+.compact .title { font-size: 0.8125rem; }
+.compact .aside { font-size: 0.8125rem; font-weight: 600; }
+
+.pending   { --status-fg: #c2410c; --status-bg: #ffedd5; }
+.progress  { --status-fg: #1d4ed8; --status-bg: #dbe6fb; }
+.submitted { --status-fg: #6d4fd8; --status-bg: #e9e3fc; }
+.review    { --status-fg: #945a06; --status-bg: #fdf2c8; }
+.success   { --status-fg: #137538; --status-bg: #d8f2e0; }
+.failed    { --status-fg: #be123c; --status-bg: #fbdde3; }
+.expired   { --status-fg: #4b5563; --status-bg: #e5e7eb; }
+.refunded  { --status-fg: #0e7490; --status-bg: #d5f1f6; }
+
+:global(:root[data-theme='dark']) .pending   { --status-fg: #fdba74; --status-bg: rgb(234 88 12 / 18%); }
+:global(:root[data-theme='dark']) .progress  { --status-fg: #93c5fd; --status-bg: rgb(37 99 235 / 20%); }
+:global(:root[data-theme='dark']) .submitted { --status-fg: #c4b5fd; --status-bg: rgb(124 58 237 / 20%); }
+:global(:root[data-theme='dark']) .review    { --status-fg: #fcd34d; --status-bg: rgb(202 138 4 / 18%); }
+:global(:root[data-theme='dark']) .success   { --status-fg: #86efac; --status-bg: rgb(22 163 74 / 18%); }
+:global(:root[data-theme='dark']) .failed    { --status-fg: #fda4af; --status-bg: rgb(225 29 72 / 18%); }
+:global(:root[data-theme='dark']) .expired   { --status-fg: #d1d5db; --status-bg: rgb(156 163 175 / 18%); }
+:global(:root[data-theme='dark']) .refunded  { --status-fg: #67e8f9; --status-bg: rgb(8 145 178 / 20%); }

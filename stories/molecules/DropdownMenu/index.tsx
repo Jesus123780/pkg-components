@@ -11,6 +11,7 @@ export interface Option {
   disabled?: boolean
   shortcut?: string
   separatorBefore?: boolean
+  destructive?: boolean
 }
 
 interface DropdownMenuProps {
@@ -126,6 +127,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
             role="menuitem"
             tabIndex={-1}
             aria-disabled={option.disabled === true}
+            data-destructive={option.destructive || undefined}
             className={`${styles.dropdownItem} ${option.disabled ? styles.disabled : ''}`}
             onClick={() => {
               if (!option.disabled) {
@@ -143,7 +145,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
           >
             {option.icon && (
               <Icon
-                color={getGlobalStyle('--color-icons-black')}
+                color={option.destructive ? 'currentColor' : getGlobalStyle('--color-icons-black')}
                 height={20}
                 width={20}
                 size={20}

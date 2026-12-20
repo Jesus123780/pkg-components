@@ -1,0 +1,96 @@
+/* Barra apilada: mismos tonos semánticos que StatusTag (claro/oscuro). */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.track {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-neutral-gray-light, #ececec);
+}
+
+.segment {
+  height: 100%;
+  background: var(--segment-color);
+  transition: width 0.2s ease;
+}
+
+.segment:first-child { border-radius: 999px 0 0 999px; }
+.segment:last-child { border-radius: 0 999px 999px 0; }
+.segment:only-child { border-radius: 999px; }
+
+.legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  min-width: 0;
+  width: auto;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--segment-color);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.itemLabel,
+.hint {
+  color: var(--color-text-gray-light, #6b7280);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.value {
+  color: var(--color-text-black, #282828);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.pending   { --segment-color: #ea580c; }
+.progress  { --segment-color: #2563eb; }
+.submitted { --segment-color: #7c3aed; }
+.review    { --segment-color: #d97706; }
+.success   { --segment-color: #16a34a; }
+.failed    { --segment-color: #e11d48; }
+.expired   { --segment-color: #9ca3af; }
+.refunded  { --segment-color: #0891b2; }
+
+:global(:root[data-theme='dark']) .pending   { --segment-color: #fdba74; }
+:global(:root[data-theme='dark']) .progress  { --segment-color: #93c5fd; }
+:global(:root[data-theme='dark']) .submitted { --segment-color: #c4b5fd; }
+:global(:root[data-theme='dark']) .review    { --segment-color: #fcd34d; }
+:global(:root[data-theme='dark']) .success   { --segment-color: #86efac; }
+:global(:root[data-theme='dark']) .failed    { --segment-color: #fda4af; }
+:global(:root[data-theme='dark']) .expired   { --segment-color: #6b7280; }
+:global(:root[data-theme='dark']) .refunded  { --segment-color: #67e8f9; }
+
+@media (prefers-reduced-motion: reduce) {
+  .segment { transition: none; }
+}

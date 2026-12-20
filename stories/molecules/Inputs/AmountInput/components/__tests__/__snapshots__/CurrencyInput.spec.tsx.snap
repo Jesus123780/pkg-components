@@ -3,6 +3,7 @@
 exports[`<CurrencyInput/> Renders with default value 1`] = `
 <input
   class="input "
+  id=":r1:"
   inputmode="decimal"
   placeholder="$0.00"
   type="text"

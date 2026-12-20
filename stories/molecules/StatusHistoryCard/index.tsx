@@ -48,6 +48,10 @@ export interface StatusHistoryCardProps {
   onViewEmployee?: (employeeId: string) => void
   id?: string
   title?: string
+  /** Header toggles the timeline (disclosure). Default false keeps the card always open. */
+  collapsible?: boolean
+  /** Initial state when `collapsible`. Default false (collapsed). */
+  defaultOpen?: boolean
 }
 
 const EMPLOYMENT_TAGS: Record<StatusActorEmployment, { label: string, tone: StatusTone }> = {
@@ -70,28 +74,39 @@ function actorTags (actor: StatusChangeActor | null | undefined): Array<{ label:
 /** Status-change timeline of one order: from → to, when and who moved it. */
 export const StatusHistoryCard: React.FC<StatusHistoryCardProps> = ({
   items, loading = false, loadingMore = false, error = null, totalRecords, hasMore = false,
-  onRetry, onLoadMore, onViewEmployee, id, title = 'Cambios de estado'
+  onRetry, onLoadMore, onViewEmployee, id, title = 'Cambios de estado', collapsible = false, defaultOpen = false
 }) => {
+  const bodyId = React.useId()
+  const [open, setOpen] = React.useState(!collapsible || defaultOpen)
+  const expanded = !collapsible || open
   const { formatDateTime } = useDateFormatter()
   const titleId = `${id ?? 'status-history'}-title`
   const empty = items.length === 0
   const count = totalRecords ?? items.length
+  const failed = error != null && error !== ''
+  // Abierta, el detalle ya anuncia conteo y error: el resumen de cabecera no se lee dos veces.
+  const summaryHidden = collapsible ? open : undefined
 
-  return (
-    <section id={id} className={styles.card} aria-labelledby={titleId} aria-busy={loading} data-empty={empty && !loading}>
-      <header className={styles.header}>
-        <span className={styles.badge} aria-hidden='true'><Icon icon='IconTransfer' size={16} color='currentColor' /></span>
-        <h2 id={titleId} className={styles.title}>{title}</h2>
-        {!loading && !empty && <span className={styles.count}>{`${count} ${count === 1 ? 'cambio' : 'cambios'}`}</span>}
-      </header>
-      {error != null && error !== '' && (
+  const headerContent = (
+    <>
+      <span className={styles.badge} aria-hidden='true'><Icon icon='IconStatusChange' size={16} color='currentColor' /></span>
+      {collapsible ? <span id={titleId} className={styles.title}>{title}</span> : <h2 id={titleId} className={styles.title}>{title}</h2>}
+      {!loading && !empty && <span className={styles.count} aria-hidden={summaryHidden}>{`${count} ${count === 1 ? 'cambio' : 'cambios'}`}</span>}
+      {/* Plegada, la cabecera es lo único visible: un fallo de carga (inicial o de recarga) no puede leerse como «Sin cambios» ni quedar oculto tras el conteo. */}
+      {collapsible && !loading && failed && <span className={`${styles.count} ${local.countError}`} aria-hidden={open}>{empty ? 'Error al cargar' : '· Error al cargar'}</span>}
+      {collapsible && !loading && empty && !failed && <span className={styles.count} aria-hidden={open}>Sin cambios</span>}
+    </>
+  )
+  const content = (
+    <>
+      {failed && (
         <div className={local.error} role='alert'>
           <span>{error}</span>
           {onRetry !== undefined && <button type='button' className={local.link} onClick={onRetry}>Reintentar</button>}
         </div>
       )}
       {loading && empty && <p className={styles.state} role='status'>Consultando cambios…</p>}
-      {!loading && empty && (error == null || error === '') && <p className={styles.state}>Esta orden aún no ha cambiado de estado.</p>}
+      {!loading && empty && !failed && <p className={styles.state}>Esta orden aún no ha cambiado de estado.</p>}
       {!empty && (
         <ol className={styles.timeline} aria-label='Cambios de estado, del más reciente al más antiguo'>
           {items.map(item => {
@@ -136,6 +151,44 @@ export const StatusHistoryCard: React.FC<StatusHistoryCardProps> = ({
           {loadingMore ? 'Cargando…' : 'Mostrar más cambios'}
         </button>
       )}
+    </>
+  )
+
+  return (
+    <section
+      id={id}
+      className={styles.card}
+      aria-labelledby={titleId}
+      aria-busy={loading}
+      data-empty={empty && !loading}
+      data-collapsible={collapsible}
+      data-open={expanded}
+    >
+      {collapsible
+        ? (
+          <h2 className={styles.heading}>
+            <button
+              type='button'
+              className={styles.header}
+              aria-expanded={open}
+              aria-controls={bodyId}
+              onClick={() => { setOpen(current => !current) }}
+            >
+              {headerContent}
+              <span className={styles.chevron} data-open={open} aria-hidden='true'><Icon icon='IconArrowBottom' size={12} color='currentColor' /></span>
+            </button>
+          </h2>
+          )
+        : <header className={styles.header}>{headerContent}</header>}
+      {collapsible
+        ? (
+          <div id={bodyId} className={styles.collapse} data-open={open} inert={!open} aria-hidden={!open}>
+            <div className={styles.collapseInner}>
+              <div className={styles.collapseBody}>{content}</div>
+            </div>
+          </div>
+          )
+        : content}
     </section>
   )
 }

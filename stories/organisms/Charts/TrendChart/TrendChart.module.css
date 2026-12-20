@@ -238,6 +238,23 @@
   cursor: crosshair;
 }
 
+.hitArea[data-actionable] {
+  cursor: pointer;
+}
+
+.tooltipAction {
+  display: flex;
+  width: auto;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding-top: var(--spacing-sm, 0.25rem);
+  border-top: 1px solid var(--trend-grid);
+  color: var(--color-icons-primary, #ea1d2c);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
 .activeIndicator {
   animation: trendFade 140ms ease both;
 }

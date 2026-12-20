@@ -93,3 +93,19 @@ const DateFormatterContext = getContext()
 
 /** Formatters bound to the store regional settings (date pattern + timezone). */
 export const useDateFormatter = (): DateFormatter => useContext(DateFormatterContext)
+
+const CURRENT_KEY = Symbol.for('app.dateFormat.current')
+let fallbackFormatter: DateFormatter | null = null
+
+/**
+ * Same formatters for plain functions (helpers that cannot call hooks). The provider in
+ * npm-pkg-hook publishes the current one under a registered symbol; without a provider
+ * (Storybook, tests) the es-CO / America-Bogota fallback is used.
+ * @returns The formatter bound to the current store settings.
+ */
+export const getDateFormatter = (): DateFormatter => {
+  const current = (globalThis as typeof globalThis & { [CURRENT_KEY]?: DateFormatter })[CURRENT_KEY]
+  if (current !== undefined) return current
+  fallbackFormatter ??= createFallbackFormatter()
+  return fallbackFormatter
+}

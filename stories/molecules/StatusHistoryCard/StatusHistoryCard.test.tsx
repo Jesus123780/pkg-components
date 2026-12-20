@@ -34,12 +34,12 @@ describe('StatusHistoryCard', () => {
 
   it('pinta cada estado con el color configurado y descarta valores inseguros', () => {
     render(<StatusHistoryCard items={[{ ...item, fromStatusColor: '#112233', fromStatusBackgroundColor: 'red; background:url(x)', toStatusColor: '#ffffff', toStatusBackgroundColor: '#0a7d3b' }]} />)
-    const to = screen.getByText('CONCLUIDA').closest('[data-tone]')!
-    expect(to.style.getPropertyValue('--status-bg')).toBe('#0a7d3b')
-    expect(to.style.getPropertyValue('--status-fg')).toBe('#ffffff')
-    const from = screen.getByText('PENDIENTE').closest('[data-tone]')!
-    expect(from.style.getPropertyValue('--status-fg')).toBe('#112233')
-    expect(from.style.getPropertyValue('--status-bg')).toBe('')
+    const to = screen.getByText('CONCLUIDA').closest<HTMLElement>('[data-tone]')
+    expect(to?.style.getPropertyValue('--status-bg')).toBe('#0a7d3b')
+    expect(to?.style.getPropertyValue('--status-fg')).toBe('#ffffff')
+    const from = screen.getByText('PENDIENTE').closest<HTMLElement>('[data-tone]')
+    expect(from?.style.getPropertyValue('--status-fg')).toBe('#112233')
+    expect(from?.style.getPropertyValue('--status-bg')).toBe('')
   })
 
   it('no ofrece el enlace sin manejador', () => {
@@ -63,4 +63,60 @@ describe('StatusHistoryCard', () => {
     expect(onRetry).toHaveBeenCalled()
     expect(onLoadMore).toHaveBeenCalled()
   })
+})
+
+it('plegable: arranca cerrada, resume "Sin cambios" y alterna el detalle', () => {
+  render(<StatusHistoryCard items={[]} collapsible />)
+  const toggle = screen.getByRole('button', { name: /Cambios de estado/ })
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  expect(toggle).toHaveTextContent('Sin cambios')
+  fireEvent.click(toggle)
+  expect(toggle).toHaveAttribute('aria-expanded', 'true')
+})
+
+it('plegable con cambios: resume "N cambios" y el cuerpo cerrado queda oculto e inerte', () => {
+  render(<StatusHistoryCard items={[item, { ...item, id: '2' }]} collapsible />)
+  const toggle = screen.getByRole('button', { name: /Cambios de estado/ })
+  expect(toggle).toHaveTextContent('2 cambios')
+  const body = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
+  expect(body).toHaveAttribute('aria-hidden', 'true')
+  expect(body).toHaveAttribute('inert')
+  fireEvent.click(toggle)
+  expect(body).toHaveAttribute('aria-hidden', 'false')
+  expect(body).not.toHaveAttribute('inert')
+})
+
+it('plegable con error y sin cambios: la cabecera dice "Error al cargar", nunca "Sin cambios"', () => {
+  render(<StatusHistoryCard items={[]} error='Falló la consulta' collapsible />)
+  const toggle = screen.getByRole('button', { name: /Cambios de estado/ })
+  expect(toggle).toHaveTextContent('Error al cargar')
+  expect(toggle).not.toHaveTextContent('Sin cambios')
+})
+
+it('plegable con cambios y recarga fallida: indica el error junto al conteo y lo oculta al abrir', () => {
+  render(<StatusHistoryCard items={[item]} error='Falló la recarga' collapsible />)
+  const toggle = screen.getByRole('button', { name: /Cambios de estado/ })
+  expect(toggle).toHaveTextContent('1 cambio')
+  expect(toggle).toHaveTextContent('Error al cargar')
+  expect(toggle).not.toHaveTextContent('Sin cambios')
+  const indicator = screen.getByText(/Error al cargar/)
+  const countNode = screen.getByText('1 cambio')
+  expect(indicator).toHaveAttribute('aria-hidden', 'false')
+  fireEvent.click(toggle)
+  expect(indicator).toHaveAttribute('aria-hidden', 'true')
+  expect(countNode).toHaveAttribute('aria-hidden', 'true')
+  expect(screen.getByRole('alert')).toHaveTextContent('Falló la recarga')
+})
+
+it('sin collapsible el conteo de cabecera sigue expuesto', () => {
+  render(<StatusHistoryCard items={[item]} />)
+  expect(screen.getByText('1 cambio')).not.toHaveAttribute('aria-hidden')
+})
+
+it('plegable vacío: "Sin cambios" se oculta al abrir', () => {
+  render(<StatusHistoryCard items={[]} collapsible />)
+  const summary = screen.getByText('Sin cambios')
+  expect(summary).toHaveAttribute('aria-hidden', 'false')
+  fireEvent.click(screen.getByRole('button', { name: /Cambios de estado/ }))
+  expect(summary).toHaveAttribute('aria-hidden', 'true')
 })
