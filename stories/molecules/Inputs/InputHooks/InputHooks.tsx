@@ -254,6 +254,8 @@ export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, Inp
   // El mensaje (error o ayuda) describe al campo para los lectores de pantalla.
   const hasMessage = invalid || info !== ''
   const messageId = hasMessage ? `${fieldId}-message` : undefined
+  // Conserva la descripción del consumidor (p. ej. una pista externa) y le suma la del mensaje.
+  const describedBy = [(rest as { 'aria-describedby'?: string })['aria-describedby'], messageId].filter(Boolean).join(' ')
   const compact = density === 'compact'
   // Densidad default: el mensaje es absoluto bajo el borde, en el margen inferior. Con mensaje se
   // reserva su alto (una línea + separación) sobre el margen del consumidor o el de la clase
@@ -430,7 +432,7 @@ export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, Inp
       </span>
     </Row>)
   const box = (<div ref={containerRef} style={containerStyle} className={styles.wrap_input} data-density={density} data-message={reserveMessage} data-floating={floating} data-has-label={title !== ''} data-focused={focused} data-invalid={invalid} data-disabled={Boolean(disabled)}>
-    <Component {...(rest as any)} id={fieldId} ref={setRef} autoFocus={autoFocus} tabIndex={tabIndex} data-required={Boolean(required)} disabled={Boolean(disabled)} data-required-step={step} name={name} max={typeof range?.max === 'number' ? range.max : undefined} min={typeof range?.min === 'number' ? range.min : undefined} onFocus={handleFocus} onChange={handleChange} onPaste={handlePaste} onBlur={handleBlur} placeholder={placeholder} autoComplete={autoComplete} value={value} aria-invalid={invalid} aria-describedby={messageId} aria-labelledby={(rest as { 'aria-labelledby'?: string })['aria-labelledby'] ?? (rest['aria-label'] ? undefined : labelId)} onKeyDown={handleKeyDown as any} className={styles.input} type={inputType} style={inputStyle} />
+    <Component {...(rest as any)} id={fieldId} ref={setRef} autoFocus={autoFocus} tabIndex={tabIndex} data-required={Boolean(required)} disabled={Boolean(disabled)} data-required-step={step} name={name} max={typeof range?.max === 'number' ? range.max : undefined} min={typeof range?.min === 'number' ? range.min : undefined} onFocus={handleFocus} onChange={handleChange} onPaste={handlePaste} onBlur={handleBlur} placeholder={placeholder} autoComplete={autoComplete} value={value} aria-invalid={invalid} aria-describedby={describedBy !== '' ? describedBy : undefined} aria-labelledby={(rest as { 'aria-labelledby'?: string })['aria-labelledby'] ?? (rest['aria-label'] ? undefined : labelId)} onKeyDown={handleKeyDown as any} className={styles.input} type={inputType} style={inputStyle} />
     {canReveal && (<button
       type='button'
       className={styles.reveal}

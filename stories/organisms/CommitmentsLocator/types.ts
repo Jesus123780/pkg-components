@@ -33,6 +33,8 @@ export interface CommitmentLocatorData {
   viewerHasFullAccess?: boolean
   onHand?: number
   reserved?: number
+  /** Apartadas por daño o vencimiento: ya restadas de `available`. */
+  held?: number
   available?: number
   managed?: boolean
   inconsistent?: boolean

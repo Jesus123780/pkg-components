@@ -204,7 +204,14 @@
 .sidebar-header-text {
   min-width: 0;
   color: var(--color-text-gray-light);
-  line-height: 1.3rem;
+  /* Unitless: 1.3rem fijo con size 3xl solapaba las líneas de nombres largos. */
+  line-height: 1.15;
+  /* Máximo dos líneas; el nombre completo queda en el title del enlace. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
   font-family: var(--font-family-sans);
   font-weight: var(--font-weight-light);
   letter-spacing: 0.01em;

@@ -35,10 +35,13 @@ describe('CashRoundingNotice', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('aceptado: muestra total, redondeo y lo que se cobra, y permite quitarlo', () => {
+  it('aceptado: una línea con el redondeo y la venta registrada (el desglose está en el pie), y permite quitarlo', () => {
     const view = offer({ active: true })
     render(<CashRoundingNotice rounding={view} />)
-    expect(screen.getByLabelText('Redondeo de efectivo aplicado')).toHaveTextContent('Total de la venta$899Redondeo de efectivo− $49A cobrar en efectivo$850')
+    const applied = screen.getByLabelText('Redondeo de efectivo aplicado')
+    expect(applied).toHaveTextContent('Redondeo aplicado− $49')
+    expect(applied).toHaveTextContent('El cliente paga $850 en efectivo.')
+    expect(applied).not.toHaveTextContent('A cobrar en efectivo')
     fireEvent.click(screen.getByRole('button', { name: 'Quitar redondeo' }))
     expect(view.clear).toHaveBeenCalledTimes(1)
   })
@@ -71,8 +74,9 @@ describe('CheckoutAccountingSummary con redondeo', () => {
     render(<CheckoutAccountingSummary checkout={{ ...checkout, payable: 850, rounding: -49 }} />)
     const summary = screen.getByLabelText('Resumen contable de la venta')
     expect(summary).toHaveTextContent('Redondeo de efectivo− $49')
-    expect(summary).toHaveTextContent('A cobrar en efectivo$850')
-    expect(summary).toHaveTextContent('Vuelto$0')
+    // «A cobrar en efectivo» es la cifra grande del pie: no se repite en el resumen.
+    expect(summary).not.toHaveTextContent('A cobrar en efectivo')
+    expect(summary).toHaveTextContent('VueltoPago exacto · Sin vuelto')
   })
 
   it('muestra una línea compacta de impuestos: incluido informativo o excluido que suma', () => {

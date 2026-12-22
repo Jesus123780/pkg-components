@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import React, {
   useCallback,
   useEffect,
@@ -8,6 +9,7 @@ import React, {
   useState
 } from 'react'
 
+import { CHECKOUT_LAYOUT_DEFAULT, type CheckoutLayout, parseCheckoutLayout } from './checkout-layout'
 import { AwesomeModal } from '../../organisms/AwesomeModal'
 import { POS_SHORTCUTS, isCoveredByOtherDialog, pickVisible, resolvePosShortcut } from './pos-shortcuts'
 import { CollapsiblePanel } from '../../organisms/CollapsiblePanel'
@@ -34,7 +36,12 @@ import { getGlobalStyle } from '../../../helpers'
 import { AsideSales } from './AsideSales'
 import type { CashCheckoutView } from './CashPaymentFields'
 import type { CashRoundingView } from './CashRoundingNotice'
-import type { CheckoutAccounting, CheckoutAction } from './checkout-accounting'
+import { type CheckoutAccounting, type CheckoutAction, formatCheckoutMoney } from './checkout-accounting'
+import { hasDueAdjustments, resolveCheckoutDue } from './checkout-due'
+import { type CompactView, type SalesComposition, nextCompactView } from './sales-composition'
+import { useSalesComposition } from './useSalesComposition'
+import { DropdownMenu, type Option as MenuOption } from '../../molecules/DropdownMenu'
+import mobile from './mobile.module.css'
 
 import {
   CategoriesProducts,
@@ -80,6 +87,8 @@ export type { CashCheckoutView } from './CashPaymentFields'
 export type { CashRoundingView } from './CashRoundingNotice'
 // El modal de cobro también ofrece el redondeo: un cambio de total allí (p. ej. propina) anula el consentimiento.
 export { CashRoundingNotice } from './CashRoundingNotice'
+export { CHECKOUT_LAYOUT_DEFAULT, parseCheckoutLayout, type CheckoutLayout, type CheckoutMode } from './checkout-layout'
+export { resolveSalesComposition, nextCompactView, SPLIT_MIN_WIDTH, PHONE_MAX_SHORT_SIDE, type SalesComposition, type CompactView, type CompactViewEvent } from './sales-composition'
 export {
   SalesShellSkeleton, CategoriesSkeleton, CatalogToolbarSkeleton, CartHeaderSkeleton, CartToolsSkeleton,
   CartLinesSkeleton, CartFooterSkeleton, PaymentMethodsSkeleton, InlineValueSkeleton
@@ -114,11 +123,12 @@ interface IpropsSliderCategory {
   >
 }
 
+/** Un cliente sin elegir o con datos incompletos llega con campos vacíos o nulos. */
 interface Client {
-  clientName: string
-  ccClient: string
-  ClientAddress: string
-  clientNumber: string
+  clientName?: string | null
+  ccClient?: string | null
+  ClientAddress?: string | null
+  clientNumber?: string | null
 }
 
 /** POS working for a table tab: build an order for it, or charge it. */
@@ -198,10 +208,10 @@ interface GenerateSalesProps {
   data?: Data
 
   values?: {
-    cliId: string
-    change: string
-    valueDelivery: string
-    tableId: string
+    cliId: string | null
+    change: string | number
+    valueDelivery: string | number
+    tableId: string | null
   }
 
   errors?: {
@@ -253,6 +263,13 @@ interface GenerateSalesProps {
   }
   /** Enlace al salón con la mesa seleccionada. */
   tableHref?: (tableId: string) => string
+  /**
+   * Accesos al escáner para la composición compacta (teléfonos): se ofrecen junto al buscador y en
+   * el menú. Sin ellos el POS no pinta accesos propios (el contenedor conserva los suyos).
+   */
+  scanner?: { onBarcode?: () => void, onQr?: () => void }
+  /** Avisa la composición vigente (`split` | `compact`) para que el contenedor adapte sus flotantes. */
+  onCompositionChange?: (composition: SalesComposition) => void
   /** Venta rechazada por stock: aviso persistente con desglose y "Ajustar a N". */
   stockShortfall?: StockShortfallView | null
   onAdjustStockShortfall?: () => void
@@ -277,6 +294,8 @@ interface GenerateSalesProps {
     product: ProductFood
   ) => void
 
+  /** Elegir de qué origen salen las unidades de una línea; sin él no se ofrece. */
+  handleOrigin?: (product: any) => void
   handleFreeProducts?: (
     product: ProductFood
   ) => void
@@ -288,7 +307,8 @@ interface GenerateSalesProps {
     event?: React.ChangeEvent<HTMLSelectElement>
   ) => void
 
-  handleOpenAside?: () => void
+  /** Sin argumento alterna el panel de cobro; con booleano lo abre o lo cierra (idempotente). */
+  handleOpenAside?: (open?: unknown) => void
 
   handleComment?: (
     product: ProductFood
@@ -300,23 +320,18 @@ interface GenerateSalesProps {
 
   numberFormat?: (
     value: string | number
-  ) => number
+  ) => string | number
 
   sendNotification?: (
     props: any
   ) => void
 
-  setActiveFilter?: (
-    props: any
-  ) => void
+  setActiveFilter?: (index: number) => void
 
-  activeFilter?: (
-    props: any
-  ) => void
+  /** Pestaña de filtro abierta. */
+  activeFilter?: number
 
-  setShow?: React.Dispatch<
-  React.SetStateAction<boolean>
-  >
+  setShow?: (show: boolean) => void
 
   dataFilter?: any
   /** Se llama al abrir el modal de filtros: permite cargar su configuración solo cuando se necesita. */
@@ -539,6 +554,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
 
   dispatch = () => { },
 
+  handleOrigin,
   handleFreeProducts = () => { },
   onClick = () => { },
   handlePageChange = () => { },
@@ -591,7 +607,9 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   stockShortfall = null,
   onAdjustStockShortfall,
   onDismissStockShortfall,
-  tableHref
+  tableHref,
+  scanner,
+  onCompositionChange
 }) => {
   // Stock vendible en vivo (la suscripción de inventario actualiza el catálogo tras cada venta).
   const stockByProduct = useMemo(() => {
@@ -770,6 +788,13 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
     handleChangeFilter(value)
   }, [cancelPendingSearch, handleChangeFilter])
 
+  // Limpiar la búsqueda: mismo camino que enviar el texto vacío (sin esperar el debounce).
+  const clearSearch = useCallback(() => {
+    setSearchText('')
+    cancelPendingSearch()
+    handleChangeFilter('')
+  }, [cancelPendingSearch, handleChangeFilter])
+
   const [layout, setLayout] = useState<LAYOUT_TYPES>(
     LAYOUT_TYPES.COLUMN
   )
@@ -780,6 +805,22 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   const cartSummary = cartLines === 0
     ? 'Vacío'
     : `${cartLines} ${cartLines === 1 ? 'producto' : 'productos'}${cartUnits > cartLines ? ` · ${cartUnits} unidades` : ''}`
+
+  // Lo que se cobra (mismo hook que el panel de cobro): domicilio, propina y redondeo incluidos.
+  // Sin importes válidos se conserva el total de productos de antes.
+  const due = resolveCheckoutDue(cashCheckout, accountingSummary?.discount ?? 0)
+  const dueAmountLabel = due !== null ? formatCheckoutMoney(due.amount) : String(totalProductPrice)
+  const dueTitle = due !== null ? due.title : (deliverySection != null ? 'Neto de mercancía' : 'Total de la venta')
+  const dueLineIcon: Record<string, string> = { merchandise: 'IconBoxes', delivery: 'IconDelivery', tip: 'IconWallet', rounding: 'IconRounding' }
+  const dueBreakdown: Array<{ icon: string, text: string }> = due !== null && hasDueAdjustments(due)
+    ? [
+        ...due.lines.map(line => ({
+          icon: dueLineIcon[line.key],
+          text: `${line.label} ${line.amount < 0 ? '−' : line.key === 'merchandise' ? '' : '+'}${formatCheckoutMoney(Math.abs(line.amount))}`
+        })),
+        ...(due.discount > 0 ? [{ icon: 'IconTag', text: `Descuento aplicado −${formatCheckoutMoney(due.discount)}` }] : [])
+      ]
+    : []
 
   // Vista del carrito: tarjetas (por defecto) o lista. Se recuerda por operador y navegador; mientras
   // no llega la clave del operador la elección vive en memoria y se guarda al llegar la clave.
@@ -810,6 +851,24 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
     try { window.localStorage.setItem(cartLayoutStorageKey, next) } catch { /* solo preferencia visual */ }
   }, [cartLayoutStorageKey])
 
+  // Ancho y modo del panel de cobro: misma clave por operador y navegador que la vista del carrito.
+  const checkoutLayoutStorageKey = salePanelStorageKey != null && salePanelStorageKey !== '' ? `${salePanelStorageKey}:checkout-layout` : null
+  const [checkoutLayout, setCheckoutLayoutState] = useState<CheckoutLayout>(CHECKOUT_LAYOUT_DEFAULT)
+  useEffect(() => {
+    if (checkoutLayoutStorageKey === null) return
+    try {
+      const saved = window.localStorage.getItem(checkoutLayoutStorageKey)
+      if (saved !== null) setCheckoutLayoutState(parseCheckoutLayout(JSON.parse(saved)))
+    } catch {
+      // Preferencia ilegible o sin almacenamiento: compacto y clásico.
+    }
+  }, [checkoutLayoutStorageKey])
+  const setCheckoutLayout = useCallback((next: CheckoutLayout) => {
+    setCheckoutLayoutState(next)
+    if (checkoutLayoutStorageKey === null) return
+    try { window.localStorage.setItem(checkoutLayoutStorageKey, JSON.stringify(next)) } catch { /* solo preferencia visual */ }
+  }, [checkoutLayoutStorageKey])
+
   const [showPendingOrders, setShowPendingOrders] = useState(false)
   const [pendingOrderTarget, setPendingOrderTarget] = useState<string | null>(null)
   useEffect(() => {
@@ -817,6 +876,39 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
     setPendingOrderTarget(requestedPendingOrderId)
     setShowPendingOrders(true)
   }, [show, requestedPendingOrderId])
+
+  /* =====================================================
+     COMPOSICIÓN (split | compact)
+     Solo presentación: el carrito vive en useSales y no se toca al cambiar de vista o de composición.
+  ====================================================== */
+
+  const { composition, containerRef } = useSalesComposition()
+  const compact = composition === 'compact'
+  useEffect(() => { onCompositionChange?.(composition) }, [composition, onCompositionChange])
+
+  const [compactView, setCompactView] = useState<CompactView>('catalog')
+  // Carrito vaciado (venta registrada, en espera, enviado a mesa o última línea eliminada): no queda
+  // nada que revisar, se vuelve al catálogo. Solo reacciona a la transición «con líneas → vacío».
+  const previousCartLinesRef = useRef(cartLines)
+  useEffect(() => {
+    const previous = previousCartLinesRef.current
+    previousCartLinesRef.current = cartLines
+    if (previous > 0 && cartLines === 0) setCompactView(view => nextCompactView(view, { type: 'CART_EMPTIED' }))
+  }, [cartLines])
+  // Al cerrar el POS la próxima apertura empieza en el catálogo (el carrito en curso se conserva).
+  useEffect(() => {
+    if (!show) setCompactView('catalog')
+  }, [show])
+
+  const [menuPosition, setMenuPosition] = useState<{ x: number, y: number } | null>(null)
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+  const closeMenu = useCallback(() => { setMenuPosition(null) }, [])
+  const toggleMenu = (): void => {
+    if (menuPosition !== null) { setMenuPosition(null); return }
+    const rect = menuButtonRef.current?.getBoundingClientRect()
+    if (rect !== undefined) setMenuPosition({ x: rect.right, y: rect.bottom + 4 })
+  }
+  const [totalExpanded, setTotalExpanded] = useState(false)
 
   /* =====================================================
      FILTER STATE
@@ -889,9 +981,19 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
     [dataClientes, values?.cliId]
   )
 
+  /** El panel de cobro trabaja con textos; la venta puede traer números o nulos. */
+  const checkoutValues = useMemo(() => ({
+    cliId: values?.cliId ?? '',
+    change: String(values?.change ?? ''),
+    valueDelivery: String(values?.valueDelivery ?? ''),
+    tableId: values?.tableId ?? ''
+  }), [values?.cliId, values?.change, values?.valueDelivery, values?.tableId])
+
   const clientInformation = useMemo(
     () => ({
-      ...client,
+      ccClient: client?.ccClient ?? '',
+      ClientAddress: client?.ClientAddress ?? '',
+      clientNumber: client?.clientNumber ?? '',
       clientName:
         selectedClient?.clientName ??
         client?.clientName ??
@@ -1063,6 +1165,426 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
     </div>
       )
 
+  /* =====================================================
+     PIEZAS COMPARTIDAS POR LAS DOS COMPOSICIONES
+     Mismos componentes, props y handlers: solo cambia dónde se colocan.
+  ====================================================== */
+
+  const productsViewProps = {
+    keyboardLocked: openAside || isSubmittingSale,
+    loading: loadingProduct,
+    layout,
+    productsFood,
+    dispatch,
+    handleDecrement,
+    handleAddProduct,
+    handleComment,
+    sendNotification,
+    handleRedirectCreateProduct,
+    canEditProduct,
+    onShowCommitments: onLocateCommitments != null ? handleShowCommitments : undefined
+  }
+
+  const paginationProps = {
+    currentPage: pagination.currentPage,
+    handleNextPage,
+    handleOnClick: handlePageChange,
+    handlePrevPage: handlePreviousPage,
+    isVisableButtonLeft: pagination.currentPage > 1,
+    isVisableButtonRight: pagination.currentPage < pagination.totalPages,
+    isVisableButtons: pagination.totalPages > 1,
+    items: paginationItems
+  }
+
+  const cartLinesProps = {
+    catalog: productsFood,
+    onClick,
+    isLoading,
+    data,
+    dispatch,
+    handleComment,
+    handleDecrement,
+    handleFreeProducts,
+    handleOrigin,
+    numberFormat,
+    handleAddProduct,
+    highlightedPid
+  }
+
+  const hasCartLines = cartLines > 0
+
+  const handleParkSale = (): void => {
+    handleSavePendingOrder({
+      name: client?.clientName ?? undefined,
+      document: client?.ccClient ?? undefined,
+      phone: client?.clientNumber ?? undefined,
+      address: client?.ClientAddress ?? undefined
+    })
+  }
+
+  // Retomar una venta en espera muestra lo recuperado (en teléfonos, la vista del carrito).
+  const handleResumePending = (...args: any[]): any => {
+    setCompactView(view => nextCompactView(view, { type: 'CART_RESTORED' }))
+    return handleResumePendingOrder(...args)
+  }
+
+  const tableModeBanner = tableMode != null && (
+    <div className={styles.tableMode} role='status'>
+      <span className={styles.tableModeText}>
+        <strong>{tableMode.kind === 'order' ? `Pedido para ${tableMode.tableName}` : `Cobrando ${tableMode.tableName}`}</strong>
+        <small>
+          {tableMode.kind === 'order'
+            ? 'Agrega productos, extras y observaciones; se enviarán a la cuenta.'
+            : 'No cambies los productos: deben coincidir con la cuenta.'}
+        </small>
+      </span>
+      <span className={styles.tableModeTools}>
+        {tableMode.kind === 'order' && tableMode.onChangeTable !== undefined && (
+          <button type='button' className={styles.tableModeExit} onClick={tableMode.onChangeTable} disabled={tableMode.sending === true}>
+            Cambiar mesa
+          </button>
+        )}
+        <button type='button' className={styles.tableModeExit} onClick={tableMode.onExit} disabled={tableMode.sending === true}>
+          Salir
+        </button>
+      </span>
+    </div>
+  )
+
+  /* =====================================================
+     COMPOSICIÓN COMPACTA (teléfonos)
+  ====================================================== */
+
+  const compactTitle = compactView === 'cart'
+    ? 'Carrito'
+    : tableMode == null
+      ? 'Nueva venta'
+      : tableMode.kind === 'order' ? `Pedido · ${tableMode.tableName}` : `Cobro · ${tableMode.tableName}`
+
+  const clientLabel = clientInformation.clientName.trim() !== '' ? clientInformation.clientName.trim() : 'Sin cliente'
+  const paymentLabel = shownPayName ?? 'Sin medio de pago'
+  const iconColor = getGlobalStyle('--color-icons-black')
+
+  const openCartView = (): void => { setCompactView(view => nextCompactView(view, { type: 'OPEN_CART' })) }
+  const backToCatalog = (): void => { setCompactView(view => nextCompactView(view, { type: 'BACK_TO_CATALOG' })) }
+  // `true` explícito: abrir es idempotente, un doble toque no vuelve a cerrar el panel de cobro.
+  const openCheckout = (): void => { handleOpenAside(true) }
+
+  const compactMenuOptions = (): MenuOption[] => {
+    const options: MenuOption[] = []
+    const regularSale = tableMode == null
+    if (regularSale) {
+      options.push({
+        icon: 'IconListBullet',
+        optionName: `Ventas en espera (${pendingOrdersCount > 99 ? '99+' : pendingOrdersCount})`,
+        action: handleOpenPendingOrders,
+        disabled: !isPendingOrdersReady || pendingOrdersCount === 0
+      })
+      options.push({
+        icon: 'IconHistory',
+        optionName: 'Poner en espera',
+        action: handleParkSale,
+        disabled: !isPendingOrdersReady || !hasCartLines || isSubmittingSale
+      })
+      if (onSendToTable !== undefined) {
+        options.push({ icon: 'IconChair', optionName: 'Enviar a mesa', action: onSendToTable, disabled: isSubmittingSale })
+      }
+    }
+    if (tableMode?.kind === 'order' && tableMode.onChangeTable !== undefined) {
+      options.push({ icon: 'IconChair', optionName: 'Cambiar mesa', action: tableMode.onChangeTable, disabled: tableMode.sending === true })
+    }
+    if (tableMode != null) {
+      options.push({
+        icon: 'IconClose',
+        optionName: tableMode.kind === 'order' ? 'Salir del pedido de mesa' : 'Cancelar cobro de mesa',
+        action: tableMode.onExit,
+        disabled: tableMode.sending === true || isSubmittingSale
+      })
+    }
+    options.push({ icon: 'IconUser', optionName: `Cliente: ${clientLabel}`, action: openCheckout, separatorBefore: true })
+    if (scanner?.onBarcode !== undefined) options.push({ icon: 'IconBarcodeScan', optionName: 'Escanear código de barras', action: scanner.onBarcode, separatorBefore: true })
+    if (scanner?.onQr !== undefined) options.push({ icon: 'IconQrCode', optionName: 'Escanear código QR', action: scanner.onQr, separatorBefore: scanner?.onBarcode === undefined })
+    options.push({ icon: 'IconGrid', optionName: 'Catálogo en cuadrícula', action: () => { setLayout(LAYOUT_TYPES.COLUMN) }, checked: layout === LAYOUT_TYPES.COLUMN, separatorBefore: true })
+    options.push({ icon: 'IconListBullet', optionName: 'Catálogo en lista', action: () => { setLayout(LAYOUT_TYPES.LIST) }, checked: layout === LAYOUT_TYPES.LIST })
+    options.push({ icon: 'IconFilterOff', optionName: 'Limpiar filtros', action: handleClearFilters, disabled: totalActiveFilters === 0 })
+    if (tableMode?.kind !== 'charge') {
+      options.push({
+        icon: 'IconDelete',
+        optionName: 'Vaciar carrito',
+        action: handleRemoveAllProducts,
+        disabled: !hasCartLines || isSubmittingSale || tableMode?.sending === true,
+        destructive: true,
+        separatorBefore: true
+      })
+    }
+    return options
+  }
+
+  const renderCompact = (): React.ReactElement => (
+    <div className={mobile.shell} data-view={compactView}>
+      <header className={mobile.header}>
+        {compactView === 'cart'
+          ? (
+            <button type='button' className={mobile.iconButton} onClick={backToCatalog} aria-label='Volver al catálogo'>
+              <Icon icon='IconArrowLeft' size={22} color={iconColor} style={{ cursor: 'inherit' }} />
+            </button>
+            )
+          : variant === 'modal'
+            ? (
+              <button type='button' className={mobile.iconButton} onClick={handleCloseSales} aria-label='Cerrar punto de venta'>
+                <Icon icon='IconClose' size={18} color={iconColor} style={{ cursor: 'inherit' }} />
+              </button>
+              )
+            : <span style={{ width: 8 }} aria-hidden='true' />}
+        <div className={mobile.headerTitle}>
+          <h2>{compactTitle}</h2>
+          {compactView === 'cart' && <small>{cartSummary}</small>}
+        </div>
+        <button
+          ref={menuButtonRef}
+          type='button'
+          className={mobile.iconButton}
+          onClick={toggleMenu}
+          aria-label={pendingOrdersCount > 0 ? `Más acciones. ${pendingOrdersCount} ventas en espera` : 'Más acciones'}
+          aria-haspopup='menu'
+          aria-expanded={menuPosition !== null}
+        >
+          <Icon icon='IconDotsVertical' size={22} color={iconColor} style={{ cursor: 'inherit' }} />
+          {tableMode == null && pendingOrdersCount > 0 && (
+            <span className={mobile.badge} aria-hidden='true'>{pendingOrdersCount > 99 ? '99+' : pendingOrdersCount}</span>
+          )}
+        </button>
+      </header>
+
+      <div className={mobile.context}>
+        <button type='button' className={mobile.contextButton} onClick={openCheckout} aria-label={`Cliente: ${clientLabel}. Abrir datos del cobro`}>
+          <Icon icon='IconUser' size={18} color={iconColor} style={{ cursor: 'inherit' }} />
+          <span className={clientLabel === 'Sin cliente' ? mobile.contextMuted : undefined}>{clientLoading ? 'Cargando cliente…' : clientLabel}</span>
+        </button>
+        <button type='button' className={`${mobile.contextButton} ${mobile.contextPayment}`} onClick={openCheckout} aria-label={`Medio de pago: ${paymentLabel}. Abrir datos del cobro`}>
+          <Icon icon='IconWallet' size={18} color={iconColor} style={{ cursor: 'inherit' }} />
+          <span className={shownPayName === undefined ? mobile.contextMuted : undefined}>{paymentLabel}</span>
+        </button>
+      </div>
+
+      {/* VISTA 1: CATÁLOGO. Sigue montada bajo el carrito para conservar scroll, búsqueda y página. */}
+      <section
+        className={`${mobile.view} ${compactView === 'cart' ? mobile.viewHidden : ''}`}
+        aria-label='Catálogo de productos'
+        aria-hidden={compactView === 'cart' || undefined}
+      >
+        <div className={mobile.toolbar}>
+          <div className={mobile.search} ref={panelSearchRef}>
+            <SearchBar
+              ariaKeyShortcuts={keyboardShortcuts ? POS_SHORTCUTS.search : undefined}
+              value={searchText}
+              handleChange={handleSearchChange}
+              handleSubmit={handleSearchSubmit}
+              loading={loadingProduct}
+              padding='0'
+              placeholder='Buscar por nombre o código'
+              enterKeyHint='search'
+              inputMode='search'
+              onClear={clearSearch}
+            />
+          </div>
+          {scanner?.onBarcode !== undefined && (
+            <button type='button' className={mobile.filterButton} onClick={scanner.onBarcode} aria-label='Escanear código de barras'>
+              <Icon icon='IconBarcodeScan' size={22} color={iconColor} style={{ cursor: 'inherit' }} />
+            </button>
+          )}
+          <button
+            type='button'
+            className={mobile.filterButton}
+            data-active={totalActiveFilters > 0}
+            onClick={openFilters}
+            aria-label={filterButtonAriaLabel}
+            aria-expanded={showFilter}
+          >
+            <Icon icon='IconLinesFilter' size={22} color={iconColor} style={{ cursor: 'inherit' }} />
+            {totalActiveFilters > 0 && (
+              <span className={mobile.badge} aria-hidden='true'>{totalActiveFilters > 99 ? '99+' : totalActiveFilters}</span>
+            )}
+          </button>
+        </div>
+
+        <div className={mobile.categories}>
+          <div className={mobile.categoriesTrack}>
+            {propsSliderCategory?.loading === true && (propsSliderCategory?.data?.length ?? 0) === 0
+              ? <CategoriesSkeleton />
+              : <CategoriesProducts {...propsSliderCategory} manageHref={undefined} />}
+          </div>
+          {/* Administrar categorías: mismo destino que «Ver categorías», como acceso compacto. */}
+          {propsSliderCategory?.manageHref != null && propsSliderCategory.manageHref !== '' && (
+            <Link className={mobile.filterButton} href={propsSliderCategory.manageHref} aria-label='Ver categorías' title='Ver categorías'>
+              <Icon icon='IconCategorie' size={20} color={iconColor} style={{ cursor: 'inherit' }} />
+            </Link>
+          )}
+        </div>
+
+        <div className={mobile.products}>
+          <ProductsView {...productsViewProps} touch />
+        </div>
+
+        {pagination.totalPages > 1 && (
+          <div className={mobile.pagination}>
+            <Pagination size='sm' {...paginationProps} />
+          </div>
+        )}
+
+        <div className={mobile.cartBarDock}>
+          <button
+            type='button'
+            className={mobile.cartBar}
+            onClick={openCartView}
+            disabled={!hasCartLines}
+            aria-label={hasCartLines ? `Ver carrito: ${cartSummary}. ${dueTitle} ${dueAmountLabel}` : 'Carrito vacío. Agrega productos para continuar'}
+          >
+            <Icon icon='IconShopping' size={22} color='currentColor' style={{ cursor: 'inherit' }} />
+            <span className={mobile.cartBarText}>
+              <small>{hasCartLines ? `Ver carrito · ${cartUnits > 99 ? '+99' : cartUnits}` : 'Carrito vacío'}</small>
+              <strong>{hasCartLines ? dueAmountLabel : 'Agrega productos'}</strong>
+            </span>
+            {hasCartLines && <Icon icon='IconArrowRight' size={18} color='currentColor' style={{ cursor: 'inherit' }} />}
+          </button>
+        </div>
+      </section>
+
+      {/* VISTA 2: CARRITO Y COBRO. Se monta al abrirla. */}
+      {compactView === 'cart' && (
+        <section className={mobile.view} aria-label='Carrito de ventas'>
+          <div className={mobile.cartLines}>
+            <ProductsSales layout='list' {...cartLinesProps} />
+          </div>
+
+          <div className={mobile.cartFooter}>
+            {tableModeBanner}
+
+            <button
+              type='button'
+              className={mobile.totalToggle}
+              onClick={() => { setTotalExpanded(expanded => !expanded) }}
+              aria-expanded={totalExpanded}
+              aria-label={`${dueTitle}: ${dueAmountLabel}. ${totalExpanded ? 'Ocultar' : 'Ver'} detalle de la venta`}
+            >
+              <span className={mobile.totalLabel}>
+                {dueTitle}
+                <small>{cartSummary}</small>
+              </span>
+              <strong className={mobile.totalAmount}>{dueAmountLabel}</strong>
+              <span className={mobile.chevron} aria-hidden='true'>
+                <Icon icon='IconChevronDown' size={18} color={iconColor} style={{ cursor: 'inherit' }} />
+              </span>
+            </button>
+
+            {totalExpanded && (
+              <div className={mobile.totalDetail}>
+                {dueBreakdown.length > 0 && (
+                  <ul className={mobile.breakdown} aria-label='Desglose del cobro'>
+                    {dueBreakdown.map(item => (
+                      <li key={item.text}>
+                        <Icon icon={item.icon} size={14} style={{ cursor: 'inherit' }} />
+                        {item.text}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {due?.rounded === true && (
+                  <span className={styles['content__action-note']}>
+                    Venta registrada por {formatCheckoutMoney(due.saleTotal)}
+                  </span>
+                )}
+                <SaleOverview
+                  overview={saleOverview}
+                  lines={cartLines}
+                  units={cartUnits}
+                  paymentMethod={paymentMethods.find(method => method.id === data?.payId)?.name ?? null}
+                  discountType={data?.discountType ?? 'PERCENT'}
+                  discountPercent={Number(data?.discountPercent ?? 0)}
+                  discountAmount={Number(data?.discountAmount ?? 0)}
+                />
+              </div>
+            )}
+
+            {tableMode?.kind === 'charge' && (
+              <>
+                <div className={mobile.actionsRow} role='group' aria-label={`Cobro de ${tableMode.tableName}`}>
+                  <Button onClick={tableMode.onExit} disabled={isSubmittingSale}>Cancelar cobro</Button>
+                </div>
+                <div className={mobile.primaryAction}>
+                  <Button primary disabled={!hasCartLines || isSubmittingSale} onClick={openCheckout} styles={CENTERED_CONTENT}>
+                    Continuar
+                  </Button>
+                </div>
+              </>
+            )}
+
+            {tableMode?.kind === 'order' && (
+              <div className={mobile.primaryAction}>
+                <Button
+                  primary
+                  disabled={!hasCartLines || tableMode.sending === true}
+                  onClick={() => tableMode.onSendOrder?.()}
+                  styles={CENTERED_CONTENT}
+                >
+                  {tableMode.sending === true ? 'Enviando…' : `Enviar a ${tableMode.tableName}`}
+                </Button>
+              </div>
+            )}
+
+            {tableMode == null && (
+              <>
+                <div className={mobile.actionsRow} role='group' aria-label='Acciones de la venta'>
+                  <Button
+                    primary={false}
+                    disabled={!isPendingOrdersReady || !hasCartLines || isSubmittingSale}
+                    onClick={handleParkSale}
+                    iconName='IconHistory'
+                    iconSize={16}
+                    styles={CENTERED_CONTENT}
+                  >
+                    En espera
+                  </Button>
+                  {onSendToTable !== undefined && (
+                    <Button primary={false} disabled={isSubmittingSale} onClick={onSendToTable} iconName='IconChair' iconSize={16} styles={CENTERED_CONTENT}>
+                      Enviar a mesa
+                    </Button>
+                  )}
+                </div>
+                <div className={mobile.primaryAction}>
+                  <Button
+                    primary
+                    disabled={!hasCartLines || isSubmittingSale}
+                    onClick={openCheckout}
+                    iconName={hasCartLines ? 'IconCashRegister' : undefined}
+                    iconSize={20}
+                    styles={CENTERED_CONTENT}
+                  >
+                    {hasCartLines ? `Cobrar ${dueAmountLabel}` : 'Agrega productos para cobrar'}
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+      )}
+
+      <p className={mobile.srOnly} role='status' aria-live='polite'>
+        {hasCartLines ? `Carrito: ${cartSummary}. ${dueTitle} ${dueAmountLabel}` : 'Carrito vacío'}
+      </p>
+
+      <DropdownMenu
+        show={menuPosition !== null}
+        position={menuPosition ?? undefined}
+        options={menuPosition !== null ? compactMenuOptions() : []}
+        onClose={closeMenu}
+        ariaLabel='Más acciones de la venta'
+        // Sobre el modal del POS (--z-index-high), que supera la capa por defecto del menú.
+        zIndex='calc(var(--z-index-high) + 10)'
+      />
+    </div>
+  )
+
   const content = (
     <>
       {onDismissStockShortfall != null && (
@@ -1109,8 +1631,12 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
           MAIN SALES LAYOUT
       ================================================== */}
 
-      <div className={styles.container}>
-        {/* El layout no espera la configuración guardada: arranca con la distribución por defecto. */}
+      <div className={styles.container} ref={containerRef} data-composition={composition}>
+        {/* Teléfonos: una vista por vez. Solo se monta la composición vigente. */}
+        {compact
+          ? renderCompact()
+          : (
+        /* El layout no espera la configuración guardada: arranca con la distribución por defecto. */
         <ResisesColumns
             key={dividerPositionKey}
             lastMinWidth='440px'
@@ -1226,7 +1752,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                     <div className={styles['header-query__layout']}>
                       <LayoutSwitcher
                         layout={layout}
-                        setLayout={setLayout}
+                        setLayout={next => { setLayout(next as LAYOUT_TYPES) }}
                         disabled={false}
                         ariaLabel='Seleccionar tipo de visualización'
                         size='sm'
@@ -1239,43 +1765,14 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
               {/* ROW 3: PRODUCTS */}
 
               <div className={styles['products-view']}>
-                <ProductsView
-                  keyboardLocked={openAside || isSubmittingSale}
-                  loading={loadingProduct}
-                  layout={layout}
-                  productsFood={productsFood}
-                  dispatch={dispatch}
-                  handleDecrement={handleDecrement}
-                  handleAddProduct={handleAddProduct}
-                  handleComment={handleComment}
-                  sendNotification={sendNotification}
-                  handleRedirectCreateProduct={handleRedirectCreateProduct}
-                  canEditProduct={canEditProduct}
-                  onShowCommitments={onLocateCommitments != null ? handleShowCommitments : undefined}
-                />
+                <ProductsView {...productsViewProps} />
               </div>
 
               {/* ROW 4: PAGINATION (solo con más de una página) */}
 
               {pagination.totalPages > 1 && (
               <div className={styles['products-pagination']}>
-                <Pagination
-                  size='md'
-                  currentPage={pagination.currentPage}
-                  handleNextPage={handleNextPage}
-                  handleOnClick={handlePageChange}
-                  handlePrevPage={handlePreviousPage}
-                  isVisableButtonLeft={
-                    pagination.currentPage > 1
-                  }
-                  isVisableButtonRight={
-                    pagination.currentPage < pagination.totalPages
-                  }
-                  isVisableButtons={
-                    pagination.totalPages > 1
-                  }
-                  items={paginationItems}
-                />
+                <Pagination size='md' {...paginationProps} />
               </div>
               )}
 
@@ -1306,7 +1803,9 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                     <HeaderInfo
                       client={clientInformation}
                       handleOpenAside={handleOpenAside}
-                      totalProductPrice={String(totalProductPrice)}
+                      totalProductPrice={dueAmountLabel}
+                      totalLabel={due !== null ? 'A cobrar' : 'Total'}
+                      totalDetail={dueBreakdown.map(item => item.text).join(' · ')}
                       clientLoading={clientLoading}
                       paymentLoading={paymentMethodsLoading && shownPayName === undefined && Boolean(data?.payId)}
                       discountPercent={data.discountPercent ?? 0}
@@ -1341,20 +1840,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                     : 'block'
                 }}
               >
-                <ProductsSales
-                  layout={cartLayout === LAYOUT_TYPES.LIST ? 'list' : 'grid'}
-                  catalog={productsFood}
-                  onClick={onClick}
-                  isLoading={isLoading}
-                  data={data}
-                  dispatch={dispatch}
-                  handleComment={handleComment}
-                  handleDecrement={handleDecrement}
-                  handleFreeProducts={handleFreeProducts}
-                  numberFormat={numberFormat}
-                  handleAddProduct={handleAddProduct}
-                  highlightedPid={highlightedPid}
-                />
+                <ProductsSales layout={cartLayout === LAYOUT_TYPES.LIST ? 'list' : 'grid'} {...cartLinesProps} />
 
                 <button
                   type='button'
@@ -1370,28 +1856,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
               {/* ROW 4: TOTAL + SALE ACTIONS */}
 
               <div className={`${styles.content__action} ${tableMode == null ? styles.saleFooter : ''}`}>
-                {tableMode != null && (
-                  <div className={styles.tableMode} role='status'>
-                    <span className={styles.tableModeText}>
-                      <strong>{tableMode.kind === 'order' ? `Pedido para ${tableMode.tableName}` : `Cobrando ${tableMode.tableName}`}</strong>
-                      <small>
-                        {tableMode.kind === 'order'
-                          ? 'Agrega productos, extras y observaciones; se enviarán a la cuenta.'
-                          : 'No cambies los productos: deben coincidir con la cuenta.'}
-                      </small>
-                    </span>
-                    <span className={styles.tableModeTools}>
-                      {tableMode.kind === 'order' && tableMode.onChangeTable !== undefined && (
-                        <button type='button' className={styles.tableModeExit} onClick={tableMode.onChangeTable} disabled={tableMode.sending === true}>
-                          Cambiar mesa
-                        </button>
-                      )}
-                      <button type='button' className={styles.tableModeExit} onClick={tableMode.onExit} disabled={tableMode.sending === true}>
-                        Salir
-                      </button>
-                    </span>
-                  </div>
-                )}
+                {tableModeBanner}
 
                 <div className={styles['content__action-summary']}>
 
@@ -1415,7 +1880,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
 
                   <div className={styles['content__action-total']}>
                     <span className={styles['content__action-label']}>
-                      {deliverySection ? 'Neto de mercancía' : 'Total de la venta'}
+                      {dueTitle}
                     </span>
 
                     <Text
@@ -1427,8 +1892,28 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                         margin: 0
                       }}
                     >
-                      {totalProductPrice}
+                      {dueAmountLabel}
                     </Text>
+                    {dueBreakdown.length > 0 && (
+                      <ul className={styles['content__action-breakdown']} aria-label='Desglose del cobro'>
+                        {dueBreakdown.map(item => (
+                          <li key={item.text}>
+                            <span className={styles['content__action-icon']} aria-hidden='true'>
+                              <Icon icon={item.icon} size={13} style={{ cursor: 'inherit' }} />
+                            </span>
+                            {item.text}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {due?.rounded === true && (
+                      <span className={styles['content__action-note']}>
+                        <span className={styles['content__action-icon']} aria-hidden='true'>
+                          <Icon icon='IconInvoice' size={13} style={{ cursor: 'inherit' }} />
+                        </span>
+                        Venta registrada por {formatCheckoutMoney(due.saleTotal)}
+                      </span>
+                    )}
                   </div>
 
                 </div>
@@ -1504,14 +1989,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                             iconName='IconHistory'
                             iconSize={16}
                             styles={CENTERED_CONTENT}
-                            onClick={() => {
-                              handleSavePendingOrder({
-                                name: client?.clientName,
-                                document: client?.ccClient,
-                                phone: client?.clientNumber,
-                                address: client?.ClientAddress
-                              })
-                            }}
+                            onClick={handleParkSale}
                           >
                             Poner en espera
                           </Button>
@@ -1571,6 +2049,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
             </section>
 
           </ResisesColumns>
+            )}
       </div>
 
       {/* =================================================
@@ -1578,7 +2057,9 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
       ================================================== */}
 
       <AsideSales
-        values={values}
+        layout={checkoutLayout}
+        onLayoutChange={setCheckoutLayout}
+        values={checkoutValues}
         paymentMethods={paymentMethods}
         paymentKind={paymentKind}
         deliverySection={deliverySection}
@@ -1603,7 +2084,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
         errors={errors}
         dispatch={dispatch}
         handleSave={handleSave}
-        client={client}
+        client={clientInformation}
         disabled={!data?.PRODUCT?.length}
         isSubmittingSale={isSubmittingSale}
         totalProductPrice={String(totalProductPrice)}
@@ -1657,7 +2138,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
         realtimeStatus={pendingOrdersRealtime}
         loading={pendingOrdersLoading}
         stockByProduct={stockByProduct}
-        onResumePendingOrder={handleResumePendingOrder}
+        onResumePendingOrder={handleResumePending}
         onRemovePendingOrder={handleRemovePendingOrder}
         onUpdatePendingOrder={handleUpdatePendingOrder}
         onUpdatePendingStatus={handleUpdatePendingStatus}
@@ -1684,7 +2165,10 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
       show={show}
       useScroll
       size={MODAL_SIZES.large}
-      header
+      // En teléfonos el POS trae su propio encabezado compacto y ocupa toda la pantalla visible.
+      header={!compact}
+      fullscreen={compact}
+      customHeight={compact ? '100%' : undefined}
       headerContent={collapsedHeaderTools}
       headerSplit={headerDividerPosition.__0}
       footer={false}

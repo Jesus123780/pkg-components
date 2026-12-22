@@ -5,7 +5,7 @@ import { Column, Icon } from '../../../atoms'
 import { EmptyData } from '../../../molecules'
 import { SwipeableCard } from '../../../molecules/SwipeableCard'
 import { MiniCardProduct } from '../../../organisms'
-import { CartLineRow } from './cart-line-row'
+import { CartLineRow, originActionLabel } from './cart-line-row'
 import styles from './products-sales.module.css'
 
 interface ProductsSalesProps {
@@ -17,6 +17,8 @@ interface ProductsSalesProps {
   handleComment: (product: any) => void
   handleDecrement: (product: any) => void
   handleFreeProducts: (product: any) => void
+  /** Elegir de qué origen salen las unidades de una línea con inventario; opcional. */
+  handleOrigin?: (product: any) => void
   numberFormat: (value: string | number) => string | number
   /**
    * `pId` del producto que debe resaltarse con la animación "pop" (p. ej. el
@@ -41,6 +43,7 @@ export const ProductsSales: React.FC<ProductsSalesProps> = ({
   handleComment,
   handleDecrement,
   handleFreeProducts,
+  handleOrigin,
   handleAddProduct,
   numberFormat,
   highlightedPid = '',
@@ -56,6 +59,7 @@ export const ProductsSales: React.FC<ProductsSalesProps> = ({
 {Array.isArray(data?.PRODUCT) && data.PRODUCT.length > 0
   ? (
       data.PRODUCT.map((product: any, index: number) => {
+        const originLabel: string | null = typeof product.stockOriginLabel === 'string' && product.stockOriginLabel !== '' ? product.stockOriginLabel : null
         const tag = {
           tag: product?.getOneTags?.nameTag ?? ''
         }
@@ -251,6 +255,21 @@ export const ProductsSales: React.FC<ProductsSalesProps> = ({
                     icon='IconBox'
                   />
                 </button>
+                {handleOrigin !== undefined && product.manageStock !== false && (
+                  <button
+                    type='button'
+                    className={styles.origin}
+                    data-active={originLabel !== null || undefined}
+                    aria-label={originActionLabel(String(product.pName ?? ''), originLabel)}
+                    title={originLabel !== null ? `Salen de: ${originLabel}` : 'Elegir de dónde salen'}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      handleOrigin(product)
+                    }}
+                  >
+                    <Icon icon='IconInventory' size={18} color={getGlobalStyle('--color-icons-primary')} />
+                  </button>
+                )}
                 </>)}
               </Column>
             }
@@ -271,6 +290,7 @@ export const ProductsSales: React.FC<ProductsSalesProps> = ({
                 onToggleFree={() => { handleFreeProducts(product) }}
                 onComment={() => { handleComment(product) }}
                 onSubItems={() => { onClick(product) }}
+                onOrigin={handleOrigin !== undefined && product.manageStock !== false ? () => { handleOrigin(product) } : undefined}
                 onDelete={removeProduct}
               />
                 )
@@ -301,7 +321,7 @@ export const ProductsSales: React.FC<ProductsSalesProps> = ({
               ProImage={catalogImages.get(String(product.pId)) ?? product.ProImage}
               ProPrice={numberFormat(ProPrice)}
               discount={
-                numberFormat(product.ProDescuento) ?? 0
+                Number(product.ProDescuento) > 0 ? numberFormat(Number(product.ProDescuento)) : 0
               }
               ProQuantity={ProQuantity}
               handleToggleEditingStatus={() => {

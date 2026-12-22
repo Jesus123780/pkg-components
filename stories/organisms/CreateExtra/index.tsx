@@ -346,12 +346,12 @@ export const CreateExtra: React.FC<ICreateExtra> = ({
                         decimalsLimit={2}
                         label='Precio'
                         disabled={forEdit && !isSelect}
-                        name={extra?.extraPrice ?? 'extraPrice'}
+                        name={String(extra?.extraPrice ?? 'extraPrice')}
                         onValueChange={value => {
                           handleLineChange(
                             i,
                             'extraPrice',
-                            value
+                            value ?? ''
                           )
                         }}
                         onFocus={() => {

@@ -4,6 +4,11 @@ import React from 'react'
 import { Button } from './index'
 
 describe('Button', () => {
+  it('no anula en línea el foco visible', () => {
+    render(<Button type='button'>Guardar</Button>)
+    expect(screen.getByRole('button', { name: 'Guardar' }).style.outline).toBe('')
+  })
+
   it('combina el tono destructivo con la jerarquía sin pasar la propiedad al DOM', () => {
     const onClick = jest.fn()
     render(<Button destructive primary type='button' onClick={onClick}>Anular</Button>)
@@ -25,6 +30,15 @@ describe('Button', () => {
     const back = screen.getByRole('button', { name: 'Volver' })
     expect(back).toHaveClass('button--secondary')
     expect(back).not.toHaveClass('button--destructive')
+  })
+
+  it('neutral reemplaza el estilo secundario sin forzar el color de marca ni pasar la propiedad al DOM', () => {
+    render(<Button neutral iconName='time' size='small' type='button'>Ahora</Button>)
+    const now = screen.getByRole('button', { name: 'Ahora' })
+    expect(now).toHaveClass('button--neutral')
+    expect(now).not.toHaveClass('button--secondary')
+    expect(now).not.toHaveAttribute('neutral')
+    expect(now.style.color).toBe('')
   })
 
   it('aria-disabled se ve deshabilitado pero conserva el clic', () => {

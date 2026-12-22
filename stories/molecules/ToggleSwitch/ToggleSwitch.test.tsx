@@ -19,4 +19,12 @@ describe('ToggleSwitch', () => {
     )
     expect(getByTestId('toggle-switch-label')).toHaveTextContent(label)
   })
+
+  it('exposes a switch role and an explicit accessible name', () => {
+    const { getByRole } = render(
+      <ToggleSwitch ariaLabel='Desactivar Domicilio norte' checked label='Desactivar' onChange={() => { }} />
+    )
+    const control = getByRole('switch', { name: 'Desactivar Domicilio norte' })
+    expect(control).toBeChecked()
+  })
 })

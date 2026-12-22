@@ -171,7 +171,7 @@
 .iconButton:focus-visible,
 .metric:focus-visible,
 .retry:focus-visible,
-.breakdownSummary:focus-visible {
+.compactMoreSummary:focus-visible {
   outline: 2px solid var(--card-accent);
   outline-offset: 1px;
 }
@@ -476,21 +476,70 @@ button.metric:disabled {
   min-width: 0;
 }
 
-/* ---------- Breakdown ---------- */
+/* ---------- Compact density (phones) ---------- */
 
-.breakdown {
+.compactMore {
   border-top: 1px solid var(--card-line);
-  padding-top: var(--spacing-lg, 0.75rem);
 }
 
-.breakdownSummary {
-  width: fit-content;
-  border-radius: var(--border-radius-2xs, 0.25rem);
+/* Full-width touch target (44 px) with the disclosure state on the right. */
+.compactMoreSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: auto;
+  min-height: 44px;
   color: var(--card-ink);
   cursor: pointer;
   font-size: var(--font-size-md, 0.875rem);
   font-weight: var(--font-weight-bold, 700);
+  list-style: none;
+  -webkit-tap-highlight-color: transparent;
 }
+
+.compactMoreSummary::-webkit-details-marker {
+  display: none;
+}
+
+.compactMoreSummary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 160ms ease;
+}
+
+.compactMore[open] > .compactMoreSummary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.compactMoreBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg, 0.75rem);
+  padding-bottom: var(--spacing-md, 0.5rem);
+}
+
+.compactControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm, 0.375rem);
+}
+
+.card[data-density='compact'] .segment {
+  min-height: 36px;
+}
+
+/* ---------- Breakdown ---------- */
+
+.breakdown {
+  border-top: 1px solid var(--card-line);
+}
+
+/* Disclosure from the design system (Options): only the separator is the card's. */
 
 .breakdownList {
   display: flex;
@@ -654,7 +703,34 @@ button.metric:disabled {
 
   .segment,
   .metric,
-  .iconButton {
+  .iconButton,
+  .compactMoreSummary::after {
     transition: none;
   }
+}
+
+:where([data-dashboard-widget]) .card:not([data-expanded]) {
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  gap: var(--spacing-lg, 12px);
+}
+
+@container (width < 340px) {
+  :where([data-dashboard-widget]) .metrics {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  }
+
+  :where([data-dashboard-widget]) .segmented {
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 4px;
+  }
+}
+
+:where([data-dashboard-widget]) .metricLabel,
+:where([data-dashboard-widget]) .metricValue {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }

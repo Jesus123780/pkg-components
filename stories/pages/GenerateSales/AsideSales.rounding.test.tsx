@@ -71,4 +71,12 @@ describe('AsideSales con redondeo pendiente', () => {
     mount(rounding(true))
     expect(screen.queryByRole('alert', { name: 'Redondeo de efectivo pendiente' })).toBeNull()
   })
+
+  it('aceptado: la cifra grande es lo que se cobra y la venta registrada queda como referencia', () => {
+    render(<AsideSales {...({ openAside: true, cashCheckout: { ...checkout, payable: 850, rounding: -31.02 }, cashRounding: rounding(true), onCashReceivedChange: jest.fn(), values: {}, paymentMethods: [] } as unknown as React.ComponentProps<typeof AsideSales>)} />)
+    const due = screen.getByRole('group', { name: 'A cobrar en efectivo' })
+    expect(due.querySelector('strong')).toHaveTextContent('$850')
+    expect(due).toHaveTextContent('Venta registrada por $881.02')
+    expect(screen.queryByRole('group', { name: 'Total a cobrar en POS' })).toBeNull()
+  })
 })

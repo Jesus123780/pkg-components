@@ -29,6 +29,12 @@
   background: var(--color-background-white, #fff);
 }
 
+/* bordered={false}: la tarjeta contenedora pone el borde y el radio. */
+.borderless .tableCanvas {
+  border: 0;
+  border-radius: 0;
+}
+
 .gridRow {
   display: grid;
   grid-template-columns: var(--table-grid-template);

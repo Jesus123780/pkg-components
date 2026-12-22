@@ -28,7 +28,7 @@
 }
 .column {
   /* Neutral lane: ~90% neutral surface. The stage color lives only in the header icon (and the drop target). */
-  --kanban-lane: var(--kanban-column-background, #f6f7f9);
+  --kanban-lane: var(--kanban-column-background, var(--color-background-gray-light, #f6f7f9));
   --kanban-ease: cubic-bezier(.2, .7, .2, 1);
   box-sizing: border-box;
   display: flex;

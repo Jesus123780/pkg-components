@@ -6,6 +6,8 @@
   min-width: 0;
   box-sizing: border-box;
   border-bottom: var(--border-width-xs, 1px) solid var(--color-neutral-gray, #e5e5e5);
+  /* Las celdas heredan el color de la fila: sin él, en tema oscuro quedaban en negro. */
+  color: var(--color-text-black, #282828);
   background: var(--color-background-white, #fff);
   transition: background-color 150ms ease;
 }

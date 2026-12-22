@@ -96,7 +96,8 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
   onAdd,
   addDisabled = false,
   onShowCommitments,
-  highlighted = false
+  highlighted = false,
+  fluid = false
 }) => {
   // Normalizar la imagen antes de consumir el endpoint.
   const urlImage = useMemo(
@@ -104,7 +105,8 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
     [ProImage]
   )
 
-  const hasDiscount = showDiscount && Boolean(ProDescuento)
+  // El servidor puede enviar «0» o «0.00» como texto: no hay precio anterior que tachar.
+  const hasDiscount = showDiscount && Boolean(ProDescuento) && Number(ProDescuento) !== 0
   // What can still be sold: on hand − units committed to open table tabs (server-computed).
   const committed = typeof reservedStock === 'number' && reservedStock > 0 ? reservedStock : 0
   const sellable = typeof availableStock === 'number' ? Math.max(0, availableStock) : stock
@@ -201,16 +203,19 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
     )
   }
 
+  const requestedHeight = Number.isFinite(Number(height)) ? Number(height) : 0
+  const fluidHeight = requestedHeight === 0 ? 270 : requestedHeight
   return (
     <div
       style={{
         position: 'relative',
         width: 'min-content',
         // El contenedor debe cubrir la tarjeta interna: con `height` > 270 desbordaba y solapaba la fila siguiente.
-        height: Math.max(270, Number(height) || 0),
+        // `fluid` admite tarjetas más bajas: el alto lo decide quien la coloca en su rejilla.
+        height: fluid ? fluidHeight : Math.max(270, requestedHeight),
         filter: manageStock && sellable <= 0 ? 'grayscale(1)' : 'none'
       }}
-      className={styles.product}
+      className={fluid ? `${styles.product} ${styles.fluid}` : styles.product}
     >
       <div
         style={{
@@ -552,6 +557,7 @@ const areEqual = (
     'availabilityTone',
     'addDisabled',
     'highlighted',
+    'fluid',
     'onAdd',
     'onShowCommitments'
   ]

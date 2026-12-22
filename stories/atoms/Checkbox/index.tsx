@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useRef } from 'react'
+import React, { useEffect, useRef } from 'react'
 import styled, { css, keyframes } from 'styled-components'
 import { getGlobalStyle } from '../../../helpers'
 import { Icon } from '../Icon'
@@ -160,6 +160,12 @@ export const CheckboxCubeToMemo: React.FC<CheckboxProps> = ({
   ...restProps
 }) => {
   const inputEl = useRef<HTMLInputElement>(null)
+  // Estado mixto (p. ej. «seleccionar todos» con una parte marcada): solo existe como propiedad del DOM;
+  // así el lector de pantalla anuncia «mixto» y la caja muestra un guion en vez de quedar vacía.
+  const mixed = indeterminate && !checked
+  useEffect(() => {
+    if (inputEl.current !== null) inputEl.current.indeterminate = mixed
+  }, [mixed])
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
     return onChange(event, id)
@@ -173,6 +179,11 @@ export const CheckboxCubeToMemo: React.FC<CheckboxProps> = ({
       style={disabled ? disabledStyles : {}}
       {...restProps}
     >
+      {mixed && (
+        <CheckboxSvg $animate={false} $size={size} data-indeterminate='true'>
+          <span style={{ background: getGlobalStyle('--color-icons-white'), borderRadius: 1, height: 2, width: '50%' }} />
+        </CheckboxSvg>
+      )}
       {checked && (
         <CheckboxSvg $animate={checked} $size={size}>
           <Icon
@@ -195,7 +206,7 @@ export const CheckboxCubeToMemo: React.FC<CheckboxProps> = ({
       <CheckboxLabel
         $hasLabel={label !== undefined && label !== null && label !== ''}
         className={className ?? ''}
-        checked={checked}
+        checked={checked || mixed}
         $size={size}
         htmlFor={`checkbox-${id}`}
       >
@@ -212,6 +223,7 @@ export const CheckboxCubeToMemo: React.FC<CheckboxProps> = ({
  */
 export const CheckboxCube = React.memo(CheckboxCubeToMemo, (prevProps, nextProps) => {
   return prevProps.checked === nextProps.checked &&
+    prevProps.indeterminate === nextProps.indeterminate &&
     prevProps.disabled === nextProps.disabled &&
     prevProps.label === nextProps.label &&
     prevProps.onChange === nextProps.onChange &&

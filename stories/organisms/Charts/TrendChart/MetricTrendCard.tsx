@@ -3,6 +3,8 @@
 import React, { useEffect, useId, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon, Text } from '../../../atoms'
+import { Options } from '../../../molecules/Acordion'
+import { CounterAnimation } from '../../../molecules/CounterAnimation'
 import { Skeleton } from '../../../molecules/Skeleton'
 import styles from './MetricTrendCard.module.css'
 import type { TrendDash } from './types'
@@ -55,6 +57,11 @@ export interface MetricTrendCardHero {
   label: string
   /** Already formatted main figure. */
   value: string
+  /**
+   * Optional raw figure to animate the main value with CounterAnimation.
+   * `format(amount)` must produce the same text as `value`, which stays the accessible text.
+   */
+  animated?: { amount: number, format: (value: number) => string }
   delta?: MetricTrendCardDelta
   note?: string
 }
@@ -131,6 +138,11 @@ export interface MetricTrendCardProps {
   }
   /** The chart. */
   children?: ReactNode
+  /**
+   * `compact` (phones): the chart follows the protagonist figure and the indicators
+   * and segmented controls fold into a disclosure, so the chart is visible at a glance.
+   */
+  density?: 'default' | 'compact'
   className?: string
 }
 
@@ -199,10 +211,13 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
   notice,
   breakdown,
   children,
+  density = 'default',
   className
 }) => {
   const titleId = useId()
+  const compact = density === 'compact'
   const [expanded, setExpanded] = useState(false)
+  const [breakdownOpen, setBreakdownOpen] = useState(false)
 
   useEffect(() => {
     if (!expanded) return undefined
@@ -310,45 +325,77 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
       )
     }
 
+    const heroNode = hero != null && (
+      <div className={styles.hero}>
+        <Text as='span' className={styles.heroLabel} size='sm' weight={600}>{hero.label}</Text>
+        <div className={styles.heroFigure}>
+          <span className={styles.heroValue}>
+            {hero.animated != null
+              ? (
+                <CounterAnimation
+                  animated
+                  animation='reel'
+                  ariaValueText={hero.value}
+                  direction='decrease'
+                  duration={900}
+                  formatter={hero.animated.format}
+                  number={hero.animated.amount}
+                  size='1em'
+                  stagger={45}
+                  tone='neutral'
+                />
+                )
+              : hero.value}
+          </span>
+          {hero.delta != null && (
+            <span className={styles.delta} data-direction={hero.delta.direction} data-tone={hero.delta.tone}>
+              <span aria-hidden='true'>{DELTA_GLYPH[hero.delta.direction]}</span>
+              {hero.delta.text}
+            </span>
+          )}
+        </div>
+        {(hero.delta?.caption ?? hero.note) && (
+          <Text as='span' className={styles.heroNote} size='sm'>
+            {[hero.delta?.caption, hero.note].filter(Boolean).join(' · ')}
+          </Text>
+        )}
+      </div>
+    )
+
+    const groupsNode = groups.length > 0 && (
+      <div className={styles.metricGroups}>
+        {groups.map((group) => (
+          // Without a name the group does not reserve the heading column.
+          <div className={styles.metricGroup} data-unnamed={group.name === '' || undefined} key={group.name || 'default'}>
+            {group.name !== '' && (
+              <Text as='span' className={styles.metricGroupName} size='sm' weight={700}>{group.name}</Text>
+            )}
+            <ul className={styles.metrics}>
+              {group.items.map((metric) => <li key={metric.id}>{renderMetric(metric)}</li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+    )
+
+    // Compact: the active indicators stay visible (they are the chart legend); all of them fold.
+    const activeMetrics = compact ? metrics.filter((metric) => metric.active === true) : []
+    const activeNode = activeMetrics.length > 0 && (
+      <div className={styles.metricGroups}>
+        <div className={styles.metricGroup} data-unnamed>
+          <ul aria-label='Indicadores en la gráfica' className={styles.metrics}>
+            {activeMetrics.map((metric) => <li key={metric.id}>{renderMetric(metric)}</li>)}
+          </ul>
+        </div>
+      </div>
+    )
+
     return (
       <>
-        {(hero ?? metrics.length > 0) && (
+        {(hero != null || groups.length > 0) && (
           <div className={styles.summary}>
-            {hero != null && (
-              <div className={styles.hero}>
-                <Text as='span' className={styles.heroLabel} size='sm' weight={600}>{hero.label}</Text>
-                <div className={styles.heroFigure}>
-                  <span className={styles.heroValue}>{hero.value}</span>
-                  {hero.delta != null && (
-                    <span className={styles.delta} data-direction={hero.delta.direction} data-tone={hero.delta.tone}>
-                      <span aria-hidden='true'>{DELTA_GLYPH[hero.delta.direction]}</span>
-                      {hero.delta.text}
-                    </span>
-                  )}
-                </div>
-                {(hero.delta?.caption ?? hero.note) && (
-                  <Text as='span' className={styles.heroNote} size='sm'>
-                    {[hero.delta?.caption, hero.note].filter(Boolean).join(' · ')}
-                  </Text>
-                )}
-              </div>
-            )}
-
-            {groups.length > 0 && (
-              <div className={styles.metricGroups}>
-                {groups.map((group) => (
-                  // Without a name the group does not reserve the heading column.
-                  <div className={styles.metricGroup} data-unnamed={group.name === '' || undefined} key={group.name || 'default'}>
-                    {group.name !== '' && (
-                      <Text as='span' className={styles.metricGroupName} size='sm' weight={700}>{group.name}</Text>
-                    )}
-                    <ul className={styles.metrics}>
-                      {group.items.map((metric) => <li key={metric.id}>{renderMetric(metric)}</li>)}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            )}
+            {heroNode}
+            {compact ? activeNode : groupsNode}
           </div>
         )}
 
@@ -361,11 +408,31 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
 
         <div className={styles.chart}>{children}</div>
 
-        {breakdown && breakdown.rows.length > 0 && (
-          <details className={styles.breakdown}>
-            <summary className={styles.breakdownSummary}>
-              {breakdown.title ?? 'Desglose y cómo se calcula'}
+        {compact && (groups.length > 0 || controls.length > 0) && (
+          <details className={styles.compactMore}>
+            <summary className={styles.compactMoreSummary}>
+              {groups.length > 0 ? `Indicadores (${metrics.length})` : 'Opciones de la gráfica'}
             </summary>
+            <div className={styles.compactMoreBody}>
+              {controls.length > 0 && (
+                <div className={styles.compactControls}>
+                  {controls.map((control) => <Segmented key={control.label} {...control} />)}
+                </div>
+              )}
+              {groupsNode}
+            </div>
+          </details>
+        )}
+
+        {breakdown && breakdown.rows.length > 0 && (
+          <Options
+            active={breakdownOpen}
+            className={styles.breakdown}
+            density={density}
+            handleClick={() => setBreakdownOpen((open) => !open)}
+            label={breakdown.title ?? 'Desglose y cómo se calcula'}
+            variant='ghost'
+          >
             <dl className={styles.breakdownList}>
               {breakdown.rows.map((row) => (
                 <div className={styles.breakdownRow} data-tone={row.tone ?? 'default'} key={row.id}>
@@ -380,7 +447,7 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
             {breakdown.footnote && (
               <Text as='p' className={styles.breakdownFootnote} size='sm'>{breakdown.footnote}</Text>
             )}
-          </details>
+          </Options>
         )}
       </>
     )
@@ -393,6 +460,7 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
         aria-labelledby={titleId}
         aria-modal={expanded || undefined}
         className={[styles.card, className].filter(Boolean).join(' ')}
+        data-density={density}
         data-expanded={expanded || undefined}
         role={expanded ? 'dialog' : undefined}
       >
@@ -454,7 +522,7 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
                 )}
               </div>
             )}
-            {controls.map((control) => <Segmented key={control.label} {...control} />)}
+            {!compact && controls.map((control) => <Segmented key={control.label} {...control} />)}
             {actions}
             {expandable && (
               <button

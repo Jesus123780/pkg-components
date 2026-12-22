@@ -19,6 +19,8 @@ interface ToggleSwitchProps {
   iconLeft?: string
   iconRight?: string
   size?: SizeProp
+  /** Accessible name when the visible label alone does not identify the control (e.g. "Desactivar Domicilio norte"). */
+  ariaLabel?: string
   onChange: (checked: boolean) => void
 }
 
@@ -136,6 +138,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
   iconLeft,
   iconRight,
   size = 'medium',
+  ariaLabel,
   onChange
 }) => {
   const generatedId = React.useId()
@@ -199,7 +202,9 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
       >
         <input
           data-testid='toggle-switch-input'
+          aria-label={ariaLabel}
           id={resolvedId}
+          role='switch'
           name={name}
           type='checkbox'
           disabled={disabled}

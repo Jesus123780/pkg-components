@@ -59,4 +59,11 @@ describe('SegmentedControl', () => {
     expect(screen.getByRole('radio', { name: /Todas.*1200/ })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Vacías' })).toBeInTheDocument()
   })
+
+  it('size="sm" marca el grupo como denso; por defecto no', () => {
+    const { rerender } = render(<SegmentedControl ariaLabel='Grupo' onChange={() => {}} options={OPTIONS} value='a' />)
+    expect(screen.getByRole('radiogroup')).not.toHaveAttribute('data-size')
+    rerender(<SegmentedControl ariaLabel='Grupo' onChange={() => {}} options={OPTIONS} size='sm' value='a' />)
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('data-size', 'sm')
+  })
 })

@@ -90,13 +90,9 @@ const PRESETS: PresetDef[] = [
   { key: 'custom', label: 'Personalizado' }
 ]
 
-const PRESET_LABELS = PRESETS.reduce<Record<ReportDatePresetKey, string>>(
-  (labels, preset) => {
-    labels[preset.key] = preset.label
-    return labels
-  },
-  {}
-)
+const PRESET_LABELS = Object.fromEntries(
+  PRESETS.map(preset => [preset.key, preset.label])
+) as Record<ReportDatePresetKey, string>
 
 /**
  * Human label of a preset ("Este mes", "Últimos 3 meses"…), the same one the picker shows.

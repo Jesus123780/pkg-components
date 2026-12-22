@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, type RenderResult } from '@testing-library/react'
 import React from 'react'
-import { Tooltip } from './index'
+import { Tooltip, viewportShift } from './index'
 
 describe('Tooltip', () => {
   it('should render the tooltip with given text', () => {
@@ -76,5 +76,36 @@ describe('Tooltip', () => {
     expect(trigger.tagName).toBe('SPAN')
     expect(trigger).toHaveAttribute('tabindex', '0')
     expect(trigger.getAttribute('aria-describedby')).toBe(screen.getByRole('tooltip', { hidden: true }).id)
+  })
+
+  describe('dentro de la ventana', () => {
+    it('no mueve un tooltip que cabe', () => {
+      expect(viewportShift(100, 320, 1280)).toBe(0)
+    })
+
+    it('corre hacia la izquierda el que se sale por la derecha y hacia la derecha el que se sale por la izquierda', () => {
+      expect(viewportShift(1150, 1370, 1280)).toBe(-98)
+      expect(viewportShift(-40, 180, 1280)).toBe(48)
+    })
+
+    it('si es más ancho que la ventana se pega al borde izquierdo', () => {
+      expect(viewportShift(-20, 400, 360)).toBe(28)
+    })
+
+    it('aplica el desplazamiento al tooltip del portal y conserva el vínculo con el disparador', () => {
+      Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: 1280 })
+      const rect = jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        return (this.getAttribute('role') === 'tooltip'
+          ? { left: 1150, right: 1370, top: 10, bottom: 60, width: 220, height: 50, x: 1150, y: 10, toJSON: () => ({}) }
+          : { left: 1250, right: 1270, top: 70, bottom: 90, width: 20, height: 20, x: 1250, y: 70, toJSON: () => ({}) }) as DOMRect
+      })
+      try {
+        render(<Tooltip portal text='Texto largo junto al borde'><button>Info</button></Tooltip>)
+        fireEvent.mouseEnter(screen.getByRole('button', { name: 'Info' }))
+        expect(screen.getByRole('tooltip').style.getPropertyValue('--tooltip-shift')).toBe('-98px')
+      } finally {
+        rect.mockRestore()
+      }
+    })
   })
 })

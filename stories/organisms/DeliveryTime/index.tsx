@@ -1,108 +1,93 @@
-import React from 'react'
-import {
-  Button,
-  Column,
-  Row,
-  Text
-} from '../../atoms'
-import { AwesomeModal } from '../../organisms/AwesomeModal'
-import { TimeInput } from './Input'
+'use client'
+
+import React, { type FormEvent } from 'react'
+import { Button, Icon, Text } from '../../atoms'
+import { AwesomeModal } from '../AwesomeModal'
 import { getGlobalStyle } from '../../../utils'
-import { MODAL_SIZES } from '../AwesomeModal/constanst'
+import { isValidDeliveryTime, TimeInput } from './Input'
 import styles from './DeliveryTime.module.css'
 
 interface DeliveryTimeProps {
   isOpen?: boolean
   handleDeliveryTimeChange?: (value: string) => void
-  deliveryTime?: string
+  deliveryTime?: string | number | null
   loading?: boolean
   setDeliveryTimeOpen?: () => void
-  createDeliveryTime?: (number: string) => void
-
+  createDeliveryTime?: (minutes: number) => void
 }
+
 export const DeliveryTime: React.FC<DeliveryTimeProps> = ({
   isOpen = false,
-  handleDeliveryTimeChange = (value) => {
-    return value
-  },
+  handleDeliveryTimeChange = () => {},
   deliveryTime = '',
   loading = false,
-  setDeliveryTimeOpen = () => {
-  },
-  createDeliveryTime = (number) => {
-    return number
-  }
+  setDeliveryTimeOpen = () => {},
+  createDeliveryTime = () => {}
 }) => {
+  const canSave = !loading && isValidDeliveryTime(deliveryTime)
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault()
+    if (!canSave) return
+
+    setDeliveryTimeOpen()
+    createDeliveryTime(Number(deliveryTime))
+  }
+
   return (
-    <div>
-      <AwesomeModal
-        btnCancel={false}
-        btnConfirm={false}
-        customHeight='auto'
-        footer={false}
-        header={true}
-        height='auto'
-        onCancel={() => {
-          return setDeliveryTimeOpen()
-        }}
-        onHide={() => {
-          return setDeliveryTimeOpen()
-        }}
-        padding={30}
-        show={isOpen}
-        size={MODAL_SIZES.small}
-        title='Tiempo de entrega'
-        zIndex={getGlobalStyle('--z-index-99999')}
-      >
-        <div className={styles.content}>
-          <Column>
-            <Text className={styles.paragraph}>
-              Le dice al cliente cuanto tiempo tardara en llegar su pedido, y
-              así el cliente podrá decidir si desea o no realizar la compra.
-            </Text>
-            <Text className={styles.label}>
-              Tiempo de entrega
-            </Text>
-            <Row className={styles.container_input}>
-              <TimeInput
-                onChange={handleDeliveryTimeChange}
-                value={deliveryTime}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      setDeliveryTimeOpen(false)
-                      createDeliveryTime(
-                        Number(event.currentTarget.value)
-                      )
-                    }
-                  }}
-              />
-            </Row>
-          </Column>
-          <Column className={styles.actions}>
-            <Button
-              disabled={loading || (!deliveryTime || deliveryTime === '0')}
-              loading={loading}
-              onClick={() => {
-                if (!deliveryTime || deliveryTime === '0') {
-                  return null
-                }
-                setDeliveryTimeOpen()
-                return createDeliveryTime(deliveryTime)
-              }}
-              primary
-            >
-              Guardar
-            </Button>
-            <Button
-              onClick={() => {
-                return setDeliveryTimeOpen()
-              }}
-            >
-              Cancelar
-            </Button>
-          </Column>
+    <AwesomeModal
+      borderRadius='16px'
+      btnCancel={false}
+      btnConfirm={false}
+      customHeight='auto'
+      footer={false}
+      header
+      height='auto'
+      onCancel={setDeliveryTimeOpen}
+      onHide={setDeliveryTimeOpen}
+      padding={0}
+      show={isOpen}
+      size={styles.dialog}
+      title='Tiempo de entrega'
+      titleIcon={(
+        <span className={styles.titleIcon}>
+          <Icon color='currentColor' icon='time' size={22} style={{ cursor: 'inherit' }} />
+        </span>
+      )}
+      zIndex={getGlobalStyle('--z-index-99999')}
+    >
+      <form className={styles.content} onSubmit={handleSubmit}>
+        <Text as='p' className={styles.description} size='md'>
+          Indica el tiempo estimado que verá el cliente antes de realizar su pedido.
+        </Text>
+        <TimeInput
+          onChange={value => handleDeliveryTimeChange(value === null ? '' : String(value))}
+          value={deliveryTime}
+        />
+        <div className={styles.actions}>
+          <Button
+            className={styles.cancel}
+            onClick={setDeliveryTimeOpen}
+            size='medium'
+            styles={{ color: undefined, outline: undefined, cursor: undefined }}
+            type='button'
+          >
+            Cancelar
+          </Button>
+          <Button
+            className={`${styles.save} ${loading ? styles.loading : ''}`}
+            disabled={!canSave}
+            iconSize={18}
+            loading={loading}
+            primary
+            size='medium'
+            styles={{ color: undefined, outline: undefined, cursor: undefined }}
+            type='submit'
+          >
+            Guardar
+          </Button>
         </div>
-      </AwesomeModal>
-    </div>
+      </form>
+    </AwesomeModal>
   )
 }

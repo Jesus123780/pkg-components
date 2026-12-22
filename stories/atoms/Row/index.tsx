@@ -43,13 +43,15 @@ export const Row: React.FC<RowProps> = ({
 
   const gapValue = gap ? GAP_SIZES[gap] : undefined
 
+  /** Un elemento polimórfico recibe exactamente estas props; `ElementType` sin parámetro las resuelve a `never`. */
+  const Element = Component as React.ElementType<React.HTMLAttributes<HTMLElement>>
   return (
-    <Component
+    <Element
       className={rowClasses}
       style={{ ...style, gap: gapValue }}
       onClick={onClick}
     >
       {children}
-    </Component>
+    </Element>
   )
 }

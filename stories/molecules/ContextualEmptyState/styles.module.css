@@ -42,6 +42,20 @@
   color: var(--ces-accent);
 }
 
+/* Illustrations keep their aspect ratio inside a bounded box instead of overflowing the badge. */
+.badge[data-size='illustration'] {
+  flex: 0 0 auto;
+  width: min(96px, 28%);
+  height: auto;
+  background: transparent;
+}
+
+.badge[data-size='illustration'] > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .body {
   display: flex;
   width: auto;
@@ -174,5 +188,94 @@
 @media (prefers-reduced-motion: reduce) {
   .action {
     transition: none;
+  }
+}
+
+/*
+ * Plain: the host (widget, card) already draws the frame. Fills it and centers the content
+ * without a frame of its own, so there are no nested cards. Container queries read the
+ * nearest query container (a dashboard widget declares one of size type).
+ */
+.root[data-appearance='plain'] {
+  box-sizing: border-box;
+  min-height: 100%;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+
+.root[data-appearance='plain'] .badge {
+  flex-basis: 48px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.root[data-appearance='plain'] .body {
+  /* Do not absorb the free height: the column is centered as a whole. */
+  flex: 0 1 auto;
+  gap: 8px;
+}
+
+/* The host app resets p to text-align: start. */
+.root[data-appearance='plain'][data-layout='stacked'] .title,
+.root[data-appearance='plain'][data-layout='stacked'] .description {
+  text-align: center;
+}
+
+.root[data-appearance='plain'] .title {
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.root[data-appearance='plain'] .description {
+  max-width: 34ch;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+/* Small host: keep the icon and the main message, drop the secondary text. */
+@container (width < 200px) or (height < 150px) {
+  .root[data-appearance='plain'] {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .root[data-appearance='plain'] .badge {
+    flex-basis: 36px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .root[data-appearance='plain'] .description,
+  .root[data-appearance='plain'] .footnote {
+    display: none;
+  }
+}
+
+/* Very short host: icon beside the title, on one row. */
+@container (height < 88px) {
+  .root[data-appearance='plain'][data-layout='stacked'] {
+    flex-direction: row;
+  }
+
+  .root[data-appearance='plain'][data-layout='stacked'] .title {
+    text-align: start;
+  }
+
+  .root[data-appearance='plain'] .badge {
+    flex-basis: 28px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .root[data-appearance='plain'] .badge svg {
+    width: 16px;
+    height: 16px;
   }
 }

@@ -18,6 +18,10 @@ interface HeaderInfoProps {
     clientNumber: string
   }
   totalProductPrice: string | number
+  /** Rótulo del importe ("Total" por defecto; "A cobrar" cuando ya incluye domicilio, propina y redondeo). */
+  totalLabel?: string
+  /** Desglose en texto para la ayuda y el lector de pantalla. */
+  totalDetail?: string
   payId: string
   discountPercent?: number
   discountAmount?: number
@@ -38,6 +42,8 @@ export const HeaderInfo: React.FC<HeaderInfoProps> = ({
     clientNumber: ''
   },
   totalProductPrice = 0,
+  totalLabel = 'Total',
+  totalDetail = '',
   payId = '',
   discountPercent = 0,
   discountAmount = 0,
@@ -126,9 +132,10 @@ export const HeaderInfo: React.FC<HeaderInfoProps> = ({
           type='button'
           className={styles['header-info__client-info_payment']}
           onClick={handleOpenAside}
-          aria-label={`Total ${String(totalProductPrice)}. Método de pago: ${paymentLoading ? 'cargando' : missingPayment ? 'sin seleccionar' : payId}`}
+          title={totalDetail !== '' ? totalDetail : undefined}
+          aria-label={`${totalLabel} ${String(totalProductPrice)}${totalDetail !== '' ? ` (${totalDetail})` : ''}. Método de pago: ${paymentLoading ? 'cargando' : missingPayment ? 'sin seleccionar' : payId}`}
         >
-          <span className={styles['header-info__total-label']}>Total</span>
+          <span className={styles['header-info__total-label']}>{totalLabel}</span>
           <span className={styles['header-info__total']}>{totalProductPrice}</span>
           <span
             className={`${styles['header-info__pay-chip']} ${missingPayment ? styles['header-info__pay-chip--missing'] : ''}`}

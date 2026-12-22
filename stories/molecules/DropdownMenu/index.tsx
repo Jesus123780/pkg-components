@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../../atoms'
 import { getGlobalStyle } from '../../../helpers'
+import { markEscapeConsumed } from '../../../utils/overlayStack'
 import styles from './styles.module.css'
 
 export interface Option {
@@ -12,6 +13,8 @@ export interface Option {
   shortcut?: string
   separatorBefore?: boolean
   destructive?: boolean
+  /** Opción de una selección única: se anuncia como `menuitemradio` y muestra una marca. */
+  checked?: boolean
 }
 
 interface DropdownMenuProps {
@@ -23,7 +26,12 @@ interface DropdownMenuProps {
   ariaLabel?: string
   /** Optional heading shown above the options (not focusable). */
   heading?: string
+  /** Capa del menú; por defecto la del estilo (9999). Úsalo cuando se abre sobre un modal de capa mayor. */
+  zIndex?: number | string
 }
+
+/** Opciones habilitadas (el `:not` se repite: en una lista de selectores solo afecta al suyo). */
+const ENABLED_ITEMS = '[role="menuitem"]:not([aria-disabled="true"]), [role="menuitemradio"]:not([aria-disabled="true"])'
 
 export const DropdownMenu: React.FC<DropdownMenuProps> = ({
   options = [],
@@ -31,7 +39,8 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
   position,
   onClose,
   ariaLabel = 'Context menu',
-  heading
+  heading,
+  zIndex
 }) => {
   const menuRef = useRef<HTMLDivElement>(null)
   const [coords, setCoords] = useState({ top: 0, left: 0 })
@@ -73,7 +82,10 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
     }
 
     const handleEscape = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose?.()
+      if (e.key !== 'Escape') return
+      // El menú consume este Escape: un modal debajo no se cierra con la misma pulsación.
+      markEscapeConsumed()
+      onClose?.()
     }
 
     if (show) {
@@ -90,12 +102,13 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
   // Keyboard: focus the first enabled option on open; arrows/Home/End move; Enter/Space run.
   useEffect(() => {
     if (!show) return
-    const first = menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')
-    first?.focus()
+    const checked = menuRef.current?.querySelector<HTMLElement>('[aria-checked="true"]:not([aria-disabled="true"])')
+    const first = menuRef.current?.querySelector<HTMLElement>(ENABLED_ITEMS)
+    ;(checked ?? first)?.focus()
   }, [show])
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
-    const items = Array.from(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])') ?? [])
+    const items = Array.from(menuRef.current?.querySelectorAll<HTMLElement>(ENABLED_ITEMS) ?? [])
     if (items.length === 0) return
     const index = items.indexOf(document.activeElement as HTMLElement)
     const go = (next: number): void => { event.preventDefault(); items[(next + items.length) % items.length]?.focus() }
@@ -114,7 +127,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
     <div
       ref={menuRef}
       className={`${styles.container} ${styles.animate}`}
-      style={{ top: coords.top, left: coords.left }}
+      style={{ top: coords.top, left: coords.left, ...(zIndex !== undefined ? { zIndex } : {}) }}
       role="menu"
       aria-label={ariaLabel}
       onKeyDown={handleKeyDown}
@@ -124,7 +137,8 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
         <React.Fragment key={`option_${i}`}>
           {option.separatorBefore === true && <div className={styles.separator} />}
           <div
-            role="menuitem"
+            role={option.checked === undefined ? 'menuitem' : 'menuitemradio'}
+            aria-checked={option.checked}
             tabIndex={-1}
             aria-disabled={option.disabled === true}
             data-destructive={option.destructive === true ? true : undefined}
@@ -153,6 +167,11 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
               />
             )}
             <span className={styles.optionText}>{option.optionName}</span>
+            {option.checked === true && (
+              <span aria-hidden='true' className={styles.check}>
+                <Icon color='currentColor' icon='IconMiniCheck' size={16} />
+              </span>
+            )}
             {option.shortcut && (
               <span className={styles.shortcut}>{option.shortcut}</span>
             )}

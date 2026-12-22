@@ -1,10 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import React from 'react'
 import { Devices } from './index'
 import { browserLabel, deviceKind, deviceTitle, known, prioritizeCurrentDevice, systemLabel } from './helpers'
 
 jest.mock('../../../hooks/useDateFormatter', () => ({
-  useDateFormatter: () => ({ formatDateTime: (value: string) => `fecha:${value}` })
+  useDateFormatter: () => ({ formatDateTime: (value: string) => `fecha:${value}`, formatRelative: (value: string) => `hace:${value}` })
 }))
 
 const base = {
@@ -56,8 +56,57 @@ describe('<Devices />', () => {
     expect(items[1]).not.toHaveAttribute('aria-current')
     expect(screen.queryByText(/Unknown/)).toBeNull()
   })
+  it('a primera vista: nombre, último acceso y cuenta; el resto se despliega sin perderse', () => {
+    render(<Devices data={[{ ...base, userEmail: 'ana@x.co' }]} deviceId='otro' loading={false} />)
+    const toggle = screen.getByRole('button', { name: /Chrome en macOS/ })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveTextContent('Último acceso: Hace:2026-12-08T20:00:00.000Z')
+    expect(toggle).toHaveTextContent('ana@x.co')
+    expect(toggle).not.toHaveTextContent('10.0.0.5')
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('Registrado')).toBeInTheDocument()
+    expect(screen.getByText('fecha:2026-12-08T18:59:00.000Z')).toBeInTheDocument()
+  })
+  it('no repite navegador ni sistema cuando el nombre ya los dice; sí cuando aportan la versión', () => {
+    render(<Devices data={[{ ...base, version: null, shortName: '14', os: 'Android', deviceName: 'Chrome en Android' }]} deviceId='otro' loading={false} />)
+    expect(screen.queryByText('Navegador')).toBeNull()
+    expect(screen.getByText('Sistema')).toBeInTheDocument()
+    expect(screen.getByText('Android 14')).toBeInTheDocument()
+    expect(screen.getByText('Computador')).toBeInTheDocument()
+  })
   it('estado vacío', () => {
     render(<Devices data={[]} deviceId={null} loading={false} />)
-    expect(screen.getByText('Aún no hay dispositivos registrados.')).toBeInTheDocument()
+    const empty = screen.getByRole('status')
+    expect(empty).toHaveAttribute('data-reason', 'no-data')
+    expect(empty).toHaveTextContent('Sin dispositivos registrados')
+    expect(empty).toHaveTextContent('Aquí aparecerán los dispositivos vinculados a tu comercio.')
+  })
+  it('error de consulta: no se presenta como lista vacía', () => {
+    render(<Devices data={[]} deviceId={null} error loading={false} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('No pudimos cargar los dispositivos')
+    expect(screen.queryByText('Sin dispositivos registrados')).not.toBeInTheDocument()
+  })
+  it('carga: no muestra estado vacío ni error', () => {
+    const { container } = render(<Devices data={[]} deviceId={null} error loading />)
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('lists the same browser once per account, with who signed in; only the viewer\'s entry is current', () => {
+    const base = { deviceId: 'fp-1', deviceName: 'Chrome en Android', type: 'Mobile', os: 'Android', dState: 0, createdAt: '2026-12-20T10:00:00Z' }
+    render(<Devices data={[
+      { ...base, dId: 'a', userId: 'u1', userName: 'Dueño', ip: '::ffff:192.168.10.12', mine: false },
+      { ...base, dId: 'b', userId: 'u2', userName: null, userEmail: 'ana@x.co', mine: true }
+    ]} deviceId='fp-1' loading={false} />)
+
+    const cards = screen.getAllByRole('listitem')
+    expect(cards).toHaveLength(2)
+    const current = cards.find(card => card.getAttribute('aria-current') === 'true')
+    expect(current).toHaveTextContent('ana@x.co')
+    expect(screen.getAllByText('Este dispositivo')).toHaveLength(1)
+    expect(screen.getAllByText('Dueño').length).toBeGreaterThan(0)
+    expect(screen.getByText('192.168.10.12')).toBeInTheDocument()
   })
 })

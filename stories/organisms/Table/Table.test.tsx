@@ -68,6 +68,16 @@ describe('tableLayout', () => {
   })
 })
 
+describe('Table bordered', () => {
+  it('keeps its own border by default and drops it with bordered={false}', () => {
+    const { container, rerender } = render(<Table titles={titles} data={data} renderBody={renderRows} />)
+    const outer = container.firstElementChild as HTMLElement
+    expect(outer.className).not.toMatch(/borderless/)
+    rerender(<Table bordered={false} titles={titles} data={data} renderBody={renderRows} />)
+    expect((container.firstElementChild as HTMLElement).className).toMatch(/borderless/)
+  })
+})
+
 describe('Table column reorder', () => {
   beforeEach(() => renderRows.mockClear())
 

@@ -20,7 +20,7 @@ export interface CardProductSimpleProps {
   sum?: boolean
   tag?: { tag: string }
   ValueDelivery?: number
-  accept: string[]
+  accept?: string[]
   dispatch?: () => void
   handleDecrement?: (event: React.MouseEvent<HTMLButtonElement>) => void
   handleDelete?: () => void

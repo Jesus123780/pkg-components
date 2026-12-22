@@ -3,7 +3,7 @@ import '@testing-library/jest-dom'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import React from 'react'
 
-import { clampEntryUnits, entryActionLabel, maxEntryUnits, STOCK_ENTRY_MAX, StockEntryPanel } from './index'
+import { clampEntryUnits, entryActionLabel, maxEntryUnits, parseEntryCost, STOCK_ENTRY_MAX, type StockEntryOrigin, StockEntryPanel } from './index'
 
 const input = (): HTMLInputElement => screen.getByRole<HTMLInputElement>('textbox', { name: 'Unidades a agregar' })
 const confirmButton = (): HTMLElement => screen.getByRole('button', { name: /Agregar|Indica|Registrando/ })
@@ -117,5 +117,76 @@ describe('formato de unidades', () => {
     expect(summary()).toContain('Ingresan+1500')
     expect(summary()).toContain('Resultante8490')
     expect(confirmButton()).toHaveTextContent('Agregar 1500 unidades')
+  })
+})
+
+describe('origen de las unidades', () => {
+  const origins: StockEntryOrigin[] = [
+    { id: 'BUY', title: 'Las compré', kind: 'link', actionLabel: 'Registrar la compra' },
+    { id: 'COUNT', title: 'Las encontré al contar', note: 'required', effect: 'Entran al costo promedio.' },
+    { id: 'OPENING', title: 'Ya las tenía', cost: 'required' },
+    { id: 'MADE', title: 'Las preparé', cost: 'optional' }
+  ]
+  const pick = (name: string): void => { fireEvent.click(screen.getByRole('radio', { name })) }
+
+  it('sin respuesta no pide la cantidad', () => {
+    render(<StockEntryPanel currentStock={11} onConfirm={jest.fn()} origins={origins} />)
+    expect(screen.getByRole('radiogroup', { name: '¿De dónde salen estas unidades?' })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Unidades a agregar' })).toBeNull()
+  })
+
+  it('un origen que se registra en otra pantalla muestra su botón y no la cantidad', () => {
+    const onOriginAction = jest.fn()
+    render(<StockEntryPanel currentStock={11} defaultOrigin='BUY' onConfirm={jest.fn()} onOriginAction={onOriginAction} origins={origins} />)
+    expect(screen.queryByRole('textbox', { name: 'Unidades a agregar' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar la compra' }))
+    expect(onOriginAction).toHaveBeenCalledWith('BUY')
+  })
+
+  it('el motivo obligatorio bloquea hasta escribirlo y viaja recortado', async () => {
+    const onConfirm = jest.fn().mockResolvedValue(true)
+    render(<StockEntryPanel currentStock={11} onConfirm={onConfirm} origins={origins} />)
+    pick('Las encontré al contar')
+    expect(screen.getByText('Entran al costo promedio.')).toBeInTheDocument()
+    fireEvent.change(input(), { target: { value: '3' } })
+    expect(screen.getByRole('button', { name: 'Escribe el motivo' })).toBeDisabled()
+    fireEvent.change(screen.getByRole('textbox', { name: /Motivo/ }), { target: { value: ' Conteo de cierre ' } })
+    await act(async () => { fireEvent.click(confirmButton()) })
+    expect(onConfirm).toHaveBeenCalledWith(3, { origin: 'COUNT', unitCost: null, note: 'Conteo de cierre' })
+    expect(screen.getByRole('textbox', { name: /Motivo/ })).toHaveValue('')
+  })
+
+  it('el costo es obligatorio en unas y opcional en otras', async () => {
+    const onConfirm = jest.fn().mockResolvedValue(true)
+    render(<StockEntryPanel currentStock={0} onConfirm={onConfirm} origins={origins} />)
+    pick('Ya las tenía')
+    fireEvent.change(input(), { target: { value: '2' } })
+    expect(screen.getByRole('button', { name: 'Indica el costo por unidad' })).toBeDisabled()
+    fireEvent.change(screen.getByRole('textbox', { name: /Costo por unidad/ }), { target: { value: '2500' } })
+    await act(async () => { fireEvent.click(confirmButton()) })
+    expect(onConfirm).toHaveBeenLastCalledWith(2, { origin: 'OPENING', unitCost: '2500', note: null })
+    pick('Las preparé')
+    fireEvent.change(input(), { target: { value: '4' } })
+    await act(async () => { fireEvent.click(confirmButton()) })
+    expect(onConfirm).toHaveBeenLastCalledWith(4, { origin: 'MADE', unitCost: null, note: null })
+  })
+
+  it('las alternativas de un origen lo cambian con un clic', () => {
+    const guided: StockEntryOrigin[] = [
+      { id: 'COUNT', title: 'Las encontré', alternativesLabel: '¿Es alguna de estas?', alternatives: [{ id: 'OPENING', label: 'Ya las tenía al empezar' }] },
+      { id: 'OPENING', title: 'Inicial', cost: 'required' }
+    ]
+    render(<StockEntryPanel currentStock={0} defaultOrigin='COUNT' onConfirm={jest.fn()} origins={guided} />)
+    expect(screen.queryByRole('textbox', { name: /Costo por unidad/ })).toBeNull()
+    expect(screen.getByRole('group', { name: '¿Es alguna de estas?' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Ya las tenía al empezar' }))
+    expect(screen.getByRole('textbox', { name: /Costo por unidad/ })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: '¿Es alguna de estas?' })).toBeNull()
+    // El botón pulsado ya no existe: el foco queda en la tarjeta del origen elegido.
+    expect(screen.getByRole('radio', { name: 'Inicial' })).toHaveFocus()
+  })
+
+  it('parseEntryCost solo acepta montos mayores que cero', () => {
+    expect(['', '0', 'x', '-1', '10.5'].map(parseEntryCost)).toEqual([null, null, null, null, '10.5'])
   })
 })

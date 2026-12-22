@@ -155,6 +155,13 @@ describe('CommitmentsLocator: existencias y anomalías', () => {
     expect(screen.getByText('Inconsistente').closest('[data-tone]')?.getAttribute('data-tone')).toBe('review')
     expect(screen.getByRole('note').textContent).toMatch(/revisión administrativa/)
   })
+  it('las apartadas por daño se muestran aparte y solo cuando las hay', () => {
+    const value = (label: string): string | null | undefined => screen.getByText(label).closest('dt')?.nextElementSibling?.textContent
+    const { rerender } = render(<CommitmentsLocator show onHide={jest.fn()} now={NOW} locator={{ ...locator, managed: true, onHand: 10, reserved: 2, held: 3, available: 5 }} />)
+    expect([value('Existencias'), value('Reservadas'), value('Apartadas'), value('Disponibles')]).toEqual(['10', '2', '3', '5'])
+    rerender(<CommitmentsLocator show onHide={jest.fn()} now={NOW} locator={{ ...locator, managed: true, onHand: 10, reserved: 2, held: 0, available: 8 }} />)
+    expect(screen.queryByText('Apartadas')).toBeNull()
+  })
   it('anomalías con alcance completo: vista previa y luego liberar; sin alcance completo no se ofrece', async () => {
     const anomalous: CommitmentLocatorData = {
       ...locator,

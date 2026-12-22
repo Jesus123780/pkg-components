@@ -693,7 +693,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                   title={String(storeName)}
                   onClick={() => { if (isMobile) closeMobile() }}
                 >
-                  <Text as='h2' lineHeight='sm' className={styles['sidebar-header-text']} size='3xl' align='center' weight={300}>
+                  <Text as='h2' className={styles['sidebar-header-text']} size='3xl' align='center' weight={300}>
                     {storeName}
                   </Text>
                 </Link>

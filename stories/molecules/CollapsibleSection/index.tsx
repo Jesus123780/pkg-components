@@ -8,8 +8,10 @@ export interface CollapsibleSectionProps {
   title: string
   /** Línea secundaria bajo el título. */
   subtitle?: React.ReactNode
-  /** Nombre de un icono de `Icon` mostrado en el recuadro del encabezado. */
-  icon?: string
+  /** Nombre de un icono de `Icon`, o un nodo propio (p. ej. un SVG), mostrado en el recuadro del encabezado. */
+  icon?: React.ReactNode
+  /** `plain`: sin borde ni fondo, para filas de una lista dentro de una tarjeta. Por defecto `card`. */
+  appearance?: 'card' | 'plain'
   /** Resumen a la derecha, visible solo con la sección plegada (p. ej. «3/8», nombre del cliente). */
   summary?: React.ReactNode
   /** Controles junto al encabezado, fuera del botón (p. ej. un interruptor): no pliegan la sección. */
@@ -36,6 +38,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   title,
   subtitle,
   icon,
+  appearance = 'card',
   summary,
   actions,
   defaultOpen = false,
@@ -64,6 +67,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
       aria-labelledby={titleId}
       data-open={isOpen}
       data-density={density}
+      data-appearance={appearance}
     >
       <div className={styles.header}>
         <Heading className={styles.heading}>
@@ -75,7 +79,9 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
             onClick={toggle}
           >
             {icon != null && icon !== '' && (
-              <span className={styles.icon} aria-hidden='true'><Icon icon={icon} size={16} /></span>
+              <span className={styles.icon} aria-hidden='true'>
+                {typeof icon === 'string' ? <Icon icon={icon} size={16} /> : icon}
+              </span>
             )}
             <span className={styles.copy}>
               <span id={titleId} className={styles.title}>{title}</span>

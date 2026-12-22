@@ -71,3 +71,13 @@ export const Contenedor: Story = {
   render: (args) => <div style={{ maxWidth: 520 }}><ContextualEmptyState {...args} /></div>,
   args: FiltroSinResultados.args
 }
+
+/** Inside a host that already draws the frame (a dashboard widget): no frame of its own, centered. */
+export const SinMarcoEnWidget: Story = {
+  render: (args) => (
+    <div style={{ containerType: 'size', width: 260, height: 320, border: '1px solid #e3e3e3', borderRadius: 12 }}>
+      <ContextualEmptyState {...args} />
+    </div>
+  ),
+  args: { ...SinRegistros.args, actions: [], layout: 'stacked', appearance: 'plain' }
+}

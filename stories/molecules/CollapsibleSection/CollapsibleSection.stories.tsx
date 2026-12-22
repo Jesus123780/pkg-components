@@ -44,3 +44,18 @@ export const WithActions: Story = {
     actions: <input type='checkbox' aria-label='Controlar inventario' defaultChecked />
   }
 }
+
+/** Fila de una lista dentro de una tarjeta: sin borde ni fondo propios, con un icono a medida. */
+export const Plain: Story = {
+  args: {
+    appearance: 'plain',
+    title: 'Chrome en macOS',
+    subtitle: 'Hace 1 hora · ana@comercio.co',
+    icon: (
+      <svg aria-hidden='true' fill='none' height='18' stroke='currentColor' strokeWidth='1.5' viewBox='0 0 24 24' width='18'>
+        <rect height='12' rx='2' width='18' x='3' y='4' />
+        <path d='M2 20h20' />
+      </svg>
+    )
+  }
+}

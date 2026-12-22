@@ -8,7 +8,7 @@ import { Skeleton } from '../Skeleton'
 import styles from './styles.module.css'
 
 /** Tono semántico. Úsalo solo cuando el valor lo amerite: un vencido en cero va en `neutral`. */
-export type FinancialMetricTone = 'neutral' | 'positive' | 'warning' | 'danger'
+export type FinancialMetricTone = 'neutral' | 'positive' | 'warning' | 'danger' | 'info'
 
 export interface FinancialMetricAction {
   /** Texto visible del acceso («Ver 3 vencidas»). */
@@ -45,6 +45,11 @@ export interface FinancialMetricCardProps {
   tone?: FinancialMetricTone
   /** `primary`: indicador protagonista. `compact`: indicador derivado o de apoyo. */
   emphasis?: 'primary' | 'secondary' | 'compact'
+  /**
+   * `lg`: tarjeta de tablero, con ícono de 20 px en un contenedor de 40 px, más aire e importe mayor.
+   * Por defecto `md` (la tarjeta de siempre).
+   */
+  size?: 'md' | 'lg'
   /** Cómo se calcula. Se muestra en un tooltip accesible por teclado. */
   info?: string
   /** Convierte la tarjeta entera en un acceso (toda la superficie es clicable). */
@@ -74,6 +79,7 @@ export const FinancialMetricCard: React.FC<FinancialMetricCardProps> = ({
   description,
   tone = 'neutral',
   emphasis = 'secondary',
+  size = 'md',
   info,
   action,
   trend,
@@ -84,7 +90,7 @@ export const FinancialMetricCard: React.FC<FinancialMetricCardProps> = ({
   const id = useId()
   const labelId = `${id}-label`
   const valueId = `${id}-value`
-  const iconSize = emphasis === 'primary' ? 18 : 16
+  const iconSize = size === 'lg' ? 20 : emphasis === 'primary' ? 18 : 16
   return (
     <article
       aria-busy={loading || undefined}
@@ -93,6 +99,7 @@ export const FinancialMetricCard: React.FC<FinancialMetricCardProps> = ({
       data-emphasis={emphasis}
       data-interactive={action != null ? 'true' : undefined}
       data-pressed={action?.pressed === true ? 'true' : undefined}
+      data-size={size}
       data-tone={tone}
     >
       <header className={styles.header}>

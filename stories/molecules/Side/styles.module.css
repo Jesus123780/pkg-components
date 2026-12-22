@@ -90,3 +90,40 @@
 .modal--bottom.modal--exiting {
   transform: translate(-50%, 110%);
 }
+
+/* ---------- Separador redimensionable (prop `resize`) ---------- */
+.resizeHandle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.resizeHandle--right { left: -5px; }
+.resizeHandle--left { right: -5px; }
+/* Línea sutil: aparece al pasar, al enfocar con teclado y durante el arrastre. */
+.resizeHandle::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--color-primary-red, #dc2638);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.resizeHandle:hover::after,
+.resizeHandle:focus-visible::after,
+.resizeHandle[data-dragging='true']::after { opacity: .6; }
+.resizeHandle:focus-visible::after { opacity: 1; }
+/* Durante el arrastre el ancho sigue al puntero sin animación. */
+.modal:has(.resizeHandle[data-dragging='true']) { transition: transform 0ms !important; }
+@media (prefers-reduced-motion: reduce) {
+  .modal { transition: none !important; }
+  .resizeHandle::after { transition: none; }
+}

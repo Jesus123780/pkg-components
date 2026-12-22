@@ -31,6 +31,7 @@ import { MiniCardProduct } from '../../../../organisms/MiniCardProduct'
 
 import type { ProductFood } from '../../types'
 import { LAYOUT_TYPES } from '../../constants'
+import { isCoveredByOtherDialog } from '../../pos-shortcuts'
 
 import styles from './styles.module.css'
 import { QuantityButtonFloat } from '../../../../molecules/QuantityButtonFloat'
@@ -40,6 +41,10 @@ import { getGlobalStyle, numberFormat } from '../../../../../utils'
 /** Altura de una tarjeta del catálogo: la misma que reserva VirtualizedList por fila. */
 const PRODUCT_CARD_HEIGHT = 270
 const PRODUCT_CARD_ROW_GAP = 20
+/** Tarjeta táctil: más baja (dos filas completas a la vista en 320 × 568) y pegada a su columna. */
+const TOUCH_CARD_HEIGHT = 224
+const TOUCH_CARD_ROW_GAP = 10
+const TOUCH_MIN_COLUMN_WIDTH = 140
 
 type SendNotificationFn = (params: {
   description: string
@@ -71,6 +76,11 @@ export interface ProductsViewProps {
   keyboardLocked?: boolean
   /** Petición del catálogo en curso: muestra tarjetas de carga en lugar del estado vacío o la página anterior. */
   loading?: boolean
+  /**
+   * Composición táctil (teléfonos): tarjetas al ancho de su columna y más bajas. Por defecto false:
+   * escritorio y tablet conservan la tarjeta de siempre.
+   */
+  touch?: boolean
 }
 
 /**
@@ -97,7 +107,8 @@ ProductsViewProps
   canEditProduct = false,
   onShowCommitments,
   keyboardLocked = false,
-  loading = false
+  loading = false,
+  touch = false
 }) => {
   /**
      * Índice del único producto seleccionado.
@@ -405,7 +416,9 @@ ProductsViewProps
     const handleKeyboardQuantity = (
       event: KeyboardEvent
     ) => {
-      if (keyboardLocked) return
+      if (keyboardLocked || event.defaultPrevented) return
+      // Con un diálogo encima, las flechas son suyas: no cambian cantidades por detrás.
+      if (productsViewRef.current !== null && isCoveredByOtherDialog(productsViewRef.current)) return
       /**
          * No existe producto seleccionado.
          */
@@ -586,7 +599,8 @@ ProductsViewProps
         >
           <MiniCardProduct
             {...product}
-            height={PRODUCT_CARD_HEIGHT}
+            height={touch ? TOUCH_CARD_HEIGHT : PRODUCT_CARD_HEIGHT}
+            fluid={touch}
 
             openQuantity={
               isExistInSale
@@ -615,9 +629,8 @@ ProductsViewProps
             }
 
             discount={
-              numberFormat(
-                product.ProDescuento
-              ) ?? 0
+              // Sin precio anterior no se tacha «$ 0,00».
+              Number(product.ProDescuento) > 0 ? numberFormat(product.ProDescuento) ?? 0 : 0
             }
 
             ProImage={
@@ -1187,15 +1200,12 @@ ProductsViewProps
                 viewHeight='auto'
                 grid
                 columns={undefined}
-                minColumnWidth={130}
-                columnGap={10}
-                itemHeight={PRODUCT_CARD_HEIGHT}
-                itemGap={PRODUCT_CARD_ROW_GAP}
+                minColumnWidth={touch ? TOUCH_MIN_COLUMN_WIDTH : 130}
+                columnGap={touch ? 8 : 10}
+                itemHeight={touch ? TOUCH_CARD_HEIGHT : PRODUCT_CARD_HEIGHT}
+                itemGap={touch ? TOUCH_CARD_ROW_GAP : PRODUCT_CARD_ROW_GAP}
                 observeResize
-                className={
-                  styles
-                    .content__products
-                }
+                className={touch ? `${styles.content__products} ${styles.content__products_touch}` : styles.content__products}
                 emptyComponent={
                   <EmptyData
                     height={250}

@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 
 import {
   Column,
@@ -28,28 +28,28 @@ import { type NotificationProps } from '../../../types/global'
 import { MODAL_SIZES } from '../AwesomeModal/constanst'
 
 interface IOptionalExtraProducts {
-  title: string
-  dataListIds: string[]
-  data: any
+  title?: string
+  dataListIds?: string[]
+  data?: any
   pId?: string
-  loadingEditSubOptional: any
-  selectedItem: any
-  selectedExtra: any
-  openModalEditExtra: boolean
-  loadingCreateSubDessert: boolean
-  handleCheck: any
-  editOneItem: any
-  handleRemoveList: any
-  setTitle: any
-  setCheck: any
-  handleChangeItems: any
-  handleAdd: any
-  removeOneItem: any
-  handleAddList: any
-  setData: any
-  editOneExtra: any
-  setSelectedExtra: (args: any) => void
-  setOpenModalEditExtra: (boolean: boolean) => void
+  loadingEditSubOptional?: any
+  selectedItem?: any
+  selectedExtra?: any
+  openModalEditExtra?: boolean
+  loadingCreateSubDessert?: boolean
+  handleCheck?: any
+  editOneItem?: any
+  handleRemoveList?: any
+  setTitle?: any
+  setCheck?: any
+  handleChangeItems?: any
+  handleAdd?: any
+  removeOneItem?: any
+  handleAddList?: any
+  setData?: any
+  editOneExtra?: any
+  setSelectedExtra?: (args: any) => void
+  setOpenModalEditExtra?: (boolean: boolean) => void
   sendNotification?: (
     notification: NotificationProps
   ) => void
@@ -103,6 +103,13 @@ React.FC<IOptionalExtraProducts> = ({
 }) => {
   const [numberLimit, setNumberLimit] = useState<number>(1)
   const [minLimit, setMinLimit] = useState<number>(0)
+  /** Campo «Agrega una opción» de cada lista, para devolverle el foco tras crear una opción. */
+  const addInputs = useRef<Record<string, HTMLInputElement | HTMLTextAreaElement | null>>({})
+
+  /** Deja el cursor en el campo de la lista para escribir la siguiente opción sin usar el ratón. */
+  const focusAddInput = (listID: string): void => {
+    addInputs.current[listID]?.focus()
+  }
 
   /**
        * Valida el value del input.
@@ -259,6 +266,7 @@ React.FC<IOptionalExtraProducts> = ({
                       {(
 
                         <><InputHooks
+                          ref={(node) => { addInputs.current[listID] = node }}
                           range={{
                             max: 255,
                             min: 3
@@ -301,6 +309,7 @@ React.FC<IOptionalExtraProducts> = ({
                             handleAdd({
                               listId: listID
                             })
+                            focusAddInput(listID)
                           }}
                           title='Agrega una opción (p. ej. BBQ)'
                           value={list?.value} /><RippleButton
@@ -320,9 +329,10 @@ React.FC<IOptionalExtraProducts> = ({
                                 return
                               }
 
-                              return handleAdd({
+                              handleAdd({
                                 listId: listID
                               })
+                              focusAddInput(listID)
                             }}
                             onKeyPress={(
                               e: React.KeyboardEvent<HTMLButtonElement>
@@ -350,6 +360,7 @@ React.FC<IOptionalExtraProducts> = ({
                               handleAdd({
                                 listId: listID
                               })
+                              focusAddInput(listID)
                             }}
                           >
                             Agregar

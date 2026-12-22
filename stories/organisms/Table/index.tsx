@@ -166,6 +166,12 @@ export interface TableProps {
   /** Fija la primera columna (cabecera y cuerpo) durante el desplazamiento horizontal. */
   stickyFirstColumn?: boolean
 
+  /**
+   * Borde y radio propios de la tabla. `false` la integra en una tarjeta que ya los tiene
+   * (sin caja anidada); los separadores entre filas se conservan. Por defecto `true`.
+   */
+  bordered?: boolean
+
   /** Clase adicional para el contenedor externo. */
   className?: string
 }
@@ -659,12 +665,15 @@ export const TableCell: React.FC<{
   children: React.ReactNode
   className?: string
   style?: React.CSSProperties
+  /** false: la celda no es una parada de teclado (tablas sin navegación por celdas cuyos controles ya reciben el foco). */
+  focusable?: boolean
 }> = ({
   row,
   col,
   children,
   className,
-  style
+  style,
+  focusable = true
 }) => {
   return (
     <div
@@ -674,7 +683,7 @@ export const TableCell: React.FC<{
         ...style
       }}
       data-table-cell={cellKey(row, col)}
-      tabIndex={0}
+      tabIndex={focusable ? 0 : undefined}
       role='gridcell'
     >
       {children}
@@ -711,6 +720,7 @@ export const Table: React.FC<TableProps> = ({
   onColumnDragStart,
   onColumnDragEnd,
   stickyFirstColumn = false,
+  bordered = true,
   className
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -1645,6 +1655,7 @@ export const Table: React.FC<TableProps> = ({
       className={[
         styles.tableOuter,
         stickyFirstColumn ? styles.stickyFirstColumn : '',
+        bordered ? '' : styles.borderless,
         className ?? '',
         isColumnDragging
           ? styles.columnDragging

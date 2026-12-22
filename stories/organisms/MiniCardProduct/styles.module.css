@@ -547,3 +547,53 @@
   text-overflow: clip;
   text-align: center;
 }
+
+/* =========================================================
+   FLUID (opt-in): ocupa el ancho de su celda. Para rejillas táctiles (POS en teléfonos).
+   `!important` vence los anchos en línea de la tarjeta por defecto.
+   ========================================================= */
+
+.fluid,
+.fluid .product-card {
+  width: 100% !important;
+}
+
+.fluid .productCardWrapper {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--spacing-md, 0.5rem);
+  border: 1px solid var(--color-neutral-gray-light);
+  box-shadow: none !important;
+  transition: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.fluid .productCardWrapper:active {
+  background: var(--color-background-gray-light, var(--color-neutral-gray-light));
+}
+
+.fluid .product-card-content {
+  height: 100%;
+}
+
+/* La imagen absorbe el alto libre: todas las tarjetas miden lo mismo sin huecos al pie. */
+.fluid .product-card-image__container {
+  flex: 1 1 72px;
+  width: 100%;
+  height: auto;
+  min-height: 64px;
+}
+
+.fluid .product-card__description {
+  margin-bottom: 0;
+  padding: 0;
+  -webkit-line-clamp: 1;
+}
+
+/* El enlace de edición crece a un objetivo táctil cómodo sin tapar el botón de agregar. */
+.fluid .product_edit_float {
+  width: 32px;
+  height: 32px;
+  left: calc(100% - 2.125rem);
+}

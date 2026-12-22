@@ -1,0 +1,54 @@
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-md, 12px);
+  min-width: 0;
+}
+
+.label {
+  min-width: 0;
+  color: var(--color-text-gray, #545454);
+  font-size: var(--font-size-sm, 0.8125rem);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.buttons {
+  display: inline-flex;
+  gap: var(--spacing-xs, 4px);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: var(--border-width-xs, 1px) solid var(--color-neutral-gray, #e5e5e5);
+  border-radius: var(--border-radius-sm, 8px);
+  background: var(--color-background-white, #fff);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.button:hover:not(:disabled) {
+  border-color: var(--color-neutral-gray-dark, #6b7180);
+  background: var(--color-background-gray-light, #f6f7f9);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--color-primary-red, #ea1d2c);
+  outline-offset: 2px;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.mirrored {
+  display: inline-flex;
+  transform: scaleX(-1);
+}

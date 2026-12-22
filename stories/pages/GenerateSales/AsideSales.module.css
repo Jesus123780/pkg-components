@@ -21,15 +21,28 @@
   color: var(--pos-text);
   font-family: inherit;
   box-sizing: border-box;
+  /* El ancho real del panel (no la ventana) decide tipografía y columnas. */
+  container: checkout / inline-size;
 }
+/* Cabecera de una línea: icono, título y acciones; no compite con el botón principal. */
 .header {
-  padding: 0.875rem 1rem 0.625rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 52px;
+  padding: 0.5rem 0.75rem 0.5rem 1rem;
   border-bottom: 1px solid var(--pos-border);
   min-width: 0;
+  box-sizing: border-box;
 }
-.header h2 { font-size: 1.25rem; font-weight: 650; margin: 0.25rem 0; }
-.header p, .hint { font-size: 0.75rem; color: var(--pos-muted); margin: 0.25rem 0; line-height: 1.45; }
-.eyebrow { font-size: 0.625rem; font-weight: 650; letter-spacing: .09em; color: var(--pos-muted); }
+.headerIcon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 10px; background: color-mix(in srgb, var(--pos-accent) 8%, var(--pos-surface)); flex: 0 0 32px; }
+.headerTitle { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 1.0625rem; font-weight: 650; line-height: 1.25; }
+.headerActions { display: flex; align-items: center; gap: 0.25rem; flex: 0 0 auto; width: auto; }
+.iconButton { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--pos-muted); cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
+.iconButton:hover:not(:disabled) { background: color-mix(in srgb, var(--pos-text) 6%, transparent); color: var(--pos-text); }
+.iconButton[aria-pressed='true'] { color: var(--pos-accent); background: color-mix(in srgb, var(--pos-accent) 8%, transparent); }
+.iconButton:disabled { cursor: not-allowed; opacity: .5; }
+.hint { font-size: 0.75rem; color: var(--pos-muted); margin: 0.25rem 0; line-height: 1.45; }
 .content {
   min-height: 0;
   min-width: 0;
@@ -130,10 +143,11 @@
    confirmation/messages, anchored submit. Disclosures never size this grid. */
 .footer {
   display: grid;
-  grid-template-rows: minmax(0, auto) auto minmax(0, auto) auto;
+  grid-template-rows: auto auto minmax(0, auto) auto;
   min-width: 0;
   min-height: 0;
-  max-height: min(65dvh, 100%);
+  /* El formulario conserva al menos la mitad del alto: el pie nunca tapa el efectivo recibido. */
+  max-height: min(50dvh, 100%);
   overflow: hidden;
   gap: 0.5rem;
   border-top: 1px solid var(--pos-border);
@@ -143,8 +157,22 @@
   box-shadow: 0 -8px 24px rgb(0 0 0 / .045);
 }
 .footer > * { min-width: 0; }
+/* Detalle del cobro plegado: una línea; abierto se desplaza dentro de un alto acotado. */
+.footerDetails { min-width: 0; border-bottom: 1px dashed var(--pos-border); }
+.footerDetails[open] { padding-bottom: 0.5rem; }
+.footerDetailsSummary { display: flex; align-items: center; gap: 0.5rem; min-height: 32px; cursor: pointer; list-style: none; font-size: 0.75rem; font-weight: 600; color: var(--pos-muted); user-select: none; }
+.footerDetailsSummary::-webkit-details-marker { display: none; }
+.footerDetailsSummary::marker { content: ''; }
+.footerDetailsSummary > .chevron { margin-left: auto; margin-right: 3px; }
+.footerDetails[open] .chevron { transform: rotate(225deg); }
+.footerDetails .footerAccounting { max-height: min(32dvh, 260px); }
+.adjustments { width: auto; display: flex; flex-wrap: wrap; gap: 0.25rem; min-width: 0; }
+.adjustment { padding: 0.0625rem 0.375rem; border-radius: 999px; background: color-mix(in srgb, #b66b12 12%, var(--pos-surface)); color: #8a4f0c; font-size: 0.6875rem; font-weight: 600; }
 .footerAccounting, .footerControls { min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .footerControls { display: flex; flex-direction: column; gap: 0.5rem; }
+/* Holgura para el aro de atención/foco (outline 2px + offset hasta 5px): sin ella el desplazamiento
+   interno lo recorta. El margen negativo conserva la alineación; cabe en el relleno del pie (≥ 12px). */
+.footerControls { padding: 8px; margin: -8px; }
 .footerControls > * { flex: 0 0 auto; min-width: 0; }
 .accounting { display: grid; gap: 0.25rem; margin: 0; font-size: 0.75rem; line-height: 1.35; min-height: 0; }
 .accounting > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 0.625rem; align-items: baseline; }
@@ -159,12 +187,19 @@
 .accounting > .accountingNote dd { text-align: left; font-weight: 400; color: var(--pos-muted); }
 .total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.5rem; border-top: 1px solid var(--pos-border); padding-top: 0.5rem; }
 .total span { color: var(--pos-muted); font-size: 0.75rem; }
-.total strong { margin-left: auto; font-size: 1.75rem; line-height: 1.15; font-weight: 680; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.totalNote { display: block; margin-top: 0.125rem; font-size: 0.6875rem; }
+.total strong { margin-left: auto; font-size: clamp(1.5rem, 7cqi, 2.25rem); line-height: 1.15; font-weight: 680; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
 .confirmation { border: 1px solid var(--pos-border); border-radius: 10px; font-size: 0.8125rem; overflow: hidden; }
-.confirmation label { display: flex; align-items: center; gap: 0.625rem; box-sizing: border-box; min-height: 48px; padding: 0.5rem 0.625rem; cursor: pointer; line-height: 1.35; font-weight: 600; }
+.confirmation label { display: flex; align-items: center; gap: 0.625rem; box-sizing: border-box; min-height: 44px; margin: 0; padding: 0.375rem 0.625rem; cursor: pointer; line-height: 1.35; font-weight: 600; }
 .confirmation label:has(input:checked) { background: color-mix(in srgb, #16803d 7%, var(--pos-surface)); }
 .confirmation label:has(input:disabled) { cursor: not-allowed; color: var(--pos-muted); }
 .confirmation:has(input:not(:checked):not(:disabled)) { border-color: #b66b12; background: color-mix(in srgb, #c98220 6%, var(--pos-surface)); }
+/* Deshabilitado legible: gris neutro con texto oscuro en vez de rosado con texto blanco. */
+.footer .submit { min-height: 52px; font-size: 1rem; }
+/* !important: Button primario fija `color: white` en línea; deshabilitado necesita texto oscuro legible (WCAG 1.4.3). */
+.footer .submit:disabled { background: var(--color-neutral-gray-light, #e1e4e9); border-color: var(--color-neutral-gray-light, #e1e4e9); color: #4a5059 !important; opacity: 1; }
+.footer .submit:disabled * { color: inherit; }
+.footer .submit:disabled svg { fill: currentColor; }
 .messageRegion { min-height: 0; }
 .messageRegion:empty { display: none; }
 .message { margin: 0; line-height: 1.4; font-size: 0.75rem; color: var(--pos-muted); overflow-wrap: anywhere; }
@@ -182,5 +217,72 @@
 @media (hover: hover) { .sectionHeader:hover { background: color-mix(in srgb, var(--pos-text) 3%, var(--pos-surface)); } }
 @media (max-width: 360px) { .content, .footer, .header { padding-inline: 0.625rem; } .sectionHeader, .sectionBody { padding: 0.75rem; } .sectionHeader small { max-width: 105px; } .total strong { font-size: 1.375rem; letter-spacing: -.03em; } }
 @media (max-height: 600px) { .header { padding-block: 0.375rem; } .header p { display: none; } .footer { gap: 0.3125rem; padding-block: 0.4375rem; max-height: 65dvh; } .footerAccounting { max-height: 80px; } }
-@media (max-height: 390px) { .header h2 { font-size: 1rem; margin: 2px 0; } .eyebrow { display: none; } .footer { max-height: 72dvh; } .footerAccounting { max-height: 50px; } .total strong { font-size: 1.3125rem; } }
+@media (max-height: 390px) { .headerTitle { font-size: 1rem; } .footer { max-height: 72dvh; } .footerAccounting { max-height: 50px; } .total strong { font-size: 1.3125rem; } }
 @media (prefers-reduced-motion: reduce) { .section, .sectionHeader, .section[open] .sectionBody, .panel [data-attention='true'], .chevron { animation: none; transition: none; } }
+
+/* ---------- Ancho y modo (checkout-layout.ts) ---------- */
+/* El diálogo es el contenedor: la distribución responde al ancho real del panel, no a la ventana. */
+.shell { container: checkout-shell / inline-size; }
+.modeButton { height: 30px; padding: 0 0.625rem; border: 1px solid var(--pos-border); border-radius: 999px; background: var(--pos-surface); color: var(--pos-muted); font: inherit; font-size: 0.75rem; font-weight: 650; cursor: pointer; transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease; }
+.modeButton:hover { color: var(--pos-text); border-color: var(--pos-muted); }
+.modeButton[aria-pressed='true'] { border-color: var(--pos-accent); background: color-mix(in srgb, var(--pos-accent) 8%, var(--pos-surface)); color: var(--pos-accent); }
+.modeButton:focus-visible, .iconButton:focus-visible { outline: 2px solid var(--pos-accent); outline-offset: 2px; }
+
+/* Expandido: formulario a la izquierda; total, detalle, confirmación y acción a la derecha, siempre visibles. */
+@container checkout-shell (min-width: 720px) {
+  .panel {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 40%);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'header header' 'content footer';
+  }
+  .header { grid-area: header; }
+  .content { grid-area: content; padding: 1rem 1.25rem; }
+  .footer {
+    grid-area: footer;
+    display: flex;
+    flex-direction: column;
+    max-height: none;
+    overflow-y: auto;
+    border-top: 0;
+    border-left: 1px solid var(--pos-border);
+    box-shadow: none;
+    background: color-mix(in srgb, var(--pos-text) 2%, var(--pos-surface));
+    padding: 1rem 1.25rem max(1rem, env(safe-area-inset-bottom));
+  }
+  /* Total arriba en la columna derecha; el botón queda al pie de la columna. */
+  .footer > .total { order: -1; border-top: 0; padding-top: 0; }
+  .footerDetails .footerAccounting { max-height: none; }
+  .footer .submit { margin-top: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modeButton, .iconButton { transition: none; }
+}
+
+/* ---------- Entrega compacta ---------- */
+.deliveryRow { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 0.625rem; min-height: 52px; padding: 0.5rem 0.75rem; border: 1px solid var(--pos-border); border-radius: var(--pos-radius); box-sizing: border-box; }
+.deliveryRow[data-required='true'] { border-color: color-mix(in srgb, #b66b12 55%, var(--pos-border)); background: color-mix(in srgb, #c98220 6%, var(--pos-surface)); }
+.deliveryIcon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 10px; background: color-mix(in srgb, var(--pos-text) 5%, var(--pos-surface)); color: var(--pos-muted); }
+.deliveryText { display: flex; flex-direction: column; min-width: 0; width: auto; }
+.deliveryText strong { font-size: 0.875rem; font-weight: 600; }
+.deliveryText small { font-size: 0.75rem; color: var(--pos-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deliveryEdit { min-height: 36px; padding: 0 0.75rem; border: 1px solid var(--pos-border); border-radius: 9px; background: var(--pos-surface); color: var(--pos-text); font: inherit; font-size: 0.8125rem; font-weight: 650; cursor: pointer; }
+.deliveryEdit:hover:not(:disabled) { border-color: var(--pos-accent); }
+.deliveryEdit:focus-visible { outline: 2px solid var(--pos-accent); outline-offset: 2px; }
+.deliveryModal { display: grid; gap: 1rem; min-width: 0; }
+/* Doble clase: gana a .modal de AwesomeModal sin depender del orden de carga. */
+.deliveryDialog.deliveryDialog { width: min(560px, calc(100vw - 32px)); min-width: 0; max-height: calc(100dvh - 32px); }
+
+/* ---------- Guía con requisitos ---------- */
+.guide { display: grid; gap: 0.375rem; min-width: 0; }
+.guideRow { display: flex; gap: 0.375rem; min-width: 0; width: auto; }
+.guideRow > .actionButton { flex: 1 1 auto; min-width: 0; min-height: 40px; }
+.guideToggle { flex: 0 0 auto; min-width: 44px; min-height: 40px; padding: 0 0.5rem; border: 1px solid var(--pos-border); border-radius: 9px; background: var(--pos-surface); color: var(--pos-muted); font: inherit; font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
+.guideToggle[aria-expanded='true'] { color: var(--pos-text); border-color: var(--pos-muted); }
+.guideToggle:focus-visible { outline: 2px solid var(--pos-accent); outline-offset: 2px; }
+.guideSteps { display: grid; gap: 0.25rem; margin: 0; padding: 0.5rem 0.625rem; list-style: none; border-radius: 9px; background: color-mix(in srgb, var(--pos-text) 3%, var(--pos-surface)); font-size: 0.75rem; }
+.guideSteps li { display: flex; align-items: center; gap: 0.5rem; color: var(--pos-muted); }
+.guideSteps li[data-state='done'] { color: var(--pos-success); }
+.guideSteps li[data-state='current'] { color: var(--pos-text); font-weight: 650; }
+.guideMark { width: 14px; text-align: center; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

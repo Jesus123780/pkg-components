@@ -142,7 +142,8 @@
   background: transparent;
   border: 1px solid transparent;
   border-radius: 6px;
-  color: inherit;
+  /* Token y no `inherit`: en oscuro heredaba el negro del documento. */
+  color: var(--color-text-black, inherit);
   flex: 1;
   font-family: inherit;
   font-size: 1.125rem;

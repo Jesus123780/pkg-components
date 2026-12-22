@@ -110,6 +110,8 @@
   align-items: center;
   gap: var(--spacing-md);
   flex-shrink: 0;
+  /* Algunos consumidores aplican `div { width: 100% }` globalmente: las acciones se ajustan a su contenido. */
+  width: auto;
 }
 
 @media (max-width: 640px) {

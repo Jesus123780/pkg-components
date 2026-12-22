@@ -15,6 +15,8 @@ export type ButtonComponentProps = ButtonProps & {
   'aria-disabled'?: boolean
   /** Tono de peligro para acciones destructivas. Combínalo con primary al confirmar. */
   destructive?: boolean
+  /** Acción secundaria discreta (barras de herramientas): superficie neutra, texto e icono del tema. */
+  neutral?: boolean
   size?: 'small' | 'medium' | 'large'
   tabIndex?: number
 }
@@ -30,6 +32,7 @@ export const Button: React.FC<ButtonComponentProps> = ({
   color,
   primary = false,
   destructive = false,
+  neutral = false,
   loading = false,
   iconSize,
   size,
@@ -47,10 +50,9 @@ export const Button: React.FC<ButtonComponentProps> = ({
     padding: padding ?? (size !== undefined ? undefined : '10px 20px'),
     borderRadius: borderRadius ?? '',
     cursor: res['aria-disabled'] === true ? 'not-allowed' : 'pointer',
-    outline: destructive ? undefined : 'none',
     width,
     fontSize,
-    color: destructive
+    color: destructive || neutral
       ? undefined
       : primary ? 'white' : getGlobalStyle('--color-primary-red'),
     ...styles
@@ -87,7 +89,7 @@ export const Button: React.FC<ButtonComponentProps> = ({
                 : 18)
             }
             color={
-              destructive
+              destructive || neutral
                 ? 'currentColor'
                 : primary ? '#fff' : getGlobalStyle('--color-primary-red')
             }
@@ -122,7 +124,9 @@ export const Button: React.FC<ButtonComponentProps> = ({
             border !== undefined,
 
           [style['button--secondary']]:
-            !primary,
+            !primary && !neutral,
+          [style['button--neutral']]:
+            neutral && !primary,
 
           [style[`button--${size}`]]:
             size !== undefined

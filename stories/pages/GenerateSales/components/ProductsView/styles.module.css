@@ -388,3 +388,11 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
 }
+
+/* =========================================================
+   TÁCTIL (composición compacta)
+   ========================================================= */
+
+.content__products_touch {
+    padding: 0.5rem;
+}

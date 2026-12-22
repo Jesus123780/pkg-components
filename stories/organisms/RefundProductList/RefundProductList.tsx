@@ -105,12 +105,12 @@ function DispositionField ({ product, line, dispositions, locked, baseId, descri
         <NewSelect
           id={`${baseId}-disposition`}
           ariaLabel={`Destino de ${product.name}`}
-          options={dispositions.options as DispositionOption[]}
+          options={dispositions.options.map(option => ({ ...option }))}
           value={value}
           optionName='label'
-          getOptionValue={option => option.value}
-          getOptionLabel={option => option.label}
-          getOptionDisabled={option => disabledValues.has(option.value)}
+          getOptionValue={option => String(option.value)}
+          getOptionLabel={option => String(option.label)}
+          getOptionDisabled={option => disabledValues.has(String(option.value))}
           autoSelectDefault={false}
           placeholder='Destino'
           disabled={locked}
@@ -122,8 +122,6 @@ function DispositionField ({ product, line, dispositions, locked, baseId, descri
     </div>
   )
 }
-
-interface DispositionOption { value: string, label: string }
 
 interface LineQuantityProps {
   label: string

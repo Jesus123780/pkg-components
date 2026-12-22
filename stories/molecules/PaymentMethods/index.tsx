@@ -69,7 +69,7 @@ const PaymentMethodsGrid: React.FC<Required<Pick<PaymentMethodsProps, 'methods' 
             <Icon icon={method.icon} size={28} />
             <span className={styles.gridLabel}>{method.name}</span>
             <span className={styles.gridCheck} aria-hidden='true'>
-              {checked && <Icon icon='IconMiniCheck' size={16} />}
+              {checked && <Icon icon='IconMiniCheck' size={16} color='currentColor' />}
             </span>
           </button>
         )

@@ -407,6 +407,21 @@ describe('MetricTrendCard', () => {
     expect(screen.getByText('Brutas − devoluciones')).toBeInTheDocument()
   })
 
+  it('animates the hero figure when a raw amount is given, keeping the formatted text accessible', () => {
+    const format = jest.fn((value: number) => `$ ${value.toFixed(2)}`)
+    const { container } = render(
+      <MetricTrendCard {...base} hero={{ label: 'Ventas netas', value: '$ 30.00', animated: { amount: 30, format } }} />
+    )
+    expect(format).toHaveBeenCalledWith(30)
+    expect(screen.getAllByText('$ 30.00').length).toBeGreaterThan(0)
+    expect(container.querySelector('[aria-hidden="true"]')).not.toBeNull()
+  })
+
+  it('renders the plain hero text when no raw amount is given', () => {
+    render(<MetricTrendCard {...base} hero={{ label: 'Ventas netas', value: '$ 90' }} />)
+    expect(screen.getByText('$ 90')).toBeInTheDocument()
+  })
+
   it('renders loading, error and offline states instead of the chart', () => {
     const onRetry = jest.fn()
     const { rerender } = render(<MetricTrendCard {...base} status='loading'><div data-testid='chart' /></MetricTrendCard>)

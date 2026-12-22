@@ -53,6 +53,11 @@ export interface MiniCardProductProps extends ProductFood {
   addDisabled?: boolean
   /** catalog: resalta la tarjeta (p. ej. recién escaneada). */
   highlighted?: boolean
+  /**
+   * Tarjeta por defecto al ancho de su celda y con el alto que se le pase (rejillas táctiles).
+   * Por defecto false: ancho fijo de 140 px y alto mínimo de 270 px, como siempre.
+   */
+  fluid?: boolean
   withQuantity?: boolean
   showDot?: boolean
   openQuantity?: boolean

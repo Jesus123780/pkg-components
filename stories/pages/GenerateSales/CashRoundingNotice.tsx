@@ -68,13 +68,16 @@ export const CashRoundingNotice: React.FC<CashRoundingNoticeProps> = ({ rounding
     )
   }
 
+  // El desglose (redondeo y efectivo a cobrar) vive en el resumen del pie; aquí solo el estado y cómo deshacerlo.
   return (
     <section className={styles.applied} aria-label='Redondeo de efectivo aplicado'>
-      <dl className={styles.lines}>
-        <div><dt>Total de la venta</dt><dd>{formatCheckoutMoney(rounding.total)}</dd></div>
-        <div className={styles.rounding}><dt>Redondeo de efectivo</dt><dd>− {absorbed}</dd></div>
-        <div className={styles.payable}><dt>A cobrar en efectivo</dt><dd>{formatCheckoutMoney(rounding.payable)}</dd></div>
-      </dl>
+      <p className={styles.appliedRow}>
+        <span>Redondeo aplicado</span>
+        <strong>− {absorbed}</strong>
+      </p>
+      <p className={styles.appliedText} title={`La venta se registra por ${formatCheckoutMoney(rounding.total)}; los ${absorbed} se registran como redondeo de efectivo.`}>
+        El cliente paga <strong>{formatCheckoutMoney(rounding.payable)}</strong> en efectivo.
+      </p>
       <button type='button' className={styles.undo} disabled={disabled} onClick={rounding.clear}>
         Quitar redondeo
       </button>

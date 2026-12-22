@@ -56,4 +56,24 @@ describe('DropdownMenu — teclado', () => {
     fireEvent.click(blocked)
     expect(actions.blocked).not.toHaveBeenCalled()
   })
+
+  test('selección única: anuncia menuitemradio, enfoca la marcada y la recorre con flechas', () => {
+    const pick = jest.fn()
+    render(<DropdownMenu
+      show
+      position={{ x: 0, y: 0 }}
+      ariaLabel='Intervalo'
+      options={[
+        { optionName: '1 hora', checked: false, action: pick },
+        { optionName: '15 minutos', checked: true, action: pick },
+        { optionName: '1 minuto', checked: false, action: pick }
+      ]}
+    />)
+    const radios = screen.getAllByRole('menuitemradio')
+    expect(radios).toHaveLength(3)
+    expect(radios[1]).toHaveAttribute('aria-checked', 'true')
+    expect(document.activeElement).toHaveTextContent('15 minutos')
+    fireEvent.keyDown(screen.getByRole('menu', { name: 'Intervalo' }), { key: 'ArrowDown' })
+    expect(document.activeElement).toHaveTextContent('1 minuto')
+  })
 })

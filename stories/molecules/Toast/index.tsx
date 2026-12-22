@@ -69,6 +69,9 @@ export interface ToastItem {
    * appearance and removal ordering.
    */
   sequence?: number
+
+  /** Stays until the user closes it: never auto-deleted (e.g. security notices). */
+  persistent?: boolean
 }
 
 /**
@@ -533,6 +536,15 @@ export const Toast: React.FC<ToastProps> = ({
   }, [usePortal])
 
   /**
+   * Un modal con la capa máxima montado después en <body> empata en z-index y taparía los avisos:
+   * con avisos por mostrar, la raíz vuelve a ser el último nodo. No se mueve si el foco está en un aviso.
+   */
+  useEffect(() => {
+    if (portalRoot === null || toastList.length === 0 || portalRoot === document.body.lastElementChild) return
+    if (!portalRoot.contains(document.activeElement)) document.body.appendChild(portalRoot)
+  }, [portalRoot, toastList])
+
+  /**
    * Cleanup timers on unmount.
    */
   useEffect(() => {
@@ -891,7 +903,7 @@ export const Toast: React.FC<ToastProps> = ({
     list.forEach((toast) => {
       const key = getToastKey(toast.id)
 
-      if (toast.lifecycle !== 'visible' || !toast.parentPresent) {
+      if (toast.lifecycle !== 'visible' || !toast.parentPresent || toast.persistent === true) {
         clearAutoDeleteTimer(key)
 
         delete autoDeleteDeadlinesRef.current[key]
@@ -1274,7 +1286,7 @@ export const Toast: React.FC<ToastProps> = ({
               {String(toast.description)}
             </p>
 
-            {autoDelete && showProgress && toast.lifecycle === 'visible' && (
+            {autoDelete && showProgress && toast.persistent !== true && toast.lifecycle === 'visible' && (
               <div
                 className={styles['toast-progress-track']}
                 aria-hidden="true"

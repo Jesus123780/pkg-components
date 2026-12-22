@@ -28,7 +28,9 @@ const Inventory = ({ data }: { data: CommitmentLocatorData }) => {
   const items: Array<{ label: string, value?: number, tone: StatusTone, hint: string }> = [
     { label: 'Disponibles', value: available, tone: available == null || available === 0 ? 'review' : available < 0 ? 'failed' : 'success', hint: 'Unidades libres para vender' },
     { label: 'Existencias', value: data.onHand, tone: 'submitted', hint: 'Stock físico registrado' },
-    { label: 'Reservadas', value: data.reserved, tone: data.reserved == null ? 'review' : data.reserved === 0 ? 'success' : 'pending', hint: 'Unidades comprometidas' }
+    { label: 'Reservadas', value: data.reserved, tone: data.reserved == null ? 'review' : data.reserved === 0 ? 'success' : 'pending', hint: 'Unidades que esperan mesas y pedidos' },
+    // Solo cuando las hay: explican por qué lo disponible es menos que existencias − reservadas.
+    ...((data.held ?? 0) > 0 ? [{ label: 'Apartadas', value: data.held, tone: 'review' as const, hint: 'Apartadas por daño o vencimiento' }] : [])
   ]
   return (
     <dl className={styles.stats} aria-label='Existencias del producto'>

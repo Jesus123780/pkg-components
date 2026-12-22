@@ -56,6 +56,10 @@ export interface SearchBarProps {
   formAriaLabel?: string
   /** Atajo de teclado que enfoca el campo (aria-keyshortcuts), p. ej. 'F2'. */
   ariaKeyShortcuts?: string
+  /** Tecla de acción del teclado virtual (p. ej. `search`). Sin valor, el navegador decide. */
+  enterKeyHint?: 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send'
+  /** Teclado virtual sugerido (p. ej. `search`). No cambia el valor ni su validación. */
+  inputMode?: 'none' | 'text' | 'tel' | 'url' | 'email' | 'numeric' | 'decimal' | 'search'
   required?: boolean
   disabled?: boolean
   /** Replaces the magnifier with a spinner while a query is in progress. */
@@ -90,7 +94,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   disabled,
   loading = false,
   onClear,
-  clearLabel = 'Limpiar búsqueda'
+  clearLabel = 'Limpiar búsqueda',
+  enterKeyHint,
+  inputMode
 }) => {
   const [internalQuery, setInternalQuery] = useState<string>('')
   const isControlled = value !== undefined
@@ -137,12 +143,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     // backgroundColor and border are applied via CSS variables so styles.module.css can use them
     // values are sanitized by casting to string
     // Note: keep inline minimal; visual theming should rely on tokens/variables in the app root.
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-expect-error
-    ['--sb-bg' as any]: backgroundColor || undefined,
-    // @ts-expect-error
-    ['--sb-border' as any]: border || undefined
-    // @ts-expect-error
+    ['--sb-bg' as string]: backgroundColor || undefined,
+    ['--sb-border' as string]: border || undefined
   }
 
   return (
@@ -179,6 +181,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           value={searchQuery}
           aria-label={ariaLabel ?? (inputId === undefined ? String(placeholder ?? 'search') : undefined)}
           aria-keyshortcuts={ariaKeyShortcuts}
+          enterKeyHint={enterKeyHint}
+          inputMode={inputMode}
           maxLength={maxLength}
           autoComplete="off"
           required={required}

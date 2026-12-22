@@ -82,6 +82,7 @@ const TooltipText = styled.span<TooltipTextProps>`
       return css`
         top: calc(100% + 8px);
         left: ${$left ?? '50%'};
+        margin-left: var(--tooltip-shift, 0px);
         transform: translateX(-50%) translateY(-4px);
       `
     }
@@ -102,6 +103,7 @@ const TooltipText = styled.span<TooltipTextProps>`
     return css`
       bottom: ${$bottom ?? 'calc(100% + 8px)'};
       left: ${$left ?? '50%'};
+      margin-left: var(--tooltip-shift, 0px);
       transform: translateX(-50%) translateY(4px);
     `
   }}
@@ -119,7 +121,7 @@ const TooltipText = styled.span<TooltipTextProps>`
     ${$position === 'top' && css`
       &::after {
         bottom: -4px;
-        left: calc(50% - 4px);
+        left: calc(50% - 4px - var(--tooltip-shift, 0px));
         border-right: 1px solid rgba(255, 255, 255, 0.12);
         border-bottom: 1px solid rgba(255, 255, 255, 0.12);
       }
@@ -128,7 +130,7 @@ const TooltipText = styled.span<TooltipTextProps>`
     ${$position === 'bottom' && css`
       &::after {
         top: -4px;
-        left: calc(50% - 4px);
+        left: calc(50% - 4px - var(--tooltip-shift, 0px));
         border-top: 1px solid rgba(255, 255, 255, 0.12);
         border-left: 1px solid rgba(255, 255, 255, 0.12);
       }
@@ -173,6 +175,20 @@ const PortalAnchor = styled.span`
 
 interface AnchorPoint { top: number, left: number }
 
+/** Separación mínima entre el tooltip y el borde de la ventana. */
+const VIEWPORT_MARGIN = 8
+
+/**
+ * Desplazamiento horizontal que devuelve a la ventana un tooltip que se sale por un lado.
+ * `left`/`right` son los bordes de la caja sin desplazar.
+ */
+export const viewportShift = (left: number, right: number, viewportWidth: number, margin = VIEWPORT_MARGIN): number => {
+  if (right - left >= viewportWidth - margin * 2) return margin - left
+  if (left < margin) return margin - left
+  if (right > viewportWidth - margin) return viewportWidth - margin - right
+  return 0
+}
+
 const anchorFor = (rect: DOMRect, position: TooltipPosition): AnchorPoint => {
   if (position === 'bottom') return { top: rect.bottom, left: rect.left + rect.width / 2 }
   if (position === 'left') return { top: rect.top + rect.height / 2, left: rect.left }
@@ -196,6 +212,18 @@ export const Tooltip: React.FC<TooltipProps> = ({
   const tooltipId = React.useId()
   const containerRef = React.useRef<HTMLSpanElement>(null)
   const [anchor, setAnchor] = React.useState<AnchorPoint | null>(null)
+  const textRef = React.useRef<HTMLSpanElement>(null)
+  /** Desplazamiento horizontal (px) que mantiene el tooltip del portal dentro de la ventana. */
+  const [shift, setShift] = React.useState(0)
+  const shiftStyle: React.CSSProperties & Record<'--tooltip-shift', string> = { '--tooltip-shift': `${shift}px` }
+
+  // Tras pintar el tooltip se mide; si se sale por un lado se corre lo justo y la flecha sigue en el disparador.
+  React.useLayoutEffect(() => {
+    if (!portal || anchor === null || (position !== 'top' && position !== 'bottom')) { setShift(0); return }
+    const rect = textRef.current?.getBoundingClientRect()
+    if (rect === undefined || rect.width === 0) return
+    setShift(current => viewportShift(rect.left - current, rect.right - current, document.documentElement.clientWidth))
+  }, [anchor, portal, position, text])
 
   const show = React.useCallback(() => {
     const rect = containerRef.current?.getBoundingClientRect()
@@ -245,7 +273,9 @@ export const Tooltip: React.FC<TooltipProps> = ({
               $rotate={_rotate}
               $showArrow={showArrow}
               id={tooltipId}
+              ref={textRef}
               role='tooltip'
+              style={shift !== 0 ? shiftStyle : undefined}
             >
               {text}
             </TooltipText>

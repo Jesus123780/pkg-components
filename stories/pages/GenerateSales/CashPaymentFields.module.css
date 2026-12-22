@@ -184,9 +184,20 @@
   color: var(--color-feedback-success-dark, #1a7f00);
 }
 
+/* Falta dinero: aviso ámbar (pendiente de completar), no error; el rojo queda para errores reales. */
 .resultMissing {
-  background: var(--color-primary-red-bg, #fff4f4);
-  color: var(--color-text-error, #ee0000);
+  background: color-mix(in srgb, #c98220 12%, var(--color-base-white, #fff));
+  color: #8a4f0c;
+}
+
+/* Sin monto todavía: instrucción en texto normal, no una cifra. */
+.resultPending {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result { transition: none; }
 }
 
 .resultMuted {

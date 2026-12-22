@@ -628,3 +628,8 @@
         transition: none;
     }
 }
+
+/* Each day needs room for the label and its opening hours. */
+:where([data-dashboard-widget]) .container {
+    min-width: 720px;
+}

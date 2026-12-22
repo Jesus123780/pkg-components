@@ -697,7 +697,7 @@ CurrencyInputProps
         !event.ctrlKey &&
     !event.metaKey &&
     !event.altKey &&
-    !event.isComposing &&
+    !event.nativeEvent.isComposing &&
     ['k', 'm', 'b'].includes(
       key.toLowerCase()
     ) &&

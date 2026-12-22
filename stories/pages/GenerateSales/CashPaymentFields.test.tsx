@@ -84,6 +84,27 @@ describe('CashPaymentFields', () => {
     expect(screen.getByText(/3\.000,00/)).toBeInTheDocument()
   })
 
+  it('con redondeo aceptado, el pago exacto sobre lo que se cobra muestra vuelto 0 (no «—»)', () => {
+    render(<CashPaymentFields compact checkout={checkout({ total: 100.5, payable: 100, rounding: -0.5, receivedMode: 'exact', receivedText: '100', received: 100, change: 0, canSubmit: true })} onReceivedChange={jest.fn()} />)
+    expect(screen.getByText('Pago exacto', { selector: 'span' })).toBeInTheDocument()
+    expect(screen.getByText('Sin vuelto')).toBeInTheDocument()
+    expect(screen.getByText(/se ajusta a lo que se cobra/)).toBeInTheDocument()
+  })
+
+  it('sin compactar y con redondeo: total de la venta, redondeo y lo que se cobra', () => {
+    render(<CashPaymentFields checkout={checkout({ total: 100.5, payable: 100, rounding: -0.5 })} onReceivedChange={jest.fn()} />)
+    expect(screen.getByText('Total de la venta')).toBeInTheDocument()
+    expect(screen.getByText('Redondeo de efectivo')).toBeInTheDocument()
+    expect(screen.getByText('A cobrar en efectivo')).toBeInTheDocument()
+    expect(screen.queryByText('Total a cobrar en POS')).toBeNull()
+  })
+
+  it('sin efectivo ingresado indica qué hacer en vez de «—»', () => {
+    render(<CashPaymentFields compact checkout={checkout()} onReceivedChange={jest.fn()} />)
+    expect(screen.getByText('Ingresa el efectivo')).toBeInTheDocument()
+    expect(screen.queryByText('—')).toBeNull()
+  })
+
   it('muestra lo que falta cuando el efectivo no alcanza', () => {
     render(<CashPaymentFields checkout={checkout({ receivedText: '5000', received: 5000, missing: 2000 })} onReceivedChange={jest.fn()} />)
     expect(screen.getByText('Faltan')).toBeInTheDocument()

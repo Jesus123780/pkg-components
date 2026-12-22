@@ -34,4 +34,15 @@ describe('CollapsibleSection', () => {
     expect(onOpenChange).toHaveBeenCalledWith(true)
     expect(screen.getByRole('button', { name: /Inventario/ })).toHaveAttribute('aria-expanded', 'false')
   })
+
+  it('plain appearance with a custom icon node', () => {
+    const { container } = render(
+      <CollapsibleSection appearance='plain' icon={<svg data-testid='own-icon' />} title='Chrome en macOS'>
+        <p>Detalles</p>
+      </CollapsibleSection>
+    )
+    expect(container.querySelector('section')).toHaveAttribute('data-appearance', 'plain')
+    expect(screen.getByTestId('own-icon')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Chrome en macOS' })).toBeInTheDocument()
+  })
 })

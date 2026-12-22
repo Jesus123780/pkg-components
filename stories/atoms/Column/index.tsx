@@ -62,14 +62,16 @@ export const Column = ({
     className
   )
   const gapValue = gap ? GAP_SIZES[gap] : undefined
+  /** Un elemento polimórfico recibe exactamente estas props; `ElementType` sin parámetro las resuelve a `never`. */
+  const Element = Component as React.ElementType<React.HTMLAttributes<HTMLElement> & { width?: string }>
   return (
-    <Component
+    <Element
       className={columnClasses}
       style={{ ...style, gap: gapValue }}
       onClick={onClick}
       {...props}
     >
       {children}
-    </Component>
+    </Element>
   )
 }

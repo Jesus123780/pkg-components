@@ -1,137 +1,147 @@
 .container {
+    align-items: start;
     display: grid;
-    gap: var(--spacing-md, 12px);
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 4px;
+    /* Always one device under another, whatever the width of the widget. */
+    grid-template-columns: minmax(0, 1fr);
     list-style: none;
     margin: 0;
     padding: 0;
 }
 
+/* A row of the list, not a card: the pictogram tile and the spacing tell devices apart. */
 .card {
-    background: var(--color-neutral-white);
-    border: 1px solid var(--color-neutral-gray-silver);
-    border-radius: var(--border-radius-md, 8px);
-    box-shadow: var(--box-shadow-2xs);
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    min-width: 0;
-    padding: 16px;
-}
-
-.card--current {
-    border-color: color-mix(in srgb, var(--color-icons-success) 45%, var(--color-neutral-gray-silver));
-}
-
-.card__header {
-    align-items: center;
-    display: flex;
-    gap: 12px;
     min-width: 0;
 }
 
-.card__kind {
+/* Neutral tints come from the text color, so they hold on the light and the dark surface. */
+.card .kind {
+    background: color-mix(in srgb, var(--color-text-black) 6%, var(--color-background-white));
+    border-radius: inherit;
+    display: grid;
+    height: 100%;
+    place-items: center;
+    width: 100%;
+}
+
+.kind svg {
+    height: 18px;
+    width: 18px;
+}
+
+/* Green is reserved for the device in use. */
+.card--current .kind {
+    background: color-mix(in srgb, var(--color-icons-success) 14%, var(--color-background-white));
+    color: color-mix(in srgb, var(--color-icons-success) 70%, var(--color-text-black));
+}
+
+/* The mark of the device in use leads the second line, so every name keeps the full width. */
+.meta > .badge {
     align-items: center;
-    background: var(--color-background-gray-light);
-    border-radius: var(--border-radius-full, 999px);
-    color: var(--color-neutral-gray-dark);
+    color: color-mix(in srgb, var(--color-icons-success) 62%, var(--color-text-black));
     display: inline-flex;
-    flex: 0 0 auto;
-    height: 44px;
-    justify-content: center;
-    width: 44px;
-}
-
-.card--current .card__kind {
-    background: color-mix(in srgb, var(--color-icons-success) 12%, var(--color-neutral-white));
-    color: var(--color-neutral-gray-dark);
-}
-
-.card__heading {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.card__title {
-    color: var(--color-neutral-black);
-    font-size: 1rem;
-    line-height: 1.375rem;
-    overflow-wrap: anywhere;
-}
-
-.card__subtitle {
-    color: var(--color-text-gray-light);
-    font-size: 0.8125rem;
-    line-height: 1.125rem;
-}
-
-.badge {
-    align-items: center;
-    align-self: flex-start;
-    background: color-mix(in srgb, var(--color-icons-success) 10%, var(--color-neutral-white));
-    border-radius: var(--border-radius-full, 999px);
-    color: var(--color-neutral-gray-dark);
-    display: inline-flex;
-    font-size: 0.75rem;
     font-weight: 600;
-    gap: 6px;
-    line-height: 1rem;
-    margin-top: 4px;
-    padding: 2px 8px;
-    white-space: nowrap;
+    gap: 5px;
 }
 
 .badge::before {
     background: var(--color-icons-success);
     border-radius: 50%;
     content: '';
+    flex: 0 0 auto;
     height: 6px;
     width: 6px;
 }
 
+.meta {
+    display: flex;
+    min-width: 0;
+}
+
+.meta > * {
+    flex: 0 0 auto;
+    width: auto;
+}
+
+.meta > * + *::before {
+    color: var(--color-text-gray-light);
+    content: '·';
+    font-weight: 400;
+    margin-inline: 6px;
+}
+
+/* The account is the only part that gives way: a long e-mail is cut, the full one is in the details. */
+.meta > .meta__user {
+    flex: 0 1 auto;
+    min-width: 4ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.meta__warning {
+    color: var(--color-primary-red-dark);
+    font-weight: 600;
+}
+
+.srOnly {
+    border: 0;
+    clip-path: inset(50%);
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    padding: 0;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+}
+
 .card__details {
-    border-top: 1px solid var(--color-neutral-gray-silver);
+    background: color-mix(in srgb, var(--color-text-black) 4%, transparent);
+    border-radius: var(--border-radius-md, 8px);
     display: flex;
     flex-direction: column;
     gap: 6px;
     margin: 0;
-    padding-top: 12px;
+    padding: 10px 12px;
 }
 
+/* Label and value share a line while they fit; a long value drops under its label before it is ever cut. */
 .detail {
-    align-items: center;
-    display: grid;
-    gap: 8px;
-    grid-template-columns: 18px auto minmax(0, 1fr);
-}
-
-.detail__icon {
-    color: var(--color-icons-gray);
-    display: inline-flex;
-}
-
-.detail__icon svg {
-    height: 18px;
-    width: 18px;
+    align-items: baseline;
+    column-gap: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
 }
 
 .detail__label {
     color: var(--color-text-gray-light);
-    font-size: 0.8125rem;
-    line-height: 1.25rem;
+    font-size: 0.75rem;
+    line-height: 1.125rem;
     white-space: nowrap;
+    width: auto;
 }
 
 .detail__value {
-    color: var(--color-neutral-gray-dark);
-    font-size: 0.875rem;
-    line-height: 1.25rem;
+    color: var(--color-text-black);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.125rem;
     margin: 0;
-    min-width: 0;
-    overflow-wrap: anywhere;
+    max-width: 100%;
+    overflow-wrap: break-word;
     text-align: right;
+    width: auto;
+}
+
+.detail__icon {
+    display: inline-flex;
+}
+
+.detail__icon svg {
+    height: 16px;
+    width: 16px;
 }
 
 .card__warning {
@@ -142,7 +152,7 @@
     display: flex;
     font-size: 0.8125rem;
     gap: 8px;
-    margin: 0;
+    margin: 8px 0 0;
     padding: 6px 8px;
 }
 
@@ -150,8 +160,13 @@
     color: inherit;
 }
 
-.empty {
-    color: var(--color-text-gray-light);
-    font-size: 0.875rem;
-    margin: 0;
+/* Narrow widget (the dashboard cell is the container): mark, last access and account stack. */
+@container (width < 300px) {
+    .meta {
+        flex-direction: column;
+    }
+
+    .meta > * + *::before {
+        content: none;
+    }
 }

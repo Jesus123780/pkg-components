@@ -618,3 +618,29 @@
     transform: translate3d(0, 0, 0);
   }
 }
+
+/* =========================================================
+   FULLSCREEN (opt-in)
+   Pantalla propia en teléfonos: alto dinámico (la barra de direcciones de Android no tapa el pie),
+   sin márgenes ni radio. `!important` vence el max-height y el radio de las reglas responsivas.
+   ========================================================= */
+
+.modal.fullscreen {
+  width: 100%;
+  min-width: 0;
+  height: 100vh;
+  max-height: 100vh !important;
+  border-radius: 0 !important;
+}
+
+@supports (height: 100dvh) {
+  .modal.fullscreen {
+    height: 100dvh;
+    max-height: 100dvh !important;
+  }
+}
+
+.wrapper.wrapper_fullscreen {
+  padding: 0 !important;
+  align-items: stretch;
+}

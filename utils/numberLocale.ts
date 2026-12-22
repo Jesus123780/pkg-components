@@ -86,9 +86,9 @@ export const getNumberSeparators = (locale: NumberLocale = getNumberLocale()): {
  * @param currency moneda (por defecto la global)
  * @returns símbolo corto
  */
-export const getCurrencySymbol = (currency: string = getNumberCurrency()): string => {
+export const getCurrencySymbol = (currency: string = getNumberCurrency(), locale: NumberLocale = getNumberLocale()): string => {
   try {
-    return new Intl.NumberFormat(getNumberLocale(), { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })
+    return new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })
       .formatToParts(0).find(part => part.type === 'currency')?.value ?? currency
   } catch {
     return currency
@@ -96,6 +96,7 @@ export const getCurrencySymbol = (currency: string = getNumberCurrency()): strin
 }
 
 interface ExactMoneyOptions {
+  locale?: NumberLocale
   /** Moneda (por defecto la global). */
   currency?: string
   /** Oculta ",00" cuando los centavos son cero. */
@@ -130,14 +131,14 @@ export const formatExactMoney = (value: string | bigint | null | undefined, opti
     units = match[2].replace(/^0+(?=\d)/, '')
     cents = (match[3] ?? '').padEnd(2, '0').slice(0, 2)
   }
-  const locale = getNumberLocale()
+  const locale = options.locale ?? getNumberLocale()
   const { group, decimal } = getNumberSeparators(locale)
   const grouped = units.replace(/\B(?=(\d{3})+(?!\d))/g, group)
   const decimals = hideZeroCents && /^0+$/.test(cents) ? '' : `${decimal}${cents}`
   const isZero = /^0+$/.test(units) && /^0+$/.test(cents)
   const sign = negative && !isZero ? '−' : ''
   const gap = locale === 'en-US' ? '' : ' '
-  return `${sign}${getCurrencySymbol(currency)}${gap}${grouped}${decimals}`
+  return `${sign}${getCurrencySymbol(currency, locale)}${gap}${grouped}${decimals}`
 }
 
 /**

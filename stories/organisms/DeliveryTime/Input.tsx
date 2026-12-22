@@ -3,7 +3,8 @@
 import React, {
   type ChangeEvent,
   type FC,
-  type KeyboardEventHandler
+  type KeyboardEventHandler,
+  useId
 } from 'react'
 
 import styles from './styles.module.css'
@@ -14,53 +15,45 @@ interface TimeInputProps {
   onKeyDown?: KeyboardEventHandler<HTMLInputElement>
 }
 
-export const TimeInput: FC<TimeInputProps> = ({
-  value,
-  onChange,
-  onKeyDown
-}) => {
-  const handleChange = (
-    event: ChangeEvent<HTMLInputElement>
-  ): void => {
+export const isValidDeliveryTime = (value: TimeInputProps['value']): boolean => {
+  const minutes = Number(value)
+  return Number.isInteger(minutes) && minutes >= 1 && minutes <= 60
+}
+
+export const TimeInput: FC<TimeInputProps> = ({ value, onChange, onKeyDown }) => {
+  const id = useId()
+  const handleChange = (event: ChangeEvent<HTMLInputElement>): void => {
     const inputValue = event.target.value
 
     if (inputValue === '') {
       onChange?.(null)
       return
     }
-
-    const numericValue = Number(inputValue)
-
-    if (
-      Number.isInteger(numericValue) &&
-      numericValue >= 1 &&
-      numericValue <= 60
-    ) {
-      onChange?.(numericValue)
-    }
+    if (isValidDeliveryTime(inputValue)) onChange?.(Number(inputValue))
   }
 
   return (
     <div className={styles.inputContainer}>
-      <input
-        className={styles.inputField}
-        id="input_date"
-        onChange={handleChange}
-        onKeyDown={onKeyDown}
-        placeholder=" "
-        type="number"
-        min={1}
-        max={60}
-        step={1}
-        value={value ?? ''}
-      />
-
-      <label
-        className={styles.label}
-        htmlFor="input_date"
-      >
-        Minutos (1-60)
-      </label>
+      <label className={styles.label} htmlFor={id}>Tiempo estimado</label>
+      <div className={styles.control}>
+        <input
+          aria-describedby={`${id}-help`}
+          className={styles.inputField}
+          id={id}
+          inputMode='numeric'
+          max={60}
+          min={1}
+          onChange={handleChange}
+          onKeyDown={onKeyDown}
+          placeholder='Ej. 30'
+          required
+          step={1}
+          type='number'
+          value={isValidDeliveryTime(value) ? value ?? '' : ''}
+        />
+        <span aria-hidden='true' className={styles.unit}>min</span>
+      </div>
+      <p className={styles.helper} id={`${id}-help`}>Entre 1 y 60 minutos.</p>
     </div>
   )
 }

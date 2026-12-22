@@ -129,3 +129,20 @@ describe('InputHooks mensaje sin id del consumidor', () => {
     expect(document.getElementById(String(describedBy))).toHaveTextContent('Escribe el número')
   })
 })
+
+describe('InputHooks aria-describedby del consumidor', () => {
+  it('combina el id del consumidor con el del mensaje', () => {
+    render(<><span id='hint'>Identificador único</span><InputHooks aria-describedby='hint' id='code' info='Ayuda' name='code' onChange={() => {}} title='Código' value='' /></>)
+    expect(screen.getByRole('textbox')).toHaveAttribute('aria-describedby', 'hint code-message')
+  })
+
+  it('sin mensaje conserva solo el id del consumidor', () => {
+    render(<><span id='hint'>Identificador único</span><InputHooks aria-describedby='hint' id='code' name='code' onChange={() => {}} title='Código' value='' /></>)
+    expect(screen.getByRole('textbox')).toHaveAttribute('aria-describedby', 'hint')
+  })
+
+  it('sin id del consumidor ni mensaje no emite el atributo', () => {
+    render(<InputHooks id='code' name='code' onChange={() => {}} title='Código' value='' />)
+    expect(screen.getByRole('textbox')).not.toHaveAttribute('aria-describedby')
+  })
+})

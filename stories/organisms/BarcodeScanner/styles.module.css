@@ -1102,3 +1102,26 @@
         transition: none;
     }
 }
+
+/* ==========================================
+   TELÉFONOS: encabezado apilado
+   En una fila, el estado de la cámara dejaba al título y la ayuda una columna de una palabra.
+========================================== */
+
+@media (max-width: 520px) {
+    .header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--spacing-sm);
+    }
+
+    .heading {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .status {
+        align-self: flex-start;
+        width: auto;
+    }
+}

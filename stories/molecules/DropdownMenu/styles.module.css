@@ -12,6 +12,11 @@
   width: max-content;
   min-width: 180px;
   max-width: min(320px, calc(100vw - 16px));
+  /* Menús largos en pantallas bajas (teléfono en horizontal): se desplazan en vez de salirse. */
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   z-index: 9999;
   animation: fadeInScale 0.12s ease-out;
 }
@@ -76,3 +81,7 @@
 .dropdownItem[data-destructive]:is(:hover, :focus-visible) {
   background: color-mix(in srgb, currentColor 7%, transparent);
 }
+
+/* Selección única: la opción marcada lleva el color de acento y una marca al final. */
+.dropdownItem[aria-checked='true'] { color: var(--color-text-black); font-weight: 700; }
+.check { align-items: center; color: var(--color-primary-red, #ea1d2c); display: inline-flex; margin-left: auto; }

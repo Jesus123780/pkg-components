@@ -73,6 +73,7 @@
 .card[data-tone='danger'] { --fm-accent: var(--fm-danger); border-color: color-mix(in srgb, var(--fm-danger) 30%, var(--fm-border)); }
 .card[data-tone='warning'] { --fm-accent: var(--fm-warning); border-color: color-mix(in srgb, var(--fm-warning) 30%, var(--fm-border)); }
 .card[data-tone='positive'] { --fm-accent: var(--fm-positive); }
+.card[data-tone='info'] { --fm-accent: var(--fm-focus); }
 
 .header { align-items: center; display: flex; gap: 8px; min-width: 0; }
 .badge {
@@ -213,3 +214,12 @@
   .card[data-interactive='true']:hover .arrow { transform: none; }
   .card[data-interactive='true']:active { transform: none; }
 }
+
+/* Tamaño `lg`: tarjeta de tablero. Más aire, ícono de 20 px en contenedor de 40 px e importe mayor. */
+.card[data-size='lg'] { border-radius: 16px; container-type: inline-size; gap: 6px; padding: 18px 20px; }
+.card[data-size='lg'] .header { gap: 12px; margin-bottom: 6px; }
+.card[data-size='lg'] .badge { border-radius: 12px; height: 40px; width: 40px; }
+/* El importe se adapta al ancho de la tarjeta antes que recortarse. */
+.card[data-size='lg'] .value { font-size: clamp(1rem, 10cqi, 1.375rem); }
+.card[data-size='lg'][data-emphasis='primary'] { padding: 20px 24px; }
+.card[data-size='lg'][data-emphasis='primary'] .value { font-size: clamp(1.375rem, 9cqi, 2rem); }

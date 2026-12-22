@@ -31,6 +31,9 @@ export const Danger: Story = { args: { label: 'Vencido', icon: 'IconCalendarAler
 export const ActiveFilter: Story = { args: { label: 'Próximos 7 días', icon: 'IconCalendarClock', tone: 'warning', value: '$ 800.000', action: { label: 'Quitar filtro', onClick: () => undefined, pressed: true } } }
 export const ZeroIsQuiet: Story = { args: { label: 'Vencido', icon: 'IconCalendarAlert', value: '$ 0', description: 'Nada vencido', emphasis: 'compact' } }
 export const Loading: Story = { args: { loading: true } }
+/** Tarjeta de tablero: ícono de 20 px en contenedor de 40 px e importe mayor. */
+export const LargePrimary: Story = { args: { size: 'lg', emphasis: 'primary', label: 'Total por pagar', value: '$ 12.483.336.000,00', description: '8 proveedores con saldo' } }
+export const LargeInfo: Story = { args: { size: 'lg', tone: 'info', label: 'Anticipos disponibles', icon: 'IconBanknote', value: '$ 9.600,00', description: '1 proveedor · no descontados' } }
 export const WithTrend: Story = { args: { label: 'Compras netas', icon: 'IconBuys', emphasis: 'primary', value: '$ 9.800.000', trend: { direction: 'up', label: '+12 % vs. 1 nov – 19 nov' } } }
 
 /** El importe se anima al cambiar (filtro de fechas, pago registrado); `value` sigue siendo el título y la referencia. */

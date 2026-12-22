@@ -28,6 +28,8 @@ export interface CartLine {
   free?: boolean
   editing?: boolean
   comment?: string
+  /** Origen elegido para esta línea («Lote de Andina»); sin él, salen las unidades más antiguas. */
+  stockOriginLabel?: string | null
   dataExtra?: Array<{ exPid?: string, extraName?: string, quantity?: number, extraPrice?: number, newExtraPrice?: number, originalNewExtraPrice?: number }>
   dataOptional?: Array<{ opExPid?: string, OptionalProName?: string, name?: string, ExtProductFoodsSubOptionalAll?: Array<{ opSubExPid?: string, OptionalSubProName?: string, name?: string, check?: boolean }> }>
 }
@@ -45,6 +47,8 @@ export interface CartLineRowProps {
   onToggleFree: () => void
   onComment: () => void
   onSubItems: () => void
+  /** Elegir de qué origen salen las unidades; sin él no se ofrece. */
+  onOrigin?: () => void
   onDelete: () => void
 }
 
@@ -109,6 +113,10 @@ export const toOrderProductLine = (product: CartLine, image?: string | null): Or
   }
 }
 
+/** Nombre accesible del botón de origen, con la elección vigente. */
+export const originActionLabel = (name: string, chosen?: string | null): string =>
+  `Elegir de dónde salen las unidades de ${name}${chosen !== undefined && chosen !== null && chosen !== '' ? `. Ahora: ${chosen}` : ''}`
+
 /** Aviso de una línea gratis que lleva complementos: estos sí se cobran. */
 export const FREE_WITH_EXTRAS_NOTICE = 'El producto va gratis; los complementos se cobran.'
 
@@ -124,13 +132,14 @@ export const FREE_WITH_EXTRAS_NOTICE = 'El producto va gratis; los complementos 
 export const CartLineRow: React.FC<CartLineRowProps> = ({
   product, image,
   onIncrement, onDecrement, onToggleEditing, onChangeQuantity, onCancelQuantity, onConfirmQuantity,
-  onToggleFree, onComment, onSubItems, onDelete
+  onToggleFree, onComment, onSubItems, onOrigin, onDelete
 }) => {
   const line = useMemo(() => toOrderProductLine(product, image), [product, image])
   const name = product.pName ?? 'producto'
   const free = product.free === true
   const hasComment = (product.comment ?? '').trim() !== ''
 
+  const hasOrigin = product.stockOriginLabel !== undefined && product.stockOriginLabel !== null && product.stockOriginLabel !== ''
   return (
     <div className={styles.row}>
       <OrderProductDetail
@@ -173,6 +182,18 @@ export const CartLineRow: React.FC<CartLineRowProps> = ({
             </button>
 
             <span className={styles.tools}>
+              {onOrigin !== undefined && (
+                <button
+                  type='button'
+                  className={styles.icon}
+                  data-active={Boolean(product.stockOriginLabel) || undefined}
+                  onClick={onOrigin}
+                  aria-label={originActionLabel(name, product.stockOriginLabel)}
+                  title={hasOrigin ? `Salen de: ${product.stockOriginLabel}` : 'Elegir de dónde salen'}
+                >
+                  <Icon icon='IconInventory' size={18} color={getGlobalStyle('--color-icons-primary')} style={{ cursor: 'inherit' }} />
+                </button>
+              )}
               <button type='button' className={styles.icon} onClick={onSubItems} aria-label={`Extras y opcionales de ${name}`} title='Extras y opcionales'>
                 <Icon icon='IconBox' size={18} color={getGlobalStyle('--color-icons-primary')} style={{ cursor: 'inherit' }} />
               </button>
@@ -193,6 +214,7 @@ export const CartLineRow: React.FC<CartLineRowProps> = ({
           </div>
         )}
       />
+      {hasOrigin && <p className={styles.origin}>Salen de: {product.stockOriginLabel}</p>}
     </div>
   )
 }

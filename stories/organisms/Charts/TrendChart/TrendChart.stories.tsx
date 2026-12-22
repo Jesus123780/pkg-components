@@ -200,9 +200,10 @@ export const ContainerWidths: Story = {
   )
 }
 
-const CardDemo: React.FC<{ status?: 'ready' | 'loading' | 'error' | 'offline', refreshing?: boolean }> = ({
+const CardDemo: React.FC<{ status?: 'ready' | 'loading' | 'error' | 'offline', refreshing?: boolean, density?: 'default' | 'compact' }> = ({
   status = 'ready',
-  refreshing = false
+  refreshing = false,
+  density = 'default'
 }) => {
   const [hidden, setHidden] = useState<string[]>(['refunds', 'previous'])
   const [mode, setMode] = useState('interval')
@@ -225,6 +226,7 @@ const CardDemo: React.FC<{ status?: 'ready' | 'loading' | 'error' | 'offline', r
         onChange: setMode,
         options: [{ value: 'interval', label: 'Por intervalo' }, { value: 'cumulative', label: 'Acumulado' }]
       }]}
+      density={density}
       description='Ventas concluidas por día'
       hero={{
         label: 'Ventas netas',
@@ -262,3 +264,7 @@ export const CardLoading: Story = { render: () => <CardDemo status='loading' /> 
 export const CardRefreshing: Story = { render: () => <CardDemo refreshing /> }
 export const CardError: Story = { render: () => <CardDemo status='error' /> }
 export const CardOffline: Story = { render: () => <CardDemo status='offline' /> }
+/** Phones: chart right after the main figure; indicators and options fold. */
+export const CardCompact: Story = {
+  render: () => <div style={{ maxWidth: 375 }}><CardDemo density='compact' /></div>
+}

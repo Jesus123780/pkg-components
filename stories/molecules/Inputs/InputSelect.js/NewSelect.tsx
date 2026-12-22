@@ -4,6 +4,7 @@ import React, {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState
@@ -17,6 +18,9 @@ import {
 
 import { getGlobalStyle } from '../../../../helpers'
 import { markEscapeConsumed } from '../../../../utils/overlayStack'
+import { createPortal } from 'react-dom'
+
+import { resolveFloatingListPlacement } from './helpers/floatingList'
 import styles from './styles.module.css'
 
 export type SelectRecord =
@@ -524,6 +528,8 @@ const focusNextByTabIndex = (
   }
 }
 
+const FLOATING_LIST_VARS = ['--ns-height', '--ns-option-height', '--ns-border-width', '--ns-horizontal-padding'] as const
+
 export interface NewSelectProps<
   TOption extends SelectRecord
 > {
@@ -570,6 +576,11 @@ export interface NewSelectProps<
   errorMessage?: React.ReactNode
   /** Ids of extra descriptions (e.g. a visible hint) linked to the input. */
   ariaDescribedBy?: string
+  /**
+   * Opens the list as a fixed overlay anchored to the field, so a scrolling
+   * or clipping ancestor (a table, a panel) neither cuts it nor grows with it.
+   */
+  floatingList?: boolean
 
   placeholder?: string
 
@@ -700,6 +711,7 @@ export function NewSelect<
   error = false,
   errorMessage = null,
   ariaDescribedBy,
+  floatingList = false,
   placeholder = 'Buscar',
   autoComplete = 'off',
   loading = false,
@@ -767,6 +779,11 @@ export function NewSelect<
       null
     )
 
+  const listRef =
+    useRef<HTMLDivElement | null>(
+      null
+    )
+
   const optionRefs =
     useRef<
     Array<HTMLDivElement | null>
@@ -812,6 +829,52 @@ export function NewSelect<
     open,
     setOpen
   ] = useState(false)
+
+  // Fuera del árbol del campo, ningún ancestro con overflow o transform (tablas, modales) la recorta.
+  const floatingPortal = (node: React.ReactElement): React.ReactNode =>
+    floatingList && typeof document !== 'undefined' ? createPortal(node, document.body) : node
+
+  // Lista flotante: se ancla al campo con posición fija y se recoloca al desplazar o redimensionar.
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    const list = listRef.current
+    if (!floatingList || !open || root === null || list === null) { return undefined }
+    const place = (): void => {
+      const anchor = root.getBoundingClientRect()
+      list.style.position = 'fixed'
+      list.style.right = 'auto'
+      list.style.maxHeight = ''
+      // La lista vive en <body> (portal): hereda del campo las variables y la tipografía que perdería.
+      const rootStyle = window.getComputedStyle(root)
+      for (const name of FLOATING_LIST_VARS) {
+        list.style.setProperty(name, rootStyle.getPropertyValue(name))
+      }
+      list.style.fontFamily = rootStyle.fontFamily
+      list.style.fontSize = rootStyle.fontSize
+      list.style.zIndex = '2147483647'
+      const placement = resolveFloatingListPlacement(anchor, list.scrollHeight, window.innerHeight)
+      list.style.top = `${placement.top}px`
+      list.style.left = `${placement.left}px`
+      list.style.width = `${placement.width}px`
+      list.style.minWidth = `${placement.width}px`
+      list.style.maxWidth = `${placement.width}px`
+      list.style.maxHeight = `${Math.min(320, placement.maxHeight)}px`
+    }
+    place()
+    const onScroll = (event: Event): void => {
+      if (event.target instanceof Node && list.contains(event.target)) { return }
+      place()
+    }
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', place)
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place)
+    observer?.observe(list)
+    return () => {
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', place)
+      observer?.disconnect()
+    }
+  }, [floatingList, open])
 
   const [
     highlightedIndex,
@@ -1538,9 +1601,8 @@ export function NewSelect<
 
       if (
         target instanceof Node &&
-        rootRef.current?.contains(
-          target
-        )
+        (rootRef.current?.contains(target) === true ||
+          listRef.current?.contains(target) === true)
       ) {
         return
       }
@@ -2309,9 +2371,8 @@ export function NewSelect<
 
         if (
           relatedTarget instanceof Node &&
-          rootRef.current?.contains(
-            relatedTarget
-          )
+          (rootRef.current?.contains(relatedTarget) === true ||
+            listRef.current?.contains(relatedTarget) === true)
         ) {
           return
         }
@@ -2708,12 +2769,16 @@ export function NewSelect<
         </div>
       </div>
 
-      {open && (
+      {open && floatingPortal(
         <div
+          ref={listRef}
           className={
             styles[
               'input-wrapper__list'
             ]
+          }
+          data-floating={
+            floatingList || undefined
           }
           data-loading={
             loading

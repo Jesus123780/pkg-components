@@ -199,6 +199,52 @@
   padding: 12px;
 }
 
+/* ---------- Apariencia plana: fila de una lista, sin tarjeta propia ---------- */
+
+.section[data-appearance='plain'] {
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+}
+
+.section[data-appearance='plain'] .toggle {
+  padding: 8px;
+  border-radius: 10px;
+}
+
+.section[data-appearance='plain'] .toggle:focus-visible {
+  outline-offset: 0;
+}
+
+/* El icono de la flecha no hereda color: sin esto queda negro sobre el tema oscuro. */
+.section[data-appearance='plain'] .chevron svg {
+  fill: currentColor;
+}
+
+.section[data-appearance='plain'] .toggle:hover {
+  background: color-mix(in srgb, var(--color-text-black, #282828) 5%, transparent);
+}
+
+/* El título identifica la fila: ocupa hasta dos líneas antes de recortarse. */
+.section[data-appearance='plain'] .title {
+  display: -webkit-box;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.section[data-appearance='plain'] .collapseInner,
+.section[data-appearance='plain'][data-open='true'] .collapseInner {
+  border-top: 0;
+}
+
+.section[data-appearance='plain'] .body {
+  padding: 2px 0 8px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .toggle,
   .summary,

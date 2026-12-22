@@ -4,6 +4,12 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { Orders } from './index'
 import { useDateFormatter, type DateFormatter } from '../../../hooks/useDateFormatter'
 
+// El barrel de moléculas arrastra Swiper (solo ESM) e imágenes que Jest no transforma.
+jest.mock('swiper', () => ({ __esModule: true, default: { use: () => undefined } }))
+jest.mock('swiper/react', () => ({ Swiper: () => null, SwiperSlide: () => null }))
+jest.mock('swiper/modules', () => ({ Navigation: {}, Pagination: {}, A11y: {} }))
+jest.mock('../../../assets/images/sales.webp', () => 'sales.webp')
+
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: jest.fn() })
 })
@@ -61,6 +67,7 @@ it('usa el panel lateral compartido y conserva las acciones de pedidos', async (
   await waitFor(() => expect(panel.getByRole('button', { name: 'Actualizar órdenes' })).not.toBeDisabled())
   expect(refresh).toHaveBeenCalledTimes(1)
 
+  fireEvent.keyDown(dialog, { key: 'Escape' })
   fireEvent.keyUp(dialog, { key: 'Escape' })
   await waitFor(() => expect(close).toHaveBeenCalledWith(false))
 })
@@ -426,7 +433,7 @@ describe('búsqueda y filtros del listado', () => {
   it('busca por código, cliente o mesa sin distinguir mayúsculas ni acentos', async () => {
     render(<Orders isOpen orders={sample} />)
     const dialog = within(await screen.findByRole('dialog', { name: 'Pedidos y ventas' }))
-    const search = dialog.getByRole('searchbox', { name: 'Buscar en órdenes cargadas' })
+    const search = dialog.getByRole('textbox', { name: 'Buscar pedidos y ventas' })
 
     fireEvent.change(search, { target: { value: 'angela' } })
     expect(dialog.getAllByRole('article')).toHaveLength(1)
@@ -448,7 +455,7 @@ describe('búsqueda y filtros del listado', () => {
     expect(normalizeOrderQuery('##t-8')).toBe('t-8')
     render(<Orders isOpen orders={sample} />)
     const dialog = within(await screen.findByRole('dialog', { name: 'Pedidos y ventas' }))
-    fireEvent.change(dialog.getByRole('searchbox', { name: 'Buscar en órdenes cargadas' }), { target: { value: '#T-200' } })
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Buscar pedidos y ventas' }), { target: { value: '#T-200' } })
     expect(dialog.getAllByRole('article')).toHaveLength(1)
     expect(dialog.getByRole('article', { name: 'Venta T-200' })).toBeVisible()
   })
@@ -457,7 +464,7 @@ describe('búsqueda y filtros del listado', () => {
     const close = jest.fn()
     render(<Orders isOpen orders={sample} handleSetIsOpenOrder={close} />)
     const dialog = within(await screen.findByRole('dialog', { name: 'Pedidos y ventas' }))
-    const search = dialog.getByRole('searchbox', { name: 'Buscar en órdenes cargadas' })
+    const search = dialog.getByRole('textbox', { name: 'Buscar pedidos y ventas' })
     fireEvent.change(search, { target: { value: 'T-2' } })
     expect(dialog.getAllByRole('article')).toHaveLength(1)
 
@@ -480,14 +487,14 @@ describe('búsqueda y filtros del listado', () => {
   it('limpia la búsqueda al reabrir el panel para no ocultar el pedido que lo abrió', async () => {
     const { rerender } = render(<Orders isOpen orders={sample} />)
     const dialog = within(await screen.findByRole('dialog', { name: 'Pedidos y ventas' }))
-    fireEvent.change(dialog.getByRole('searchbox', { name: 'Buscar en órdenes cargadas' }), { target: { value: 'ángela' } })
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Buscar pedidos y ventas' }), { target: { value: 'ángela' } })
     expect(dialog.getAllByRole('article')).toHaveLength(1)
 
     rerender(<Orders isOpen={false} orders={sample} />)
     const incoming = [{ pCodeRef: 'T-400', status: 'Pendiente' }, ...sample]
     rerender(<Orders isOpen orders={incoming} />)
     const reopened = within(await screen.findByRole('dialog', { name: 'Pedidos y ventas' }))
-    expect(reopened.getByRole('searchbox', { name: 'Buscar en órdenes cargadas' })).toHaveValue('')
+    expect(reopened.getByRole('textbox', { name: 'Buscar pedidos y ventas' })).toHaveValue('')
     expect(reopened.getByRole('article', { name: 'Venta T-400' })).toBeVisible()
     expect(reopened.getAllByRole('article')).toHaveLength(4)
   })
@@ -495,7 +502,7 @@ describe('búsqueda y filtros del listado', () => {
   it('muestra filtros activos y los limpia con un solo control', async () => {
     render(<Orders isOpen orders={sample} />)
     const dialog = within(await screen.findByRole('dialog', { name: 'Pedidos y ventas' }))
-    fireEvent.change(dialog.getByRole('searchbox', { name: 'Buscar en órdenes cargadas' }), { target: { value: 'T-' } })
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Buscar pedidos y ventas' }), { target: { value: 'T-' } })
     fireEvent.keyDown(dialog.getByRole('combobox', { name: 'Estado de la orden' }), { key: 'ArrowDown' })
     fireEvent.click(await dialog.findByRole('option', { name: 'Pendiente' }))
     expect(dialog.getByRole('button', { name: 'Limpiar filtros (2 activos)' })).toBeVisible()
@@ -508,14 +515,14 @@ describe('búsqueda y filtros del listado', () => {
     expect(dialog.getByText('3 registros')).not.toHaveAttribute('role', 'status')
     expect(dialog.getByText('3 registros').querySelector('[role="status"]')).toBeEmptyDOMElement()
     expect(dialog.queryByRole('button', { name: /Limpiar filtros/ })).toBeNull()
-    expect(dialog.getByRole('searchbox', { name: 'Buscar en órdenes cargadas' })).toHaveValue('')
+    expect(dialog.getByRole('textbox', { name: 'Buscar pedidos y ventas' })).toHaveValue('')
   })
 
   it('conserva búsqueda y estado al actualizar los datos', async () => {
     const refresh = jest.fn()
     const { rerender } = render(<Orders isOpen orders={sample} onRefresh={refresh} />)
     const dialog = within(await screen.findByRole('dialog', { name: 'Pedidos y ventas' }))
-    const search = dialog.getByRole('searchbox', { name: 'Buscar en órdenes cargadas' })
+    const search = dialog.getByRole('textbox', { name: 'Buscar pedidos y ventas' })
     // 'ez' coincide con Gómez (Concluida) y Pérez (Pendiente): solo el estado deja una.
     fireEvent.change(search, { target: { value: 'ez' } })
     expect(dialog.getAllByRole('article')).toHaveLength(2)

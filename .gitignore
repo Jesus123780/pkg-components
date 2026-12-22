@@ -13,3 +13,5 @@ yarn.lock
 
 # Secretos locales: no versionar ni publicar
 .env
+
+.DS_Store

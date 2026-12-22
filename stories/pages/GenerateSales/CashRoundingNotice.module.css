@@ -61,14 +61,20 @@
   margin: 0;
 }
 
-.rounding {
-  color: var(--color-text-gray-light);
+.appliedRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
 }
 
-.payable {
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-black);
+.appliedText {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
 }
 
 .undo {

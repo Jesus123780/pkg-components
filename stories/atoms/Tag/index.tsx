@@ -94,7 +94,7 @@ export const Tag: React.FC<TagProps> = ({
     ? className.filter(Boolean).join(' ')
     : String(className)
 
-  const Component = as
+  const Component = as as React.ElementType<React.HTMLAttributes<HTMLElement>>
 
   const combinedStyles = {
     ...style

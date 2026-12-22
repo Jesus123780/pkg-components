@@ -954,8 +954,8 @@
 
   gap: 0.75rem;
 
-  /* Alto del contador (44px): el bloque no depende del interlineado del total. */
-  height: 44px;
+  /* Alto mínimo del contador (44px); crece solo si hay desglose del cobro. */
+  min-height: 44px;
 
   width: 100%;
   min-width: 0;
@@ -974,6 +974,42 @@
   flex: 1 1 auto;
 
   min-width: 0;
+}
+
+/* Desglose del cobro: suma exactamente el importe (mercancía + domicilio + propina − redondeo). */
+.content__action-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.5rem;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-neutral-gray-dark, #555);
+  font-size: var(--font-size-xs, 0.75rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+.content__action-breakdown li { display: inline-flex; align-items: center; gap: 0.25rem; width: auto; }
+
+/* Ícono del desglose: color atenuado, sin capturar el puntero. width:auto evita el reset global. */
+.content__action-icon { display: inline-flex; flex: 0 0 auto; width: auto; color: var(--color-neutral-gray-dark, #555); opacity: 0.8; }
+
+.content__action-breakdown li + li::before {
+  content: '·';
+  margin-right: 0.5rem;
+  opacity: 0.6;
+}
+
+.content__action-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: auto;
+  color: var(--color-neutral-gray-dark, #555);
+  font-size: var(--font-size-xs, 0.75rem);
+  line-height: 1.35;
 }
 
 .content__action-label {

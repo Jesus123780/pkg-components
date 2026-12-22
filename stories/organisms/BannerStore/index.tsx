@@ -47,8 +47,8 @@ interface IBannerStore {
 
   bnImageFileName?: string
 
-  fileInputRef?: React.RefObject<HTMLInputElement>
-  fileInputRefLogo?: React.RefObject<HTMLInputElement>
+  fileInputRef?: React.RefObject<HTMLInputElement | null>
+  fileInputRefLogo?: React.RefObject<HTMLInputElement | null>
 
   handleInputChangeLogo?: React.ChangeEventHandler<HTMLInputElement>
   handleUpdateBanner?: React.ChangeEventHandler<HTMLInputElement>

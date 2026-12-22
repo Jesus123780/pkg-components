@@ -34,4 +34,29 @@ describe('ContextualEmptyState', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Acción' }))
     expect(onClick).not.toHaveBeenCalled()
   })
+
+  it('defaults to the outlined appearance with a named icon', () => {
+    render(<ContextualEmptyState icon='IconInfo' title='T' />)
+    expect(screen.getByRole('status')).toHaveAttribute('data-appearance', 'outlined')
+  })
+
+  it('renders an icon element as given in the plain appearance', () => {
+    render(<ContextualEmptyState appearance='plain' icon={<svg data-icon='custom' />} layout='stacked' title='Sin dispositivos' />)
+    const root = screen.getByRole('status')
+    expect(root).toHaveAttribute('data-appearance', 'plain')
+    expect(root.querySelector('[data-icon="custom"]')).not.toBeNull()
+  })
+
+  it('bounds an illustration so it never overlaps the text', () => {
+    const { container } = render(
+      <ContextualEmptyState
+        icon={<svg data-testid='art' height='96' viewBox='0 0 128 96' width='128' />}
+        iconSize='illustration'
+        title='Sin datos'
+      />
+    )
+    const badge = container.querySelector('[data-size]')
+    expect(badge).toHaveAttribute('data-size', 'illustration')
+    expect(badge).toContainElement(screen.getByTestId('art'))
+  })
 })

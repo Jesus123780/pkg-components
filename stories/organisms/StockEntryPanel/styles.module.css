@@ -90,6 +90,49 @@
   color: var(--color-text-gray-light, #717171);
 }
 
+.effect {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--color-text-black, #3e3e3e);
+}
+
+.alternatives {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.alternatives .hint { flex: 1 1 100%; }
+
+.alternative {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-primary-red, #ea1d2c);
+  border-radius: var(--border-radius-xs, 6px);
+  background: transparent;
+  color: var(--color-text-black, #3e3e3e);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.alternative:focus-visible {
+  outline: 2px solid var(--color-primary-red, #ea1d2c);
+  outline-offset: 2px;
+}
+
+.alternative:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.fields {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
 .summary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

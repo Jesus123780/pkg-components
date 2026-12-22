@@ -3,10 +3,13 @@
 import React from 'react'
 import styles from './styles.module.css'
 import { useSlideTransition } from './useSlideTransition'
+import { type LateralModalResize, ResizeHandle } from './ResizeHandle'
 import { Portal } from '../../organisms'
 import { Overline } from '../../atoms'
 import { getGlobalStyle } from '../../../helpers'
 import { isTopOverlay, markEscapeConsumed, type OverlayEntry, registerOverlay, wasEscapeConsumed } from '../../../utils/overlayStack'
+
+export type { LateralModalResize } from './ResizeHandle'
 
 export type SlideDirection = 'left' | 'right' | 'top' | 'bottom'
 
@@ -19,6 +22,11 @@ export interface LateralModalProps {
   ariaLabel?: string
   className?: string
   duration?: number
+  /**
+   * Opcional: ancho redimensionable con un separador en el borde interior (solo paneles left/right).
+   * El consumidor controla el ancho (`resize.width`) y lo aplica en `style.width`.
+   */
+  resize?: LateralModalResize
 }
 
 /**
@@ -38,7 +46,8 @@ export const LateralModal: React.FC<LateralModalProps> = ({
   },
   ariaLabel = 'Lateral panel',
   className = '',
-  duration = 400
+  duration = 400,
+  resize
 }) => {
   const safeOpen = typeof open === 'boolean' ? open : Boolean(open)
   if (typeof open !== 'boolean') {
@@ -117,8 +126,12 @@ export const LateralModal: React.FC<LateralModalProps> = ({
     }
   })()
 
+  const resizable = resize !== undefined && (safeDirection === 'left' || safeDirection === 'right')
   const transitionStyle: React.CSSProperties = {
-    transition: `transform ${duration}ms cubic-bezier(.22,.9,.2,1)`,
+    // Con resize, el ancho también se anima (expandir/contraer); durante el arrastre lo desactiva el CSS.
+    transition: resizable
+      ? `transform ${duration}ms cubic-bezier(.22,.9,.2,1), width 200ms cubic-bezier(.22,.9,.2,1)`
+      : `transform ${duration}ms cubic-bezier(.22,.9,.2,1)`,
     ...style,
     height: style.height ?? 'calc(100vh - 85px)'
   }
@@ -142,6 +155,7 @@ export const LateralModal: React.FC<LateralModalProps> = ({
         style={transitionStyle}
         onClick={(e) => e.stopPropagation()}
       >
+        {resizable && <ResizeHandle {...resize} side={safeDirection === 'right' ? 'right' : 'left'} />}
         {children ?? null}
       </div>
     </Portal>

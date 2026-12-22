@@ -31,10 +31,11 @@ export function CheckoutAccountingSummary ({ checkout, accounting }: {
     ))}
     {accounting?.tax?.borne != null && accounting.tax.borne > 0 && <div data-tax='borne'><dt>Impuesto a cargo del comercio (cortesía)</dt><dd>{money(accounting.tax.borne)}</dd></div>}
     {checkout.delivery > 0 && <div><dt>Domicilio cobrado en POS</dt><dd>{money(checkout.delivery)}</dd></div>}
-    {rounding < 0 && <><div><dt>Redondeo de efectivo</dt><dd>− {money(Math.abs(rounding))}</dd></div>
-      <div><dt>A cobrar en efectivo</dt><dd>{money(payable)}</dd></div></>}
-    {cash && <><div><dt>Efectivo recibido</dt><dd>{received ? money(checkout.received!) : '—'}</dd></div>
-      <div><dt>{checkout.missing > 0 ? 'Faltante por recibir' : 'Vuelto'}</dt><dd>{checkout.missing > 0 ? money(checkout.missing) : received && checkout.received! >= payable ? money(checkout.change) : '—'}</dd></div></>}
+    {/* «A cobrar en efectivo» es la cifra grande del pie (AsideSales); aquí solo el ajuste. */}
+    {rounding < 0 && <div><dt>Redondeo de efectivo</dt><dd>− {money(Math.abs(rounding))}</dd></div>}
+    {/* Sin guiones: «Sin ingresar» o «Pago exacto» dicen el estado real del efectivo. */}
+    {cash && <><div><dt>Efectivo recibido</dt><dd>{received ? money(checkout.received!) : 'Sin ingresar'}</dd></div>
+      {received && <div><dt>{checkout.missing > 0 ? 'Faltante por recibir' : 'Vuelto'}</dt><dd>{checkout.missing > 0 ? money(checkout.missing) : checkout.received! >= payable ? (checkout.change === 0 ? 'Pago exacto · Sin vuelto' : money(checkout.change)) : 'Revisa el monto'}</dd></div>}</>}
     {(accounting?.notes ?? []).map(note => (
       <div key={note} data-note='fiscal' className={styles.accountingNote}><dt>Nota fiscal</dt><dd>{note}</dd></div>
     ))}

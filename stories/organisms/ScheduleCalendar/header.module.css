@@ -1,0 +1,297 @@
+/*
+ * Encabezado de horarios. Tokens locales derivados del tema (claro/oscuro) con escala
+ * 4/8/12/16/24/32, radios 8/12/16 y cifras tabulares en todo valor temporal.
+ */
+.header,
+.clock,
+.status,
+.toolbar,
+.openAll {
+  --sh-surface: var(--color-base-white, #fff);
+  --sh-text: var(--color-text-black, #1f2328);
+  --sh-muted: color-mix(in srgb, var(--sh-text) 62%, var(--sh-surface));
+  --sh-subtle: color-mix(in srgb, var(--sh-text) 3.5%, var(--sh-surface));
+  --sh-border: color-mix(in srgb, var(--sh-text) 9%, transparent);
+  --sh-brand: var(--color-primary-red, #ea1d2c);
+  --sh-focus: var(--color-secondary-blue, #236bfe);
+  --sh-green: #17865a;
+  --sh-ease: cubic-bezier(0.2, 0, 0, 1);
+  box-sizing: border-box;
+  color: var(--sh-text);
+}
+.header *, .clock *, .status *, .toolbar *, .openAll * { box-sizing: border-box; }
+
+/* ---------- Estructura en dos niveles ---------- */
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.top {
+  align-items: center;
+  display: grid;
+  gap: 12px 16px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-width: 0;
+}
+.titleIcon {
+  align-items: center;
+  background: color-mix(in srgb, var(--sh-brand) 9%, var(--sh-surface));
+  border-radius: 12px;
+  color: var(--sh-brand);
+  display: inline-flex;
+  height: 44px;
+  justify-content: center;
+  width: 44px;
+}
+.titleBlock { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  margin: 0;
+}
+.subtitle {
+  align-items: center;
+  color: var(--sh-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.8125rem;
+  gap: 4px 20px;
+  line-height: 1.4;
+  min-width: 0;
+}
+.period { color: var(--sh-muted); font-variant-numeric: tabular-nums; font-weight: 600; }
+.trail { align-items: center; display: inline-flex; min-width: 0; }
+.topAside {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.bottom {
+  align-items: center;
+  border-top: 1px solid var(--sh-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  justify-content: space-between;
+  min-width: 0;
+  padding-top: 16px;
+}
+
+/* ---------- Reloj ---------- */
+.clock { align-items: center; display: flex; gap: 12px; min-width: 0; }
+.clockIcon {
+  align-items: center;
+  background: var(--sh-subtle);
+  border-radius: 12px;
+  color: var(--sh-muted);
+  display: inline-flex;
+  flex: none;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+}
+.clockBody { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.clockTime {
+  align-items: baseline;
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+  gap: 1px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.clockMain { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; min-width: 3.4ch; text-align: right; }
+.clockSeconds { color: var(--sh-muted); font-size: 1.0625rem; font-weight: 600; min-width: 2.4ch; }
+.clockMeridiem { color: var(--sh-muted); font-size: 0.8125rem; font-weight: 600; margin-left: 6px; }
+.clockMeta {
+  align-items: center;
+  color: var(--sh-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.8125rem;
+  gap: 2px 6px;
+  line-height: 1.35;
+}
+.clockDate { color: color-mix(in srgb, var(--sh-text) 78%, var(--sh-surface)); font-weight: 600; }
+.clockSep { opacity: 0.6; }
+.clockZone { align-items: center; display: inline-flex; font-size: 0.75rem; gap: 4px; white-space: nowrap; }
+
+/* ---------- Estado operativo ---------- */
+.status {
+  --tone: #6b7280;
+  align-items: center;
+  background: color-mix(in srgb, var(--tone) 8%, var(--sh-surface));
+  border-radius: 12px;
+  display: inline-flex;
+  gap: 10px;
+  min-height: 44px;
+  min-width: 0;
+  padding: 6px 14px 6px 12px;
+}
+.status[data-tone='open'],
+.status[data-tone='always'] { --tone: var(--sh-green); }
+.status[data-tone='soon'] { --tone: #b45309; }
+.status[data-tone='closed'] { --tone: #6b7280; }
+.status[data-tone='none'] { --tone: #b45309; }
+.statusDot {
+  background: var(--tone);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 18%, transparent);
+  flex: none;
+  height: 8px;
+  width: 8px;
+}
+.statusText { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+.statusText strong { color: color-mix(in srgb, var(--tone) 82%, var(--sh-text)); font-size: 0.875rem; font-weight: 700; }
+.statusText span { color: var(--sh-muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- Abierto 24/7 ---------- */
+.openAll {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+  font-weight: 600;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.openAll label { color: var(--sh-text); font-size: 0.875rem; font-weight: 600; }
+.openAllNote {
+  align-items: center;
+  background: color-mix(in srgb, var(--sh-green) 9%, var(--sh-surface));
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--sh-green) 85%, var(--sh-text));
+  cursor: help;
+  display: inline-flex;
+  font-size: 0.75rem;
+  font-weight: 600;
+  gap: 6px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+.openAllNote:focus-visible { outline: 2px solid var(--sh-focus); outline-offset: 2px; }
+
+/* ---------- Barra de vista ---------- */
+.toolbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.toolbar .toolButton { font-size: 0.875rem; height: 40px; min-height: 40px; padding: 0 14px; }
+.zoom {
+  align-items: center;
+  background: var(--sh-subtle);
+  border-radius: 12px;
+  display: inline-flex;
+  height: 40px;
+  padding: 3px;
+}
+.zoomButton,
+.zoomValue,
+.stepTrigger {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  justify-content: center;
+  transition: background-color 160ms var(--sh-ease), color 160ms var(--sh-ease), box-shadow 160ms var(--sh-ease);
+}
+.zoomButton { border-radius: 9px; color: var(--sh-muted); height: 34px; width: 34px; }
+.zoomValue {
+  border-radius: 9px;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  height: 34px;
+  min-width: 60px;
+  position: relative;
+}
+.zoomValue::before,
+.zoomValue::after {
+  background: var(--sh-border);
+  content: '';
+  height: 16px;
+  position: absolute;
+  top: 9px;
+  width: 1px;
+}
+.zoomValue::before { left: 0; }
+.zoomValue::after { right: 0; }
+.zoomButton:hover:not(:disabled),
+.zoomValue:hover:not(:disabled) { background: var(--sh-surface); box-shadow: 0 1px 2px rgb(15 23 42 / 8%); color: var(--sh-text); }
+.zoomButton:disabled { color: color-mix(in srgb, var(--sh-text) 28%, var(--sh-surface)); cursor: not-allowed; }
+.zoomValue:disabled { color: var(--sh-text); cursor: default; }
+
+.stepTrigger {
+  background: var(--sh-surface);
+  border: 1px solid var(--sh-border);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+  color: var(--sh-muted);
+  font-size: 0.875rem;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.stepTrigger strong { color: var(--sh-text); font-variant-numeric: tabular-nums; font-weight: 700; }
+.stepCaption { font-weight: 500; }
+.stepChevron { display: inline-flex; transition: transform 180ms var(--sh-ease); }
+.stepChevron[data-open] { transform: rotate(180deg); }
+.stepTrigger:hover { background: var(--sh-subtle); }
+
+.zoomButton:focus-visible,
+.zoomValue:focus-visible,
+.stepTrigger:focus-visible { outline: 2px solid var(--sh-focus); outline-offset: 2px; }
+
+/* ---------- Tema oscuro ---------- */
+:global([data-theme='dark']) .header,
+:global([data-theme='dark']) .clock,
+:global([data-theme='dark']) .status,
+:global([data-theme='dark']) .toolbar,
+:global([data-theme='dark']) .openAll {
+  --sh-surface: #16181c;
+  --sh-text: #e8eaed;
+  --sh-subtle: #202329;
+  --sh-border: rgb(255 255 255 / 9%);
+  --sh-green: #34c584;
+}
+:global([data-theme='dark']) .stepTrigger { background: #1c1f24; box-shadow: none; }
+:global([data-theme='dark']) .zoomButton:hover:not(:disabled),
+:global([data-theme='dark']) .zoomValue:hover:not(:disabled) { background: #2a2e35; box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .zoomButton, .zoomValue, .stepTrigger, .stepChevron { transition: none; }
+}
+
+/* Estrecho: el estado y el modo 24/7 bajan bajo el título; la barra ocupa el ancho. */
+@media (max-width: 1100px) {
+  .top { grid-template-columns: auto minmax(0, 1fr); }
+  .topAside { grid-column: 1 / -1; justify-content: space-between; }
+}
+@media (max-width: 640px) {
+  .header { gap: 16px; }
+  .title { font-size: 1.25rem; }
+  .titleIcon { height: 40px; width: 40px; }
+  .topAside { justify-content: flex-start; }
+  .bottom { gap: 12px; }
+  .toolbar { gap: 8px; width: 100%; }
+  .clockMain { font-size: 1.625rem; }
+  .stepCaption { display: none; }
+  .trail { display: none; }
+  .clockIcon { display: none; }
+}
+
+/* El front aplica `div, p { width: 100% }` globalmente: estos bloques se ajustan a su contenido. */
+.clock, .clockBody, .status, .toolbar, .zoom, .openAll, .topAside, .titleBlock, .subtitle, .toolbar > *, .openAll > * { width: auto; }

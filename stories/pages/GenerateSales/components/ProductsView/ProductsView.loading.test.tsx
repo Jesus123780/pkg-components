@@ -1,5 +1,5 @@
 import React from 'react'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 import { LAYOUT_TYPES } from '../../constants'
 import { ProductsView } from './index'
@@ -49,5 +49,25 @@ describe('ProductsView: carga del catálogo', () => {
     renderView({ loading: false })
     expect(screen.queryByRole('status', { name: /Cargando/ })).toBeNull()
     expect(screen.getByText('No hay datos disponibles')).toBeTruthy()
+  })
+})
+
+describe('ProductsView: flechas para cambiar cantidades', () => {
+  afterEach(() => { cleanup(); document.body.innerHTML = '' })
+
+  it('↑ suma al producto seleccionado, pero no con un diálogo encima', () => {
+    const handleAddProduct = jest.fn()
+    renderView({ handleAddProduct, productsFood: [{ pId: 'p-1', pName: 'Arroz Diana', ProPrice: 1000, existsInSale: true, ProQuantity: 1 }] as never })
+    fireEvent.click(screen.getByText('Arroz Diana'))
+    handleAddProduct.mockClear()
+    fireEvent.keyDown(document.body, { key: 'ArrowUp' })
+    expect(handleAddProduct).toHaveBeenCalledTimes(1)
+    const dialog = document.createElement('div')
+    dialog.setAttribute('role', 'dialog')
+    dialog.innerHTML = '<button>Opción</button>'
+    document.body.append(dialog)
+    dialog.querySelector('button')?.focus()
+    fireEvent.keyDown(dialog.querySelector('button') as HTMLElement, { key: 'ArrowUp' })
+    expect(handleAddProduct).toHaveBeenCalledTimes(1)
   })
 })

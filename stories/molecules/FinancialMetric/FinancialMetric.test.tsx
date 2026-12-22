@@ -19,6 +19,14 @@ describe('FinancialMetricCard', () => {
     expect(screen.queryByText('$ 1.200')).toBeNull()
   })
 
+  it('declara tamaño y tono para el estilo; por defecto md y neutral', () => {
+    const { rerender } = render(<FinancialMetricCard label='Por pagar' value='$ 1' />)
+    expect(screen.getByRole('article')).toHaveAttribute('data-size', 'md')
+    rerender(<FinancialMetricCard label='Anticipos' size='lg' tone='info' value='$ 1' />)
+    expect(screen.getByRole('article')).toHaveAttribute('data-size', 'lg')
+    expect(screen.getByRole('article')).toHaveAttribute('data-tone', 'info')
+  })
+
   it('expone cómo se calcula en un botón con tooltip', () => {
     render(<FinancialMetricCard info='Total − pagos − notas crédito' label='Por pagar' value='$ 10' />)
     const trigger = screen.getByRole('button', { name: 'Cómo se calcula: Por pagar' })

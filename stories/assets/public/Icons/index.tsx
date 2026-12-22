@@ -148,6 +148,55 @@ export const IconQrCode: React.FC<IconProps> = ({
   </svg>
 )
 
+/** Olla con vapor: lo que prepara el negocio. */
+export const IconCookingPot: React.FC<IconProps> = ({
+  style = {},
+  size = 24,
+  color
+}: IconProps) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color ?? getGlobalStyle('--color-icons-black')}
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    style={style}
+    aria-hidden="true"
+  >
+    <path d="M8.5 3.5v4M12 2v5.5M15.5 3.5v4" />
+    <path d="M2 11h20" />
+    <path d="M5 11v7a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-7" />
+  </svg>
+)
+
+/** Código de barras entre esquinas de lectura: producto de fábrica. */
+export const IconBarcodeScan: React.FC<IconProps> = ({
+  style = {},
+  size = 24,
+  color
+}: IconProps) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color ?? getGlobalStyle('--color-icons-black')}
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    style={style}
+    aria-hidden="true"
+  >
+    <path d="M5 4.5H2v3.5M19 4.5h3v3.5M5 19.5H2V16M19 19.5h3V16" />
+    <path d="M6 8.5v7M9 8.5v7M12 8.5v7M15 8.5v7M18 8.5v7" />
+  </svg>
+)
+
 export const IconBarcode: React.FC<IconProps> = ({
   style = {},
   size = 24,

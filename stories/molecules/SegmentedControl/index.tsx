@@ -30,6 +30,8 @@ export interface SegmentedControlProps<V extends string = string> {
   id?: string
   /** Barra de segmentos iguales, fichas en varias líneas o filtros subrayados en una fila desplazable. */
   variant?: 'segmented' | 'chips' | 'underline'
+  /** `sm`: opciones de 32 px para barras de herramientas densas (tablas, widgets). Por defecto `md`. */
+  size?: 'sm' | 'md'
   disabled?: boolean
   className?: string
 }
@@ -47,6 +49,7 @@ export const SegmentedControl = <V extends string = string>({
   ariaDescribedBy,
   id,
   variant = 'segmented',
+  size = 'md',
   disabled = false,
   className
 }: SegmentedControlProps<V>): React.ReactElement => {
@@ -84,6 +87,7 @@ export const SegmentedControl = <V extends string = string>({
       aria-label={ariaLabelledBy != null && ariaLabelledBy !== '' ? undefined : ariaLabel}
       aria-labelledby={ariaLabelledBy}
       className={[styles.group, className].filter(Boolean).join(' ')}
+      data-size={size === 'sm' ? 'sm' : undefined}
       data-variant={variant}
       role='radiogroup'
       style={variant === 'segmented' ? { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` } : undefined}
@@ -107,7 +111,7 @@ export const SegmentedControl = <V extends string = string>({
             type='button'
           >
             {option.icon != null && <Icon color='currentColor' icon={option.icon} size={16} />}
-            <span>{option.label}</span>
+            <span className={styles.label}>{option.label}</span>
             {option.count != null && <span aria-hidden='true' className={styles.count}>{option.count.toLocaleString(getNumberLocale())}</span>}
             {option.count != null && <span className={styles.srOnly}>{`, ${option.count}`}</span>}
           </button>

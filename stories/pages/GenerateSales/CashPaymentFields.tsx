@@ -14,6 +14,8 @@ export interface CashCheckoutView {
   receivedText: string
   subtotal: number
   delivery: number
+  /** Propina voluntaria incluida en el total (opcional: consumidores antiguos no la envían). */
+  tip?: number
   total: number
   received: number | null
   /** Efectivo físico a cobrar (igual a total salvo redondeo aceptado). */
@@ -113,6 +115,9 @@ export const CashPaymentFields = ({
     onReceivedChange(next, mode)
   }
 
+  /** Efectivo a cobrar: el total, o lo redondeado si el cajero aceptó el redondeo. */
+  const due = (checkout.rounding ?? 0) < 0 ? checkout.payable ?? checkout.total : checkout.total
+
   if (compact && !showCash) return null
   return (
     <section className={styles.panel} aria-label='Importes del cobro'>
@@ -128,9 +133,21 @@ export const CashPaymentFields = ({
           </div>
         </>
       )}
+      {!compact && (checkout.rounding ?? 0) < 0 && checkout.amountsValid && (
+        <>
+          <div className={styles.line}>
+            <span>Total de la venta</span>
+            <span>{moneyFormatter.format(checkout.total)}</span>
+          </div>
+          <div className={styles.line}>
+            <span>Redondeo de efectivo</span>
+            <span>− {moneyFormatter.format(Math.abs(checkout.rounding ?? 0))}</span>
+          </div>
+        </>
+      )}
       {!compact && <div className={styles.line}>
-        <strong>Total a cobrar en POS</strong>
-        <strong>{checkout.amountsValid ? moneyFormatter.format(checkout.total) : '—'}</strong>
+        <strong>{(checkout.rounding ?? 0) < 0 ? 'A cobrar en efectivo' : 'Total a cobrar en POS'}</strong>
+        <strong>{checkout.amountsValid ? moneyFormatter.format(due) : '—'}</strong>
       </div>}
       {showCash && (
         <>
@@ -214,21 +231,27 @@ export const CashPaymentFields = ({
       )}
       {(() => {
         const notApplicable = checkout.kind === 'non-cash'
+        // Con redondeo aceptado se cobra `payable` (< total): el vuelto se mide contra eso.
         const ready = checkout.kind === 'cash' && checkout.amountsValid && checkout.received !== null &&
-          checkout.missing === 0 && checkout.received >= checkout.total
+          checkout.missing === 0 && checkout.received >= due
         const tone = notApplicable ? styles.resultMuted : checkout.missing > 0 ? styles.resultMissing : ready ? styles.resultReady : styles.resultMuted
+        // Estados explícitos en vez de «—»: sin ingresar, falta, pago exacto, vuelto o monto por revisar.
+        const exactChange = ready && checkout.change === 0
+        const label = checkout.missing > 0 ? 'Faltan' : exactChange ? 'Pago exacto' : 'Vuelto'
+        const value = notApplicable
+          ? 'No aplica'
+          : checkout.missing > 0
+            ? moneyFormatter.format(checkout.missing)
+            : exactChange
+              ? 'Sin vuelto'
+              : ready
+                ? moneyFormatter.format(checkout.change)
+                : checkout.received === null ? 'Ingresa el efectivo' : 'Revisa el monto'
+        const pending = !notApplicable && !ready && checkout.missing === 0
         return (
-          <div className={`${styles.result} ${tone}`}>
-            <span className={styles.resultLabel}>{checkout.missing > 0 ? 'Faltan' : 'Vuelto'}</span>
-            <output className={styles.resultValue}>
-              {notApplicable
-                ? 'No aplica'
-                : checkout.missing > 0
-                  ? moneyFormatter.format(checkout.missing)
-                  : ready
-                    ? moneyFormatter.format(checkout.change)
-                    : '—'}
-            </output>
+          <div className={`${styles.result} ${tone}`} data-state={notApplicable ? 'na' : checkout.missing > 0 ? 'missing' : exactChange ? 'exact' : ready ? 'change' : 'pending'}>
+            <span className={styles.resultLabel}>{label}</span>
+            <output className={`${styles.resultValue} ${pending ? styles.resultPending : ''}`}>{value}</output>
           </div>
         )
       })()}
@@ -236,7 +259,7 @@ export const CashPaymentFields = ({
         {checkout.missing > 0
           ? `Faltan ${moneyFormatter.format(checkout.missing)} para completar el pago`
           : exact
-            ? 'Pago exacto activo: se ajusta al total. Edita el efectivo para salir de este modo.'
+            ? `Pago exacto activo: se ajusta ${(checkout.rounding ?? 0) < 0 ? 'a lo que se cobra' : 'al total'}. Edita el efectivo para salir de este modo.`
             : compact ? '' : checkout.message}
       </div>
       {checkout.integrityDebug && (

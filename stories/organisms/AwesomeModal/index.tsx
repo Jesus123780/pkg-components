@@ -96,6 +96,11 @@ interface IPropsAwesomeModal {
    * modo lateral. Usa `getModalOrigin(event)` para obtenerlo de un clic.
    */
   origin?: ModalOrigin | null
+  /**
+   * Ocupa toda la pantalla visible (alto dinámico, sin márgenes ni radio). Para superficies que en
+   * teléfonos funcionan como una pantalla propia. Por defecto false: el modal conserva su tamaño.
+   */
+  fullscreen?: boolean
 }
 
 export interface ModalOrigin {
@@ -285,7 +290,8 @@ export const AwesomeModal = ({
   onConfirm = () => {},
   preventClose = false,
   onBeforeClose,
-  origin = null
+  origin = null,
+  fullscreen = false
 }: IPropsAwesomeModal) => {
   const initiallyVisible = Boolean(show)
 
@@ -726,6 +732,17 @@ export const AwesomeModal = ({
         return
       }
 
+      // Respeta el foco que el contenido ya fijó (p. ej. `autoFocus` en el primer campo del formulario).
+      const activeElement = document.activeElement
+
+      if (
+        activeElement instanceof HTMLElement &&
+        activeElement !== modalElement &&
+        modalElement.contains(activeElement)
+      ) {
+        return
+      }
+
       const focusableElements = getFocusableElements(modalElement)
 
       const elementToFocus =
@@ -1074,7 +1091,8 @@ export const AwesomeModal = ({
 
   const modalClassName = [
     styles.modal,
-    sizeClass
+    sizeClass,
+    fullscreen ? styles.fullscreen : ''
   ].filter(Boolean).join(' ')
 
   /**
@@ -1123,8 +1141,9 @@ export const AwesomeModal = ({
 
   const modalStyle: CSSProperties = {
     // In lateral mode the panel takes the full visible height from CSS.
-    height: lateral ? undefined : (height ?? 'auto'),
-    borderRadius: borderRadius ?? undefined
+    // A pantalla completa el alto y el radio los fija la clase (alto dinámico del viewport).
+    height: lateral || fullscreen ? undefined : (height ?? 'auto'),
+    borderRadius: fullscreen ? undefined : borderRadius ?? undefined
   }
 
   const bodyStyle: CSSProperties = {
@@ -1134,7 +1153,7 @@ export const AwesomeModal = ({
     padding,
     height: customHeight !== ''
       ? customHeight
-      : lateral ? undefined : 'calc(100vh - 80px)'
+      : lateral || fullscreen ? undefined : 'calc(100vh - 80px)'
   }
 
   return (
@@ -1149,7 +1168,7 @@ export const AwesomeModal = ({
         onMouseDown={onClickBackdrop}
       />
 
-      <div className={styles.wrapper}>
+      <div className={fullscreen ? `${styles.wrapper} ${styles.wrapper_fullscreen}` : styles.wrapper}>
         <div
           ref={modalRef}
           className={modalClassName}
@@ -1159,7 +1178,7 @@ export const AwesomeModal = ({
           aria-labelledby={header && title ? titleId : undefined}
           aria-label={
             !(header && title)
-              ? 'Ventana de diálogo'
+              ? (title != null && title !== '' ? title : 'Ventana de diálogo')
               : undefined
           }
           tabIndex={-1}
