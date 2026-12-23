@@ -48,6 +48,7 @@ interface LayoutSwitcherProps {
    * Tamaño visual del selector.
    */
   size?: 'sm' | 'md'
+  appearance?: 'default' | 'segmented'
 
   /**
    * Hace que el switcher ocupe todo
@@ -97,6 +98,7 @@ LayoutSwitcherProps
   ariaLabel = 'Cambiar vista',
   showLabels = true,
   size = 'md',
+  appearance = 'default',
   fullWidth = false,
   className = ''
 }) => {
@@ -422,6 +424,7 @@ LayoutSwitcherProps
 
   const toolbarClassName = [
     styles.toolbar,
+    appearance === 'segmented' ? styles.segmented : '',
     size === 'sm'
       ? styles.small
       : '',

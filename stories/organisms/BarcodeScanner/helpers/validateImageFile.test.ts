@@ -2,7 +2,7 @@ import {
   ACCEPTED_IMAGE_MIME,
   MAX_IMAGE_SIZE_BYTES,
   validateImageFile
-} from './decodeBarcodeFromImage'
+} from './validateImageFile'
 
 /**
  * Crea un File de prueba con bytes de cabecera concretos y un tipo MIME.

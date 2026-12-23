@@ -1751,6 +1751,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
 
                     <div className={styles['header-query__layout']}>
                       <LayoutSwitcher
+                        appearance='segmented'
                         layout={layout}
                         setLayout={next => { setLayout(next as LAYOUT_TYPES) }}
                         disabled={false}
@@ -1820,6 +1821,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                       <span>{cartSummary}</span>
                     </p>
                     <LayoutSwitcher
+                      appearance='segmented'
                       layout={cartLayout}
                       setLayout={(next) => { setCartLayout(next === LAYOUT_TYPES.LIST ? LAYOUT_TYPES.LIST : LAYOUT_TYPES.COLUMN) }}
                       ariaLabel='Vista del carrito: cuadrícula o lista'

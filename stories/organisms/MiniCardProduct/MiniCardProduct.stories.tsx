@@ -231,6 +231,11 @@ export const InventarioInconsistente: Story = {
   args: { ...inventory, stock: 2, reservedStock: 3, availableStock: 0 }
 }
 
+export const ConOrigen: Story = {
+  name: 'Con origen elegido',
+  args: { ...inventory, showDot: true, onOrigin: () => {}, stockOriginLabel: 'Comprado a Andina' }
+}
+
 export const Catalogo: Story = {
   name: 'Catálogo con código de barras',
   args: catalog,

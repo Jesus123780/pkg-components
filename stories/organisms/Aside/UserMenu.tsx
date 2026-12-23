@@ -60,6 +60,8 @@ export interface UserMenuProps {
   /** Nombre de la app para el modal de cierre de sesión. */
   appName?: string
   logoutDescription?: string
+  /** Muestra «Cerrar sesión» junto al nombre, sin abrir el menú (cajón móvil). No aplica en `compact`. */
+  logoutShortcut?: boolean
 }
 
 export const getDisplayName = (user: AsideUser): string => {
@@ -113,6 +115,9 @@ const DEFAULT_APP_NAME = BUSINESS_TITLE !== '' ? BUSINESS_TITLE : 'Venty'
 
 interface FixedPosition { left: number, top?: number, bottom?: number }
 
+/** Separación mínima entre un menú flotante y el borde de la pantalla. */
+const VIEWPORT_MARGIN = 8
+
 /**
  * Acceso a la cuenta en el pie del Aside (estilo ChatGPT):
  * círculo con iniciales + nombre → menú con perfil, configuración y cierre de sesión;
@@ -131,7 +136,8 @@ export const UserMenu: React.FC<UserMenuProps> = ({
   addAccountLabel = 'Agregar comercio',
   addAccountHint = 'Vincula otra cuenta con su comercio',
   appName = DEFAULT_APP_NAME,
-  logoutDescription = 'Tendrás que volver a iniciar sesión para acceder a tu comercio.'
+  logoutDescription = 'Tendrás que volver a iniciar sesión para acceder a tu comercio.',
+  logoutShortcut = false
 }) => {
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState<FixedPosition | null>(null)
@@ -182,8 +188,11 @@ export const UserMenu: React.FC<UserMenuProps> = ({
     const menu = menuRef.current?.getBoundingClientRect()
     if (row == null || menu == null) return
     const height = accountsRef.current?.offsetHeight ?? 0
-    const top = Math.max(8, Math.min(row.top - 6, window.innerHeight - height - 8))
-    setAccountsPosition({ left: menu.right + 8, top })
+    const width = accountsRef.current?.offsetWidth ?? 0
+    const top = Math.max(VIEWPORT_MARGIN, Math.min(row.top - 6, window.innerHeight - height - VIEWPORT_MARGIN))
+    // En pantallas angostas no cabe a la derecha del menú: se pega al borde en vez de salirse.
+    const left = Math.max(VIEWPORT_MARGIN, Math.min(menu.right + VIEWPORT_MARGIN, window.innerWidth - width - VIEWPORT_MARGIN))
+    setAccountsPosition({ left, top })
   }, [accountsOpen, accountGroups])
 
   useEffect(() => {
@@ -450,6 +459,8 @@ export const UserMenu: React.FC<UserMenuProps> = ({
     )
     : null
 
+  const showLogoutShortcut = logoutShortcut && !compact && onLogout != null
+
   const logoutDialog = onLogout != null
     ? (
       <LogoutConfirmDialog
@@ -469,7 +480,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
     : null
 
   return (
-    <div className={clsx(styles.root, compact && styles.compact)}>
+    <div className={clsx(styles.root, compact && styles.compact, showLogoutShortcut && styles.withShortcut)}>
       <button
         ref={triggerRef}
         type='button'
@@ -490,6 +501,20 @@ export const UserMenu: React.FC<UserMenuProps> = ({
           </span>
         )}
       </button>
+      {showLogoutShortcut && (
+        <button
+          type='button'
+          className={styles.logoutShortcut}
+          aria-label='Cerrar sesión'
+          title='Cerrar sesión'
+          onClick={() => {
+            closeAll()
+            setConfirmLogout(true)
+          }}
+        >
+          <Icon color='currentColor' icon='IconLogout' size={20} />
+        </button>
+      )}
       {menu}
       {accountsFlyout}
       {logoutDialog}

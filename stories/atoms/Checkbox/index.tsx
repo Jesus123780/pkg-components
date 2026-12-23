@@ -127,6 +127,13 @@ const CheckboxAtom = styled.input<{ $size: CheckboxSize }>`
       left: -5.5px;
     `)}
 
+  /* A disabled box must not invite a click. */
+  &:disabled,
+  &:disabled + label,
+  &:disabled + label::before {
+    cursor: not-allowed;
+  }
+
   /* The input is invisible: show keyboard focus on the visible box. */
   &:focus-visible + label::before {
     outline: 2px solid var(--checkbox-color, var(--color-feedback-success-light));
@@ -171,7 +178,12 @@ export const CheckboxCubeToMemo: React.FC<CheckboxProps> = ({
     return onChange(event, id)
   }
 
-  const disabledStyles = { color: '#CCC' }
+  // Sin esto la caja deshabilitada conservaba el color activo y parecía seleccionable.
+  const disabledStyles = {
+    color: getGlobalStyle('--color-neutral-gray-silver'),
+    cursor: 'not-allowed',
+    '--checkbox-color': getGlobalStyle('--color-neutral-gray-silver')
+  } as React.CSSProperties
   return (
     <Span
       className={className ?? ''}

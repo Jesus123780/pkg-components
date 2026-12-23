@@ -4,6 +4,9 @@
     box-sizing: border-box;
     flex-direction: row;
     position: relative;
+    /* `container` crea un contexto de apilamiento: sin z-index propio, los paneles del
+       encabezado (z-index interno) quedaban bajo cualquier contenido de la página con z-index. */
+    z-index: var(--z-index-50);
     container: app-header / inline-size;
     --header-options-anchor: static;
     --header-panel-width: min(400px, calc(100% - 24px));

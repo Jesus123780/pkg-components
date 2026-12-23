@@ -356,13 +356,7 @@ export const BannerStore: React.FC<IBannerStore> = ({
         </Column>
 
         {/* STORE NAME AND DETAILS */}
-        <div
-          className='basico_info'
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between'
-          }}
-        >
+        <div className={styles.merchant_info}>
           <Text
             className={styles['merchant-banner__title_merchant']}
             as='h2'
@@ -370,23 +364,15 @@ export const BannerStore: React.FC<IBannerStore> = ({
             {String(store?.storeName || '')}
           </Text>
 
-          <div
-            className='wrapper_details__button'
-            style={{
-              display: 'flex',
-              justifyContent: 'flex-end'
-            }}
+          <button
+            type='button'
+            className={styles.details__button}
+            onClick={onShowInfo ?? handleClose}
+            aria-haspopup='dialog'
           >
-            <button
-              type='button'
-              className={styles.details__button}
-              onClick={onShowInfo ?? handleClose}
-              aria-haspopup='dialog'
-            >
-              <Icon icon='IconInfo' size={16} color='currentColor' />
-              Información
-            </button>
-          </div>
+            <Icon icon='IconInfo' size={16} color='currentColor' />
+            Información
+          </button>
         </div>
 
       </div>

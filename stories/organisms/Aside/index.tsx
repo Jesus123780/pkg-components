@@ -354,6 +354,11 @@ const MemoAside: React.FC<MemoAsideProps> = ({
     setIsMac(/mac|iphone|ipad|ipod/i.test(platform))
   }, [])
 
+  // En móvil el cajón tapa la paleta de búsqueda: se cierra al abrirla, venga del botón o del atajo.
+  useEffect(() => {
+    if (searchOpen && mobileOpen) setCollapsed?.(false)
+  }, [searchOpen, mobileOpen, setCollapsed])
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'k') {
@@ -958,6 +963,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
             <UserMenu
               user={user}
               compact={panelCollapsed}
+              logoutShortcut
               settingsHref={can.viewSettings ? settingsHref : null}
               profileHref={profileHref}
               onLogout={onLogout}

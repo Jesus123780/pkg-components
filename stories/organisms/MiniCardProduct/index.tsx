@@ -19,6 +19,7 @@ import { PercentBadge } from '../../molecules'
 import styles from './styles.module.css'
 
 import { defaultImage, normalizeImageName } from './normalizeImageName'
+import { originActionLabel } from './originActionLabel'
 
 export { defaultImage, normalizeImageName }
 
@@ -96,6 +97,8 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
   onAdd,
   addDisabled = false,
   onShowCommitments,
+  onOrigin,
+  stockOriginLabel,
   highlighted = false,
   fluid = false
 }) => {
@@ -203,6 +206,7 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
     )
   }
 
+  const hasOrigin = onOrigin !== undefined && typeof stockOriginLabel === 'string' && stockOriginLabel !== ''
   const requestedHeight = Number.isFinite(Number(height)) ? Number(height) : 0
   const fluidHeight = requestedHeight === 0 ? 270 : requestedHeight
   return (
@@ -463,11 +467,16 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
             </span>
           </div>
 
-          {showDot && (
+          {(showDot || onOrigin !== undefined) && (
             <div
               className={styles.sub_items_footer}
               onClick={(event: React.MouseEvent<HTMLDivElement>) => event.stopPropagation()}
             >
+              {hasOrigin && (
+                <p className={styles.origin_text} title={`Salen de: ${stockOriginLabel}`}>
+                  Salen de: {stockOriginLabel}
+                </p>
+              )}
               <Divider
                 borderBottom={true}
                 marginBottom={getGlobalStyle('--spacing-xs')}
@@ -478,23 +487,47 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
                 data-test-id='mini-card-product-sub-items'
                 className={styles.container_free}
               >
-                <button
-                  type='button'
-                  className={styles.dots_sub_items}
-                  aria-label={`Extras y opcionales de ${pName}`}
-                  title='Extras y opcionales'
-                  onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
-                    event.stopPropagation()
-                    handleGetSubItems()
-                  }}
-                >
-                  <Icon
-                    icon='IconBox'
-                    size={18}
-                    color={getGlobalStyle('--color-icons-primary')}
-                    style={{ cursor: 'inherit' }}
-                  />
-                </button>
+                <div className={styles.footer_actions}>
+                  {onOrigin !== undefined && (
+                    <button
+                      type='button'
+                      className={styles.dots_sub_items}
+                      data-active={hasOrigin || undefined}
+                      aria-label={originActionLabel(String(pName ?? ''), stockOriginLabel)}
+                      title={hasOrigin ? `Salen de: ${stockOriginLabel}` : 'Elegir de dónde salen'}
+                      onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
+                        event.stopPropagation()
+                        onOrigin()
+                      }}
+                    >
+                      <Icon
+                        icon='IconInventory'
+                        size={18}
+                        color={getGlobalStyle('--color-icons-primary')}
+                        style={{ cursor: 'inherit' }}
+                      />
+                    </button>
+                  )}
+                  {showDot && (
+                    <button
+                      type='button'
+                      className={styles.dots_sub_items}
+                      aria-label={`Extras y opcionales de ${pName}`}
+                      title='Extras y opcionales'
+                      onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
+                        event.stopPropagation()
+                        handleGetSubItems()
+                      }}
+                    >
+                      <Icon
+                        icon='IconBox'
+                        size={18}
+                        color={getGlobalStyle('--color-icons-primary')}
+                        style={{ cursor: 'inherit' }}
+                      />
+                    </button>
+                  )}
+                </div>
 
                 <div className={styles.card_sub_items}>
                   {extrasText}
@@ -559,7 +592,10 @@ const areEqual = (
     'highlighted',
     'fluid',
     'onAdd',
-    'onShowCommitments'
+    'onShowCommitments',
+    // Por referencia: el origen se elige sobre la línea vigente, nunca sobre una copia anterior.
+    'onOrigin',
+    'stockOriginLabel'
   ]
 
   for (const key of keysToCompare) {

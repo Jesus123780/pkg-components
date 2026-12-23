@@ -5,7 +5,8 @@ import { Column, Icon } from '../../../atoms'
 import { EmptyData } from '../../../molecules'
 import { SwipeableCard } from '../../../molecules/SwipeableCard'
 import { MiniCardProduct } from '../../../organisms'
-import { CartLineRow, originActionLabel } from './cart-line-row'
+import { originActionLabel } from '../../../organisms/MiniCardProduct/originActionLabel'
+import { CartLineRow } from './cart-line-row'
 import styles from './products-sales.module.css'
 
 interface ProductsSalesProps {
@@ -364,6 +365,8 @@ export const ProductsSales: React.FC<ProductsSalesProps> = ({
               handleGetSubItems={() => {
                 onClick(product)
               }}
+              onOrigin={handleOrigin !== undefined && product.manageStock !== false ? () => { handleOrigin(product) } : undefined}
+              stockOriginLabel={originLabel}
               edit={false}
               onClick={() => {
                 handleAddProduct(product)

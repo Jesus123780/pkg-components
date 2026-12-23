@@ -101,6 +101,13 @@ describe('Carrito: vista de cuadrícula o lista', () => {
     expect(handleOrigin).toHaveBeenCalledWith(expect.objectContaining({ pName: 'Hamburguesa' }))
   })
 
+  it('la tarjeta también ofrece elegir el origen', () => {
+    const handleOrigin = jest.fn()
+    mount({ handleOrigin })
+    fireEvent.click(within(cart()).getByRole('button', { name: 'Elegir de dónde salen las unidades de Hamburguesa' }))
+    expect(handleOrigin).toHaveBeenCalledWith(expect.objectContaining({ pName: 'Hamburguesa' }))
+  })
+
   it('en lista la fila ocupa todo el ancho del carrito (el contenedor deslizable mide max-content)', () => {
     mount()
     fireEvent.click(listButton())

@@ -222,6 +222,23 @@
 .dots_sub_items:hover { background: var(--color-primary-pink-light); }
 .dots_sub_items:focus-visible { outline: 2px solid var(--color-primary-red); outline-offset: 2px; }
 
+.dots_sub_items[data-active='true'] { box-shadow: inset 0 0 0 1px var(--color-icons-primary, currentColor); }
+
+.footer_actions { display: flex; flex: none; gap: var(--spacing-xs); }
+
+.origin_text {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  color: var(--color-text-gray-light);
+  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  display: -webkit-box;
+}
+
 .card_sub_items {
   margin-top: var(--spacing-sm);
   font-size: var(--font-size-xs);

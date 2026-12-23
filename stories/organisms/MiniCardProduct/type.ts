@@ -94,4 +94,8 @@ export interface MiniCardProductProps extends ProductFood {
   handleChangeQuantity?: (event: { target: { name: string, value: string | number } }) => void
   handleToggleEditingStatus?: () => void
   handleGetSubItems?: () => void
+  /** Muestra en el pie el botón para elegir de qué origen salen las unidades; sin él no aparece. */
+  onOrigin?: () => void
+  /** Origen elegido («Salen de: …»); vacío o null = automático. */
+  stockOriginLabel?: string | null
 }

@@ -4,19 +4,21 @@ import React, {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState
 } from 'react'
 
-import Quagga from 'quagga'
-
-import { AlertInfo, type AlertInfoProps } from '../../molecules'
 import {
-  detectBarcodeFormat,
-  isValidAnyBarcode
-} from '../../molecules/Barcodes/helper'
-import { decodeBarcodeFromImage } from './helpers/decodeBarcodeFromImage'
-import { useQrLiveScanner } from './helpers/useQrLiveScanner'
+  type BarcodeFormat,
+  type ScannerErrorCode,
+  type ScannerHint,
+  type ScanReading
+} from '../../../scanner-engine'
+import { useScanner } from '../../../scanner-engine/adapters/react/useScanner'
+import { Button, Icon } from '../../atoms'
+import { AlertInfo, type AlertInfoProps, InputHooks } from '../../molecules'
+import { validateImageFile } from './helpers/validateImageFile'
 
 import styles from './styles.module.css'
 
@@ -32,17 +34,7 @@ interface IToast {
   type: AlertInfoProps['type']
 }
 
-interface IQuaggaDetection {
-  codeResult?: {
-    code?: string | null
-    format?: string
-  }
-}
-
-/**
- * Estado del visor de cámara. `scanning` representa un procesamiento puntual de
- * una lectura (feedback breve) sin bloquear el stream.
- */
+/** Estado del visor de cámara que muestra la cabecera. */
 type ScannerStatus =
   | 'initializing'
   | 'ready'
@@ -50,101 +42,89 @@ type ScannerStatus =
 
 export interface BarcodeScannerProps {
   /**
-   * Se invoca con cada código aceptado (barra lineal o texto de QR). Puede
-   * devolver una promesa: el componente la espera y captura su rechazo para no
-   * dejar promesas sin controlar. El resultado NO cambia el feedback visual del
-   * escáner (que solo informa "código detectado"); el consumidor es quien
-   * decide la UX de carrito/notificación.
+   * Se invoca con cada lectura CONFIRMADA (cámara, imagen o entrada manual). Puede
+   * devolver una promesa: el componente captura su rechazo. El escáner solo
+   * informa "código detectado"; el consumidor decide qué hacer con él.
    */
   onScan?: (code: string) => void | Promise<void>
 
+  /** Igual que `onScan`, con el detalle de la lectura (formato, fuente, evidencia). */
+  onReading?: (reading: ScanReading) => void
+
   /**
-   * Cuando está activo, el mismo código puede volver a emitirse pasado su
-   * periodo de enfriamiento individual (uso típico en POS para sumar unidades).
+   * Activo: el mismo código vuelve a emitirse cuando el producto sale de la
+   * vista y se presenta de nuevo (o con «Otra unidad»). Mientras permanece
+   * frente a la cámara es una sola lectura.
+   * Inactivo: cada código se emite una vez por sesión.
    */
   continuous?: boolean
 
-  /**
-   * Modo del escáner:
-   * - 'barcode' (por defecto): barras lineales con cámara en vivo (Quagga) +
-   *   imagen + entrada manual.
-   * - 'qr': QR con cámara en vivo (ZXing `decodeFromConstraints`, ya que Quagga
-   *   no decodifica QR) + imagen (ZXing) + entrada manual.
-   */
+  /** 'barcode' (por defecto): códigos lineales. 'qr': solo QR. */
   mode?: 'barcode' | 'qr'
+
+  /** Formatos a reconocer. Por defecto, los del modo. */
+  formats?: readonly BarcodeFormat[]
+
+  /**
+   * Abre esta misma pantalla por una dirección segura (https). Solo se ofrece cuando la
+   * cámara en vivo está bloqueada por no ser un contexto seguro (http en la red local).
+   */
+  onOpenSecure?: () => void
 }
 
-const SCAN_COOLDOWN_MS = 1200
 const DUPLICATE_NOTICE_COOLDOWN_MS = 2500
-const INVALID_NOTICE_COOLDOWN_MS = 2500
 const TOAST_DURATION_MS = 3200
 const MAX_HISTORY_ITEMS = 12
+/** Tiempo que «Otra unidad» sigue ofrecida tras una lectura de cámara. */
+const ANOTHER_UNIT_WINDOW_MS = 8000
 
 /**
- * Lectores de Quagga alineados con los formatos realmente anunciados por la UI
- * y validados por `detectBarcodeFormat`. Quagga 0.12.x soporta estos readers;
- * no se incluyen formatos que el validador no reconoce para mantener coherencia
- * entre lo detectado y lo mostrado en el historial.
+ * Formatos lineales por defecto. Todos los lee el decodificador propio del
+ * motor, sin descargar binarios adicionales.
  */
-const QUAGGA_READERS = [
-  'ean_reader',
-  'ean_8_reader',
-  'upc_reader',
-  'upc_e_reader',
-  'code_128_reader',
-  'code_39_reader'
-]
+const LINEAR_FORMATS: readonly BarcodeFormat[] = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39']
+const QR_FORMATS: readonly BarcodeFormat[] = ['qr_code']
 
 /**
  * Tiempo (ms) sin una lectura válida de la CÁMARA tras el cual se resalta la
- * alternativa de subir una imagen. Configurable y centralizado. El botón de
- * imagen está disponible desde el inicio; pasado este tiempo se muestra una
- * sugerencia discreta más visible.
+ * alternativa de subir una imagen.
  */
 export const SCAN_FALLBACK_DELAY_MS = 12_000
 
-/**
- * Mensaje de cámara legible según el tipo de error de getUserMedia/Quagga.
- *
- * @param error - Error capturado.
- * @returns Mensaje para el usuario.
- */
-const getCameraErrorMessage = (error: unknown): string => {
-  const errorName =
-    typeof error === 'object' &&
-    error !== null &&
-    'name' in error
-      ? String((error as { name: unknown }).name)
-      : ''
-
-  switch (errorName) {
-    case 'NotAllowedError':
-    case 'PermissionDeniedError':
-      return 'No se permitió el acceso a la cámara. Habilita los permisos desde la configuración del navegador.'
-    case 'NotFoundError':
-    case 'DevicesNotFoundError':
-      return 'No encontramos una cámara disponible en este dispositivo.'
-    case 'NotReadableError':
-    case 'TrackStartError':
-      return 'La cámara está siendo utilizada por otra aplicación. Ciérrala e intenta nuevamente.'
-    case 'OverconstrainedError':
-      return 'La cámara no cumple con los requisitos necesarios para realizar el escaneo.'
-    case 'SecurityError':
-      return 'El navegador bloqueó el acceso a la cámara. Comprueba que estás utilizando HTTPS.'
-    default:
-      return 'No pudimos iniciar la cámara. Verifica los permisos y vuelve a intentarlo.'
-  }
+const CAMERA_ERRORS: Record<ScannerErrorCode, string> = {
+  insecure_context: 'Para usar la cámara en vivo necesitas una conexión segura. También puedes tomar una foto o escribir el código.',
+  unsupported: 'Este navegador no permite acceder a la cámara.',
+  permission_denied: 'No se permitió el acceso a la cámara. Habilita los permisos desde la configuración del navegador.',
+  no_camera: 'No encontramos una cámara disponible en este dispositivo.',
+  camera_busy: 'La cámara está siendo utilizada por otra aplicación. Ciérrala e intenta nuevamente.',
+  camera_constraints: 'La cámara no cumple con los requisitos necesarios para realizar el escaneo.',
+  camera_lost: 'Se perdió la conexión con la cámara. Vuelve a intentarlo.',
+  decoder_unavailable: 'No pudimos preparar el lector de códigos en este dispositivo.',
+  unknown: 'No pudimos iniciar la cámara. Verifica los permisos y vuelve a intentarlo.'
 }
 
-/** Normaliza el nombre del formato para mostrarlo (EAN_13 -> EAN-13). */
+/** Sugerencias que el motor emite solo tras varios fotogramas con la misma evidencia. */
+const HINTS: Record<ScannerHint, string> = {
+  low_light: 'Mejora la iluminación',
+  too_bright: 'Evita los reflejos',
+  hold_steady: 'Mantén el celular estable',
+  low_contrast: 'Acerca el producto',
+  move_closer: 'Acerca el producto',
+  multiple_codes: 'Hay varios códigos: acerca solo uno'
+}
+
+/** Normaliza el nombre del formato para mostrarlo (ean_13 -> EAN-13). */
 const formatBarcodeType = (format: string): string => {
   return format.replace(/_/g, '-').toUpperCase()
 }
 
 export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
   onScan,
+  onReading,
   continuous = false,
-  mode = 'barcode'
+  mode = 'barcode',
+  formats,
+  onOpenSecure
 }) => {
   const isQrMode = mode === 'qr'
 
@@ -152,30 +132,21 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
   const reactId = useId()
   const manualInputId = `barcode-manual-${reactId}`
 
-  // Contenedor donde Quagga inyecta <video>/<canvas> (solo barras).
-  const scannerRef = useRef<HTMLDivElement>(null)
-  // <video> donde ZXing pinta el stream en vivo para QR.
   const videoRef = useRef<HTMLVideoElement>(null)
 
   // Props frescas sin reiniciar la cámara.
   const onScanRef = useRef(onScan)
-  const continuousRef = useRef(continuous)
+  const onReadingRef = useRef(onReading)
   onScanRef.current = onScan
-  continuousRef.current = continuous
+  onReadingRef.current = onReading
 
-  // Deduplicación de lecturas.
-  const seenCodesRef = useRef<Set<string>>(new Set())
-  const lastEmittedAtRef = useRef<Map<string, number>>(new Map())
   const duplicateNoticeAtRef = useRef<Map<string, number>>(new Map())
-  const invalidNoticeAtRef = useRef(0)
 
-  const [scannerStatus, setScannerStatus] =
-    useState<ScannerStatus>('initializing')
-  const [scannerError, setScannerError] = useState('')
   const [retryAttempt, setRetryAttempt] = useState(0)
-
   const [scanned, setScanned] = useState<IScannedCode[]>([])
   const [toast, setToast] = useState<IToast | null>(null)
+  // Última lectura de cámara: habilita «Otra unidad» durante unos segundos.
+  const [lastCameraReadAt, setLastCameraReadAt] = useState(0)
 
   // Entrada manual.
   const [manualCode, setManualCode] = useState('')
@@ -219,45 +190,26 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
   }, [toast])
 
   /**
-   * Procesa una lectura válida: dedup, historial y notificación al padre. El
-   * mensaje de UI es NEUTRO ("código detectado"): el escáner no sabe ni afirma
-   * si el producto se agregó al carrito (eso lo decide el consumidor).
+   * Única salida del escáner: una lectura ya validada, confirmada y admitida
+   * por la política de duplicados del motor (cualquier fuente). Actualiza el
+   * historial y notifica al padre. El mensaje es NEUTRO ("código detectado"):
+   * el escáner no afirma que el producto se agregó al carrito.
    */
-  const registerScan = useCallback(
-    (code: string, format: string): void => {
-      const now = Date.now()
-      const isContinuous = continuousRef.current
-
-      if (isContinuous) {
-        const lastEmittedAt = lastEmittedAtRef.current.get(code) ?? 0
-        if (now - lastEmittedAt < SCAN_COOLDOWN_MS) {
-          return
-        }
-        lastEmittedAtRef.current.set(code, now)
-      } else {
-        const alreadyScanned = seenCodesRef.current.has(code)
-        if (alreadyScanned) {
-          const lastNoticeAt = duplicateNoticeAtRef.current.get(code) ?? 0
-          if (now - lastNoticeAt >= DUPLICATE_NOTICE_COOLDOWN_MS) {
-            duplicateNoticeAtRef.current.set(code, now)
-            showToast(
-              'warning',
-              `El código ${code} ya fue leído en esta sesión.`
-            )
-          }
-          return
-        }
-        seenCodesRef.current.add(code)
+  const handleConfirmed = useCallback(
+    (reading: ScanReading): void => {
+      const code = reading.value
+      hadValidScanRef.current = true
+      if (reading.source === 'CAMERA') {
+        setLastCameraReadAt(reading.at)
       }
 
-      // Historial agrupado por código.
       setScanned((previous) => {
         const existing = previous.find((item) => item.code === code)
         const updatedCode: IScannedCode = {
           code,
-          format,
+          format: reading.format,
           count: (existing?.count ?? 0) + 1,
-          lastScannedAt: now
+          lastScannedAt: reading.at
         }
         return [
           updatedCode,
@@ -265,9 +217,8 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
         ].slice(0, MAX_HISTORY_ITEMS)
       })
 
-      // Notifica al padre. Soporta callbacks async: esperamos y capturamos el
-      // rechazo para no dejar promesas sin controlar.
       try {
+        onReadingRef.current?.(reading)
         const maybePromise = onScanRef.current?.(code)
         if (
           maybePromise !== null &&
@@ -289,192 +240,60 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
     [showToast]
   )
 
-  /**
-   * Procesa un código que NO viene de la cámara (entrada manual o imagen).
-   * Valida el formato y lo entrega por el mismo canal (`registerScan`) para que
-   * dedup, historial y `onScan` sean idénticos en todas las fuentes.
-   *
-   * @param rawCode - Código crudo.
-   * @returns true si se aceptó y procesó; false si se rechazó.
-   */
-  const processExternalCode = useCallback(
-    (rawCode: string): boolean => {
-      const code = `${rawCode ?? ''}`.trim()
-      if (code === '') {
-        return false
+  /** El modo "una vez por sesión" avisa (sin repetir) cuando el código ya se leyó. */
+  const handleDuplicate = useCallback(
+    (reading: ScanReading): void => {
+      const now = Date.now()
+      const lastNoticeAt = duplicateNoticeAtRef.current.get(reading.value) ?? 0
+      if (now - lastNoticeAt >= DUPLICATE_NOTICE_COOLDOWN_MS) {
+        duplicateNoticeAtRef.current.set(reading.value, now)
+        showToast('warning', `El código ${reading.value} ya fue leído en esta sesión.`)
       }
-      // En QR el contenido es texto libre (URL/payload): ZXing ya validó que es
-      // un QR. En barras exigimos un formato lineal válido.
-      if (!isQrMode && !isValidAnyBarcode(code)) {
-        return false
-      }
-      hadValidScanRef.current = true
-      const format = isQrMode
-        ? 'qr_code'
-        : detectBarcodeFormat(code) ?? 'unknown'
-      registerScan(code, format)
-      return true
     },
-    [registerScan, isQrMode]
+    [showToast]
   )
 
-  /**
-   * Ciclo de vida de la cámara de BARRAS (Quagga). En modo QR no se usa: la
-   * cámara en vivo la maneja ZXing vía `useQrLiveScanner`.
-   */
-  useEffect(() => {
-    if (isQrMode) {
-      return
-    }
+  const activeFormats = formats ?? (isQrMode ? QR_FORMATS : LINEAR_FORMATS)
+  const formatsKey = activeFormats.join(',')
+  const config = useMemo(
+    () => ({
+      profile: isQrMode ? 'QR_ONLY' as const : 'RETAIL' as const,
+      formats: activeFormats,
+      duplicates: continuous ? 'CONTINUOUS' as const : 'INVENTORY_COUNT' as const
+    }),
+    // `activeFormats` se compara por contenido (formatsKey), no por identidad.
+    [isQrMode, formatsKey, continuous]
+  )
 
-    const target = scannerRef.current
-    if (target === null) {
-      return
-    }
-
-    let isActive = true
-    let listenerAttached = false
-
-    setScannerStatus('initializing')
-    setScannerError('')
-
-    if (typeof navigator.mediaDevices?.getUserMedia !== 'function') {
-      setScannerStatus('error')
-      setScannerError(
-        window.isSecureContext
-          ? 'Este navegador no permite acceder a la cámara.'
-          : 'Para utilizar la cámara debes acceder mediante HTTPS o localhost.'
-      )
-      return
-    }
-
-    const handleDetected = (result: unknown): void => {
-      if (!isActive) {
-        return
-      }
-      const detection = result as IQuaggaDetection | null
-      const code = detection?.codeResult?.code?.trim()
-      if (code === undefined || code === '') {
-        return
-      }
-      const now = Date.now()
-      if (!isValidAnyBarcode(code)) {
-        if (now - invalidNoticeAtRef.current >= INVALID_NOTICE_COOLDOWN_MS) {
-          invalidNoticeAtRef.current = now
-          showToast(
-            'warning',
-            'Se detectó un código, pero su formato no es válido.'
-          )
-        }
-        return
-      }
-      hadValidScanRef.current = true
-      const format =
-        detection?.codeResult?.format ??
-        (detectBarcodeFormat(code) ?? 'unknown')
-      registerScan(code, format)
-    }
-
-    const handleCameraError = (error: unknown): void => {
-      if (!isActive) {
-        return
-      }
-      console.error('Quagga camera error:', error)
-      setScannerStatus('error')
-      setScannerError(getCameraErrorMessage(error))
-    }
-
-    try {
-      Quagga.init(
-        {
-          inputStream: {
-            type: 'LiveStream',
-            target,
-            constraints: {
-              facingMode: { ideal: 'environment' },
-              width: { ideal: 1280 },
-              height: { ideal: 720 }
-            }
-          },
-          locator: {
-            patchSize: 'medium',
-            halfSample: true
-          },
-          decoder: {
-            readers: QUAGGA_READERS
-          },
-          locate: true
-        },
-        (error: unknown) => {
-          if (!isActive) {
-            return
-          }
-          if (error != null) {
-            handleCameraError(error)
-            return
-          }
-          try {
-            Quagga.onDetected(handleDetected)
-            listenerAttached = true
-            Quagga.start()
-            setScannerStatus('ready')
-          } catch (startError) {
-            if (listenerAttached) {
-              Quagga.offDetected(handleDetected)
-              listenerAttached = false
-            }
-            handleCameraError(startError)
-          }
-        }
-      )
-    } catch (error) {
-      handleCameraError(error)
-    }
-
-    return () => {
-      isActive = false
-      if (listenerAttached) {
-        Quagga.offDetected(handleDetected)
-      }
-      try {
-        Quagga.stop()
-      } catch {
-        // El escáner podría no haber arrancado aún.
-      }
-    }
-  }, [retryAttempt, registerScan, showToast, isQrMode])
-
-  // Cámara QR EN VIVO (ZXing). Solo activa en modo QR. Entrega cada lectura por
-  // el mismo flujo central (`processExternalCode`): dedup, historial y onScan.
-  const { status: qrLiveStatus, error: qrLiveError } = useQrLiveScanner({
-    enabled: isQrMode,
+  const {
+    state: engineState,
+    error: engineError,
+    hint,
+    capabilities,
+    roi,
+    torch,
+    toggleTorch,
+    switchCamera,
+    submit,
+    scanImage,
+    rearm
+  } = useScanner({
     videoRef,
-    onResult: (text) => {
-      processExternalCode(text)
-    },
-    retryKey: retryAttempt
+    enabled: true,
+    config,
+    sessionKey: `${retryAttempt}:${mode}:${formatsKey}:${continuous ? 'c' : 's'}`,
+    onConfirmed: handleConfirmed,
+    onDuplicate: handleDuplicate
   })
 
-  /**
-   * En modo QR el estado de la cámara lo determina el lector en vivo de ZXing.
-   * Sincronizamos su estado con el estado general del escáner para reutilizar la
-   * cabecera, el overlay y el botón "Reintentar" sin duplicar UI.
-   */
-  useEffect(() => {
-    if (!isQrMode) {
-      return
-    }
-    if (qrLiveStatus === 'ready') {
-      setScannerStatus('ready')
-      setScannerError('')
-    } else if (qrLiveStatus === 'error') {
-      setScannerStatus('error')
-      setScannerError(qrLiveError)
-    } else {
-      setScannerStatus('initializing')
-      setScannerError('')
-    }
-  }, [isQrMode, qrLiveStatus, qrLiveError])
+  const scannerStatus: ScannerStatus = engineState === 'error'
+    ? 'error'
+    : engineState === 'scanning' || engineState === 'paused'
+      ? 'ready'
+      : 'initializing'
+  const scannerError = engineError === null ? '' : CAMERA_ERRORS[engineError.code]
+  // http en una dirección de red: reintentar no sirve; sí la foto o la dirección segura.
+  const cameraBlockedByAddress = engineError?.code === 'insecure_context'
 
   /**
    * Temporizador de fallback a imagen. Arranca cuando la cámara está activa y se
@@ -498,16 +317,36 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
     }
   }, [scannerStatus, retryAttempt])
 
-  /** Limpia el historial visual y reinicia la deduplicación. */
+  /** «Otra unidad» se retira sola: pasado el plazo ya no se sabe qué producto sigue a la vista. */
+  useEffect(() => {
+    if (lastCameraReadAt === 0) {
+      return
+    }
+    const timer = window.setTimeout(() => {
+      setLastCameraReadAt(0)
+    }, ANOTHER_UNIT_WINDOW_MS)
+    return () => {
+      window.clearTimeout(timer)
+    }
+  }, [lastCameraReadAt])
+
+  const canAddAnother = continuous && !isQrMode && lastCameraReadAt !== 0
+
+  /** El código que sigue frente a la cámara cuenta como una presentación nueva. */
+  const handleAnotherUnit = (): void => {
+    rearm()
+  }
+
+  /** Limpia el historial visual y permite volver a leer los mismos códigos. */
   const handleClearHistory = (): void => {
     setScanned([])
-    seenCodesRef.current.clear()
-    lastEmittedAtRef.current.clear()
+    setLastCameraReadAt(0)
     duplicateNoticeAtRef.current.clear()
+    rearm()
     setToast(null)
   }
 
-  /** Envía el código tecleado manualmente por el flujo central. */
+  /** Envía el código tecleado por el mismo canal validado que la cámara. */
   const handleManualSubmit = (event: React.FormEvent): void => {
     event.preventDefault()
     const value = manualCode.trim()
@@ -515,8 +354,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
       setManualError(isQrMode ? 'Ingresa un código QR.' : 'Ingresa un código.')
       return
     }
-    const ok = processExternalCode(value)
-    if (ok) {
+    if (submit(value, 'MANUAL') !== null) {
       setManualCode('')
       setManualError('')
     } else {
@@ -530,8 +368,6 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
 
   /**
    * Asigna la vista previa de la imagen liberando SIEMPRE la URL anterior.
-   * Toda la gestión de object URLs vive aquí y en el desmontaje (vía ref), nunca
-   * dentro de un actualizador de estado.
    *
    * @param url - Nueva object URL o null para limpiar.
    */
@@ -544,7 +380,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
     setImagePreview(url)
   }, [])
 
-  /** Lee un código desde la imagen seleccionada (decodificación local ZXing). */
+  /** Lee un código desde la imagen seleccionada, en el propio dispositivo. */
   const handleImageSelected = async (
     event: React.ChangeEvent<HTMLInputElement>
   ): Promise<void> => {
@@ -555,25 +391,28 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
       return
     }
 
-    setPreview(URL.createObjectURL(file))
     setImageError('')
+    const validation = await validateImageFile(file)
+    if (!validation.valid) {
+      setPreview(null)
+      setImageError(validation.message)
+      return
+    }
+    setPreview(URL.createObjectURL(file))
     setImageProcessing(true)
     try {
-      const result = await decodeBarcodeFromImage(
-        file,
-        isQrMode ? 'qr' : 'linear'
-      )
-      if (result.success && result.code !== null && result.code !== '') {
-        const ok = processExternalCode(result.code)
-        if (!ok) {
-          setImageError('El código de la imagen no tiene un formato válido.')
-        }
-      } else {
-        setImageError(result.message)
+      const result = await scanImage(file)
+      if (result.status === 'ambiguous') {
+        setImageError('La imagen tiene varios códigos distintos. Sube una foto con uno solo.')
+      } else if (result.status === 'none') {
+        setImageError(
+          isQrMode
+            ? 'No pudimos leer un código QR en esa imagen. Prueba con otra foto más nítida.'
+            : 'No pudimos leer un código de barras en esa imagen. Prueba con otra foto más nítida.'
+        )
       }
     } catch (error) {
-      // decodeBarcodeFromImage ya captura internamente, pero blindamos la UI.
-      console.error('decodeBarcodeFromImage error:', error)
+      console.error('BarcodeScanner image error:', error)
       setImageError(
         'No pudimos procesar la imagen. Intenta con otra foto más nítida.'
       )
@@ -606,12 +445,25 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
 
   const modeLabel = isQrMode ? 'QR' : 'Barras'
   const totalUniqueCodes = scanned.length
+  // El recuadro dibujado ES la región que procesa el motor (fracciones del vídeo visible).
+  const roiStyle: React.CSSProperties = {
+    position: 'absolute',
+    left: `${roi.x * 100}%`,
+    top: `${roi.y * 100}%`,
+    width: `${roi.width * 100}%`,
+    height: `${roi.height * 100}%`,
+    maxWidth: 'none',
+    aspectRatio: 'auto'
+  }
+  const guideText = hint !== null
+    ? HINTS[hint]
+    : isQrMode ? 'Centra el código QR' : 'Centra el código de barras'
 
   return (
     <div
       className={`${styles.wrapper} ${isQrMode ? styles['wrapper--qr'] : ''}`}
     >
-      {/* HEADER */}
+      {/* Cabecera: en pantallas angostas la oculta el CSS (el modal ya trae título). */}
       <header className={styles.header}>
         <div className={styles.heading}>
           <div className={styles.titleRow}>
@@ -622,46 +474,34 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
           </div>
           <p className={styles.subtitle}>
             {isQrMode
-              ? 'Apunta la cámara al QR, sube una imagen o ingrésalo manualmente'
-              : 'Apunta al código, sube una imagen o ingrésalo manualmente'}
+              ? 'Apunta la cámara al QR'
+              : 'Apunta la cámara al código de barras'}
           </p>
-        </div>
-
-        <div
-          className={`${styles.status} ${styles[`status--${scannerStatus}`]}`}
-          role='status'
-          aria-live='polite'
-        >
-          <span className={styles.statusDot} />
-          <span className={styles.statusLabel}>
-            {statusLabels[scannerStatus]}
-          </span>
         </div>
       </header>
 
-      {/* BODY: cámara (protagonista) + panel de herramientas */}
       <div className={styles.body}>
         {/* VISOR DE CÁMARA */}
         <section
           className={`${styles.cameraPane} ${isQrMode ? styles['cameraPane--qr'] : ''}`}
           aria-label='Visor de cámara'
         >
-          <div className={styles.scanner} ref={isQrMode ? undefined : scannerRef}>
-            {isQrMode && (
-              <video
-                ref={videoRef}
-                className={styles.qrVideo}
-                muted
-                playsInline
-                autoPlay
-              />
-            )}
+          <div className={styles.scanner} data-state={scannerStatus}>
+            <video
+              ref={videoRef}
+              className={styles.qrVideo}
+              muted
+              playsInline
+              autoPlay
+              aria-hidden='true'
+            />
 
-            {/* Guía visual: solo cuando la cámara está activa */}
+            {/* Guía visual: el recuadro ES la región que procesa el motor. */}
             {scannerStatus === 'ready' && (
               <div className={styles.scanGuide} aria-hidden='true'>
                 <div
                   className={`${styles.scanFrame} ${isQrMode ? styles['scanFrame--qr'] : ''}`}
+                  style={roiStyle}
                 >
                   <span className={styles.scanCorner} data-corner='tl' />
                   <span className={styles.scanCorner} data-corner='tr' />
@@ -669,11 +509,74 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
                   <span className={styles.scanCorner} data-corner='br' />
                   <span className={styles.scanLine} />
                 </div>
-                <p className={styles.guideText}>
-                  {isQrMode
-                    ? 'Centra el código QR'
-                    : 'Centra el código de barras'}
+              </div>
+            )}
+
+            {/* Barra superior: estado a la izquierda, controles de cámara a la derecha. */}
+            <div className={styles.overlayTop}>
+              <div
+                className={`${styles.status} ${styles.statusChip} ${styles[`status--${scannerStatus}`]}`}
+                role='status'
+                aria-live='polite'
+              >
+                <span className={styles.statusDot} />
+                <span className={styles.statusLabel}>
+                  {statusLabels[scannerStatus]}
+                </span>
+              </div>
+
+              {scannerStatus === 'ready' && (capabilities.torch || capabilities.devices > 1) && (
+                <div className={styles.cameraControls}>
+                  {capabilities.torch && (
+                    <Button
+                      neutral
+                      padding='0'
+                      className={styles.cameraControl}
+                      title={torch ? 'Apagar linterna' : 'Encender linterna'}
+                      aria-pressed={torch}
+                      onClick={() => { void toggleTorch() }}
+                    >
+                      <Icon icon='IconFlashlight' size={24} color='currentColor' />
+                    </Button>
+                  )}
+                  {capabilities.devices > 1 && (
+                    <Button
+                      neutral
+                      padding='0'
+                      className={styles.cameraControl}
+                      title='Cambiar de cámara'
+                      onClick={() => { void switchCamera() }}
+                    >
+                      <Icon icon='IconCameraSwitch' size={24} color='currentColor' />
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Barra inferior: indicación en vivo y «otra unidad» tras una lectura. */}
+            {scannerStatus === 'ready' && (
+              <div className={styles.overlayBottom}>
+                <p
+                  className={`${styles.guideText} ${hint !== null ? styles['guideText--hint'] : ''}`}
+                  role='status'
+                  aria-live='polite'
+                >
+                  {guideText}
                 </p>
+                {canAddAnother && (
+                  <Button
+                    neutral
+                    padding='0 20px'
+                    className={styles.anotherUnit}
+                    iconName='IconPlus'
+                    iconSize={18}
+                    title='Sumar otra unidad del mismo producto'
+                    onClick={handleAnotherUnit}
+                  >
+                    Otra unidad
+                  </Button>
+                )}
               </div>
             )}
 
@@ -685,106 +588,149 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
                       <div className={styles.cameraMessage}>
                         <span className={styles.loader} />
                         <strong>Activando cámara…</strong>
-                        <p>Esperando acceso al dispositivo.</p>
+                        <p>Acepta el permiso cuando el navegador lo pida.</p>
                       </div>
                     )
                   : (
-                      <div className={styles.cameraMessage}>
-                        <span className={styles.errorIcon}>!</span>
-                        <strong>No pudimos iniciar la cámara</strong>
+                      <div className={styles.cameraMessage} role='alert'>
+                        <span className={styles.fallbackIcon} aria-hidden='true'>
+                          <Icon icon={isQrMode ? 'IconQrCode' : 'IconBarcodeScan'} size={24} color='currentColor' />
+                        </span>
+                        <strong>{cameraBlockedByAddress ? 'Escanea con una foto' : 'Cámara no disponible'}</strong>
                         <p>{scannerError}</p>
-                        <button
-                          type='button'
-                          className={styles.retryButton}
-                          onClick={() => {
-                            setRetryAttempt((previous) => previous + 1)
-                          }}
-                        >
-                          Reintentar
-                        </button>
+                        <div className={styles.errorActions}>
+                          <Button
+                            primary
+                            className={styles.retryAction}
+                            iconName='IconImage'
+                            disabled={imageProcessing}
+                            onClick={() => imageInputRef.current?.click()}
+                          >
+                            {imageProcessing ? 'Leyendo la foto…' : imagePreview ? 'Usar otra foto' : 'Tomar foto del código'}
+                          </Button>
+                          {cameraBlockedByAddress && onOpenSecure !== undefined && (
+                            <Button
+                              neutral
+                              className={styles.secondaryAction}
+                              onClick={onOpenSecure}
+                            >
+                              Abrir cámara en conexión segura
+                            </Button>
+                          )}
+                          {!cameraBlockedByAddress && (
+                            <Button
+                              neutral
+                              className={styles.secondaryAction}
+                              iconName='IconReload'
+                              onClick={() => {
+                                setRetryAttempt((previous) => previous + 1)
+                              }}
+                            >
+                              Reintentar cámara
+                            </Button>
+                          )}
+                        </div>
                         <span className={styles.cameraStateNote}>
-                          También puedes subir una imagen o ingresar el código.
+                          {cameraBlockedByAddress && onOpenSecure !== undefined
+                            ? 'La conexión segura conserva tu sesión. La primera vez el navegador pedirá confirmar el certificado.'
+                            : 'La foto se lee en este dispositivo; no se envía a ningún servidor.'}
                         </span>
                       </div>
                     )}
               </div>
             )}
           </div>
+
+          {/* Aviso de la última lectura, pegado al visor y sin tapar los controles. */}
+          <div className={styles.toastSlot} aria-live='polite'>
+            {toast !== null && (
+              <div className={styles.toast} role='status'>
+                <AlertInfo message={toast.message} type={toast.type} />
+              </div>
+            )}
+          </div>
         </section>
 
-        {/* PANEL DE HERRAMIENTAS ALTERNATIVAS */}
-        <aside className={styles.tools} aria-label='Herramientas alternativas'>
-          <span className={styles.toolsTitle}>Otros métodos</span>
-
-          {/* Lectura por imagen */}
-          <div
-            className={`${styles.tool} ${showImageHint ? styles['tool--hint'] : ''}`}
-          >
-            <div className={styles.toolHead}>
-              <span className={styles.toolIcon} aria-hidden='true'>
-                ⬒
-              </span>
-              <div className={styles.toolHeadText}>
-                <strong className={styles.toolName}>Subir imagen</strong>
-                <span className={styles.toolDesc}>
-                  Lee el código desde una foto
-                </span>
-              </div>
+        {/* OTROS MÉTODOS: escribir el código o leerlo de una foto */}
+        <aside className={styles.tools} aria-label='Otros métodos'>
+          <form aria-label='Ingresar código manualmente' className={styles.manualForm} onSubmit={handleManualSubmit} noValidate>
+            <div className={styles.manualField}>
+              <InputHooks
+                name={manualInputId}
+                title={isQrMode ? 'Contenido del QR' : 'Código del producto'}
+                placeholder={isQrMode ? 'Texto o enlace del QR' : 'Ej. 7701234567897'}
+                value={manualCode}
+                autoComplete='off'
+                density='compact'
+                error={manualError !== '' ? manualError : false}
+                onChange={(event) => {
+                  setManualCode(event.target.value)
+                  if (manualError !== '') {
+                    setManualError('')
+                  }
+                }}
+              />
             </div>
+            <Button
+              primary
+              type='submit'
+              className={styles.manualSubmit}
+              disabled={manualCode.trim().length === 0}
+            >
+              Buscar
+            </Button>
+          </form>
 
-            {showImageHint && (
+          <input
+            ref={imageInputRef}
+            className={styles.visuallyHidden}
+            type='file'
+            accept='image/jpeg,image/jpg,image/png,image/webp'
+            capture='environment'
+            onChange={(e) => {
+              void handleImageSelected(e)
+            }}
+            aria-hidden='true'
+            tabIndex={-1}
+          />
+
+          <div className={`${styles.photoTool} ${showImageHint ? styles['photoTool--hint'] : ''}`}>
+            {scannerStatus !== 'error' && <Button
+              neutral
+              className={styles.photoAction}
+              iconName='IconImage'
+              loading={imageProcessing}
+              disabled={imageProcessing}
+              onClick={() => imageInputRef.current?.click()}
+            >
+              {imageProcessing
+                ? 'Leyendo la foto…'
+                : imagePreview !== null
+                  ? 'Usar otra foto'
+                  : 'Leer el código de una foto'}
+            </Button>}
+
+            {showImageHint && imagePreview === null && (
               <p className={styles.imageHint} aria-live='polite'>
-                ¿La cámara no lee el código? Prueba con una foto nítida de la
-                etiqueta.
+                ¿La cámara no lo lee? Toma una foto nítida de la etiqueta.
               </p>
             )}
-
-            <input
-              ref={imageInputRef}
-              className={styles.visuallyHidden}
-              type='file'
-              accept='image/jpeg,image/jpg,image/png,image/webp'
-              capture='environment'
-              onChange={(e) => {
-                void handleImageSelected(e)
-              }}
-              aria-hidden='true'
-              tabIndex={-1}
-            />
-
-            <div className={styles.toolActions}>
-              <button
-                type='button'
-                className={styles.primaryButton}
-                onClick={() => imageInputRef.current?.click()}
-                disabled={imageProcessing}
-              >
-                {imageProcessing
-                  ? 'Procesando…'
-                  : imagePreview !== null
-                    ? 'Reemplazar imagen'
-                    : 'Seleccionar foto'}
-              </button>
-
-              {imagePreview !== null && (
-                <button
-                  type='button'
-                  className={styles.ghostButton}
-                  onClick={handleClearImage}
-                  disabled={imageProcessing}
-                >
-                  Quitar
-                </button>
-              )}
-            </div>
 
             {imagePreview !== null && (
               <div className={styles.imagePreviewWrap}>
                 <img
                   className={styles.imagePreview}
                   src={imagePreview}
-                  alt='Vista previa de la imagen seleccionada'
+                  alt='Foto seleccionada'
                 />
+                <Button
+                  neutral
+                  className={styles.photoRemove}
+                  disabled={imageProcessing}
+                  onClick={handleClearImage}
+                >
+                  Quitar
+                </Button>
               </div>
             )}
 
@@ -794,120 +740,47 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
               </p>
             )}
           </div>
-
-          {/* Entrada manual */}
-          <form className={styles.tool} onSubmit={handleManualSubmit}>
-            <div className={styles.toolHead}>
-              <span className={styles.toolIcon} aria-hidden='true'>
-                ⌨
-              </span>
-              <div className={styles.toolHeadText}>
-                <label className={styles.toolName} htmlFor={manualInputId}>
-                  Código manual
-                </label>
-                <span className={styles.toolDesc}>
-                  {isQrMode ? 'Texto o URL del QR' : 'Escribe o pega el código'}
-                </span>
-              </div>
-            </div>
-
-            <div className={styles.manualRow}>
-              <input
-                id={manualInputId}
-                className={styles.manualInput}
-                type='text'
-                inputMode='text'
-                autoComplete='off'
-                placeholder={isQrMode ? 'Contenido del QR' : 'Ej. 7701234567897'}
-                value={manualCode}
-                onChange={(e) => {
-                  setManualCode(e.target.value)
-                  if (manualError !== '') {
-                    setManualError('')
-                  }
-                }}
-                aria-label={isQrMode ? 'Código QR manual' : 'Código de barras manual'}
-                aria-invalid={Boolean(manualError)}
-              />
-              <button
-                type='submit'
-                className={styles.primaryButton}
-                disabled={manualCode.trim().length === 0}
-              >
-                Buscar
-              </button>
-            </div>
-
-            {manualError !== '' && (
-              <p className={styles.toolError} role='alert'>
-                {manualError}
-              </p>
-            )}
-          </form>
         </aside>
       </div>
 
       {/* HISTORIAL */}
-      <section className={styles.results} aria-label='Historial de lecturas'>
-        <div className={styles.resultsHeader}>
-          <div className={styles.resultsHeadText}>
-            <h3 className={styles.resultsTitle}>Historial</h3>
-            <span className={styles.resultsCount}>
-              {totalUniqueCodes === 0
-                ? 'Sin lecturas'
-                : `${totalUniqueCodes} ${totalUniqueCodes === 1 ? 'código' : 'códigos'}`}
-            </span>
-          </div>
-
-          {totalUniqueCodes > 0 && (
-            <button
-              type='button'
-              className={styles.clearButton}
+      {scanned.length > 0 && (
+        <section className={styles.results} aria-label='Lecturas de esta sesión'>
+          <div className={styles.resultsHeader}>
+            <div className={styles.resultsHeadText}>
+              <h3 className={styles.resultsTitle}>Leídos</h3>
+              <span className={styles.resultsCount}>
+                {`${totalUniqueCodes} ${totalUniqueCodes === 1 ? 'código' : 'códigos'}`}
+              </span>
+            </div>
+            <Button
+              neutral
+              className={styles.clearAction}
               onClick={handleClearHistory}
             >
               Limpiar
-            </button>
-          )}
-        </div>
+            </Button>
+          </div>
 
-        {scanned.length === 0
-          ? (
-              <div className={styles.emptyState}>
-                <span className={styles.emptyIcon} aria-hidden='true'>
-                  ▥
+          <ul className={styles.codeList}>
+            {scanned.map((item) => (
+              <li key={item.code} className={styles.codeItem}>
+                <span className={styles.codeValue} title={item.code}>
+                  {item.code}
                 </span>
-                <p className={styles.emptyText}>
-                  Las lecturas aparecerán aquí.
-                </p>
-              </div>
-            )
-          : (
-              <ul className={styles.codeList}>
-                {scanned.map((item) => (
-                  <li key={item.code} className={styles.codeItem}>
-                    <span className={styles.codeValue} title={item.code}>
-                      {item.code}
-                    </span>
-                    <span className={styles.codeFormat}>
-                      {formatBarcodeType(item.format)}
-                    </span>
-                    <span
-                      className={styles.quantityBadge}
-                      aria-label={`${item.count} lecturas`}
-                    >
-                      ×{item.count}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-      </section>
-
-      {/* NOTIFICACIONES */}
-      {toast !== null && (
-        <div className={styles.toast} role='status' aria-live='polite'>
-          <AlertInfo message={toast.message} type={toast.type} />
-        </div>
+                <span className={styles.codeFormat}>
+                  {formatBarcodeType(item.format)}
+                </span>
+                <span
+                  className={styles.quantityBadge}
+                  aria-label={`${item.count} ${item.count === 1 ? 'lectura' : 'lecturas'}`}
+                >
+                  ×{item.count}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   )

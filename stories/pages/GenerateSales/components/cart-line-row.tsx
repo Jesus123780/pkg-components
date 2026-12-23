@@ -10,6 +10,7 @@ import { normalizeImageName } from '../../../organisms/MiniCardProduct/normalize
 import { OrderProductDetail } from '../../../organisms/OrderProductDetail'
 import type { OrderProductChoiceGroup, OrderProductExtra, OrderProductLine } from '../../../organisms/OrderProductDetail'
 
+import { originActionLabel } from '../../../organisms/MiniCardProduct/originActionLabel'
 import styles from './cart-line-row.module.css'
 
 /** Línea del carrito tal como la guarda useSales (solo los campos que se pintan). */
@@ -112,10 +113,6 @@ export const toOrderProductLine = (product: CartLine, image?: string | null): Or
     adjustments: []
   }
 }
-
-/** Nombre accesible del botón de origen, con la elección vigente. */
-export const originActionLabel = (name: string, chosen?: string | null): string =>
-  `Elegir de dónde salen las unidades de ${name}${chosen !== undefined && chosen !== null && chosen !== '' ? `. Ahora: ${chosen}` : ''}`
 
 /** Aviso de una línea gratis que lleva complementos: estos sí se cobran. */
 export const FREE_WITH_EXTRAS_NOTICE = 'El producto va gratis; los complementos se cobran.'

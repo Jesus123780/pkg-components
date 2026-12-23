@@ -1125,3 +1125,420 @@
         width: auto;
     }
 }
+
+/* ---- Controles de cámara (linterna, cambio de cámara, otra unidad) ---- */
+
+.cameraControls {
+    position: absolute;
+    top: var(--spacing-sm);
+    right: var(--spacing-sm);
+    z-index: 4;
+
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--spacing-xs);
+}
+
+.cameraControl {
+    min-height: 44px;
+    padding: var(--spacing-xs) var(--spacing-md);
+
+    border: 0;
+    border-radius: var(--border-radius-full);
+
+    background: rgba(20, 22, 27, 0.72);
+    color: var(--color-base-white);
+
+    font: inherit;
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+}
+
+.cameraControl[aria-pressed='true'] {
+    background: var(--color-base-white);
+    color: var(--color-text-primary);
+}
+
+.cameraControl:focus-visible {
+    outline: 2px solid var(--color-base-white);
+    outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Visor con barras superpuestas (referentes: lectores de banca y de cámara
+   del sistema): el vídeo manda, el estado y los controles flotan sobre él con
+   velo propio para leerse sobre cualquier imagen, y todo objetivo táctil mide
+   al menos 48 px.
+   ========================================================================== */
+
+.scanner {
+    border-radius: var(--border-radius-lg, 16px);
+    background: #101114;
+}
+
+.overlayTop,
+.overlayBottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 4;
+
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+
+    pointer-events: none;
+}
+
+.overlayTop {
+    top: 0;
+    justify-content: space-between;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
+}
+
+.overlayBottom {
+    bottom: 0;
+    flex-direction: column;
+    justify-content: flex-end;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0));
+}
+
+.overlayTop > *,
+.overlayBottom > * {
+    pointer-events: auto;
+}
+
+/* Estado de la cámara como etiqueta sobre el vídeo. */
+.statusChip {
+    min-height: 32px;
+    border-color: transparent;
+    background: rgba(16, 17, 20, 0.72);
+    color: var(--color-base-white);
+    font-size: var(--font-size-xs);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+
+.cameraControls {
+    position: static;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--spacing-sm);
+}
+
+.wrapper .cameraControl {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
+
+    border: 0;
+    border-radius: var(--border-radius-full);
+
+    background: rgba(16, 17, 20, 0.72);
+    color: var(--color-base-white);
+
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    transition: background-color 160ms ease, transform 120ms ease;
+}
+
+.wrapper .cameraControl[aria-pressed='true'] {
+    background: var(--color-base-white);
+    color: #101114;
+}
+
+.wrapper .cameraControl:active,
+.wrapper .anotherUnit:active {
+    transform: scale(0.96);
+}
+
+.wrapper .cameraControl:focus-visible,
+.wrapper .anotherUnit:focus-visible {
+    outline: 3px solid var(--color-base-white);
+    outline-offset: 2px;
+}
+
+/* Indicación en vivo. */
+.guideText {
+    position: static;
+    max-width: 100%;
+    margin: 0;
+    padding: var(--spacing-sm) var(--spacing-lg);
+
+    border-radius: var(--border-radius-full);
+    background: rgba(16, 17, 20, 0.72);
+    color: var(--color-base-white);
+
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.3;
+    text-align: center;
+}
+
+.guideText--hint {
+    background: var(--color-base-white);
+    color: #101114;
+}
+
+.wrapper .anotherUnit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 48px;
+    padding: 0 var(--spacing-lg);
+
+    border: 0;
+    border-radius: var(--border-radius-full);
+
+    background: var(--color-base-white);
+    color: #101114;
+
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.wrapper .retryAction {
+    min-height: 48px;
+    margin-top: var(--spacing-sm);
+    border-radius: var(--border-radius-full);
+}
+
+/* El aviso de lectura reserva su alto: el contenido de abajo no salta. */
+.toastSlot {
+    min-height: 0;
+    margin-top: var(--spacing-sm);
+}
+
+/* ---- Otros métodos ---- */
+
+.tools {
+    gap: var(--spacing-md);
+}
+
+.manualForm {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+}
+
+.manualField {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.wrapper .manualSubmit {
+    flex: 0 0 auto;
+    min-height: 48px;
+    border-radius: var(--border-radius-md);
+}
+
+.photoTool {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.wrapper .photoAction {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    min-height: 48px;
+
+    border: var(--border-width-xs) solid var(--color-neutral-border);
+    border-radius: var(--border-radius-md);
+}
+
+.photoTool--hint .photoAction {
+    border-color: var(--color-primary-red);
+}
+
+.imagePreviewWrap {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+}
+
+.imagePreviewWrap .imagePreview {
+    width: 72px;
+    height: 72px;
+    border-radius: var(--border-radius-sm);
+    object-fit: cover;
+}
+
+.wrapper .photoRemove,
+.wrapper .clearAction {
+    min-height: 44px;
+}
+
+/* ---- Teléfono: el visor ocupa la pantalla y la cabecera cede su sitio ---- */
+
+@container scanner (max-width: 520px) {
+    .wrapper {
+        padding: var(--spacing-md);
+        gap: var(--spacing-md);
+    }
+
+    .header {
+        display: none;
+    }
+
+    .scanner,
+    .cameraPane--qr .scanner {
+        aspect-ratio: 3 / 4;
+        max-width: none;
+        max-height: 62vh;
+        max-height: 62dvh;
+    }
+
+    .body {
+        gap: var(--spacing-md);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scanLine {
+        animation: none;
+        transform: none;
+        opacity: 0;
+    }
+
+    .wrapper .cameraControl,
+    .wrapper .anotherUnit {
+        transition: none;
+    }
+}
+
+/* Ajustes sobre Button: su icono va en un contenedor propio que no debe estirarse. */
+.wrapper .anotherUnit,
+.wrapper .photoAction,
+.wrapper .retryAction {
+    gap: var(--spacing-xs);
+    white-space: nowrap;
+}
+
+.wrapper .anotherUnit > div,
+.wrapper .photoAction > div,
+.wrapper .retryAction > div {
+    flex: 0 0 auto;
+    width: auto;
+}
+
+.guideText {
+    width: fit-content;
+    align-self: center;
+}
+
+/* Acción de lista: icono y texto juntos al inicio. */
+.wrapper .photoAction {
+    justify-content: flex-start;
+    padding-inline: var(--spacing-lg);
+    text-align: left;
+}
+
+/* Acciones cuando la cámara en vivo no está disponible: la foto es la salida principal. */
+.errorActions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: var(--spacing-sm);
+    margin-top: var(--spacing-sm);
+}
+
+.wrapper .errorActions .retryAction {
+    margin-top: 0;
+}
+
+.wrapper .secondaryAction {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-xs);
+
+    min-height: 48px;
+    border-radius: var(--border-radius-full);
+
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--color-base-white);
+    white-space: nowrap;
+}
+
+.wrapper .secondaryAction > div {
+    flex: 0 0 auto;
+    width: auto;
+}
+
+.cameraMessage {
+    max-width: 340px;
+}
+
+/* El estado sin vídeo ocupa solo la altura de sus controles. */
+.cameraPane .scanner[data-state='error'] {
+    aspect-ratio: auto;
+    max-height: none;
+    max-width: none;
+    background: var(--color-background-gray-light);
+    box-shadow: none;
+}
+.scanner[data-state='error'] .overlayTop { visibility: hidden; }
+.scanner[data-state='error'] .cameraState {
+    position: relative;
+    background: var(--color-background-gray-light);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    padding: clamp(1rem, 4vw, 1.5rem);
+}
+.scanner[data-state='error'] video { visibility: hidden; }
+.scanner[data-state='error'] .cameraMessage {
+    max-width: 28rem;
+    text-align: start;
+    align-items: flex-start;
+    color: var(--color-text-black);
+    gap: var(--spacing-sm);
+}
+.fallbackIcon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--border-radius-md);
+    color: var(--color-text-secondary);
+    background: var(--color-background-secondary-light);
+}
+.scanner[data-state='error'] strong { font-size: var(--font-size-xl); }
+.scanner[data-state='error'] .cameraMessage p,
+.scanner[data-state='error'] .cameraStateNote {
+    color: var(--color-text-gray-light);
+    line-height: 1.5;
+    font-size: var(--font-size-md);
+}
+.scanner[data-state='error'] .cameraStateNote { font-size: var(--font-size-sm); }
+.wrapper .errorActions button {
+    width: 100%;
+    white-space: normal;
+    border-radius: var(--border-radius-md);
+    line-height: 1.35;
+}
+.wrapper .errorActions .secondaryAction {
+    background: var(--color-base-white);
+    color: var(--color-text-black);
+    border: var(--border-width-xs) solid var(--color-neutral-gray-silver);
+}
+.wrapper .errorActions button > div { flex: 0 0 auto; width: auto; }
+.photoTool:empty, .toastSlot:empty { display: none; }
+@container scanner (max-width: 520px) {
+    .tools { padding-bottom: env(safe-area-inset-bottom); }
+    .manualField input { font-size: var(--font-size-lg); }
+    .codeList { max-height: none; overflow-y: visible; }
+}

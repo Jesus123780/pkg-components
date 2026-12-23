@@ -34,6 +34,42 @@
   border-radius: 999px;
 }
 
+/* Con el acceso directo a «Cerrar sesión» la fila reparte el ancho entre ambos. */
+.withShortcut {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs, 4px);
+}
+
+.withShortcut .trigger {
+  flex: 1 1 auto;
+  width: auto;
+}
+
+.logoutShortcut {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--border-radius-sm, 10px);
+  background: transparent;
+  color: var(--color-text-gray-light, #666);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.logoutShortcut:hover {
+  background-color: var(--color-primary-red-bg, #fff4f4);
+  color: var(--color-primary-red, #ea1d2c);
+}
+
+.logoutShortcut:focus-visible {
+  outline: 2px solid var(--color-primary-red, #ea1d2c);
+  outline-offset: 2px;
+}
+
 .trigger:hover,
 .trigger[aria-expanded='true'] {
   background-color: var(--color-neutral-gray-light, #f3f3f3);
@@ -76,8 +112,9 @@
 /* Menú flotante (portal a body, position fixed). */
 .menu {
   position: fixed;
-  z-index: 1000;
-  width: 248px;
+  /* Por encima del cajón móvil del Aside (--z-index-99999 + 1), que también va a body. */
+  z-index: calc(var(--z-index-99999, 99999) + 2);
+  width: min(248px, calc(100vw - 16px));
   padding: 6px;
   border: 1px solid var(--color-neutral-gray, #e5e5e5);
   border-radius: 14px;
@@ -172,7 +209,7 @@
 
 /* Submenú lateral de comercios. */
 .flyout {
-  width: 264px;
+  width: min(264px, calc(100vw - 16px));
   max-height: min(28rem, calc(100vh - 16px));
   overflow-x: hidden;
   overflow-y: auto;
@@ -198,7 +235,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 1100;
+  z-index: calc(var(--z-index-99999, 99999) + 3);
   display: grid;
   place-items: center;
   padding: 16px;
@@ -338,6 +375,7 @@
     animation: none;
   }
   .trigger,
+  .logoutShortcut,
   .item {
     transition: none;
   }

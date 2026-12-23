@@ -25,14 +25,14 @@
    ========================================================= */
 
 .top-right {
-  top: 12px;
+  top: calc(12px + var(--toast-top-offset, 0px) + env(safe-area-inset-top, 0px));
   right: 12px;
   left: auto;
   bottom: auto;
 }
 
 .top-left {
-  top: 12px;
+  top: calc(12px + var(--toast-top-offset, 0px) + env(safe-area-inset-top, 0px));
   left: 12px;
   right: auto;
   bottom: auto;
@@ -40,14 +40,14 @@
 
 .bottom-right {
   right: 12px;
-  bottom: 12px;
+  bottom: calc(12px + var(--toast-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
   left: auto;
   top: auto;
 }
 
 .bottom-left {
   left: 12px;
-  bottom: 12px;
+  bottom: calc(12px + var(--toast-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
   right: auto;
   top: auto;
 }
@@ -57,7 +57,7 @@
    ========================================================= */
 
 .top-center {
-  top: 12px;
+  top: calc(12px + var(--toast-top-offset, 0px) + env(safe-area-inset-top, 0px));
   left: 50%;
   right: auto;
   bottom: auto;
@@ -93,7 +93,7 @@
 }
 
 .bottom-center {
-  bottom: 12px;
+  bottom: calc(12px + var(--toast-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
   left: 50%;
   right: auto;
   top: auto;
@@ -1374,6 +1374,17 @@
 
   .notification-button:hover {
     transform: none;
+  }
+
+  /* Área táctil cómoda para cerrar con el dedo. */
+  .notification-button {
+    top: 4px;
+    right: 4px;
+
+    width: 36px;
+    height: 36px;
+
+    opacity: 1;
   }
 }
 

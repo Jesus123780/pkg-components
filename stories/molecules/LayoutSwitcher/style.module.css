@@ -397,3 +397,51 @@
     outline-offset: 2px;
   }
 }
+
+/* Variante utilizada por las barras de pedidos y venta. */
+.toolbar.segmented {
+  --ls-height: var(--layout-control-height, max(48px, 3rem));
+  --ls-horizontal-padding: var(--spacing-xs);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: max-content;
+  min-width: 0;
+  height: var(--ls-height);
+  margin: 0;
+  padding: var(--ls-horizontal-padding);
+  gap: var(--spacing-xs);
+  border: 0;
+  background: var(--color-background-gray-light);
+}
+.toolbar.segmented,
+.toolbar.segmented:hover,
+.toolbar.segmented:focus-within,
+.segmented .slider { box-shadow: none; }
+.segmented .slider {
+  background: var(--color-base-white);
+  transition: transform 180ms ease, width 180ms ease, opacity 180ms ease;
+}
+.segmented .button {
+  --color-icons-primary: currentColor;
+  min-width: 0;
+  gap: var(--spacing-sm);
+  padding: 0 var(--spacing-lg);
+  background: transparent;
+  color: var(--color-text-gray-light);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-normal);
+  transition: color 180ms ease, transform 180ms ease;
+}
+.segmented .label > * { color: inherit; font-size: inherit; font-weight: inherit; }
+.segmented .activeButton {
+  --color-icons-primary: var(--color-primary-red);
+  color: var(--color-text-black);
+  font-weight: var(--font-weight-semibold);
+}
+.segmented .button:focus-visible { box-shadow: none; }
+.segmented .button:disabled { --color-icons-primary: currentColor; color: var(--color-text-inactive); }
+.segmented.iconOnly .button { padding: 0; }
+@media (forced-colors: active) {
+  .segmented .activeButton { text-decoration: underline; outline: 1px solid Highlight; outline-offset: -2px; }
+}

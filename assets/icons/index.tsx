@@ -2849,6 +2849,78 @@ export const IconMenu: React.FC<IconProps> = ({ size, color }) => (
   </svg>
 )
 
+export const IconFlashlight: React.FC<IconProps> = ({ size = 24, color }) => {
+  return (
+    <svg xmlns='http://www.w3.org/2000/svg'
+      width={size}
+      height={size}
+      viewBox='0 0 24 24'
+      fill='none'
+      stroke={color ?? 'currentColor'}
+      strokeWidth={1.8}
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      aria-hidden='true'
+    >
+      <path d='M8 2h8v4l-2 3v11a2 2 0 0 1-2 2 2 2 0 0 1-2-2V9L8 6Z' /><path d='M8 6h8' /><path d='M12 12v3' />
+    </svg>
+  )
+}
+
+export const IconCameraSwitch: React.FC<IconProps> = ({ size = 24, color }) => {
+  return (
+    <svg xmlns='http://www.w3.org/2000/svg'
+      width={size}
+      height={size}
+      viewBox='0 0 24 24'
+      fill='none'
+      stroke={color ?? 'currentColor'}
+      strokeWidth={1.8}
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      aria-hidden='true'
+    >
+      <path d='M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z' /><path d='M9.2 12.2a3 3 0 0 1 5.3-1' /><path d='M14.8 9.8v1.6h-1.6' /><path d='M14.8 14.3a3 3 0 0 1-5.3 1' /><path d='M9.2 16.7v-1.6h1.6' />
+    </svg>
+  )
+}
+
+export const IconKeyboard: React.FC<IconProps> = ({ size = 24, color }) => {
+  return (
+    <svg xmlns='http://www.w3.org/2000/svg'
+      width={size}
+      height={size}
+      viewBox='0 0 24 24'
+      fill='none'
+      stroke={color ?? 'currentColor'}
+      strokeWidth={1.8}
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      aria-hidden='true'
+    >
+      <rect x='2.5' y='6' width='19' height='12' rx='2' /><path d='M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9.5 14h5' />
+    </svg>
+  )
+}
+
+export const IconImage: React.FC<IconProps> = ({ size = 24, color }) => {
+  return (
+    <svg xmlns='http://www.w3.org/2000/svg'
+      width={size}
+      height={size}
+      viewBox='0 0 24 24'
+      fill='none'
+      stroke={color ?? 'currentColor'}
+      strokeWidth={1.8}
+      strokeLinecap='round'
+      strokeLinejoin='round'
+      aria-hidden='true'
+    >
+      <rect x='3' y='4' width='18' height='16' rx='2' /><circle cx='8.5' cy='9.5' r='1.5' /><path d='m4 17 5-5 4 4 3-3 4 4' />
+    </svg>
+  )
+}
+
 export const IconReload: React.FC<IconProps> = ({ size, color }) => {
   return (
     <svg xmlns='http://www.w3.org/2000/svg'

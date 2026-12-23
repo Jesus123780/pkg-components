@@ -10,7 +10,8 @@
    */
   --pos-row-identity: max(66px, 4.125rem);
   --pos-row-tools: max(52px, 3.25rem);
-  --pos-control: 40px;
+  --pos-control: max(48px, 3rem);
+  --layout-control-height: var(--pos-control);
   --pos-inset: var(--spacing-md, 0.5rem);
 
   display: flex;
@@ -195,7 +196,7 @@
   width: 100%;
   min-width: 0;
 
-  /* Fila de herramientas: controles de 40px centrados; mismo alto que la barra del carrito. */
+  /* Fila de herramientas: controles centrados; mismo alto que la barra del carrito. */
   height: var(--pos-row-tools);
 
   margin: 0;
@@ -1230,7 +1231,7 @@
 ========================================================= */
 
 /* Columna estrecha: la barra sigue en UNA fila (misma altura que la barra del carrito).
-   Buscador flexible + Filtros y Limpiar circulares de 40px + Lista/Columnas solo con iconos.
+   Buscador flexible + Filtros y Limpiar circulares + Lista/Columnas solo con iconos.
    El texto de los botones queda para lectores de pantalla (el nombre accesible se conserva). */
 @container (max-width: 680px) {
   .header-query {
