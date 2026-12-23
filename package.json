@@ -130,5 +130,5 @@
     "check:eslint:ratchet": "node scripts/eslint-ratchet.cjs",
     "lint:baseline": "node scripts/eslint-ratchet.cjs --update"
   },
-  "version": "2.4.73"
+  "version": "2.4.74"
 }

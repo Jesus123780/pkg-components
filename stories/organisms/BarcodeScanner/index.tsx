@@ -606,7 +606,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
                             disabled={imageProcessing}
                             onClick={() => imageInputRef.current?.click()}
                           >
-                            {imageProcessing ? 'Leyendo la foto…' : imagePreview ? 'Usar otra foto' : 'Tomar foto del código'}
+                            {imageProcessing ? 'Leyendo la foto…' : imagePreview !== null && imagePreview !== '' ? 'Usar otra foto' : 'Tomar foto del código'}
                           </Button>
                           {cameraBlockedByAddress && onOpenSecure !== undefined && (
                             <Button
