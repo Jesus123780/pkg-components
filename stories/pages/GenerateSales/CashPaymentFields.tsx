@@ -20,7 +20,7 @@ export interface CashCheckoutView {
   received: number | null
   /** Efectivo físico a cobrar (igual a total salvo redondeo aceptado). */
   payable?: number
-  /** payable − total (0 o negativo). */
+  /** payable − total: negativo a favor del cliente, positivo a favor del comercio. */
   rounding?: number
   change: number
   missing: number
@@ -116,7 +116,8 @@ export const CashPaymentFields = ({
   }
 
   /** Efectivo a cobrar: el total, o lo redondeado si el cajero aceptó el redondeo. */
-  const due = (checkout.rounding ?? 0) < 0 ? checkout.payable ?? checkout.total : checkout.total
+  const rounded = (checkout.rounding ?? 0) !== 0
+  const due = rounded ? checkout.payable ?? checkout.total : checkout.total
 
   if (compact && !showCash) return null
   return (
@@ -133,7 +134,7 @@ export const CashPaymentFields = ({
           </div>
         </>
       )}
-      {!compact && (checkout.rounding ?? 0) < 0 && checkout.amountsValid && (
+      {!compact && rounded && checkout.amountsValid && (
         <>
           <div className={styles.line}>
             <span>Total de la venta</span>
@@ -141,12 +142,12 @@ export const CashPaymentFields = ({
           </div>
           <div className={styles.line}>
             <span>Redondeo de efectivo</span>
-            <span>− {moneyFormatter.format(Math.abs(checkout.rounding ?? 0))}</span>
+            <span>{(checkout.rounding ?? 0) < 0 ? '−' : '+'} {moneyFormatter.format(Math.abs(checkout.rounding ?? 0))}</span>
           </div>
         </>
       )}
       {!compact && <div className={styles.line}>
-        <strong>{(checkout.rounding ?? 0) < 0 ? 'A cobrar en efectivo' : 'Total a cobrar en POS'}</strong>
+        <strong>{rounded ? 'A cobrar en efectivo' : 'Total a cobrar en POS'}</strong>
         <strong>{checkout.amountsValid ? moneyFormatter.format(due) : '—'}</strong>
       </div>}
       {showCash && (
@@ -155,7 +156,7 @@ export const CashPaymentFields = ({
             <label className={styles.label} htmlFor={id}>Efectivo recibido</label>
             {compact && (
               <span className={styles.due}>
-                {(checkout.rounding ?? 0) < 0
+                {rounded
                   ? <>A cobrar <strong>{moneyFormatter.format(checkout.payable ?? checkout.total)}</strong></>
                   : <>Total <strong>{moneyFormatter.format(checkout.total)}</strong></>}
               </span>
@@ -199,7 +200,7 @@ export const CashPaymentFields = ({
               className={`${styles.chip} ${styles.chipExact} ${exact ? styles.chipActive : ''}`}
               tabIndex={tabIndex}
               disabled={!editable}
-              title={(checkout.rounding ?? 0) < 0 ? 'Recibir exactamente lo que se cobra' : 'Recibir exactamente el total'}
+              title={rounded ? 'Recibir exactamente lo que se cobra' : 'Recibir exactamente el total'}
               onClick={() => emitReceived(toReceivedText(checkout.payable ?? checkout.total), 'exact')}
             >
               <Icon
@@ -231,7 +232,7 @@ export const CashPaymentFields = ({
       )}
       {(() => {
         const notApplicable = checkout.kind === 'non-cash'
-        // Con redondeo aceptado se cobra `payable` (< total): el vuelto se mide contra eso.
+        // Con redondeo aceptado se cobra `payable` (distinto del total): el vuelto se mide contra eso.
         const ready = checkout.kind === 'cash' && checkout.amountsValid && checkout.received !== null &&
           checkout.missing === 0 && checkout.received >= due
         const tone = notApplicable ? styles.resultMuted : checkout.missing > 0 ? styles.resultMissing : ready ? styles.resultReady : styles.resultMuted
@@ -259,7 +260,7 @@ export const CashPaymentFields = ({
         {checkout.missing > 0
           ? `Faltan ${moneyFormatter.format(checkout.missing)} para completar el pago`
           : exact
-            ? `Pago exacto activo: se ajusta ${(checkout.rounding ?? 0) < 0 ? 'a lo que se cobra' : 'al total'}. Edita el efectivo para salir de este modo.`
+            ? `Pago exacto activo: se ajusta ${rounded ? 'a lo que se cobra' : 'al total'}. Edita el efectivo para salir de este modo.`
             : compact ? '' : checkout.message}
       </div>
       {checkout.integrityDebug && (

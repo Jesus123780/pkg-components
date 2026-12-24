@@ -1,0 +1,19 @@
+.container {
+  border-bottom: 0.0625em solid #e6e6e6;
+  margin: 40px 0;
+  padding-bottom: 10px;
+  text-align: start;
+  width: 100%;
+}
+
+.label {
+  color: black;
+  font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
+  font-size: 1.5625rem;
+}
+
+@media only screen and (max-width: 960px) {
+  .container {
+    display: none;
+  }
+}

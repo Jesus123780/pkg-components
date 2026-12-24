@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fireEvent, render, screen, type RenderResult } from '@testing-library/react'
 import React from 'react'
 import { Tooltip, viewportShift } from './index'
@@ -41,7 +43,11 @@ describe('Tooltip', () => {
       fireEvent.mouseEnter(screen.getByText('Edit'))
       const anchor = screen.getByRole('tooltip').parentElement
       if (anchor == null) throw new Error('tooltip sin contenedor')
-      expect(window.getComputedStyle(anchor).zIndex).toBe('2147483647')
+      // jsdom no aplica CSS Modules: se comprueba la clase y la regla que le da el z-index.
+      expect(anchor).toHaveClass('portalAnchor')
+      expect(anchor.parentElement).toBe(document.body)
+      const css = readFileSync(join(__dirname, 'styles.module.css'), 'utf8')
+      expect(/\.portalAnchor\s*\{[^}]*\}/.exec(css)?.[0]).toContain('z-index: 2147483647;')
     })
 
     it('closes on mouse leave, on blur and on scroll', () => {

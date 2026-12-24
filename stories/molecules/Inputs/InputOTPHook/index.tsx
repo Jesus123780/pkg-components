@@ -2,7 +2,9 @@
 
 import PropTypes from 'prop-types'
 import React, { memo, useCallback, useState } from 'react'
-import SingleInput, { Content } from './SingleInput'
+import clsx from 'clsx'
+import SingleInput from './SingleInput'
+import styles from './styles.module.css'
 
 export const InputOTPHookMemo = (props) => {
   const { length, isNumberInput, autoFocus, disabled, onChangeOTP, arrayCode, inputClassName, inputStyle, ...rest } = props
@@ -162,7 +164,7 @@ export const InputOTPHookMemo = (props) => {
   )
 
   return (
-    <Content {...rest}>
+    <div {...rest} className={clsx(styles.content, rest.className as string | undefined)}>
       {Array(length)
         .fill('')
         .map((_, index) => {
@@ -181,7 +183,7 @@ export const InputOTPHookMemo = (props) => {
             value={otpValues?.[index]}
           />
         })}
-    </Content>
+    </div>
   )
 }
 

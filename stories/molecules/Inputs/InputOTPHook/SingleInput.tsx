@@ -5,7 +5,8 @@ import React, {
   useLayoutEffect,
   useRef
 } from 'react'
-import styled from 'styled-components'
+import clsx from 'clsx'
+import styles from './styles.module.css'
 
 const usePrevious = (value) => {
   const ref = useRef()
@@ -20,7 +21,7 @@ const usePrevious = (value) => {
 }
 
 export const SingleOTPInputComponent = (props) => {
-  const { focus, autoFocus, ...rest } = props
+  const { focus, autoFocus, className, ...rest } = props
   const inputRef = useRef(null)
   const prevFocus = usePrevious(!!focus)
   useLayoutEffect(() => {
@@ -36,29 +37,17 @@ export const SingleOTPInputComponent = (props) => {
   }, [autoFocus, focus, prevFocus])
 
   return (
-    <Content>
-      <Input ref={inputRef} {...rest} />
-    </Content>
+    <div className={styles.content}>
+      <input ref={inputRef} {...rest} className={clsx(styles.input, className as string | undefined)} />
+    </div>
   )
 }
 
 SingleOTPInputComponent.propTypes = {
   autoFocus: PropTypes.any,
+  className: PropTypes.string,
   focus: PropTypes.any
 }
 
-export const Content = styled.div`
-    display: flex;
-    justify-content: space-between;
-    width: 100%;
-`
-const Input = styled.input`
-    width: 60px;
-    height: 50px;
-    height: 40px;
-    border: 1px solid #dcdcdc;
-    border-radius: 4px;
-    text-align: center;
-`
 const SingleOTPInput = memo(SingleOTPInputComponent)
 export default SingleOTPInput

@@ -18,11 +18,15 @@ export default {
 
 type Story = StoryObj<typeof Carousel>
 
+const slides = Array.from({ length: 12 }, (_, index) => (
+  <div key={index} style={{ height: '200px', minWidth: '180px', background: '#f2f2f2', borderRadius: 8, padding: 16 }}>
+    Slide {index + 1}
+  </div>
+))
+
 export const MainCarousel: Story = (args: any) => (
   <Carousel {...args}>
-    <div style={{ height: '200px' }}>Slide 1</div>
-    <div style={{ height: '200px' }}>Slide 2</div>
-    <div style={{ height: '200px' }}>Slide 3</div>
+    {slides}
   </Carousel>
 )
 
@@ -30,9 +34,7 @@ MainCarousel.args = {}
 
 export const WithNavigation: Story = (args: any) => (
   <Carousel {...args} navigation>
-    <div style={{ height: '200px' }}>Slide 1</div>
-    <div style={{ height: '200px' }}>Slide 2</div>
-    <div style={{ height: '200px' }}>Slide 3</div>
+    {slides}
   </Carousel>
 )
 
@@ -40,9 +42,7 @@ WithNavigation.args = {}
 
 export const WithPagination: Story = (args: any) => (
   <Carousel {...args} pagination>
-    <div style={{ height: '200px' }}>Slide 1</div>
-    <div style={{ height: '200px' }}>Slide 2</div>
-    <div style={{ height: '200px' }}>Slide 3</div>
+    {slides}
   </Carousel>
 )
 
@@ -50,10 +50,16 @@ WithPagination.args = {}
 
 export const WithScrollbar: Story = (args: any) => (
   <Carousel {...args} scrollbar>
-    <div style={{ height: '200px' }}>Slide 1</div>
-    <div style={{ height: '200px' }}>Slide 2</div>
-    <div style={{ height: '200px' }}>Slide 3</div>
+    {slides}
   </Carousel>
 )
 
 WithScrollbar.args = {}
+
+export const ThreePerView: Story = (args: any) => (
+  <Carousel {...args}>
+    {slides}
+  </Carousel>
+)
+
+ThreePerView.args = { slidesPerView: 3, spaceBetween: 16 }

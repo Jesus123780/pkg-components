@@ -26,7 +26,7 @@ export interface CheckoutDue {
 /**
  * Lo que se cobra según el hook de cobro (única fuente): sin reglas propias.
  * `subtotal` ya es neto de descuentos y `total = subtotal + delivery + tip`; el redondeo
- * solo existe en efectivo aceptado (`payable = total + rounding`, rounding ≤ 0).
+ * solo existe en efectivo aceptado (`payable = total + rounding`; rounding < 0 a favor del cliente, > 0 a favor del comercio).
  * @param cash - Estado del cobro del hook.
  * @param discount - Descuento comercial ya aplicado (resumen contable), solo informativo.
  * @returns El cobro resuelto o null si los importes aún no son válidos.
@@ -34,8 +34,8 @@ export interface CheckoutDue {
 export const resolveCheckoutDue = (cash: CashCheckoutView | undefined | null, discount = 0): CheckoutDue | null => {
   if (cash === undefined || cash === null || !cash.amountsValid || !cash.hasItems) return null
   const payable = typeof cash.payable === 'number' ? cash.payable : null
-  const rounding = cash.kind === 'cash' && (cash.rounding ?? 0) < 0 && payable !== null ? (cash.rounding ?? 0) : 0
-  const rounded = rounding < 0 && payable !== null
+  const rounding = cash.kind === 'cash' && (cash.rounding ?? 0) !== 0 && payable !== null ? (cash.rounding ?? 0) : 0
+  const rounded = rounding !== 0 && payable !== null
   const tip = cash.tip ?? 0
   const lines: CheckoutDueLine[] = [{ key: 'merchandise', label: 'Mercancía', amount: cash.subtotal }]
   if (cash.delivery > 0) lines.push({ key: 'delivery', label: 'Domicilio', amount: cash.delivery })

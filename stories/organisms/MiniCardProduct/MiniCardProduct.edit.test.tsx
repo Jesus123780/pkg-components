@@ -107,3 +107,35 @@ describe('MiniCardProduct: "N en pedidos" abre el localizador', () => {
     expect(screen.queryByRole('button', { name: /en pedidos/ })).toBeNull()
   })
 })
+
+describe('MiniCardProduct: producto sin control de inventario ya enviado a un pedido', () => {
+  afterEach(cleanup)
+  const unmanaged = { canEditProduct: false, manageStock: false, stock: 0, availableStock: 0, reservedStock: 0 }
+
+  it('muestra «N en pedidos» sin etiqueta de disponibilidad', () => {
+    renderCard({ ...unmanaged, openOrderUnits: 2 })
+    expect(screen.getByText(/2 en pedidos/)).toBeTruthy()
+    expect(screen.queryByText(/disponible|Agotado|reservado/i)).toBeNull()
+  })
+
+  it('con onShowCommitments abre el localizador sin agregar el producto', () => {
+    const onShowCommitments = jest.fn()
+    const onClick = jest.fn()
+    const cardProps = { ...props, ...unmanaged, openOrderUnits: 1, onShowCommitments, onClick }
+    render(<MiniCardProduct {...(cardProps as never)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ver dónde está la unidad en pedidos' }))
+    expect(onShowCommitments).toHaveBeenCalledWith('p 1', 'Combo Hamburguesa')
+    expect(onClick).not.toHaveBeenCalled()
+  })
+
+  it.each([[0], [null], [undefined]])('sin unidades en pedidos (%p) la tarjeta queda como siempre', (openOrderUnits) => {
+    renderCard({ ...unmanaged, openOrderUnits })
+    expect(screen.queryByText(/en pedidos/)).toBeNull()
+  })
+
+  it('con control de inventario manda lo reservado, no el conteo de pedidos', () => {
+    renderCard({ canEditProduct: false, stock: 7, availableStock: 6, reservedStock: 1, openOrderUnits: 5 })
+    expect(screen.getByText(/1 en pedidos/)).toBeTruthy()
+    expect(screen.queryByText(/5 en pedidos/)).toBeNull()
+  })
+})

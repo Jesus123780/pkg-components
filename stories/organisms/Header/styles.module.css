@@ -160,3 +160,48 @@
         display: none;
     }
 }
+
+/* ---------- Botón de menú ---------- */
+
+.burger {
+  width: max-content;
+}
+
+.burger .burger_button {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  height: 44px;
+  padding: 0;
+  width: 44px;
+}
+
+.burger .burger_button:focus-visible {
+  outline: 2px solid #f00;
+  outline-offset: 2px;
+}
+
+.burger .burger_button span {
+  background-color: #f00;
+  border-radius: 1px;
+  height: 2px;
+  margin: 4px;
+  transition: all 0.3s ease-out;
+  width: 30px;
+}
+
+.burger .burger_button .burger_open:nth-child(1) {
+  transform: rotate(45deg) translateY(4px) translateX(6px);
+}
+
+.burger .burger_button .burger_open:nth-child(2) {
+  opacity: 0;
+}
+
+.burger .burger_button .burger_open:nth-child(3) {
+  transform: rotate(-50deg) translateY(-7px) translateX(9px);
+}

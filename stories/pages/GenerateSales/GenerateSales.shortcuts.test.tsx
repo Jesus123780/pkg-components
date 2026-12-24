@@ -2,9 +2,6 @@ import React from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { GenerateSales } from './index'
 
-jest.mock('swiper', () => ({ __esModule: true, default: { use: () => undefined } }))
-jest.mock('swiper/react', () => ({ Swiper: () => null, SwiperSlide: () => null }))
-jest.mock('swiper/modules', () => ({ Navigation: {}, Pagination: {}, A11y: {} }))
 jest.mock('../../../assets/images/sales.webp', () => 'sales.webp')
 jest.mock('./components/ProductsView', () => ({ ProductsView: () => null }))
 

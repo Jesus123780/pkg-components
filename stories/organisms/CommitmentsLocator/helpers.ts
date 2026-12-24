@@ -55,3 +55,17 @@ export const validDate = (value?: string | null): Date | null => {
   const date = new Date(value)
   return Number.isFinite(date.getTime()) ? date : null
 }
+const count = (value: number, one: string, many: string): string => `${value} ${value === 1 ? one : many}`
+/** «2 mesas», «1 mesa y 1 pedido en espera»: dónde están las unidades, según los orígenes reales. */
+export const placesLabel = (entries: CommitmentLocation[]): string => {
+  const healthy = entries.filter(entry => entry.anomaly == null)
+  const tables = healthy.filter(entry => entry.source === 'TABLE').length
+  const orders = healthy.length - tables
+  const review = entries.length - healthy.length
+  const parts = [
+    tables > 0 ? count(tables, 'mesa', 'mesas') : null,
+    orders > 0 ? count(orders, 'pedido en espera', 'pedidos en espera') : null,
+    review > 0 ? count(review, 'reserva por revisar', 'reservas por revisar') : null
+  ].filter((part): part is string => part != null)
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}` : parts[0] ?? ''
+}

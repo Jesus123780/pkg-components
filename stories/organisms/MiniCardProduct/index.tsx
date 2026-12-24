@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 import { type MiniCardProductProps } from './type'
 import { type StatusTone } from '../../atoms/StatusTag'
+import { HoverGallery, useHoverGallery } from '../../molecules/HoverGallery'
 import { QuantityButtonFloat } from '../../molecules/QuantityButtonFloat'
 import {
   Barcode,
@@ -70,6 +71,7 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
   stock = 0,
   reservedStock,
   availableStock,
+  openOrderUnits,
   // 264: deja aire bajo la descripción; el contenedor externo (mín. 270) sigue cubriendo la tarjeta.
   height = 264,
   comment = '',
@@ -107,12 +109,19 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
     () => normalizeImageName(ProImage),
     [ProImage]
   )
+  // Al pasar por la tarjeta se recorren las demás imágenes del producto.
+  const gallery = useHoverGallery({ entityType: 'PRODUCT', entityId: pId, cover: `/api/images/${urlImage}` })
 
   // El servidor puede enviar «0» o «0.00» como texto: no hay precio anterior que tachar.
   const hasDiscount = showDiscount && Boolean(ProDescuento) && Number(ProDescuento) !== 0
   // What can still be sold: on hand − units committed to open table tabs (server-computed).
   const committed = typeof reservedStock === 'number' && reservedStock > 0 ? reservedStock : 0
   const sellable = typeof availableStock === 'number' ? Math.max(0, availableStock) : stock
+  // Sin control de inventario nada se reserva: lo enviado a mesas o dejado en espera llega aparte, contado de los pedidos.
+  const sentToOrders = typeof openOrderUnits === 'number' && openOrderUnits > 0 ? Math.trunc(openOrderUnits) : 0
+  const inOrders = manageStock ? committed : sentToOrders
+  // Único aviso de la tarjeta cuando no hay disponibilidad que mostrar: va como píldora, no como nota al pie.
+  const committedClass = manageStock ? styles.stock_committed : `${styles.stock_committed} ${styles.stock_committed_alone}`
   // Primary: what can be sold. Secondary line: units already set aside for open tables.
   // Estados distinguibles por texto, icono y tono (no solo color):
   // más apartado que existencias → inconsistente; nada vendible pero apartado → todo reservado.
@@ -161,20 +170,25 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
       <article
         className={`${styles.catalog} ${highlighted ? styles.catalog_highlighted : ''}`}
         data-pid={pId}
+        {...gallery.hostProps}
         style={{ filter: manageStock && sellable <= 0 ? 'grayscale(0.85)' : undefined, ...style }}
       >
-        <button className={styles.catalog_media} type='button' onClick={onClick} aria-label={`Ver ${pName}`}>
-          <img
-            alt={pName}
-            className={styles.catalog_image}
-            loading='lazy'
-            src={`/api/images/${urlImage}`}
-            onError={(event) => {
-              const fallback = `/api/images/${defaultImage}`
-              if (!event.currentTarget.src.endsWith(fallback)) event.currentTarget.src = fallback
-            }}
-          />
-        </button>
+        {/* El clic se atiende en el marco: las flechas de la galería son botones y no pueden ir dentro de otro. */}
+        <div className={styles.catalog_media} onClick={() => { onClick?.() }}>
+          <HoverGallery alt={String(pName ?? '')} gallery={gallery}>
+            <img
+              alt={pName}
+              className={styles.catalog_image}
+              loading='lazy'
+              src={`/api/images/${urlImage}`}
+              onError={(event) => {
+                const fallback = `/api/images/${defaultImage}`
+                if (!event.currentTarget.src.endsWith(fallback)) event.currentTarget.src = fallback
+              }}
+            />
+          </HoverGallery>
+          <button className={styles.catalog_open} type='button' aria-label={`Ver ${pName}`} />
+        </div>
         <div className={styles.catalog_body}>
           <h3 className={styles.catalog_name} title={pName}>{pName}</h3>
           {barcode
@@ -206,11 +220,14 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
     )
   }
 
+  // La franja bajo la imagen existe con disponibilidad que mostrar o con unidades ya enviadas a pedidos.
+  const showStockRow = withStock && (manageStock || inOrders > 0)
   const hasOrigin = onOrigin !== undefined && typeof stockOriginLabel === 'string' && stockOriginLabel !== ''
   const requestedHeight = Number.isFinite(Number(height)) ? Number(height) : 0
   const fluidHeight = requestedHeight === 0 ? 270 : requestedHeight
   return (
     <div
+      {...gallery.hostProps}
       style={{
         position: 'relative',
         width: 'min-content',
@@ -241,28 +258,6 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
             <Icon icon='IconEdit' size={12} color={getGlobalStyle('--color-icons-gray')} />
           </Link>
         )}
-        {withQuantity && (
-          <div
-            className={styles.quantity_container}
-            style={{ ...(style as any).quantity_container }}
-          >
-            <QuantityButtonFloat
-              handleDecrement={handleDecrement}
-              handleIncrement={handleIncrement}
-              handleToggleEditingStatus={handleToggleEditingStatus}
-              handleSuccessUpdateQuantity={handleSuccessUpdateQuantity}
-              handleCancelUpdateQuantity={handleCancelUpdateQuantity}
-              handleChangeQuantity={handleChangeQuantity}
-              keepWhileEmpty
-              open={openQuantity}
-              editable={editable}
-              editing={editing}
-              quantity={ProQuantity}
-              label={pName === undefined || pName === null ? undefined : String(pName)}
-            />
-          </div>
-        )}
-
         {hoverFree && (
           <div
             className={styles.productCardWrapperFree}
@@ -285,7 +280,8 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
         <div
           className={highlighted ? `${styles.productCardWrapper} ${styles.productCardHighlighted}` : styles.productCardWrapper}
           onClick={event => {
-            if (event.target instanceof Element && event.target.closest(`.${styles.stock_container}`)) return
+            // Ni la franja de existencias ni el control de cantidad agregan el producto: cada uno hace lo suyo.
+            if (event.target instanceof Element && event.target.closest(`.${styles.stock_container}, .${styles.quantity_container}`)) return
             onClick?.()
           }}
           data-test-id='mini-card-product-container'
@@ -299,39 +295,64 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
               className={styles['product-card-image__container']}
               data-test-id='product-card-image'
             >
-              <div className={styles['wrapper-image']}>
-                <img
-                  className={styles['product-card-image']}
-                  alt={`${pName ?? ''}-product`}
-                  src={`/api/images/${urlImage}`}
-                  data-test-id='product-card-image-img'
-                  onLoad={(event) => {
-                    const target = event.target as HTMLImageElement
+              <div className={styles['wrapper-image']} data-over-stock={showStockRow}>
+                <HoverGallery alt={String(pName ?? '')} controls='bar' gallery={gallery}>
+                  <img
+                    className={styles['product-card-image']}
+                    alt={`${pName ?? ''}-product`}
+                    src={`/api/images/${urlImage}`}
+                    data-test-id='product-card-image-img'
+                    onLoad={(event) => {
+                      const target = event.target as HTMLImageElement
 
-                    if (target.complete) {
-                      target.style.opacity = '1'
-                    }
+                      if (target.complete) {
+                        target.style.opacity = '1'
+                      }
 
-                    target.onload = null
-                  }}
-                />
+                      target.onload = null
+                    }}
+                  />
+                </HoverGallery>
               </div>
 
               <div className={styles['product-card-image__overlay']} />
+              {/* Cantidad: centrada sobre la parte de la imagen que queda a la vista (la franja de existencias tapa su borde inferior). */}
+              {withQuantity && (
+                <div
+                  className={styles.quantity_container}
+                  data-over-stock={showStockRow}
+                  style={{ ...(style as any).quantity_container }}
+                >
+                  <QuantityButtonFloat
+                    handleDecrement={handleDecrement}
+                    handleIncrement={handleIncrement}
+                    handleToggleEditingStatus={handleToggleEditingStatus}
+                    handleSuccessUpdateQuantity={handleSuccessUpdateQuantity}
+                    handleCancelUpdateQuantity={handleCancelUpdateQuantity}
+                    handleChangeQuantity={handleChangeQuantity}
+                    keepWhileEmpty
+                    open={openQuantity}
+                    editable={editable}
+                    editing={editing}
+                    quantity={ProQuantity}
+                    label={pName === undefined || pName === null ? undefined : String(pName)}
+                  />
+                </div>
+              )}
             </div>
 
-            {withStock && manageStock && (
+            {showStockRow && (
               <div className={styles.stock_container}>
                 <div className={styles.stock_row} style={{
                   justifyContent: 'center'
                 }}>
-                  <span className={styles.stock_text} title={stockTitle}>
-                    <StatusTag className={styles.stock_tag} label={stockLabel} size='sm' title={stockTitle} tone={stockTone} />
-                    {committed > 0 && (onShowCommitments != null && pId != null && pId !== ''
+                  <span className={styles.stock_text} title={manageStock ? stockTitle : `${inOrders} en mesas y lista de espera`}>
+                    {manageStock && <StatusTag className={styles.stock_tag} label={stockLabel} size='sm' title={stockTitle} tone={stockTone} />}
+                    {inOrders > 0 && (onShowCommitments != null && pId != null && pId !== ''
                       ? (
                         <button
-                          aria-label={committed === 1 ? 'Ver dónde está la unidad en pedidos' : `Ver dónde están las ${committed} unidades en pedidos`}
-                          className={`${styles.stock_committed} ${styles.stock_committed_button}`}
+                          aria-label={inOrders === 1 ? 'Ver dónde está la unidad en pedidos' : `Ver dónde están las ${inOrders} unidades en pedidos`}
+                          className={`${committedClass} ${styles.stock_committed_button}`}
                           type='button'
                           onClick={(event) => {
                             // Solo abre el localizador: no agrega el producto al carrito.
@@ -340,13 +361,13 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
                           }}
                         >
                           <Icon icon='IconStore' size={10} color='currentColor' style={{ cursor: 'inherit' }} />
-                          {committed} en pedidos
+                          {inOrders} en pedidos
                         </button>
                         )
                       : (
-                        <span className={styles.stock_committed}>
+                        <span className={committedClass}>
                           <Icon icon='IconStore' size={10} color='currentColor' style={{ cursor: 'inherit' }} />
-                          {committed} en pedidos
+                          {inOrders} en pedidos
                         </span>
                         ))}
                   </span>
@@ -564,6 +585,7 @@ const areEqual = (
     'discount',
     'stock',
     'reservedStock',
+    'openOrderUnits',
     'availableStock',
     'height',
     'free',

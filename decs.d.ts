@@ -12,8 +12,6 @@ declare module '*.module.css' {
  */
 declare module '*.css'
 // Hojas de estilo publicadas sin extensión `.css` en su ruta de export.
-declare module 'swiper/css'
-declare module 'swiper/css/*'
 declare module 'gridstackcore/styles'
 
 /**

@@ -3,11 +3,8 @@ import { Devices } from '../Devices'
 import { Text } from '../../atoms'
 import { ProfileInfo } from './ProfileInfo'
 import { RestaurantInfo } from './RestaurantInfo'
-import {
-  Button,
-  Container,
-  ContainerColumn
-} from './styled'
+import clsx from 'clsx'
+import styles from './styles.module.css'
 
 interface UserProfileProps {
   dataForm?: {
@@ -104,23 +101,23 @@ export const UserProfile: React.FC<UserProfileProps> = ({
   }
 
   return <div style={{ backgroundColor: '#f6f6f6', padding: '30px' }}>
-    <Container>
-      <ContainerColumn style={{ width: '100%' }}>
+    <div className={styles.container}>
+      <div className={styles.column} style={{ width: '100%' }}>
         {Object.keys(memoizedComponents).map(view => {
           return (
-          <Button
-            isActive={view === currentView}
+          <button
+            className={clsx(styles.tab, view === currentView && styles.tabActive)}
             key={view}
             onClick={() => { return handleViewChange(view) }}
           >
             {view.charAt(0).toUpperCase() + view.slice(1)}
-          </Button>
+          </button>
           )
         })}
-      </ContainerColumn>
-      <ContainerColumn style={{ width: '75%' }}>
+      </div>
+      <div className={styles.column} style={{ width: '75%' }}>
         {memoizedComponents[currentView]}
-      </ContainerColumn>
-    </Container >
+      </div>
+    </div>
   </div>
 }

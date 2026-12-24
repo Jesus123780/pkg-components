@@ -101,6 +101,8 @@ interface MemoAsideProps {
   /** Destino opcional de "Mi perfil". */
   profileHref?: string
   onLogout?: () => void | Promise<void>
+  /** App de escritorio: botón de apagado en el carril. */
+  onQuitApp?: () => void
   /** Comercios para el submenú "cambiar de comercio" del menú de cuenta. */
   accountGroups?: UserMenuAccountGroup[]
   onSelectAccount?: (value: string) => void
@@ -148,6 +150,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
   settingsHref,
   profileHref,
   onLogout,
+  onQuitApp,
   storeLogoUrl,
   accountGroups,
   onSelectAccount,
@@ -547,6 +550,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
             collapsedBadge={collapsedBadge}
             onTogglePanel={() => handleCollapsedMenu()}
             connected={connected}
+            onQuit={isElectron ? onQuitApp : undefined}
             footer={user != null
               ? (
                 <UserMenu

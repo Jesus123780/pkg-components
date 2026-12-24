@@ -1542,3 +1542,16 @@
     .manualField input { font-size: var(--font-size-lg); }
     .codeList { max-height: none; overflow-y: visible; }
 }
+
+/* Resultado de la última lectura (producto y cantidad) sobre el borde inferior del visor. */
+.resultSlot {
+    width: 100%;
+    max-width: 560px;
+    /* Aire para el botón de cerrar, que sobresale por la esquina de la tarjeta. */
+    padding-top: 12px;
+    container-type: inline-size;
+}
+
+.resultSlot--below {
+    margin: var(--spacing-sm) auto 0;
+}

@@ -396,3 +396,11 @@
 .content__products_touch {
     padding: 0.5rem;
 }
+
+/* Actualizando: los resultados anteriores se atenúan (con retardo, para no parpadear en respuestas rápidas). */
+.content__products-view { transition: opacity 150ms ease; }
+.content__products-view[aria-busy='true'] { opacity: .6; transition-delay: 150ms; }
+
+@media (prefers-reduced-motion: reduce) {
+    .content__products-view { transition: none; }
+}

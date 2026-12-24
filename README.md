@@ -18,7 +18,7 @@ Este paquete centraliza:
 - Estructuras por nivel de complejidad: **atoms**, **molecules**, **organisms**, **templates**, **pages** y **skeletons**.
 - Utilidades, hooks y assets compartidos.
 - Estilos globales y dependencias visuales base.
-- Exportación de herramientas de desarrollo como `framer-motion`, `@dnd-kit/core` y `react-beautiful-dnd`.
+- Exportación de herramientas de desarrollo como `react-beautiful-dnd`.
 
 El objetivo es que cualquier proyecto consumidor pueda importar componentes y utilidades desde un único punto de entrada: `index.tsx`.
 
@@ -30,7 +30,7 @@ Incluye soporte para:
 - Componentes reutilizables
 - Visualización y documentación con Storybook
 - Testing con Jest y Testing Library
-- Manejo de estilos con styled-components
+- Estilos con CSS Modules (`styles.module.css`)
 - Animaciones con Framer Motion
 - Integración con mapas, gráficos y utilidades varias
 
@@ -46,10 +46,8 @@ Incluye soporte para:
 - Styled Components
 - Jest + Testing Library 
 - Framer Motion
-- @dnd-kit/core
 - react-beautiful-dnd
 - react-date-range
-- swiper
 - qrcode / qrcode.react
 - quagga / next-barcode
 - recharts / chart.js
@@ -87,7 +85,7 @@ npm install pkg-components
 
 ### Lint y tipos
 
-Ejecuta `npm run lint` para revisar el código con ESLint y `npm run check:types` para validar TypeScript. `npm run check:te` ejecuta ambos. Los ejemplos de Storybook permiten tipos inferidos para callbacks y argumentos dinámicos; las utilidades JavaScript de GridStack no reciben reglas que requieren información de tipos de TypeScript. ESLint omite además los artefactos generados de Storybook y la copia vendorizada de Cropper.js.
+Ejecuta `npm run lint` para revisar el código con ESLint y `npm run check:types` para validar TypeScript. `npm run check:te` ejecuta ambos. Los ejemplos de Storybook permiten tipos inferidos para callbacks y argumentos dinámicos; las utilidades JavaScript de GridStack no reciben reglas que requieren información de tipos de TypeScript. ESLint omite además los artefactos generados de Storybook.
 
 ---
 
@@ -145,7 +143,6 @@ El paquete importa automáticamente:
 - `./stories/assets/public/styles.css`
 - `./stories/assets/public/global.light.css`
 - `./stories/assets/public/global.dark.css`
-- estilos de `swiper`
 - estilos de `react-date-range`
 
 ---
@@ -267,7 +264,7 @@ El repositorio también incluye archivos para soporte de desarrollo y automatiza
 - `jest.config.ts` para pruebas
 - `createStoryFile.js` para generación de stories
 - `increment-version.js` para control de versión
-- `styles.css`, `swiper.min.css` y archivos de estilos base
+- `styles.css` y archivos de estilos base
 
 ---
 

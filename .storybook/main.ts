@@ -6,6 +6,9 @@ const config: StorybookConfig = {
     "../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)",
   ],
 
+  // Marcador ligero para las rutas `/images/*` que en producción sirve el front.
+  staticDirs: ['./static'],
+
   addons: [
     "@storybook/addon-links",
     "@storybook/addon-essentials",

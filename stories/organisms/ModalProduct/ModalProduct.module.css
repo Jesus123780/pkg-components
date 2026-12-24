@@ -183,3 +183,118 @@
 .extraCopy {
   min-width: 0;
 }
+
+/* ---------- Contenedor ---------- */
+
+.root {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: center;
+  opacity: 0;
+  position: fixed;
+  transition: 150ms ease-in-out;
+  visibility: hidden;
+  z-index: var(--z-index-99999);
+}
+
+.rootOpen {
+  opacity: 1;
+  top: 0;
+  visibility: visible;
+}
+
+/* ---------- Tienda y comentario ---------- */
+
+.store {
+  border: 1px solid rgba(63, 62, 62, 0.1);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  margin: auto;
+  padding: 11px 20px;
+  width: 100%;
+}
+
+.store .storeName {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-size: 16px;
+  justify-content: space-between;
+  line-height: 1.15;
+}
+
+.store .storeDivider {
+  border-top: 2px dashed #f2f2f2;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1.15;
+  margin: 8px 0;
+}
+
+.store .commentLabel {
+  color: #717171;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+/* ---------- Adicionales y opciones ---------- */
+
+.extrasHeader {
+  align-items: center;
+  background: #f2f2f2;
+  border-bottom: 1px solid #ccc;
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 20px 10px;
+  position: sticky;
+  top: 0;
+  z-index: 99;
+}
+
+.extrasHeader .extrasTitle {
+  color: #3f3e3e;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.25em;
+  margin: 0;
+}
+
+.extrasHeader .extrasDescription {
+  color: #717171;
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 100;
+  line-height: 17px;
+}
+
+.option {
+  background-color: #fafbfc;
+  border-bottom: 1px solid #ccc;
+  cursor: move;
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 5fr 10%;
+  margin: 15px 0;
+  padding: 10px;
+}
+
+.option .optionName,
+.option .optionPrice {
+  color: #000;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.25em;
+  margin: 0;
+  word-break: break-word;
+}
+
+.option .optionPrice {
+  color: #f00;
+  font-weight: 600;
+}

@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { AppRail } from './AppRail'
 
 jest.mock('../../atoms', () => ({ Icon: () => null }))
@@ -27,4 +27,13 @@ it('colapsado sin resumen, "Expandir menú" no lleva badge', () => {
   render(<AppRail items={items} collapsed onTogglePanel={jest.fn()} connected />)
   const expand = screen.getByRole('button', { name: 'Expandir menú' })
   expect(expand.textContent).toBe('')
+})
+
+it('muestra el botón de apagado solo cuando recibe onQuit', () => {
+  const onQuit = jest.fn()
+  const { rerender } = render(<AppRail items={items} collapsed={false} onTogglePanel={jest.fn()} connected />)
+  expect(screen.queryByRole('button', { name: 'Salir de la aplicación' })).toBeNull()
+  rerender(<AppRail items={items} collapsed={false} onTogglePanel={jest.fn()} connected onQuit={onQuit} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Salir de la aplicación' }))
+  expect(onQuit).toHaveBeenCalledTimes(1)
 })

@@ -3,7 +3,7 @@
 import React from 'react'
 import { useRouter } from 'next/navigation'
 import PropTypes from 'prop-types'
-import styled from 'styled-components'
+import styles from './styles.module.css'
 
 interface SearchProps {
   Text?: string
@@ -19,14 +19,14 @@ export const LocationName: React.FC<SearchProps> = ({ Text = '', children }) => 
 
 const Search: React.FC<SearchProps> = ({ children, Text }) => {
   return (
-    <ContainerSearch>
-      <Link> Buscado por</Link>
+    <div className={styles.container}>
+      <span className={styles.label}> Buscado por</span>
       {/* <span style={{ fontFamily: 'PFont-Regular', fontSize: '1.5625rem', color: PColor }}>
         &nbsp;
         {Text}
       </span> */}
       <div>{children}</div>
-    </ContainerSearch>
+    </div>
   )
 }
 
@@ -34,21 +34,3 @@ Search.propTypes = {
   Text: PropTypes.string.isRequired,
   children: PropTypes.node.isRequired
 }
-
-const ContainerSearch = styled.div`
-  text-align: start;
-  margin-bottom: 30px;
-  width: 100%;
-  margin: 40px 0;
-  border-bottom: 0.0625em solid #e6e6e6;
-  padding-bottom: 10px;
-  @media only screen and (max-width: 960px) {
-    display: none;
-  }
-`
-
-const Link = styled.span`
-  font-size: 1.5625rem;
-  color: black;
-  font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
-`

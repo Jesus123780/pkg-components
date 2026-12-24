@@ -58,3 +58,57 @@
     padding-bottom: var(--spacing-md);
     
 }
+
+/* ---------- Burbuja de estado ---------- */
+
+.bubble {
+  display: block;
+  margin: 0;
+  position: relative;
+}
+
+.bubble::after {
+  background-color: var(--bubble-color);
+  border-radius: 50%;
+  content: "";
+  display: block;
+  height: 12px;
+  left: 1px;
+  position: absolute;
+  top: 1px;
+  width: 12px;
+}
+
+.bubble_outer_dot,
+.bubble_inner_dot,
+.bubble_inner_dot::after {
+  animation: bubblePulse 1.5s linear infinite;
+  background-color: var(--bubble-color);
+  border-radius: 50%;
+  display: block;
+  height: 12px;
+  opacity: 1;
+  text-align: center;
+  width: 12px;
+}
+
+.bubble_outer_dot {
+  margin: 1px;
+}
+
+.bubble_inner_dot::after {
+  content: "";
+}
+
+@keyframes bubblePulse {
+  0%,
+  25% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(2.5);
+  }
+}

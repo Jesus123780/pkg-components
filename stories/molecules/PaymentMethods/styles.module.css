@@ -17,11 +17,6 @@
     width: 100%;
 }
 
-/* Swiper sizes 'auto' slides from their content: keep the label from widening them. */
-.methods :global(.swiper-slide) {
-    width: auto;
-}
-
 .slide {
     align-items: center;
     gap: 0.35rem;
@@ -36,9 +31,9 @@
     white-space: nowrap;
 }
 
-/* Arrows only appear when Swiper detects overflow (watchOverflow). */
-.methods :global(.swiper-button-prev),
-.methods :global(.swiper-button-next) {
+/* Arrows only appear when the slides overflow. */
+.methods [data-carousel-arrow='prev'],
+.methods [data-carousel-arrow='next'] {
     width: 28px;
     height: 28px;
     margin-top: -1.625rem;
@@ -48,13 +43,14 @@
     color: var(--color-text-black, #282828);
 }
 
-.methods :global(.swiper-button-prev)::after,
-.methods :global(.swiper-button-next)::after {
+.methods [data-carousel-arrow='prev'] [data-carousel-arrow-icon],
+.methods [data-carousel-arrow='next'] [data-carousel-arrow-icon] {
+    background: transparent;
+    color: inherit;
     font-size: 0.75rem;
-    font-weight: 700;
 }
 
-.methods :global(.swiper-button-disabled) {
+.methods [data-carousel-arrow][aria-disabled='true'] {
     opacity: 0;
     pointer-events: none;
 }

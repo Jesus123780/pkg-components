@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react'
 
+import { SegmentedControl } from '../../molecules/SegmentedControl'
 import { ToggleSwitch } from '../../molecules/ToggleSwitch'
 import styles from './styles.module.css'
 import type {
@@ -129,25 +130,14 @@ export const SettingsField: React.FC<SettingsFieldProps> = ({
 
       case 'segmented':
         return (
-          <div aria-labelledby={`${id}-label`} className={styles.segmented} role='radiogroup'>
-            {(field.options ?? []).map((option) => {
-              const selected = String(value) === option.value
-              return (
-                <button
-                  aria-checked={selected}
-                  className={styles.segment}
-                  data-selected={selected}
-                  disabled={disabled}
-                  key={option.value}
-                  onClick={() => { if (!selected) onChange(field.key, option.value) }}
-                  role='radio'
-                  type='button'
-                >
-                  {option.label}
-                </button>
-              )
-            })}
-          </div>
+          <SegmentedControl
+            ariaLabelledBy={`${id}-label`}
+            disabled={disabled}
+            onChange={(next) => onChange(field.key, next)}
+            options={field.options ?? []}
+            value={value == null ? null : String(value)}
+            variant='solid'
+          />
         )
 
       case 'color':

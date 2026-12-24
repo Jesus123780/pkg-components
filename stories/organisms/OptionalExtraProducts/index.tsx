@@ -22,7 +22,7 @@ import {
 
 import { describeListRule, getListSetupWarning, toListRule } from './selectionRule'
 import { FormExtra } from './FormExtra'
-import { BodyDnd } from './styled'
+import styles from './styles.module.css'
 import { getGlobalStyle } from '../../../helpers'
 import { type NotificationProps } from '../../../types/global'
 import { MODAL_SIZES } from '../AwesomeModal/constanst'
@@ -143,7 +143,7 @@ React.FC<IOptionalExtraProducts> = ({
   }
 
   return (
-      <BodyDnd>
+      <div className={styles.body}>
         <ResisesColumns
           backgroundColor='transparent'
           initialDividerPosition={{
@@ -154,9 +154,9 @@ React.FC<IOptionalExtraProducts> = ({
           padding='0'
           height='100%'
         >
-          <div className='first-column'>
+          <div className={styles.lists}>
             {(dataListIds?.length ?? 0) === 0 && (
-              <div className='empty-lists' role='status'>
+              <div className={styles.emptyLists} role='status'>
                 <Icon icon='IconInfo' size={22} color={getGlobalStyle('--color-icons-gray')} />
                 <strong>Este producto aún no tiene listas</strong>
                 <span>Son opcionales. Crea una a la derecha (p. ej. “Salsas”) o pulsa Continuar.</span>
@@ -219,7 +219,7 @@ React.FC<IOptionalExtraProducts> = ({
                       }}
                     />
 
-                    <div className='contain-check-item'>
+                    <div className={styles.listSummary}>
                       <Tag label={`${cardsLength} ${cardsLength === 1 ? 'opción disponible' : 'opciones disponibles'}`} />
                       {setupWarning !== null && (
                         <>
@@ -445,6 +445,6 @@ React.FC<IOptionalExtraProducts> = ({
             Guardar
           </RippleButton>
         </AwesomeModal>
-      </BodyDnd>
+      </div>
   )
 }

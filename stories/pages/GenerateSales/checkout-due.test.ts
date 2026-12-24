@@ -28,6 +28,12 @@ describe('resolveCheckoutDue', () => {
     expect(sum(due.lines)).toBe(due.amount)
   })
 
+  it('redondeo hacia arriba (a favor del comercio): suma y se cobra lo redondeado', () => {
+    const due = resolveCheckoutDue(cash({ payable: 101, rounding: 0.5 }))!
+    expect(due).toMatchObject({ title: 'A cobrar en efectivo', amount: 101, saleTotal: 100.5, rounded: true })
+    expect(due.lines.find(l => l.key === 'rounding')).toMatchObject({ amount: 0.5 })
+  })
+
   it('redondeo fuera de efectivo no aplica', () => {
     const due = resolveCheckoutDue(cash({ kind: 'non-cash', payable: 100, rounding: -0.5 }))!
     expect(due).toMatchObject({ amount: 100.5, rounded: false })

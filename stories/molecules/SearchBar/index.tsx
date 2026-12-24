@@ -4,7 +4,6 @@
  * SearchBar.tsx
  * Clean, typed SearchBar component using CSS Modules.
  *
- * - No styled-components, everything styled via `styles.module.css`.
  * - Handlers are validated and called safely.
  * - Exposes small, predictable API: handleChange receives (value, event),
  *   handleSubmit receives (value, event).
@@ -13,6 +12,7 @@
  */
 
 import React, { useState } from 'react'
+import { useDelayedFlag } from '../../../hooks/useDelayedFlag'
 import styles from './styles.module.css'
 import { PColor } from '../../../assets/colors'
 import { IconSearch } from '../../../assets/icons'
@@ -62,7 +62,10 @@ export interface SearchBarProps {
   inputMode?: 'none' | 'text' | 'tel' | 'url' | 'email' | 'numeric' | 'decimal' | 'search'
   required?: boolean
   disabled?: boolean
-  /** Replaces the magnifier with a spinner while a query is in progress. */
+  /**
+   * Query pending: shows a spinner at the right end (after 150 ms) without blocking typing.
+   * Passing the prop, even `false`, reserves its slot so nothing shifts.
+   */
   loading?: boolean
   /** When provided, a clear button appears while the field has text. */
   onClear?: () => void
@@ -92,7 +95,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   ariaKeyShortcuts,
   required,
   disabled,
-  loading = false,
+  loading,
   onClear,
   clearLabel = 'Limpiar búsqueda',
   enterKeyHint,
@@ -101,6 +104,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   const [internalQuery, setInternalQuery] = useState<string>('')
   const isControlled = value !== undefined
   const searchQuery = isControlled ? value : internalQuery
+  const showSpinner = useDelayedFlag(loading === true)
 
   const safeCallChange = (value: string, event?: React.ChangeEvent<HTMLInputElement>) => {
     try {
@@ -163,13 +167,11 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         style={{}}
       >
         <span className={styles['search-icon']} aria-hidden="true">
-          {loading
-            ? <span className={styles['search-spinner']} />
-            : <Icon
-                icon='IconSearch'
-                color={getGlobalStyle('--color-icons-primary')}
-                size={20}
-              />}
+          <Icon
+            icon='IconSearch'
+            color={getGlobalStyle('--color-icons-primary')}
+            size={20}
+          />
         </span>
 
         <input
@@ -198,6 +200,11 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           >
             <Icon icon='IconCancel' color={getGlobalStyle('--color-icons-gray')} size={14} />
           </button>
+        )}
+        {loading !== undefined && (
+          <span aria-live='polite' className={styles['search-status']}>
+            {showSpinner && <span aria-label='Buscando' className={styles['search-spinner']} role='img' />}
+          </span>
         )}
       </div>
     </form>

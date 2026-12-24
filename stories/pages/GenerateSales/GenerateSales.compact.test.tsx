@@ -3,9 +3,6 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { GenerateSales } from './index'
 
 // Mismos dobles que el resto de pruebas de GenerateSales: aquí se cubre la composición compacta.
-jest.mock('swiper', () => ({ __esModule: true, default: { use: () => undefined } }))
-jest.mock('swiper/react', () => ({ Swiper: () => null, SwiperSlide: () => null }))
-jest.mock('swiper/modules', () => ({ Navigation: {}, Pagination: {}, A11y: {} }))
 jest.mock('../../../assets/images/sales.webp', () => 'sales.webp')
 jest.mock('./components/ProductsView', () => ({
   ProductsView: ({ touch }: { touch?: boolean }) => <div data-testid='catalogo' data-touch={String(touch === true)} />

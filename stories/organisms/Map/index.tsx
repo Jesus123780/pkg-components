@@ -1,5 +1,6 @@
 /* eslint-disable no-undef */
 import PropTypes from 'prop-types'
+import clsx from 'clsx'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { PColor, SECBGColor } from '../../../assets/colors'
 import {
@@ -24,22 +25,7 @@ import {
   usePlacePredictions
 } from './googleMaps'
 import mapStyle from './mapStyles'
-import {
-  Address,
-  AwesomeModal,
-  BtnAddressContainer,
-  Button,
-  Container,
-  ContainerMap,
-  ContainerTask,
-  ContentAlert,
-  ContentButton,
-  ListTask,
-  MapHeader,
-  OptionsFunction,
-  Span,
-  Text
-} from './styled'
+import styles from './styles.module.css'
 
 export const MapStore = ({
   showModal,
@@ -289,19 +275,19 @@ export const MapStore = ({
         show={showModal}
         zIndex='999'
       />
-      <AwesomeModal
+      <div
+        className={clsx(styles.modal, Boolean(showModal) && styles.modalOpen)}
         onClick={(e) => {
           return e.stopPropagation()
         }}
-        showModal={showModal}
       >
         {
-          <Container modal={modal === 0}>
-            <div className='content-location'>
+          <div className={clsx(styles.panel, modal === 0 && styles.panelOpen)}>
+            <div className={styles.panelContent}>
               <div style={{ position: 'sticky', top: '-15px', backgroundColor: '#ffffff', zIndex: 999, padding: '10px' }}>
-                <Text as='h2'>
+                <h2 className={styles.text}>
                   ¿Donde quieres recibir tu pedido?
-                </Text>
+                </h2>
                 <Row
                   alignItems='center'
                   backgroundColor={SECBGColor}
@@ -327,23 +313,24 @@ export const MapStore = ({
 
               </div>
               {showAddressLis && (
-                <ContainerTask
+                <div
+                  className={styles.location}
                   onClick={() => {
                     return handleMyLocation()
                   }}
                 >
                   <IconGoogleFullColor color={PColor} size={30} />
                   &nbsp; &nbsp; Usar mi ubicación
-                </ContainerTask>
+                </div>
               )}
-              <BtnAddressContainer>
+              <button className={styles.suggestion}>
                 <Google size={60} />
-              </BtnAddressContainer>
+              </button>
               {data.length > 0 &&
                 value.length >= 4 &&
                 data.map((address) => {
                   return (
-                    <BtnAddressContainer
+                    <button className={styles.suggestion}
                       key={address.place_id}
                       onClick={() => {
                         return handleSelect(address)
@@ -352,13 +339,13 @@ export const MapStore = ({
                       type='button'
                     >
                       <IconLocationMap2 size={30} />
-                      <Address>
-                        <Text as='h4' className='main_text--location'>
+                      <div className={styles.address}>
+                        <h4 className={clsx(styles.text, styles.addressMain)}>
                           {address?.structured_formatting?.main_text || null}
-                        </Text>
+                        </h4>
                         <span>{address?.structured_formatting?.secondary_text}</span>
-                      </Address>
-                    </BtnAddressContainer>
+                      </div>
+                    </button>
                   )
                 })}
               {showAddressLis && dataLocation?.getUserLocations?.length > 0
@@ -367,46 +354,49 @@ export const MapStore = ({
                   const { dName } = index.department
                   const { cName: countryName } = index.pais
                   return (
-                    <ContainerTask
+                    <div
+                      className={clsx(
+                        styles.location,
+                        (selected?.locationId === index.locationId || show === index) && styles.locationSelected,
+                        show === index && styles.locationOpen
+                      )}
                       key={index.locationId}
                       onClick={() => {
                         return handleSelectLocation(index)
                       }}
-                      selected={selected?.locationId === index.locationId}
-                      show={show === index}
                     >
-                      <OptionsFunction show={show === index}>
-                        <Button
+                      <div className={clsx(styles.locationOptions, show === index && styles.locationOptionsOpen)}>
+                        <button className={styles.iconButton}
                           onClick={() => {
                             return handleDeleteUserLocations()
                           }}
                         >
                           <IconDelete color={PColor} size={30} />
-                        </Button>
-                      </OptionsFunction>
-                      <ListTask show={show === index}>
+                        </button>
+                      </div>
+                      <div className={clsx(styles.locationDetail, show === index && styles.locationDetailOpen)}>
                         <div>
-                          <Text> {countryName}</Text>
-                          <Text> {dName}</Text>
-                          <Text> {cName}</Text>
+                          <span className={styles.text}> {countryName}</span>
+                          <span className={styles.text}> {dName}</span>
+                          <span className={styles.text}> {cName}</span>
                         </div>
-                        <Text> {index.uLocationKnow}</Text>
-                      </ListTask>
+                        <span className={styles.text}> {index.uLocationKnow}</span>
+                      </div>
                       <div style={{ display: 'contents' }}>
-                        <Button
+                        <button className={styles.iconButton}
                           onClick={() => {
                             return setShow(index === show ? false : index)
                           }}
                         >
                           <IconDost color={show === index ? PColor : '#CCC'} size={30} />
-                        </Button>
+                        </button>
                       </div>
-                    </ContainerTask>
+                    </div>
                   )
                 })
                 : null}
 
-              <ContentButton>
+              <div className={styles.actions}>
                 <RippleButton
                   margin='auto'
                   onClick={() => {
@@ -417,9 +407,9 @@ export const MapStore = ({
                   {' '}
                   Registra nueva ubicación
                 </RippleButton>
-              </ContentButton>
+              </div>
             </div>
-          </Container>
+          </div>
         }
         {modal === 1 &&
         <Form
@@ -440,8 +430,8 @@ export const MapStore = ({
           values={values}
         />
         }
-        <ContainerMap modal={modal === 2}>
-          <MapHeader>
+        <div className={clsx(styles.map, modal === 2 && styles.mapOpen)}>
+          <div className={styles.mapHeader}>
             <button
               onClick={() => {
                 return setModal(1)
@@ -450,15 +440,15 @@ export const MapStore = ({
             >
               <IconArrowLeft color={PColor} size={20} />
             </button>
-            <Span>
+            <span className={styles.mapTitle}>
               {locationInfo}
-            </Span>
+            </span>
             <div></div>
-          </MapHeader>
+          </div>
           {showCircle &&
-            <ContentAlert>
+            <div className={styles.alert}>
               Has seleccionado una ubicación lejos de la dirección que ingresaste.
-            </ContentAlert>
+            </div>
           }
           {isLoaded && (
             <GoogleMapView
@@ -471,14 +461,14 @@ export const MapStore = ({
             />
           )}
           {modal === 2 && (
-            <ContentButton>
+            <div className={styles.actions}>
               <RippleButton onClick={handleSave} style={{ width: '40%' }}>
                 Confirmar
               </RippleButton>
-            </ContentButton>
+            </div>
           )}
-        </ContainerMap>
-      </AwesomeModal>
+        </div>
+      </div>
     </div>
   )
 }

@@ -1,0 +1,62 @@
+.input {
+  border: 1px solid #d0d5dd;
+  border-radius: var(--input-radius);
+  box-shadow: rgb(0 0 0 / 15%) 0 0 0 1px inset;
+  color: #707070;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
+  font-size: var(--input-font-size);
+  font-weight: 500;
+  margin: var(--input-margin);
+  outline: none;
+  padding: var(--input-padding);
+  width: 100%;
+}
+
+.input:disabled {
+  cursor: no-drop;
+}
+
+.inputError {
+  border: 0.5px solid red;
+}
+
+.label {
+  background-color: var(--color-base-white);
+  color: #ccc;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
+  font-size: 16px;
+  left: 25px;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  text-align: left;
+  text-overflow: ellipsis;
+  top: var(--input-label-top);
+  transition: 0.2s ease;
+  white-space: nowrap;
+}
+
+.labelError {
+  color: red;
+}
+
+.labelFilled {
+  color: #ccc;
+  font-size: 1rem;
+  left: 10px;
+  top: 7px;
+}
+
+.labelDate {
+  left: 5px;
+  top: -8px;
+}
+
+.input:focus ~ .label {
+  background-color: red;
+  color: #ccc;
+  font-size: 18px;
+  left: 0;
+  padding: 0 5px;
+  top: -6px;
+}

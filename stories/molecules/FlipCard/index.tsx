@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types'
 import React from 'react'
-import styled from 'styled-components'
+import clsx from 'clsx'
+import styles from './styles.module.css'
 
 interface FlipCardProps {
   backChild?: React.ReactNode
@@ -18,17 +19,18 @@ export const FlipCard: React.FC<FlipCardProps> = ({
   setFlipped = (boolean) => { return boolean }
 }) => {
   return (
-    <CardContainer
+    <div
+      className={styles.container}
       onClick={() => {
         return onClick()
       }}
     >
-      <div className={`flip-card ${flipped ? 'flipped' : ''}`}>
-        <div className='flip-card-inner'>
-          <div className='flip-card-front'>
+      <div className={clsx(styles.card, flipped && styles.flipped)}>
+        <div className={styles.inner}>
+          <div className={styles.front}>
             {frontChild}
             <div
-              className='flip-icon icon-front'
+              className={clsx(styles.icon, styles.iconFront)}
               onClick={() => {
                 setFlipped(!flipped)
               }}
@@ -46,10 +48,10 @@ export const FlipCard: React.FC<FlipCardProps> = ({
               </svg>
             </div>
           </div>
-          <div className='flip-card-back'>
+          <div className={styles.back}>
             {backChild}
             <div
-              className='flip-icon icon-back'
+              className={clsx(styles.icon, styles.iconBack)}
               onClick={() => {
                 setFlipped(!flipped)
               }}
@@ -57,7 +59,7 @@ export const FlipCard: React.FC<FlipCardProps> = ({
           </div>
         </div>
       </div>
-    </CardContainer>
+    </div>
   )
 }
 
@@ -68,65 +70,3 @@ FlipCard.propTypes = {
   onClick: PropTypes.func,
   setFlipped: PropTypes.func
 }
-
-const CardContainer = styled.div`
-  cursor: pointer;
-  height: 100px;
-  height: 100px;
-  display: flex;
-  position: relative;
-
-  .flip-icon {
-    position: absolute;
-    bottom: 15px;
-    right: 10px;
-    width: 32px;
-    height: 40px;
-  }
-  .icon-front {
-    z-index: 2;
-  }
-
-  .icon-back {
-    z-index: 4;
-  }
-
-  .flip-card {
-    background-color: transparent;
-    width: 100%;
-    height: 100%;
-    perspective: 1000px;
-  }
-
-  .flip-card-inner {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    text-align: center;
-    transition: transform 0.8s;
-    transform-style: preserve-3d;
-  }
-
-  .flipped .flip-card-inner {
-    transform: rotateY(180deg);
-  }
-
-  .flip-card-front,
-  .flip-card-back {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    -webkit-backface-visibility: hidden; /* Safari */
-    backface-visibility: hidden;
-  }
-
-  .flip-card-front {
-    z-index: 1;
-  }
-
-  .flip-card-back {
-    /* overflow: hidden; */
-    z-index: 3;
-    transform: rotateY(180deg);
-  }
-`

@@ -4,10 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LAYOUT_TYPES } from '../../constants'
 import { ProductsView } from './index'
 
-// swiper se publica como ESM y jest no lo transforma; la imagen binaria llega por el barrel de organisms.
-jest.mock('swiper', () => ({ __esModule: true, default: { use: () => undefined } }))
-jest.mock('swiper/react', () => ({ Swiper: () => null, SwiperSlide: () => null }))
-jest.mock('swiper/modules', () => ({ Navigation: {}, Pagination: {}, A11y: {} }))
+// La imagen binaria llega por el barrel de organisms.
 jest.mock('../../../../../assets/images/sales.webp', () => 'sales.webp')
 
 const renderView = (props: Partial<React.ComponentProps<typeof ProductsView>> = {}): ReturnType<typeof render> =>

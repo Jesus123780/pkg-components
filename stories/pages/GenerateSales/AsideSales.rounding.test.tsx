@@ -2,7 +2,7 @@ import React from 'react'
 import { render, screen } from '@testing-library/react'
 
 jest.mock('../../molecules', () => {
-  const Pass = ({ children }: { children?: React.ReactNode }) => <div>{children}</div>
+  const Pass = ({ children }: { children?: React.ReactNode }): React.JSX.Element => <div>{children}</div>
   return {
     AmountInput: () => null,
     PaymentMethods: () => null,
@@ -12,10 +12,9 @@ jest.mock('../../molecules', () => {
   }
 })
 jest.mock('../../atoms', () => {
-  const Pass = ({ children }: { children?: React.ReactNode }) => <div>{children}</div>
+  const Pass = ({ children }: { children?: React.ReactNode }): React.JSX.Element => <div>{children}</div>
   return {
-    Button: ({ children, onClick, disabled }: { children?: React.ReactNode, onClick?: () => void, disabled?: boolean }) =>
-      <button type='button' onClick={onClick} disabled={disabled}>{children}</button>,
+    Button: jest.requireActual('../../atoms/Button').Button,
     Icon: () => null,
     Overline: Pass,
     Row: Pass,
@@ -63,7 +62,7 @@ const mount = (view: CashRoundingView): ReturnType<typeof render> => render(
 describe('AsideSales con redondeo pendiente', () => {
   it('el pie fijo muestra la acción para volver a aceptar (p. ej. tras aplicar un descuento)', () => {
     mount(rounding(false))
-    expect(screen.getByRole('alert', { name: 'Redondeo de efectivo pendiente' })).toHaveTextContent('$881.02 no se puede pagar exacto')
+    expect(screen.getByRole('alert', { name: 'Redondeo de efectivo pendiente' })).toHaveTextContent('Ajuste por denominación')
     expect(screen.getAllByRole('button', { name: 'Redondear a $850' })).toHaveLength(1)
   })
 

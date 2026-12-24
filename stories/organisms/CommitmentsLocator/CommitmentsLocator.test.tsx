@@ -46,14 +46,13 @@ describe('CommitmentsLocator', () => {
 
   it('muestra la mesa visible con enlace, responsable y antigüedad', () => {
     renderLocator()
-    expect(screen.getByRole('dialog', { name: 'Unidades en pedidos' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Combo' })).toBeTruthy()
     expect(screen.getByText('Mesa 1')).toBeTruthy()
     expect(screen.getByText('hace 20 min').getAttribute('datetime')).toBe('2026-11-30T11:40:00.000Z')
     expect(screen.getByText('Laura')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Ir a la mesa' }).getAttribute('href')).toBe('/tables?table=t-1')
-    // Otra pestaña: en el POS el modal tapa /tables y se perdería la venta en curso.
-    expect(screen.getByRole('link', { name: 'Ir a la mesa' }).getAttribute('target')).toBe('_blank')
-    expect(screen.getByRole('link', { name: 'Ir a la mesa' }).getAttribute('rel')).toBe('noopener noreferrer')
+    const tableLink = screen.getByRole('link', { name: 'Ir a la mesa' })
+    expect(tableLink.getAttribute('href')).toBe('/tables?table=t-1')
+    expect(tableLink.hasAttribute('target')).toBe(false)
   })
 
   it('la fila denegada no muestra detalle e indica que no se puede ver', () => {
@@ -91,7 +90,7 @@ describe('CommitmentsLocator', () => {
     renderLocator()
     expect(screen.getByRole('list', { name: 'Mesas' })).toBeTruthy()
     expect(screen.getByRole('list', { name: 'Pedidos en espera' })).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Estado'), { target: { value: 'Sin acceso' } })
+    fireEvent.click(screen.getByRole('radio', { name: /Sin acceso/ }))
     expect(screen.queryByText('Mesa 1')).toBeNull()
     expect(screen.queryByRole('button', { name: /Copiar identificador/ })).toBeNull()
     expect(screen.getByText('4 unidades')).toBeTruthy()
@@ -197,6 +196,14 @@ describe('CommitmentsLocator: existencias y anomalías', () => {
 
 describe('CommitmentsLocator: regresiones del rediseño', () => {
   afterEach(cleanup)
+
+  it.each([
+    [true, '4 unidades reservadas en 1 mesa y 1 pedido en espera'],
+    [false, '4 unidades en 1 mesa y 1 pedido en espera']
+  ])('titular según si el producto controla existencias (%s)', (managed, headline) => {
+    renderLocator({ locator: { ...locator, managed } })
+    expect(screen.getByText('4 unidades').closest('p')?.textContent).toBe(headline)
+  })
 
   it('no renderiza ni permite buscar detalles denegados aunque el servidor los enviara por error', () => {
     const restricted = { ...locator.entries[0], access: 'DENIED' as const, reason: 'OTHER_HANDLER' as const }

@@ -1,0 +1,14 @@
+.content {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+
+/* Clase repetida: el tamaño base prevalece sobre una clase simple recibida por `inputClassName`. */
+.input.input {
+  border: 1px solid #dcdcdc;
+  border-radius: 4px;
+  height: 40px;
+  text-align: center;
+  width: 60px;
+}

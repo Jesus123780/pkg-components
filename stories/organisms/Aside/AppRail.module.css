@@ -84,6 +84,10 @@
   box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18);
 }
 
+.quit:hover {
+  background: var(--color-primary-red-bg, #fff4f4);
+}
+
 /* Tooltip con posición fija (el Aside recorta lo absoluto). */
 .tipDetail {
   font-weight: 500;

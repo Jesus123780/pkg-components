@@ -199,3 +199,41 @@
     transform: none;
   }
 }
+
+/* =========================================
+   DAY CIRCLE — aspecto final
+   Al final del archivo a propósito: prevalece sobre .dayCircle y sus medidas en móvil.
+========================================= */
+
+.dayMarker {
+  background-color: var(--color-neutral-gray-light);
+  border: 2px solid #ccc;
+  border-radius: 50%;
+  cursor: pointer;
+  display: grid;
+  height: 50px;
+  margin: 0 10px;
+  min-height: 50px;
+  min-width: 50px;
+  place-content: center;
+  text-align: center;
+  width: 50px;
+}
+
+.dayMarkerSelected {
+  animation: dayPulse 2s infinite;
+  background-color: #f00;
+  border: 2px solid #f00;
+  color: #fafbfc;
+}
+
+@keyframes dayPulse {
+  from,
+  to {
+    transform: scale3d(1, 1, 1);
+  }
+
+  50% {
+    transform: scale3d(1.05, 1.05, 1.05);
+  }
+}

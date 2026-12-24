@@ -52,6 +52,8 @@
 }
 
 .product-card-content {
+  /* Cuánto monta la franja de existencias sobre el borde inferior de la imagen. */
+  --stock-overlap: 20px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -67,7 +69,8 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  width: 122px;
+  /* Mismo ancho que la franja de existencias y el resto del contenido: todo comparte los dos bordes. */
+  width: 100%;
   height: 100px;
   background: center / cover no-repeat;
 }
@@ -82,6 +85,11 @@
 
 .product-card-image {
   object-fit: cover;
+}
+
+/* La franja de existencias tapa el borde inferior: los controles de la galería quedan por encima. */
+.wrapper-image[data-over-stock='true'] {
+  --hover-gallery-bottom: var(--stock-overlap);
 }
 
 .product-card-image__overlay {
@@ -114,7 +122,8 @@
 
 .product-card__description {
   order: 5;
-  padding: 0 var(--spacing-sm);
+  /* Sin sangría: comparte el borde izquierdo con la imagen, el precio y el nombre. */
+  padding: 0;
   margin-bottom: var(--spacing-lg);
   font-size: var(--font-size-xs);
   line-height: var(--line-height-xs);
@@ -177,7 +186,7 @@
   box-sizing: border-box;
   width: 100%;
   min-height: 32px;
-  margin-top: calc(-20px - var(--spacing-sm, 8px));
+  margin-top: calc(-1 * var(--stock-overlap) - var(--spacing-sm, 0.25rem));
   padding: 0.1875rem 0.5rem;
   background: var(--color-base-white);
   border: var(--border-width-xs) solid var(--color-neutral-gray);
@@ -193,14 +202,34 @@
   min-width: 0;
 }
 
+/*
+ * Control de cantidad sobre la imagen, igual en todos los casos (con o sin franja de existencias, tarjeta fija o fluida):
+ * - Vertical: centrado en la parte de la imagen que queda a la vista; con franja, esta tapa `--stock-overlap` del borde inferior.
+ * - Horizontal: caja de `--quantity-open-width` centrada en la imagen. Abierto la llena (queda centrado); cerrado, el «+»
+ *   se ancla a su borde derecho, así abrir y cerrar no lo desplaza.
+ */
 .quantity_container {
+  --quantity-open-width: 100px;
   position: absolute;
-  top: 60px;
-  right: var(--spacing-lg);
-  display: flex;
-  justify-content: flex-end;
-  width: min-content;
+  inset: 0;
   z-index: var(--z-index-50);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  padding: 0 max(0px, calc((100% - var(--quantity-open-width)) / 2));
+  pointer-events: none;
+}
+
+.quantity_container[data-over-stock='true'] {
+  bottom: var(--stock-overlap);
+}
+
+/* El control trae un desplazamiento propio (left: -5px) que lo sacaría del centro. */
+.quantity_container > div {
+  left: 0;
+  flex: none;
+  pointer-events: auto;
 }
 
 /* Pie de extras: zona inerte (no suma cantidad); solo el botón abre los sub items. */
@@ -363,6 +392,7 @@
 }
 
 .catalog_media {
+  position: relative;
   display: block;
   width: 100%;
   padding: 0;
@@ -459,9 +489,20 @@
 }
 
 .catalog_add:focus-visible,
-.catalog_media:focus-visible {
+/* Acceso por teclado y lector a «Ver»; el puntero usa el marco de la imagen. */
+.catalog_open {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  pointer-events: none;
+}
+
+.catalog_open:focus-visible {
   outline: 2px solid var(--color-primary-red, #ea1d2c);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 /* Availability: primary line (sellable) + secondary line (committed to tables). */
@@ -501,13 +542,26 @@
 
 .stock_committed_button:hover { text-decoration-style: solid; }
 
+/* Producto sin control de inventario: «N en pedidos» es el único aviso, así que va como píldora legible. */
+.stock_committed_alone {
+  padding: 2px var(--spacing-sm);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-decoration: none;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 999px;
+}
+
+.stock_committed_alone.stock_committed_button:hover { background: color-mix(in srgb, currentColor 20%, transparent); }
+
 .stock_committed_button:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 1px;
 }
 
 /* % de descuento pegado al precio */
-.product-card__percent {
+/* Dos clases: el margen propio del PercentBadge no debe sacarlo del borde izquierdo común. */
+.product-card__price-row .product-card__percent {
   margin: 0 auto 0 0;
 }
 

@@ -33,6 +33,8 @@ export interface FilterBarProps {
    * narrow containers. `stacked` always uses two levels.
    */
   layout?: 'auto' | 'stacked'
+  /** On narrow containers the search goes above the views (default: views first). */
+  searchFirstWhenNarrow?: boolean
   /** Accessible name of the region. Default "Filtros". */
   ariaLabel?: string
   className?: string
@@ -60,6 +62,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   resultLabel = defaultResultLabel,
   loading = false,
   layout = 'auto',
+  searchFirstWhenNarrow = false,
   ariaLabel = 'Filtros',
   className
 }) => {
@@ -70,6 +73,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       aria-label={ariaLabel}
       className={[styles.bar, className].filter(Boolean).join(' ')}
       data-layout={layout}
+      data-search-first={searchFirstWhenNarrow || undefined}
     >
       <span aria-hidden='true' className={styles.progress} data-active={loading} />
       <div className={styles.controls}>

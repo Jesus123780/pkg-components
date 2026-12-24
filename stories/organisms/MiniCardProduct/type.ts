@@ -68,6 +68,11 @@ export interface MiniCardProductProps extends ProductFood {
   reservedStock?: number | null
   /** On hand − committed: what can still be sold (drives the sold-out state). */
   availableStock?: number | null
+  /**
+   * Units in open tabs and waitlist orders, read from the orders themselves. Shown as «N en pedidos» when the
+   * product has no stock control (nothing is reserved, so `reservedStock` stays at 0).
+   */
+  openOrderUnits?: number | null
   discount: number | string
   hoverFree?: boolean
   editing?: boolean

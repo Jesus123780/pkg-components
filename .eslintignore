@@ -3,6 +3,3 @@ storybook-static/
 
 # ESLint's own CommonJS configuration is not part of the TypeScript program
 .eslintrc.js
-
-# Vendored third-party Cropper.js source and distribution
-utils/cropperjs/

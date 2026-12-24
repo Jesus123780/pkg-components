@@ -161,6 +161,7 @@
 }
 
 .tool:focus-visible,
+.source:focus-visible,
 .addButton:focus-visible {
   outline: 2px solid var(--color-primary-red, #ea1d2c);
   outline-offset: 2px;
@@ -198,6 +199,38 @@
 }
 
 .addButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Fuentes adicionales (p. ej. Instagram). */
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--color-text-black, #282828);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background: var(--color-background-white, #fff);
+  border: 1px solid var(--color-neutral-gray, #e5e5e5);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.source:hover:not(:disabled) {
+  background: var(--color-background-gray-light, #f5f5f5);
+}
+
+.source:disabled {
   cursor: not-allowed;
   opacity: 0.6;
 }

@@ -334,7 +334,7 @@ export const AsideSales: React.FC<AsideProps> = ({
     : cashCheckout ? '—' : totalProductPrice == null ? '—' : String(totalProductPrice)
   // Redondeo de efectivo aceptado: el cajero cobra `payable`; la venta sigue registrada por el total.
   const roundedCash = Boolean(cashCheckout?.amountsValid === true && cashCheckout.hasItems && cashCheckout.kind === 'cash' &&
-    (cashCheckout.rounding ?? 0) < 0 && typeof cashCheckout.payable === 'number')
+    (cashCheckout.rounding ?? 0) !== 0 && typeof cashCheckout.payable === 'number')
   const dueTitle = roundedCash ? 'A cobrar en efectivo' : 'Total a cobrar en POS'
   const dueLabel = roundedCash && typeof cashCheckout?.payable === 'number' ? formatCheckoutMoney(cashCheckout.payable) : totalLabel
   const blocked = disabled || isSubmittingSale || Boolean(cashCheckout && !cashCheckout.canSubmit)

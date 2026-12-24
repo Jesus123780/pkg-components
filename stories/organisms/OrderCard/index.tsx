@@ -2,7 +2,7 @@ import Link from 'next/link'
 import PropTypes from 'prop-types'
 import React from 'react'
 import { StatusItemOrderProcess } from './StatusItemOrderProcess'
-import { CardOrder } from './styled'
+import styles from './styles.module.css'
 
 const labelStatusOrder = {
   0: '',
@@ -33,7 +33,7 @@ interface OrderCardProps {
 export const OrderCard: React.FC<OrderCardProps> = ({ storeOrder = [] }) => {
   if (!(storeOrder?.length > 0)) return <></>
   return (
-    <CardOrder>
+    <div className={styles.list}>
       {storeOrder?.length > 0
         ? storeOrder.map((order) => {
           const { getOneStore } = order ?? {
@@ -77,15 +77,15 @@ export const OrderCard: React.FC<OrderCardProps> = ({ storeOrder = [] }) => {
               passHref
               shallow
             >
-              <div className='card'>
-                <div className='card-header'>
+              <div className={styles.card}>
+                <div className={styles.cardContent}>
                   <div>
-                    <h5 className='card-title_store'>
+                    <h5 className={styles.storeName}>
                       {storeName} {city?.cName} {department?.dName}
                     </h5>
                   </div>
                   {order.pCodeRef !== null && (
-                    <div className='order-number'>
+                    <div className={styles.orderNumber}>
                         Ref de pedido
                       <div>
                         # {order?.pCodeRef}
@@ -93,11 +93,11 @@ export const OrderCard: React.FC<OrderCardProps> = ({ storeOrder = [] }) => {
                       </div>
                     </div>
                   )}
-                  <div className='order-status_container'>
-                    <span className='order-status'>
+                  <div className={styles.status}>
+                    <span className={styles.statusLabel}>
                       {labelStatusOrder[order.pSState]}
                     </span>
-                    <div className='status-list'>
+                    <div className={styles.statusSteps}>
                       {[1, 2, 3, 4].map((state) => {
                         return (
                           <StatusItemOrderProcess
@@ -123,7 +123,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({ storeOrder = [] }) => {
           )
         })
         : null}
-    </CardOrder>
+    </div>
   )
 }
 

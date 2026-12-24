@@ -6,7 +6,7 @@ const DESCRIPTION = `
 Indicadores de carga **a pantalla completa** (\`position: fixed\`, \`z-index\` máximo). Bloquean toda la interfaz mientras se muestran.
 
 - \`Loading\`: tres puntos que alternan el color de marca sobre un velo semitransparente. \`bgColor\` cambia el velo (por defecto \`#7777774e\`; \`transparent\` para no oscurecer).
-- \`SpinnerColor\` (65 px) y \`SpinnerColorJust\` (50 px): spinner circular, también a pantalla completa y sin velo. Sus estilos (\`.spinner\`, \`.path\`) viven en \`style.css\`, que debe estar cargado globalmente.
+- \`SpinnerColor\` (65 px) y \`SpinnerColorJust\` (50 px): spinner circular, también a pantalla completa y sin velo.
 
 ## Cuándo usarlo
 - Solo para operaciones que impiden cualquier interacción (cambio de tienda, sincronización inicial).

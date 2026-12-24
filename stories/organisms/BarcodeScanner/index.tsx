@@ -70,6 +70,13 @@ export interface BarcodeScannerProps {
    * cámara en vivo está bloqueada por no ser un contexto seguro (http en la red local).
    */
   onOpenSecure?: () => void
+
+  /**
+   * Resultado de la última lectura (p. ej. `ScanResultCard` con el producto y su cantidad).
+   * Se muestra sobre el borde inferior del visor, con la cámara encendida; mientras está
+   * visible reemplaza a «Otra unidad». Sin cámara en vivo queda debajo del visor.
+   */
+  result?: React.ReactNode
 }
 
 const DUPLICATE_NOTICE_COOLDOWN_MS = 2500
@@ -124,8 +131,10 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
   continuous = false,
   mode = 'barcode',
   formats,
-  onOpenSecure
+  onOpenSecure,
+  result
 }) => {
+  const hasResult = result !== undefined && result !== null && result !== false
   const isQrMode = mode === 'qr'
 
   // IDs únicos por instancia (evita colisiones si hay varios escáneres).
@@ -564,7 +573,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
                 >
                   {guideText}
                 </p>
-                {canAddAnother && (
+                {canAddAnother && !hasResult && (
                   <Button
                     neutral
                     padding='0 20px'
@@ -577,6 +586,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
                     Otra unidad
                   </Button>
                 )}
+                {hasResult && <div className={styles.resultSlot}>{result}</div>}
               </div>
             )}
 
@@ -640,6 +650,11 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
               </div>
             )}
           </div>
+
+          {/* Sin cámara en vivo (foto o código escrito) el resultado va debajo del visor. */}
+          {hasResult && scannerStatus !== 'ready' && (
+            <div className={`${styles.resultSlot} ${styles['resultSlot--below']}`}>{result}</div>
+          )}
 
           {/* Aviso de la última lectura, pegado al visor y sin tapar los controles. */}
           <div className={styles.toastSlot} aria-live='polite'>

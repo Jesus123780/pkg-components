@@ -61,7 +61,11 @@
     object-fit: scale-down;
 }
 
+/* Sobre una foto oscurecida el texto es blanco en ambos temas: el tema oscuro invierte estos tokens. */
 .merchant-banner__status {
+    --color-neutral-white: #ffffff;
+    --color-icons-white: #ffffff;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 75%);
     line-height: 1.15;
     text-rendering: optimizeLegibility;
     font-size: 1rem;
@@ -364,4 +368,8 @@
     .merchant-banner__busy {
         animation: none;
     }
+}
+
+.fileInput {
+  display: none;
 }

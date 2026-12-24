@@ -33,3 +33,10 @@ describe('AwesomeModal: pantalla completa (opt-in)', () => {
     expect(screen.getByRole('dialog', { name: 'Ventana de diálogo' })).toBeInTheDocument()
   })
 })
+
+describe('AwesomeModal: subtítulo', () => {
+  it('describe el diálogo sin cambiar su nombre', () => {
+    render(<AwesomeModal show title='Hamburguesa' subtitle='Unidades en pedidos' footer={false} onConfirm={noop} onCancel={noop} onHide={noop}>contenido</AwesomeModal>)
+    expect(screen.getByRole('dialog', { name: 'Hamburguesa' })).toHaveAccessibleDescription('Unidades en pedidos')
+  })
+})

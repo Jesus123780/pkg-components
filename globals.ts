@@ -9,10 +9,5 @@ import './stories/assets/public/styles.css'
 import './stories/assets/public/global.light.css'
 import './stories/assets/public/global.dark.css'
 
-import 'swiper/css'
-import 'swiper/css/navigation'
-import 'swiper/css/pagination'
-import 'swiper/css/scrollbar'
-
 import 'react-date-range/dist/styles.css'
 import 'react-date-range/dist/theme/default.css'

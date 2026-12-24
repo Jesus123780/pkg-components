@@ -1,6 +1,5 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react'
-import DEFAULTBANNER from '../../../public/Images/DEFAULTBANNER.png'
 import { type ProductAvailableRecord, type ProductFood } from '../../pages/GenerateSales/types'
 import { ProductAvailabilityProvider } from './Context/ProductAvailabilityContext'
 import { CardProducts } from './index'
@@ -45,8 +44,8 @@ const meta: Meta<typeof CardProducts> = {
 export default meta
 type Story = StoryObj<typeof CardProducts>
 
-/** Storybook resolves the PNG import to a URL string; Next.js to `{ src }`. */
-const bannerSrc: string = typeof DEFAULTBANNER === 'string' ? DEFAULTBANNER : DEFAULTBANNER?.src
+/** Served by Storybook from `.storybook/static`; the real image lives in the front. */
+const bannerSrc = '/images/DEFAULTBANNER.png'
 
 /** Demo data: only for stories. */
 const productProps = {

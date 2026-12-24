@@ -12,7 +12,7 @@ exports[`DaySelector renders correctly 1`] = `
         class="column dayItem"
       >
         <div
-          class="sc-bdfCDU hmiSex dayCircle"
+          class="dayCircle dayMarker dayMarkerSelected"
         >
           Monday
         </div>
@@ -24,7 +24,7 @@ exports[`DaySelector renders correctly 1`] = `
         class="column dayItem"
       >
         <div
-          class="sc-bdfCDU kARxgE dayCircle"
+          class="dayCircle dayMarker"
         >
           Tuesday
         </div>

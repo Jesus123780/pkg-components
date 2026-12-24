@@ -20,7 +20,7 @@ export default meta
 
 type Story = StoryObj<typeof SegmentedControl>
 
-const Demo = ({ variant }: { variant: 'segmented' | 'chips' }): React.ReactElement => {
+const Demo = ({ variant }: { variant: 'segmented' | 'chips' | 'solid' }): React.ReactElement => {
   const [value, setValue] = useState<string | null>('JURIDICA')
   return (
     <SegmentedControl
@@ -38,6 +38,7 @@ const Demo = ({ variant }: { variant: 'segmented' | 'chips' }): React.ReactEleme
 
 export const Segmented: Story = { render: () => <Demo variant='segmented' /> }
 export const Chips: Story = { render: () => <Demo variant='chips' /> }
+export const Solid: Story = { render: () => <Demo variant='solid' /> }
 
 /** Una sola fila para filtrar listas. En pantallas angostas se desplaza dentro de su contenedor. */
 export const Underline: Story = {

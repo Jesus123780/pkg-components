@@ -1,16 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import {
-  BtnClose,
-  Container,
-  Modal,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
-  ModalTitle,
-  Wrapper
-} from './styled'
+import clsx from 'clsx'
+import type { CSSVariables } from '../../../types/cssVariables'
 import { BUTTONS_TEXT, MODAL_SIZES } from './helpers'
 import { Button, Icon } from '../../atoms'
+import styles from './styles.module.css'
+
+const SIZE_WIDTH: Record<string, string> = {
+  [MODAL_SIZES.small]: '30%',
+  [MODAL_SIZES.medium]: '60%',
+  [MODAL_SIZES.large]: '100%'
+}
 
 export interface AwesomeModalProps {
   animationBackdropAnimation?: boolean
@@ -51,17 +50,16 @@ export interface AwesomeModalProps {
 }
 
 export const AwesomeModal: React.FC<AwesomeModalProps> = ({
-  backgroundColor,
   title,
   size = MODAL_SIZES.medium,
   show,
   disabled,
-  display,
-  zIndex,
+  display = 'block',
+  zIndex = 100,
   cancel,
   confirm,
-  padding,
-  justifyButtons,
+  padding = '30px 20px',
+  justifyButtons = 'space-between',
   iconSize,
   backdrop = '',
   iconColor = '',
@@ -75,11 +73,10 @@ export const AwesomeModal: React.FC<AwesomeModalProps> = ({
   hideOnConfirm = true,
   timeOut = 200,
   animationBackdropAnimation = false,
-  height,
-  bgColor,
+  height = 'auto',
   question = false,
-  customHeight = '',
-  headerColor = '',
+  customHeight = '100%',
+  headerColor = 'var(--color-base-white)',
   submit = false,
   header = true,
   borderRadius = '.3rem',
@@ -183,49 +180,50 @@ export const AwesomeModal: React.FC<AwesomeModalProps> = ({
     }
   }
 
+  /** Las variables se heredan: el cuerpo, el encabezado y el pie las leen desde el contenedor. */
+  const variables: CSSVariables = {
+    '--modal-body-display': display,
+    '--modal-body-height': customHeight,
+    '--modal-footer-justify': justifyButtons,
+    '--modal-header-color': headerColor,
+    '--modal-height': height,
+    '--modal-padding': padding,
+    '--modal-radius': borderRadius,
+    '--modal-width': SIZE_WIDTH[size] ?? size,
+    '--modal-z-index': zIndex
+  }
+
   return (
-    <Container
-      bgColor={bgColor}
+    <div
+      className={clsx(styles.overlay, !show && !state && styles.overlayHidden, show && state && styles.overlayOpen)}
       onMouseDown={onBackdropHide}
-      show={show}
-      state={state}
-      zIndex={zIndex}
+      style={variables}
     >
-      <Wrapper animationBackdrop={animationBackdrop} onMouseDown={onClickBackdrop}>
-        <Modal
-          animationBackdrop={animationBackdrop}
-          borderRadius={borderRadius}
-          height={height}
-          padding={padding}
+      <div className={clsx(styles.wrapper, animationBackdrop && styles.wrapperPulse)} onMouseDown={onClickBackdrop}>
+        <div
+          className={clsx(styles.modal, state && styles.modalOpen)}
           onMouseDown={(e) => {
             return e.stopPropagation()
           }}
-          show={show}
-          size={size}
-          state={state}
         >
           {header && (
-            <ModalHeader headerColor={headerColor}>
-              <ModalTitle>{title}</ModalTitle>
-              <BtnClose
+            <div className={styles.header}>
+              <h4 className={styles.title}>{title}</h4>
+              <button
+                className={styles.close}
                 onClick={() => {
                   return question ? onShowQuestion() : hide()
                 }}
               >
                <Icon size={iconSize || 56.92} icon="IconClose" color={iconColor} />
-              </BtnClose>
-            </ModalHeader>
+              </button>
+            </div>
           )}
-          <ModalBody
-            backgroundColor={backgroundColor}
-            borderRadius={borderRadius}
-            display={display}
-            height={customHeight || '100%'}
-          >
+          <div className={styles.body}>
             {children}
-          </ModalBody>
+          </div>
           {footer && (
-            <ModalFooter backgroundColor={backgroundColor} justifyButtons={justifyButtons}>
+            <div className={styles.footer}>
               {btnCancel && (
                 <Button
                   styles={{ marginRight: '16px' }}
@@ -251,10 +249,10 @@ export const AwesomeModal: React.FC<AwesomeModalProps> = ({
                   {iconConfirm}
                 </Button>
               )}
-            </ModalFooter>
+            </div>
           )}
-        </Modal>
-      </Wrapper>
-    </Container>
+        </div>
+      </div>
+    </div>
   )
 }

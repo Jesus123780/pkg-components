@@ -66,4 +66,10 @@ describe('SegmentedControl', () => {
     rerender(<SegmentedControl ariaLabel='Grupo' onChange={() => {}} options={OPTIONS} size='sm' value='a' />)
     expect(screen.getByRole('radiogroup')).toHaveAttribute('data-size', 'sm')
   })
+
+  it('variant="solid" no reparte columnas iguales', () => {
+    render(<SegmentedControl ariaLabel='Grupo' onChange={() => {}} options={OPTIONS} value='a' variant='solid' />)
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('data-variant', 'solid')
+    expect(screen.getByRole('radiogroup').style.gridTemplateColumns).toBe('')
+  })
 })

@@ -1,0 +1,27 @@
+.input {
+  border: none;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 25%);
+  outline: none;
+  width: 100%;
+}
+
+.card {
+  border: 2px solid #f00;
+  padding: 25px;
+}
+
+.text {
+  border: 2px solid transparent;
+  font-weight: 500;
+  margin: 0 0 0 5px;
+  outline: none;
+  overflow: visible;
+  padding: 5px;
+}
+
+.checkbox {
+  cursor: inherit;
+  margin: 0;
+  z-index: 2;
+  zoom: inherit;
+}

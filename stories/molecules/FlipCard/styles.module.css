@@ -1,0 +1,59 @@
+.container {
+  cursor: pointer;
+  display: flex;
+  height: 100px;
+  position: relative;
+}
+
+.card {
+  background-color: transparent;
+  height: 100%;
+  perspective: 1000px;
+  width: 100%;
+}
+
+.inner {
+  height: 100%;
+  position: relative;
+  text-align: center;
+  transform-style: preserve-3d;
+  transition: transform 0.8s;
+  width: 100%;
+}
+
+.flipped .inner {
+  transform: rotateY(180deg);
+}
+
+.front,
+.back {
+  backface-visibility: hidden;
+  height: 100%;
+  position: absolute;
+  width: 100%;
+}
+
+.front {
+  z-index: 1;
+}
+
+.back {
+  transform: rotateY(180deg);
+  z-index: 3;
+}
+
+.icon {
+  bottom: 15px;
+  height: 40px;
+  position: absolute;
+  right: 10px;
+  width: 32px;
+}
+
+.iconFront {
+  z-index: 2;
+}
+
+.iconBack {
+  z-index: 4;
+}

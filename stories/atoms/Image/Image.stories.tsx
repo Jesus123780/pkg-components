@@ -1,10 +1,9 @@
 import React from 'react'
 import type { Meta, StoryObj } from '@storybook/react'
-import DEFAULTBANNER from '../../../public/Images/DEFAULTBANNER.png'
 import { Image } from './index'
 
-/** Vite resuelve el PNG a una URL; Next.js a `{ src }`. */
-const banner: string = typeof DEFAULTBANNER === 'string' ? DEFAULTBANNER : DEFAULTBANNER?.src
+/** Storybook la sirve desde `.storybook/static`; la imagen real vive en el front. */
+const banner = '/images/DEFAULTBANNER.png'
 
 const DESCRIPTION = `
 Imagen simple (\`<img>\` nativo) para logos, miniaturas e ilustraciones que no necesitan la optimización de \`next/image\`.

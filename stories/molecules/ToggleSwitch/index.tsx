@@ -72,23 +72,23 @@ const computeSizeVariables = (
       20,
       16,
       14,
-      4
+      2
     ),
 
     medium: createSizeVariables(
       56,
       28,
-      22,
+      24,
       19,
-      6
+      2
     ),
 
     large: createSizeVariables(
       72,
       36,
-      28,
+      32,
       22,
-      8
+      2
     )
   }
 
@@ -108,9 +108,9 @@ const computeSizeVariables = (
     return createSizeVariables(
       Math.round(56 * size),
       Math.round(28 * size),
-      Math.round(22 * size),
+      Math.round(24 * size),
       Math.round(19 * size),
-      Math.round(6 * size)
+      Math.round(2 * size)
     )
   }
 

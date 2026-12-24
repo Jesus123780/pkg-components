@@ -53,9 +53,9 @@
   display: grid;
   gap: var(--spacing-md, 0.5rem) var(--filter-bar-gap);
   grid-template-areas:
-    'views end'
-    'search fields';
-  grid-template-columns: minmax(220px, 380px) minmax(0, 1fr);
+    'views views end'
+    'search fields fields';
+  grid-template-columns: minmax(220px, 380px) minmax(0, 1fr) auto;
   width: 100%;
 }
 
@@ -73,6 +73,19 @@
 }
 
 .fields > * { flex: 0 1 auto; min-width: 0; width: auto; }
+
+/* Selects and toggles next to the search share its radius, border and height. */
+.fields [data-density='compact'] {
+  border-color: var(--color-neutral-gray, #e5e5e5);
+  border-radius: var(--border-radius-sm, 8px);
+}
+
+.fields > .toggle {
+  border-radius: var(--border-radius-sm, 8px);
+  min-height: var(--filter-bar-control-height);
+}
+
+.fields > .toggle[data-tone='neutral'][data-checked='true'] { border-color: var(--color-neutral-gray-dark, #666); }
 
 .end {
   align-items: center;
@@ -109,6 +122,8 @@
 
   .end { justify-self: start; justify-content: flex-start; }
   .fields > * { flex: 1 1 100%; }
+
+  .bar[data-search-first='true'] .controls { grid-template-areas: 'search' 'views' 'end' 'fields'; }
 }
 
 .meta {

@@ -2,6 +2,7 @@ import { PColor } from '../../../../assets/colors'
 import { IconSearch } from '../../../../assets/icons'
 import clsx, { type ClassValue } from 'clsx'
 import styles from './InputQuery.module.css'
+import { useDelayedFlag } from '../../../../hooks/useDelayedFlag'
 
 /** Atributos nativos (aria-label, onKeyDown, name…) se reenvían al input. */
 interface IInputQuery extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'placeholder' | 'className'> {
@@ -28,6 +29,7 @@ export const InputQuery: React.FC<IInputQuery> = ({
   density = 'default',
   ...rest
 }) => {
+  const showSpinner = useDelayedFlag(loading)
   return (
     <div aria-busy={loading} className={clsx(styles.searchContainer as ClassValue, className as ClassValue)} data-density={density}>
       <input
@@ -39,7 +41,7 @@ export const InputQuery: React.FC<IInputQuery> = ({
         value={dataForm.search}
         {...rest}
       />
-      {loading
+      {showSpinner
         ? <span aria-label='Buscando' className={styles.searchSpinner} role='status' />
         : <IconSearch
             className={styles.searchIcon}

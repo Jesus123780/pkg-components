@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import Image from 'next/image'
 import Link from 'next/link'
 import PropTypes from 'prop-types'
@@ -16,12 +17,6 @@ import {
   Text
 } from '../../atoms'
 import { ChoicesHeader, InputHooks, QuantityButton } from '../../molecules'
-import {
-  CardsComponent,
-  ContainerModal,
-  DisRestaurant,
-  GarnishChoicesHeader
-} from './styled'
 import { describeListRule, toListRule } from '../OptionalExtraProducts/selectionRule'
 import styles from './ModalProduct.module.css'
 import { getGlobalStyle } from '../../../helpers'
@@ -133,7 +128,7 @@ export const ModalProduct = ({
   const storeUrl = `/delivery/${getStore?.city?.cName?.toLocaleLowerCase()}-${getStore?.department?.dName?.toLocaleLowerCase()}/${getStore?.storeName
     }/${getStore?.idStore}`
   return (
-    <ContainerModal showModal={show}>
+    <div className={clsx(styles.root, show && styles.rootOpen)}>
       <Overline
         bgColor='rgba(0, 0, 0, 0.322)'
         onClick={handleShowModalProduct}
@@ -188,11 +183,11 @@ export const ModalProduct = ({
           >
             {numberFormat(ProDescuento)}
           </Text>}
-          <DisRestaurant>
+          <div className={styles.store}>
             <Link href={storeUrl}>
               <a>
                 <Text
-                  className='dish-restaurant__header'
+                  className={styles.storeName}
                   size='14px'
                 >
                   {' '}
@@ -200,12 +195,12 @@ export const ModalProduct = ({
                 </Text>
               </a>
             </Link>
-            <div className='dish-restaurant__divisor'></div>
-            <label className='dish-observation-form__label'>
+            <div className={styles.storeDivider}></div>
+            <label className={styles.commentLabel}>
               ¿Algún comentario?
             </label>
             <Divider marginTop={getGlobalStyle('--spacing-2xl')} />
-          </DisRestaurant>
+          </div>
           <InputHooks
             name='comments'
             onChange={(e) => {
@@ -215,22 +210,22 @@ export const ModalProduct = ({
             value={comments}
           />
           {!!dataExtra?.length && (
-            <GarnishChoicesHeader>
+            <div className={styles.extrasHeader}>
               <div>
-                <p className='garnish-choices__title'>Adicionales</p>
-                <p className='garnish-choices__title-desc'>
+                <p className={styles.extrasTitle}>Adicionales</p>
+                <p className={styles.extrasDescription}>
                   Escoge las opciones.
                 </p>
               </div>
               <IconMiniCheck color='#009b3a' size={'15px'} />
-            </GarnishChoicesHeader>
+            </div>
           )}
           {dataExtra?.length > 0 &&
             dataExtra?.map((extra, index) => {
               const contentPrice =
                 extra.extraPrice === 0 && extra.quantity == 0
               return (
-                <CardsComponent key={extra.exPid}>
+                <div className={styles.option} key={extra.exPid}>
                   <div className={styles.extraIdentity}>
                     {extraImageSrc(extra) !== null && (
                       <img
@@ -241,10 +236,8 @@ export const ModalProduct = ({
                       />
                     )}
                     <div className={styles.extraCopy}>
-                    <h3 className='title_card'>{extra.extraName}</h3>
-                    <h3
-                      className={`price ${!contentPrice ? 'price' : ''}`.trim()}
-                    >
+                    <h3 className={styles.optionName}>{extra.extraName}</h3>
+                    <h3 className={styles.optionPrice}>
                       {' '}
                       {!contentPrice
                         ? String(numberFormat(
@@ -271,7 +264,7 @@ export const ModalProduct = ({
                     validationZero={false}
                     width='min-content'
                   />
-                </CardsComponent>
+                </div>
               )
             })}
           {dataOptional?.map((itemOptional) => {
@@ -290,9 +283,9 @@ export const ModalProduct = ({
 
                 {itemOptional?.ExtProductFoodsSubOptionalAll?.map((x) => {
                   return (
-                    <CardsComponent key={x.opSubExPid}>
+                    <div className={styles.option} key={x.opSubExPid}>
                       <div>
-                        <h3 className='title_card'>{x.OptionalSubProName}</h3>
+                        <h3 className={styles.optionName}>{x.OptionalSubProName}</h3>
                       </div>
                       <Checkbox
                         checked={x?.check}
@@ -307,7 +300,7 @@ export const ModalProduct = ({
                         type='checkbox'
                         value={x?.check}
                       />
-                    </CardsComponent>
+                    </div>
                   )
                 })}
               </div>
@@ -338,7 +331,7 @@ export const ModalProduct = ({
           </RippleButton>
         </div>
       </div>
-    </ContainerModal>
+    </div>
   )
 }
 

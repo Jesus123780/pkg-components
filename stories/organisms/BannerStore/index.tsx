@@ -1,5 +1,3 @@
-import { InputFile } from './styled'
-
 import Image from 'next/image'
 import React from 'react'
 
@@ -193,7 +191,7 @@ export const BannerStore: React.FC<IBannerStore> = ({
       {/* FILE INPUTS */}
       {isEdit && (
         <>
-          <InputFile
+          <input className={styles.fileInput}
             accept='image/*'
             id='iFile'
             onChange={handleUpdateBanner}
@@ -201,7 +199,7 @@ export const BannerStore: React.FC<IBannerStore> = ({
             type='file'
           />
 
-          <InputFile
+          <input className={styles.fileInput}
             accept='image/*'
             id='iFileLogo'
             onChange={handleInputChangeLogo}

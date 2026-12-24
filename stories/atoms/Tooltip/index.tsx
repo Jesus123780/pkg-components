@@ -2,7 +2,9 @@
 
 import React from 'react'
 import { createPortal } from 'react-dom'
-import styled, { css } from 'styled-components'
+import clsx from 'clsx'
+import type { CSSVariables } from '../../../types/cssVariables'
+import styles from './styles.module.css'
 
 export * from './PositionTooltip'
 
@@ -27,151 +29,6 @@ interface TooltipProps {
   /** Disparador. Un elemento recibe `aria-describedby`; texto u otros nodos se envuelven en un span enfocable. */
   children: React.ReactNode
 }
-
-interface TooltipTextProps {
-  $position: TooltipPosition
-  $bottom?: string
-  $left?: string
-  $showArrow: boolean
-  $hover: boolean
-  $arrowOffset?: TooltipPosition
-  $rotate?: string
-  $borderRadius?: string
-}
-
-const TooltipContainer = styled.span<{ $hover: boolean }>`
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  vertical-align: middle;
-
-  ${({ $hover }) => $hover && css`
-    &:hover > [role='tooltip'],
-    &:focus-within > [role='tooltip'] {
-      opacity: 1;
-      visibility: visible;
-    }
-  `}
-`
-
-const TooltipText = styled.span<TooltipTextProps>`
-  position: absolute;
-  z-index: 1000;
-  display: block;
-  width: max-content;
-  max-width: 220px;
-  padding: 6px 9px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: ${({ $borderRadius }) => $borderRadius ?? '6px'};
-  background: #262626;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  color: #fff;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.35;
-  text-align: center;
-  white-space: normal;
-  pointer-events: none;
-  opacity: ${({ $hover }) => ($hover ? 0 : 1)};
-  visibility: ${({ $hover }) => ($hover ? 'hidden' : 'visible')};
-  transition: opacity 140ms ease, transform 140ms ease, visibility 140ms ease;
-
-  ${({ $position, $bottom, $left }) => {
-    if ($position === 'bottom') {
-      return css`
-        top: calc(100% + 8px);
-        left: ${$left ?? '50%'};
-        margin-left: var(--tooltip-shift, 0px);
-        transform: translateX(-50%) translateY(-4px);
-      `
-    }
-    if ($position === 'left') {
-      return css`
-        top: 50%;
-        right: calc(100% + 8px);
-        transform: translateY(-50%);
-      `
-    }
-    if ($position === 'right') {
-      return css`
-        top: 50%;
-        left: calc(100% + 8px);
-        transform: translateY(-50%);
-      `
-    }
-    return css`
-      bottom: ${$bottom ?? 'calc(100% + 8px)'};
-      left: ${$left ?? '50%'};
-      margin-left: var(--tooltip-shift, 0px);
-      transform: translateX(-50%) translateY(4px);
-    `
-  }}
-
-  ${({ $showArrow, $position }) => $showArrow && css`
-    &::after {
-      content: '';
-      position: absolute;
-      width: 7px;
-      height: 7px;
-      background: #262626;
-      transform: rotate(45deg);
-    }
-
-    ${$position === 'top' && css`
-      &::after {
-        bottom: -4px;
-        left: calc(50% - 4px - var(--tooltip-shift, 0px));
-        border-right: 1px solid rgba(255, 255, 255, 0.12);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-      }
-    `}
-
-    ${$position === 'bottom' && css`
-      &::after {
-        top: -4px;
-        left: calc(50% - 4px - var(--tooltip-shift, 0px));
-        border-top: 1px solid rgba(255, 255, 255, 0.12);
-        border-left: 1px solid rgba(255, 255, 255, 0.12);
-      }
-    `}
-
-    ${$position === 'left' && css`
-      &::after {
-        top: calc(50% - 4px);
-        right: -4px;
-        border-top: 1px solid rgba(255, 255, 255, 0.12);
-        border-right: 1px solid rgba(255, 255, 255, 0.12);
-      }
-    `}
-
-    ${$position === 'right' && css`
-      &::after {
-        top: calc(50% - 4px);
-        left: -4px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-        border-left: 1px solid rgba(255, 255, 255, 0.12);
-      }
-    `}
-  `}
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
-`
-
-/**
- * Zero-size fixed anchor placed on the trigger edge; the tooltip positions itself against it.
- * Máximo z-index admitido: los modales usan --z-index-modal (que el navegador limita a ese valor) y el
- * portal se agrega después en el DOM, así el tooltip queda sobre paneles y modales.
- */
-const PortalAnchor = styled.span`
-  position: fixed;
-  z-index: 2147483647;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-`
 
 interface AnchorPoint { top: number, left: number }
 
@@ -215,7 +72,14 @@ export const Tooltip: React.FC<TooltipProps> = ({
   const textRef = React.useRef<HTMLSpanElement>(null)
   /** Desplazamiento horizontal (px) que mantiene el tooltip del portal dentro de la ventana. */
   const [shift, setShift] = React.useState(0)
-  const shiftStyle: React.CSSProperties & Record<'--tooltip-shift', string> = { '--tooltip-shift': `${shift}px` }
+  const textClassName = clsx(styles.text, styles[position], showArrow && styles.arrow)
+  /** Solo se definen las variables con valor; el resto usa el predeterminado del CSS. */
+  const textStyle: CSSVariables = {
+    '--tooltip-bottom': bottom,
+    '--tooltip-left': left,
+    '--tooltip-radius': borderRadius,
+    '--tooltip-shift': shift !== 0 ? `${shift}px` : undefined
+  }
 
   // Tras pintar el tooltip se mide; si se sale por un lado se corre lo justo y la flecha sigue en el disparador.
   React.useLayoutEffect(() => {
@@ -252,8 +116,8 @@ export const Tooltip: React.FC<TooltipProps> = ({
 
   if (portal) {
     return (
-      <TooltipContainer
-        $hover={false}
+      <span
+        className={styles.container}
         onBlur={hide}
         onFocus={show}
         onMouseEnter={show}
@@ -262,47 +126,34 @@ export const Tooltip: React.FC<TooltipProps> = ({
       >
         {trigger}
         {anchor !== null && typeof document !== 'undefined' && createPortal(
-          <PortalAnchor style={{ top: anchor.top, left: anchor.left }}>
-            <TooltipText
-              $arrowOffset={_arrowOffset}
-              $borderRadius={borderRadius}
-              $bottom={bottom}
-              $hover={false}
-              $left={left}
-              $position={position}
-              $rotate={_rotate}
-              $showArrow={showArrow}
+          <span className={styles.portalAnchor} style={{ top: anchor.top, left: anchor.left }}>
+            <span
+              className={textClassName}
               id={tooltipId}
               ref={textRef}
               role='tooltip'
-              style={shift !== 0 ? shiftStyle : undefined}
+              style={textStyle}
             >
               {text}
-            </TooltipText>
-          </PortalAnchor>,
+            </span>
+          </span>,
           document.body
         )}
-      </TooltipContainer>
+      </span>
     )
   }
 
   return (
-    <TooltipContainer $hover={hover}>
+    <span className={clsx(styles.container, hover && styles.onHover)}>
       {trigger}
-      <TooltipText
-        $arrowOffset={_arrowOffset}
-        $borderRadius={borderRadius}
-        $bottom={bottom}
-        $hover={hover}
-        $left={left}
-        $position={position}
-        $rotate={_rotate}
-        $showArrow={showArrow}
+      <span
+        className={textClassName}
         id={tooltipId}
         role='tooltip'
+        style={textStyle}
       >
         {text}
-      </TooltipText>
-    </TooltipContainer>
+      </span>
+    </span>
   )
 }

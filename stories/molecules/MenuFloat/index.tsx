@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useEffect, useRef, useState } from 'react'
-import styled from 'styled-components'
+import styles from './styles.module.css'
 
 export const FloatMenu = () => {
   const useMouseAPI = () => {
@@ -52,13 +52,7 @@ export const FloatMenu = () => {
           <p>Click anywhere to start</p>
             )}
       </h2>
-      <div>{!!clickTs && <ChildWrapper style={{ left: `${mouseLocation.xPos}%`, top: `${mouseLocation.yPos}%` }}>Hola</ChildWrapper>}</div>
+      <div>{!!clickTs && <div className={styles.panel} style={{ left: `${mouseLocation.xPos}%`, top: `${mouseLocation.yPos}%` }}>Hola</div>}</div>
     </div>
   )
 }
-const ChildWrapper = styled.div`
-  position: absolute;
-  background-color: red;
-  width: 300px;
-  height: 300px;
-`

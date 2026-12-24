@@ -4,10 +4,6 @@ import { GenerateSales } from './index'
 
 // jest.mock se eleva sobre los imports. ProductsView y el localizador son dobles:
 // el test cubre solo el cableado de GenerateSales.
-// swiper se publica como ESM y jest no lo transforma.
-jest.mock('swiper', () => ({ __esModule: true, default: { use: () => undefined } }))
-jest.mock('swiper/react', () => ({ Swiper: () => null, SwiperSlide: () => null }))
-jest.mock('swiper/modules', () => ({ Navigation: {}, Pagination: {}, A11y: {} }))
 // Imagen binaria arrastrada por el barrel de organisms (sin moduleNameMapper para imágenes).
 jest.mock('../../../assets/images/sales.webp', () => 'sales.webp')
 jest.mock('./components/ProductsView', () => ({

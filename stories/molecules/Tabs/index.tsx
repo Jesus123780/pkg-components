@@ -2,8 +2,9 @@
 
 import React, { useState, type ReactNode } from 'react'
 import PropTypes from 'prop-types'
-import styled from 'styled-components'
-import { PColor } from '../../../assets/colors'
+import clsx from 'clsx'
+import type { CSSVariables } from '../../../types/cssVariables'
+import styles from './styles.module.css'
 
 interface TabPanelProps {
   children: ReactNode
@@ -11,9 +12,9 @@ interface TabPanelProps {
 
 const TabPanel: React.FC<TabPanelProps> = ({ children }) => {
   return (
-    <TabContent role='tabpanel' tabIndex={0}>
+    <div className={styles.panel} role='tabpanel' tabIndex={0}>
       {children}
-    </TabContent>
+    </div>
   )
 }
 
@@ -23,104 +24,50 @@ TabPanel.propTypes = {
 
 interface TabsProps {
   children: ReactNode
-  tabBreak: string
-  width: string | any
+  /** @deprecated Sin efecto: la lista es una cuadrícula y no cambia de dirección. */
+  tabBreak?: string
+  /** Ancho de cada pestaña; sin valor, una sola columna. */
+  width?: string | string[]
 }
 
-export const Tabs: React.FC<TabsProps> = ({ children, tabBreak, width }) => {
+export const Tabs: React.FC<TabsProps> = ({ children, width }) => {
   const [selectedTab, setSelectedTab] = useState(0)
+  const variables: CSSVariables = { '--tabs-columns': Array.isArray(width) ? width.join(' ') : width ?? '1fr' }
 
   const selectTab = (tabIndex: number) => {
     setSelectedTab(tabIndex)
   }
 
   return (
-    <TabsWrapper>
-      <TabList breakPoint={tabBreak} columnWidth={width} role='tablist'>
+    <div className={styles.root}>
+      <div
+        className={styles.list}
+        role='tablist'
+        style={variables}
+      >
         {React.Children.map(children, (child, index) => {
           if (React.isValidElement(child)) {
             const { label } = child.props
             return (
-              <TabButton
+              <button
                 aria-selected={selectedTab === index ? 'true' : 'false'}
+                className={clsx(styles.tab, selectedTab === index && styles.selected)}
                 onClick={() => selectTab(index)}
                 role='tab'
-                selected={selectedTab === index}
               >
                 {label}
-              </TabButton>
+              </button>
             )
           }
           return null
         })}
-      </TabList>
+      </div>
 
-      <Content>
+      <div className={styles.content}>
         {React.Children.map(children, (comp, index) => {
           return selectedTab === index ? comp : null
         })}
-      </Content>
-    </TabsWrapper>
+      </div>
+    </div>
   )
 }
-
-const TabsWrapper = styled.div`
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-`
-
-const TabButton = styled.button<{ selected: boolean }>`
-  height: 50px;
-  padding: 0px 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--font-size-base);
-  cursor: default;
-  background: transparent;
-
-  transition: border-color 0.2s ease-in;
-  border: none;
-  border-bottom: 4px solid ${(props) => (props.selected ? PColor : '#eee')};
-  &:hover,
-  &:focus,
-  &:active {
-    border-bottom: 4px solid ${(props) => (props.selected ? PColor : '#c0bebe')};
-  }
-`
-
-const TabList = styled.div<{ columnWidth: string | any, breakPoint: string }>`
-  display: flex;
-  flex-direction: row;
-  width: 100%;
-  display: grid;
-  grid-template-columns: ${({ columnWidth }) =>
-    columnWidth
-      ? columnWidth.map((x: string) => {
-          return `${x} `
-        })
-      : '1fr'};
-  height: auto;
-  align-items: center;
-  margin: 0 auto;
-  outline: none;
-  @media (max-width: ${(props) => props.breakPoint}) {
-    flex-direction: column;
-    & > div,
-    & > div > button {
-      width: 100%;
-    }
-  }
-`
-
-const Content = styled.div`
-  flex: 1;
-  width: 100%;
-  padding-top: 16px;
-`
-
-const TabContent = styled.div`
-  flex: 1;
-  width: 100%;
-`

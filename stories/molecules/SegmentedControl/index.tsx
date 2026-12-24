@@ -28,8 +28,8 @@ export interface SegmentedControlProps<V extends string = string> {
   ariaDescribedBy?: string
   /** Se aplica a la opción enfocable (la marcada o, si no hay, la primera): permite enfocar el grupo por id. */
   id?: string
-  /** Barra de segmentos iguales, fichas en varias líneas o filtros subrayados en una fila desplazable. */
-  variant?: 'segmented' | 'chips' | 'underline'
+  /** Barra de segmentos iguales, fichas en varias líneas, filtros subrayados en una fila desplazable o botones unidos con la marcada rellena. */
+  variant?: 'segmented' | 'chips' | 'underline' | 'solid'
   /** `sm`: opciones de 32 px para barras de herramientas densas (tablas, widgets). Por defecto `md`. */
   size?: 'sm' | 'md'
   disabled?: boolean

@@ -2,10 +2,6 @@ import React from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { GenerateSales } from './index'
 
-// swiper se publica como ESM y jest no lo transforma.
-jest.mock('swiper', () => ({ __esModule: true, default: { use: () => undefined } }))
-jest.mock('swiper/react', () => ({ Swiper: () => null, SwiperSlide: () => null }))
-jest.mock('swiper/modules', () => ({ Navigation: {}, Pagination: {}, A11y: {} }))
 // Imagen binaria arrastrada por el barrel de organisms (sin moduleNameMapper para imágenes).
 jest.mock('../../../assets/images/sales.webp', () => 'sales.webp')
 jest.mock('./components/ProductsView', () => ({ ProductsView: () => null }))

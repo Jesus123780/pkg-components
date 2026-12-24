@@ -1,0 +1,86 @@
+.spinner {
+  animation: rotator 1.4s linear infinite;
+}
+
+@keyframes rotator {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(270deg); }
+}
+
+.path {
+  stroke-dasharray: 187;
+  stroke-dashoffset: 0;
+  transform-origin: center;
+  animation:
+    dash 1.4s ease infinite, 
+    colors 1s ease infinite;
+}
+
+@keyframes colors {
+	0% { stroke: #4285F4; }
+	25% { stroke: #DE3E35; }
+	50% { stroke: #4285F4; }
+	75% { stroke: #4285F4; }
+  100% { stroke: #4285F4; }
+}
+
+@keyframes dash {
+ 0% { stroke-dashoffset: 187; }
+ 50% {
+   stroke-dashoffset: 1874;
+   transform:rotate(135deg);
+ }
+ 100% {
+   stroke-dashoffset: 187;
+   transform:rotate(450deg);
+ }
+}
+
+.overlay {
+  align-items: center;
+  display: flex;
+  height: 100%;
+  justify-content: center;
+  left: 0;
+  position: fixed;
+  top: 0;
+  width: 100%;
+  z-index: 99999999;
+}
+
+.loader {
+  animation: shadowPulse 1s linear infinite;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: -24px 0 #fff, 24px 0 #fff;
+  display: block;
+  height: 10px;
+  margin: 0 auto;
+  position: relative;
+  width: 10px;
+  z-index: 99999999;
+}
+
+@keyframes shadowPulse {
+  33% {
+    background: #fff;
+    box-shadow: -24px 0 #f00, 24px 0 #fff;
+  }
+
+  66% {
+    background: #f00;
+    box-shadow: -24px 0 #fff, 24px 0 #fff;
+  }
+
+  100% {
+    background: #fff;
+    box-shadow: -24px 0 #fff, 24px 0 #f00;
+  }
+}
+
+.spinnerBox {
+  display: inline-block;
+  height: 80px;
+  position: relative;
+  width: 80px;
+}

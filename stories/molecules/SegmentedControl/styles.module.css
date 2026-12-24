@@ -167,6 +167,39 @@
   .option, .count { transition: none; }
 }
 
+/* variant='solid': botones unidos, del ancho de su texto, con la opción marcada rellena. */
+.group[data-variant='solid'] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  border-radius: var(--border-radius-xs, 6px);
+}
+
+.group[data-variant='solid'] > .option {
+  min-height: 32px;
+  padding: 0 0.875rem;
+  color: var(--color-text-black, #1c1f26);
+  font-weight: 400;
+  border: 0;
+  border-radius: 0;
+}
+
+.group[data-variant='solid'] > .option + .option { border-left: var(--border-width-xs, 1px) solid var(--color-neutral-gray-silver, #e2e4e9); }
+.group[data-variant='solid'] > .option:focus-visible { outline-offset: -3px; }
+
+.group[data-variant='solid'] > .option[data-selected] {
+  color: var(--color-neutral-white, #fff);
+  background: var(--color-primary-red, #ea1d2c);
+  box-shadow: none;
+}
+
+.group[data-variant='solid'] > .option[data-selected]:focus-visible { outline-color: var(--color-neutral-white, #fff); }
+
 /* size='sm': barras densas (tablas, widgets del dashboard). Después de las variantes para ganarles. */
 .group[data-size='sm'] {
   padding: 2px;

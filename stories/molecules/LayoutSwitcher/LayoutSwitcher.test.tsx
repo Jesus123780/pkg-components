@@ -36,3 +36,22 @@ describe('LayoutSwitcher', () => {
     expect(setLayout).not.toHaveBeenCalled()
   })
 })
+
+describe('LayoutSwitcher con vistas propias', () => {
+  afterEach(cleanup)
+
+  const options = [
+    { value: 'table' as const, label: 'Tabla', icon: 'IconListBullet' },
+    { value: 'cards' as const, label: 'Tarjetas', icon: 'IconGrid' }
+  ]
+
+  it('marca la activa y notifica su valor, también con teclado', () => {
+    const setLayout = jest.fn()
+    render(<LayoutSwitcher layout='table' options={options} setLayout={setLayout} />)
+    const table = screen.getByRole('button', { name: 'Tabla' })
+    expect(table.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.keyDown(table, { key: 'ArrowRight' })
+    fireEvent.click(screen.getByRole('button', { name: 'Tarjetas' }))
+    expect(setLayout.mock.calls).toEqual([['cards'], ['cards']])
+  })
+})

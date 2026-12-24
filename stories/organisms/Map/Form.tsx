@@ -1,7 +1,8 @@
 import PropTypes from 'prop-types'
 import { Checkbox, RippleButton } from '../../atoms'
 import { InputHooks, NewSelect } from '../../molecules'
-import { Container } from './styled'
+import clsx from 'clsx'
+import styles from './styles.module.css'
 
 export const Form = ({
   errors = {},
@@ -38,7 +39,7 @@ export const Form = ({
         return handleSave()
       }}
     >
-      <Container modal={modal === 1}>
+      <div className={clsx(styles.panel, modal === 1 && styles.panelOpen)}>
         <div style={{ width: '90%', margin: '30px auto' }}>
           <div style={{ margin: '10px 0' }}>
             <NewSelect
@@ -89,7 +90,7 @@ export const Form = ({
               value={values?.rId}
             />
           </div>
-          <div className='flex-center'>
+          <div className={styles.fieldRow}>
             <InputHooks
               disabled={check}
               errors={errorForm?.piso}
@@ -119,7 +120,7 @@ export const Form = ({
             title='Ingresa tu dirección como la conoces'
             value={dataForm?.uLocationKnow}
           />
-          <div className='modal_map_footer'>
+          <div className={styles.footer}>
             <RippleButton
               onClick={() => {
                 return setModal(0)
@@ -137,7 +138,7 @@ export const Form = ({
             </RippleButton>
           </div>
         </div>
-      </Container>
+      </div>
     </form>
   )
 }

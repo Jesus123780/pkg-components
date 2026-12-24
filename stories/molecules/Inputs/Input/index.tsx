@@ -1,6 +1,7 @@
 'use client'
 
-import { InputV, LabelInput } from './styled'
+import clsx from 'clsx'
+import type { CSSVariables } from '../../../../types/cssVariables'
 import {
   isEmail,
   isPassword,
@@ -9,6 +10,7 @@ import {
 } from '../../../../helpers'
 import React, { useEffect, useState, type ChangeEvent, type FC } from 'react'
 import { Button } from '../../../atoms/Button'
+import styles from './styles.module.css'
 
 interface InputProps {
   autoComplete?: string
@@ -59,19 +61,19 @@ interface ValidationRange {
 
 export const Input: FC<InputProps> = ({
   autoComplete = 'off',
-  border = '',
+  border: _border,
   checked = false,
   autoFocus = false,
   dataForm = {},
   disabled = false,
-  display = '',
+  display: _display,
   email = false,
   error = '',
-  labelTop = '',
+  labelTop = '35px',
   labelButton = '',
   fontSize = '18px',
   height,
-  labelColor,
+  labelColor: _labelColor,
   letters,
   margin = '0',
   maxWidth = '',
@@ -83,11 +85,11 @@ export const Input: FC<InputProps> = ({
     return e
   },
   padding = '',
-  paddingInput = '',
+  paddingInput = '20px 10px',
   pass,
   passConfirm,
   placeholder = '',
-  radius = '',
+  radius = '15px 5px 5px 15px',
   range,
   reference,
   required,
@@ -172,42 +174,46 @@ export const Input: FC<InputProps> = ({
     }
   }
 
+  const inputVariables: CSSVariables = {
+    '--input-font-size': fontSize,
+    '--input-margin': margin,
+    '--input-padding': paddingInput,
+    '--input-radius': radius
+  }
+  const labelVariables: CSSVariables = { '--input-label-top': labelTop }
+
   return (
     <div style={{ width, display: 'flex' }}>
-      <InputV
+      <input
         {...rest}
         autoComplete={type === 'password' ? 'current-password' : isEmailValue}
         autoFocus={autoFocus}
-        border={border}
         checked={checked}
+        className={clsx(styles.input, Boolean(errors) && styles.inputError)}
         data-required={required}
         disabled={disabled}
-        display={display}
-        error={errors}
-        focus={onFocus}
-        margin={margin}
         name={name}
-        numeric={numeric}
         onBlur={onBlur}
+        onFocus={onFocus}
         onChange={(e: ChangeEvent<HTMLInputElement>) => {
           return validations(e)
         }}
-        paddingInput={paddingInput}
         placeholder={placeholder}
-        radius={radius}
         ref={reference}
-        size={fontSize}
+        style={inputVariables}
         value={value}
       />
-      <LabelInput
-        error={error}
-        labelColor={labelColor}
-        labelTop={labelTop}
-        type={type}
-        value={value}
+      <span
+        className={clsx(
+          styles.label,
+          Boolean(error) && styles.labelError,
+          Boolean(value) && styles.labelFilled,
+          type === 'date' && styles.labelDate
+        )}
+        style={labelVariables}
       >
         {title}
-      </LabelInput>
+      </span>
       <Button
         styles={{ margin: '0 0 0 3px' }}
         primary

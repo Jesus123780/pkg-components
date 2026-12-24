@@ -15,7 +15,8 @@
 }
 
 .applied {
-  background: var(--color-background-gray-light);
+  border: 1px solid color-mix(in srgb, var(--color-feedback-success-dark) 45%, transparent);
+  background: color-mix(in srgb, var(--color-feedback-success-dark) 8%, var(--color-background-white));
 }
 
 .title {
@@ -63,6 +64,8 @@
 
 .appliedRow {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: var(--spacing-md);
   margin: 0;
@@ -77,37 +80,175 @@
   font-variant-numeric: tabular-nums;
 }
 
-.undo {
-  align-self: flex-start;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: var(--font-size-sm);
-  color: var(--color-secondary-blue);
-  cursor: pointer;
-}
-
-.undo:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.compact {
-  display: flex;
+.appliedLabel {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--spacing-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.appliedIcon {
+  display: inline-flex;
+  flex: none;
+  color: var(--color-feedback-success-dark);
+}
+
+.denomination {
+  container: cash-denomination / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-lg);
+  min-width: 0;
   width: auto;
-  padding: var(--spacing-md) var(--spacing-lg);
+  padding: var(--spacing-lg);
+  border: 1px solid color-mix(in srgb, var(--color-feedback-warning-dark) 33%, transparent);
   border-radius: var(--border-radius-md);
-  background: var(--color-feedback-warning-light);
-  font-size: var(--font-size-sm);
+  background: color-mix(in srgb, var(--color-feedback-warning-light) 10%, var(--color-background-white));
   color: var(--color-text-black);
+  font-family: var(--font-family-regular), var(--font-family-sans);
   animation: appear 160ms ease-out;
 }
 
-.compact > span {
+.denominationHeader {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--spacing-md);
+}
+
+.denominationCopy {
+  display: grid;
+  gap: var(--spacing-xs);
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.denominationCopy > * {
+  margin: 0;
+}
+
+.warningIcon {
+  display: grid;
+  place-items: center;
+  width: var(--spacing-2xl);
+  height: var(--spacing-2xl);
+  border-radius: var(--border-radius-xs);
+  background: color-mix(in srgb, var(--color-feedback-warning-light) 26%, transparent);
+  color: var(--color-text-black);
+}
+
+.optionGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+  gap: var(--spacing-md);
+  width: auto;
+}
+
+@container cash-denomination (min-width: 19rem) {
+  .optionGrid:has(> :nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.denomination .optionGrid button.optionCard {
+  align-items: stretch;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--color-text-black) 16%, transparent);
+  border-radius: var(--border-radius-sm);
+  background: var(--color-background-white);
+  color: var(--color-text-black);
+  box-shadow: none;
+  font: inherit;
+  text-align: start;
+}
+
+.denomination .optionGrid button.optionCard[data-proposed='true'] {
+  border-color: color-mix(in srgb, var(--color-secondary-blue) 70%, transparent);
+  background: color-mix(in srgb, var(--color-secondary-blue) 5%, var(--color-background-white));
+}
+
+.denomination .optionGrid button.optionCard:hover:not(:disabled) {
+  border-color: var(--color-secondary-blue);
+  background: color-mix(in srgb, var(--color-secondary-blue) 9%, var(--color-background-white));
+}
+
+.denomination .optionGrid button.optionCard:active:not(:disabled) {
+  border-color: var(--color-secondary-blue);
+  background: color-mix(in srgb, var(--color-secondary-blue) 15%, var(--color-background-white));
+}
+
+.denomination .optionGrid button.optionCard:focus-visible {
+  outline: 2px solid var(--color-secondary-blue);
+  outline-offset: 2px;
+}
+
+.optionContent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  align-self: stretch;
+  gap: var(--spacing-xs);
+  width: 100%;
+  min-width: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.optionAmount {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.beneficiary {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-gray-light);
+}
+
+.optionDetails {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm) var(--spacing-md);
+  margin-top: var(--spacing-sm);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.optionDifference {
+  font-variant-numeric: tabular-nums;
+}
+
+.nearestBadge,
+.proposedBadge {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--border-radius-xs);
+  font-size: var(--font-size-xs);
+}
+
+.nearestBadge {
+  background: color-mix(in srgb, var(--color-text-black) 8%, transparent);
+}
+
+.proposedBadge {
+  background: color-mix(in srgb, var(--color-secondary-blue) 13%, transparent);
+  font-weight: var(--font-weight-semibold);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm) var(--spacing-lg);
+  width: auto;
+}
+
+.actions .undo {
+  max-width: 100%;
+  text-align: start;
+  overflow-wrap: anywhere;
 }
 
 @keyframes appear {
@@ -118,5 +259,5 @@
 @media (prefers-reduced-motion: reduce) {
   .notice,
   .applied,
-  .compact { animation: none; }
+  .denomination { animation: none; }
 }

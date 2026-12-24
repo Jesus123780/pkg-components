@@ -5,9 +5,6 @@ import { GenerateSales } from './index'
 import { HeaderInfo } from './HeaderInfo'
 import { SalesShellSkeleton } from './components/skeletons'
 
-jest.mock('swiper', () => ({ __esModule: true, default: { use: () => undefined } }))
-jest.mock('swiper/react', () => ({ Swiper: () => null, SwiperSlide: () => null }))
-jest.mock('swiper/modules', () => ({ Navigation: {}, Pagination: {}, A11y: {} }))
 jest.mock('../../../assets/images/sales.webp', () => 'sales.webp')
 jest.mock('./components/ProductsView', () => ({ ProductsView: () => null }))
 

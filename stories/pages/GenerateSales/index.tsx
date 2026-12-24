@@ -84,9 +84,9 @@ import { StockShortfallAlert, type StockShortfallView } from '../../organisms/St
 export { SaleOverview, type SaleOverviewLink, type SaleOverviewView } from './SaleOverview'
 export { CashPaymentFields } from './CashPaymentFields'
 export type { CashCheckoutView } from './CashPaymentFields'
-export type { CashRoundingView } from './CashRoundingNotice'
+export type { CashRoundingView, CashRoundingDirection, CashRoundingOptionView } from './CashRoundingNotice'
 // El modal de cobro también ofrece el redondeo: un cambio de total allí (p. ej. propina) anula el consentimiento.
-export { CashRoundingNotice } from './CashRoundingNotice'
+export { CashRoundingNotice, CASH_ROUNDING_BENEFICIARY, cashRoundingDirection, cashRoundingOptions } from './CashRoundingNotice'
 export { CHECKOUT_LAYOUT_DEFAULT, parseCheckoutLayout, type CheckoutLayout, type CheckoutMode } from './checkout-layout'
 export { resolveSalesComposition, nextCompactView, SPLIT_MIN_WIDTH, PHONE_MAX_SHORT_SIDE, type SalesComposition, type CompactView, type CompactViewEvent } from './sales-composition'
 export {
@@ -182,6 +182,8 @@ interface GenerateSalesProps {
   variant?: 'modal' | 'embedded'
 
   loadingProduct?: boolean
+  /** Hay resultados en pantalla y una búsqueda o filtro pendiente de respuesta. */
+  updatingProducts?: boolean
 
   client?: Client
 
@@ -541,6 +543,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   clientLoading = false,
   paymentMethodsLoading = false,
   loadingProduct = false,
+  updatingProducts = false,
 
   dataFilter,
   onOpenFilters,
@@ -1138,6 +1141,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
           value={searchText}
           handleChange={handleSearchChange}
           handleSubmit={handleSearchSubmit}
+          loading={loadingProduct || updatingProducts}
           padding='0 12px'
           placeholder='Buscar producto'
         />
@@ -1173,6 +1177,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   const productsViewProps = {
     keyboardLocked: openAside || isSubmittingSale,
     loading: loadingProduct,
+    updating: updatingProducts,
     layout,
     productsFood,
     dispatch,
@@ -1380,7 +1385,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
               value={searchText}
               handleChange={handleSearchChange}
               handleSubmit={handleSearchSubmit}
-              loading={loadingProduct}
+              loading={loadingProduct || updatingProducts}
               padding='0'
               placeholder='Buscar por nombre o código'
               enterKeyHint='search'
@@ -1694,7 +1699,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
                         value={searchText}
                         handleChange={handleSearchChange}
                         handleSubmit={handleSearchSubmit}
-                        loading={loadingProduct}
+                        loading={loadingProduct || updatingProducts}
                         padding='0'
                         placeholder='Buscar producto por nombre o código'
                       />

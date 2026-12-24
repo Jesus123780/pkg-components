@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import { SearchBar } from './index'
 
@@ -91,5 +91,29 @@ describe('SearchBar', () => {
     unmount()
     render(<SearchBar />)
     expect(screen.getByRole('search', { name: 'search form' })).toBeInTheDocument()
+  })
+})
+
+describe('SearchBar: carga', () => {
+  beforeEach(() => { jest.useFakeTimers() })
+  afterEach(() => { jest.useRealTimers() })
+
+  it('muestra el indicador solo si la consulta dura, sin bloquear el campo', () => {
+    const { rerender } = render(<SearchBar loading placeholder='Buscar' />)
+    expect(screen.queryByRole('img', { name: 'Buscando' })).toBeNull()
+    act(() => { jest.advanceTimersByTime(150) })
+    expect(screen.getByRole('img', { name: 'Buscando' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox')).toBeEnabled()
+    expect(screen.getByRole('search')).toHaveAttribute('aria-busy', 'true')
+    rerender(<SearchBar loading={false} placeholder='Buscar' />)
+    expect(screen.queryByRole('img', { name: 'Buscando' })).toBeNull()
+  })
+
+  it('una consulta instantánea no parpadea', () => {
+    const { rerender } = render(<SearchBar loading placeholder='Buscar' />)
+    act(() => { jest.advanceTimersByTime(100) })
+    rerender(<SearchBar loading={false} placeholder='Buscar' />)
+    act(() => { jest.advanceTimersByTime(500) })
+    expect(screen.queryByRole('img', { name: 'Buscando' })).toBeNull()
   })
 })

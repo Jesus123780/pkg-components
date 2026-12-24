@@ -575,3 +575,139 @@
     transition: none;
   }
 }
+
+/*
+ * La portada ocupa su celda igual que las demás imágenes: completa y sin saltos al activar la galería.
+ * !important: next/image fija el tamaño en línea.
+ */
+.card_gallery img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+}
+
+/* ---------- Estructura de la tarjeta ---------- */
+
+.card_wrapper {
+  position: relative;
+  z-index: var(--z-index-999);
+}
+
+/* Trazo que recorre el borde mientras carga. */
+.card_wrapper::before,
+.card_wrapper::after {
+  border-radius: 0;
+  content: "";
+  height: 100.5%;
+  left: -1px;
+  pointer-events: none;
+  position: absolute;
+  top: -1px;
+  transform: scale(0);
+  transition: transform 0.2s ease, border-radius 0.1s ease 0.1s;
+  width: 100.5%;
+  z-index: 1;
+}
+
+.card_wrapper::before {
+  border-bottom: 0.2px solid var(--color-background-primary);
+  border-left: 0.2px solid var(--color-background-primary);
+  transform-origin: 0 100%;
+}
+
+.card_wrapper::after {
+  border-right: 0.2px solid var(--color-background-primary);
+  border-top: 0.2px solid var(--color-background-primary);
+  transform-origin: 100% 0;
+}
+
+.card_loading.card_loading::before,
+.card_loading.card_loading::after {
+  border-radius: 4px;
+  color: var(--color-background-primary);
+  transform: scale(1);
+}
+
+.card_content {
+  background: var(--color-base-white);
+  border: 1px solid var(--color-neutral-gray);
+  border-radius: 4px;
+  box-shadow: var(--box-shadow-lg);
+  cursor: pointer;
+  display: grid;
+  gap: 15px;
+  grid-template-columns: 1fr 146px;
+  height: 170px;
+  min-height: 170px;
+  min-width: 320px;
+  overflow: hidden;
+  padding: 20px;
+  position: relative;
+  text-decoration: none;
+  transition: 0.2s;
+  width: 100%;
+  z-index: var(--z-index-50);
+}
+
+.card_content:hover {
+  border: 1px solid var(--color-neutral-gray-silver);
+}
+
+.card_box {
+  overflow: hidden;
+  position: relative;
+}
+
+.card_box img {
+  height: 170px;
+  object-fit: contain;
+  width: 170px;
+}
+
+/* ---------- Textos y precios ---------- */
+
+.card_content .card__price,
+.card_content .card__des {
+  color: var(--color-text-gray-light);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+}
+
+.card_content .card__price:nth-child(2) {
+  margin-left: 10px;
+}
+
+.card_content .card__price_free {
+  color: #21b478;
+}
+
+/* El espacio entre precio y precio anterior lo da el gap de la fila. */
+.card_content .card__des {
+  font-weight: 100;
+  text-decoration: line-through;
+  text-decoration-thickness: from-font;
+}
+
+.card_content .card__description {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--color-text-gray-light);
+  cursor: pointer;
+  display: -webkit-box;
+  font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
+  font-size: 0.975rem;
+  font-weight: lighter;
+  line-height: 1.25rem;
+  list-style: none;
+  margin-bottom: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
+}
+
+/* Nombre: una sola línea, para que la descripción no llegue a los precios. */
+.card_content .card__title {
+  -webkit-line-clamp: 1;
+  margin-bottom: 6px;
+}

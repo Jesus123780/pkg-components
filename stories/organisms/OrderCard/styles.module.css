@@ -1,0 +1,129 @@
+.list {
+  display: grid;
+  gap: 10px;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  margin: 20px auto 0;
+  max-width: var(--width-max-desktop);
+  overflow: hidden;
+  padding: 5px;
+  place-content: start;
+  width: 100%;
+}
+
+@media only screen and (min-width: 560px) {
+  .list {
+    grid-template-columns: 25% repeat(auto-fill, 25%) 25%;
+  }
+}
+
+.list .card {
+  background-color: #e4e8eb29;
+  border: 1px solid #e4e8eb;
+  border-radius: 15px;
+  cursor: pointer;
+  margin: 0 10px;
+  padding: 15px 20px;
+}
+
+.list .cardContent {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: space-between;
+}
+
+.list .storeName {
+  color: #000;
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.list .orderNumber {
+  color: #000;
+  font-family: 'PFont-Bold', 'Nunito Sans', system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+/* ---------- Estado ---------- */
+
+.list .status {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 50% 1fr;
+  margin-top: 10px;
+  padding: 5px;
+  place-content: start;
+}
+
+.list .statusLabel {
+  color: var(--color-neutral-gray-dark);
+  font-family: 'PFont-Light', 'Nunito Sans', system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 300;
+  line-height: 1.2;
+  margin-bottom: 10px;
+  padding-right: 10px;
+}
+
+.list .statusSteps {
+  display: flex;
+  place-items: center;
+}
+
+.step {
+  align-items: center;
+  background: #fafbfc;
+  border: 1.5px solid #717171;
+  border-radius: 50%;
+  display: flex;
+  height: 20px;
+  margin-right: 20px;
+  min-height: 20px;
+  min-width: 20px;
+  place-content: center;
+  position: relative;
+  width: 20px;
+}
+
+.stepDone {
+  animation: stepPulse 2s infinite;
+  background-color: #21b478;
+  border: 1px solid #21b478;
+}
+
+.stepRejected {
+  animation: stepPulse 2s infinite;
+  background-color: #ccc;
+  border: 1px solid #ccc;
+}
+
+/* Línea que une cada paso con el anterior. */
+.step::after {
+  border: 1.5px solid #71717169;
+  bottom: 0;
+  content: '';
+  display: block;
+  height: 0;
+  left: -21px;
+  margin: auto;
+  position: absolute;
+  top: 0;
+  width: 100%;
+}
+
+.step:nth-child(1)::after {
+  display: none;
+}
+
+@keyframes stepPulse {
+  70% {
+    box-shadow: 0 0 0 10px rgba(204, 169, 44, 0);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(204, 169, 44, 0);
+  }
+}

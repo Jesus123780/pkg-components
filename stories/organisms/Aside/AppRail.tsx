@@ -33,6 +33,8 @@ interface AppRailProps {
   connected: boolean
   /** Contenido inferior (avatar / menú de cuenta). */
   footer?: React.ReactNode
+  /** App de escritorio: muestra el botón de apagado. La confirmación es de quien lo recibe. */
+  onQuit?: () => void
 }
 
 interface TipState { label: string, shortcut?: string, detail?: string, top: number, left: number }
@@ -47,7 +49,8 @@ export const AppRail: React.FC<AppRailProps> = ({
   collapsedBadge,
   onTogglePanel,
   connected,
-  footer
+  footer,
+  onQuit
 }) => {
   const [tip, setTip] = useState<TipState | null>(null)
 
@@ -135,6 +138,20 @@ export const AppRail: React.FC<AppRailProps> = ({
           onMouseEnter={showTip(connected ? 'Conectado' : 'Sin conexión')}
           onMouseLeave={hideTip}
         />
+        {onQuit != null && (
+          <button
+            type='button'
+            className={clsx(styles.item, styles.quit)}
+            aria-label='Salir de la aplicación'
+            onClick={() => { hideTip(); onQuit() }}
+            onMouseEnter={showTip('Salir de la aplicación')}
+            onFocus={showTip('Salir de la aplicación')}
+            onMouseLeave={hideTip}
+            onBlur={hideTip}
+          >
+            <Icon icon='IconPower' size={22} color={getGlobalStyle('--color-icons-gray')} />
+          </button>
+        )}
         {footer}
       </div>
 

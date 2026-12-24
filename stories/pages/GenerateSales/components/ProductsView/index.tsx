@@ -53,6 +53,8 @@ type SendNotificationFn = (params: {
 }) => void
 
 export interface ProductsViewProps {
+  /** Resultados anteriores a la vista mientras llega la nueva respuesta. */
+  updating?: boolean
   layout: LAYOUT_TYPES
   productsFood: ProductFood[]
   dispatch: React.Dispatch<any>
@@ -108,6 +110,7 @@ ProductsViewProps
   onShowCommitments,
   keyboardLocked = false,
   loading = false,
+  updating = false,
   touch = false
 }) => {
   /**
@@ -561,11 +564,6 @@ ProductsViewProps
           product?.existsInSale
         )
 
-    const manageStock =
-        Boolean(
-          product?.manageStock
-        )
-
     const productPrice =
         product.ProPrice
 
@@ -607,16 +605,6 @@ ProductsViewProps
             }
 
             withQuantity
-
-            style={
-              manageStock
-                ? {
-                    quantity_container: {
-                      top: 35
-                    }
-                  }
-                : {}
-            }
 
             highlighted={isSelected}
 
@@ -926,7 +914,9 @@ ProductsViewProps
           createdAt
         } = product
         // Sellable = on hand − committed to open table tabs.
-        const { availableStock, reservedStock } = product as { availableStock?: number | null, reservedStock?: number | null }
+        const { availableStock, reservedStock, openOrderUnits } = product as { availableStock?: number | null, reservedStock?: number | null, openOrderUnits?: number | null }
+        // Sin control de inventario nada se reserva: lo que ya está en mesas o en espera se cuenta de los pedidos.
+        const sentToOrders = typeof openOrderUnits === 'number' && openOrderUnits > 0 ? openOrderUnits : 0
         const committed = typeof reservedStock === 'number' && reservedStock > 0 ? reservedStock : 0
         const sellable = typeof availableStock === 'number' ? availableStock : (stock ?? 0)
 
@@ -937,20 +927,6 @@ ProductsViewProps
 
         // La Table ya aplica el formato elegido en la columna a createdAt (enableColumnFormatting).
         const formattedDate = createdAt || '-'
-
-        const isExistInSale =
-            Boolean(
-              product?.existsInSale
-            )
-
-        const quantity =
-            Math.max(
-              0,
-              Number(
-                product?.ProQuantity ??
-                0
-              )
-            )
 
         const discount =
             numberFormat(
@@ -1113,7 +1089,7 @@ ProductsViewProps
                     false
                   )
                     ? `${sellable}${committed > 0 ? ` · ${committed} en pedidos` : ''}`
-                    : 'No aplica'}
+                    : sentToOrders > 0 ? `${sentToOrders} en pedidos` : 'No aplica'}
                 </Text>
               </TableCell>
                   ]
@@ -1171,6 +1147,7 @@ ProductsViewProps
             ]
           }
           tabIndex={0}
+          aria-busy={loading || updating}
           aria-label='Listado de productos. Usa las flechas arriba y abajo para modificar la cantidad del producto seleccionado.'
           onClick={() => {
             productsViewRef.current?.focus({

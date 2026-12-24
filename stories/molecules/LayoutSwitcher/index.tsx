@@ -20,15 +20,21 @@ export type Layout =
   | 'list'
   | 'columns'
 
-interface LayoutOption {
-  value: Layout
+export interface LayoutOption<V extends string = Layout> {
+  value: V
   label: string
   icon: string
 }
 
-interface LayoutSwitcherProps {
-  setLayout: (layout: Layout) => void
-  layout?: Layout
+interface LayoutSwitcherProps<V extends string = Layout> {
+  setLayout: (layout: V) => void
+  layout?: V
+
+  /**
+   * Vistas propias (p. ej. Tabla/Tarjetas).
+   * Por defecto Lista/Columnas.
+   */
+  options?: Array<LayoutOption<V>>
 
   disabled?: boolean
 
@@ -75,25 +81,10 @@ const LAYOUT_OPTIONS: LayoutOption[] = [
   }
 ]
 
-const LAYOUT_VALUES: Layout[] =
-  LAYOUT_OPTIONS.map(
-    option => option.value
-  )
-
-const getLayoutIndex = (
-  layout: Layout
-): number => {
-  const index =
-    LAYOUT_VALUES.indexOf(layout)
-
-  return index >= 0 ? index : 0
-}
-
-export const LayoutSwitcher: React.FC<
-LayoutSwitcherProps
-> = ({
+export const LayoutSwitcher = <V extends string = Layout>({
   setLayout,
-  layout = 'list',
+  layout,
+  options = LAYOUT_OPTIONS as Array<LayoutOption<V>>,
   disabled = false,
   ariaLabel = 'Cambiar vista',
   showLabels = true,
@@ -101,7 +92,7 @@ LayoutSwitcherProps
   appearance = 'default',
   fullWidth = false,
   className = ''
-}) => {
+}: LayoutSwitcherProps<V>): React.JSX.Element => {
   const toolbarRef =
     useRef<HTMLDivElement | null>(null)
 
@@ -126,11 +117,12 @@ LayoutSwitcherProps
     visible: false
   })
 
+  // Un valor desconocido o ausente selecciona la primera vista.
   const activeIndex =
-    getLayoutIndex(layout)
+    Math.max(0, options.findIndex(option => option.value === layout))
 
   const activeOption =
-    LAYOUT_OPTIONS[activeIndex]
+    options[activeIndex]
 
   /**
    * Cancela cualquier RAF pendiente.
@@ -290,7 +282,7 @@ LayoutSwitcherProps
    */
   const changeLayout = useCallback(
     (
-      nextLayout: Layout,
+      nextLayout: V,
       shouldFocus = false
     ) => {
       if (disabled) {
@@ -301,9 +293,7 @@ LayoutSwitcherProps
 
       if (shouldFocus) {
         const nextIndex =
-          getLayoutIndex(
-            nextLayout
-          )
+          options.findIndex(option => option.value === nextLayout)
 
         window.requestAnimationFrame(
           () => {
@@ -316,7 +306,8 @@ LayoutSwitcherProps
     },
     [
       disabled,
-      setLayout
+      setLayout,
+      options
     ]
   )
 
@@ -339,7 +330,7 @@ LayoutSwitcherProps
         }
 
         const currentIndex =
-          getLayoutIndex(layout)
+          activeIndex
 
         let nextIndex =
           currentIndex
@@ -363,7 +354,7 @@ LayoutSwitcherProps
 
             nextIndex =
               Math.min(
-                LAYOUT_OPTIONS.length - 1,
+                options.length - 1,
                 currentIndex + 1
               )
 
@@ -380,7 +371,7 @@ LayoutSwitcherProps
             event.preventDefault()
 
             nextIndex =
-              LAYOUT_OPTIONS.length - 1
+              options.length - 1
 
             break
 
@@ -396,12 +387,14 @@ LayoutSwitcherProps
         }
 
         changeLayout(
-          LAYOUT_OPTIONS[nextIndex]
+          options[nextIndex]
             .value,
           true
         )
       },
       [
+        activeIndex,
+        options,
         disabled,
         layout,
         changeLayout
@@ -478,7 +471,7 @@ LayoutSwitcherProps
         }}
       />
 
-      {LAYOUT_OPTIONS.map(
+      {options.map(
         (
           option,
           index

@@ -1,0 +1,120 @@
+.container {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+/* Desplazamiento nativo: el arrastre con mouse escribe scrollLeft, por eso scroll-behavior es auto. */
+.viewport {
+  position: relative;
+  display: flex;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-behavior: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.with_scrollbar {
+  padding-bottom: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(0 0 0 / 50%) rgb(0 0 0 / 10%);
+}
+
+.with_scrollbar::-webkit-scrollbar {
+  display: block;
+  height: 4px;
+}
+
+.dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  user-select: none;
+}
+
+/* width: el reset global da 100% a todo div; slidesPerView numérico lo define en línea. */
+.slide {
+  flex-shrink: 0;
+  width: auto;
+  scroll-snap-align: start;
+}
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 27px;
+  height: 44px;
+  margin-top: -22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-base-white, #fff);
+  cursor: pointer;
+}
+
+.arrow[aria-disabled='true'] {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.prev {
+  left: 10px;
+}
+
+.next {
+  right: 10px;
+}
+
+.arrow_icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: rgb(0 0 0 / 40%);
+  font-size: var(--font-size-sm, 14px);
+}
+
+.arrow_icon svg {
+  width: auto;
+  height: 1em;
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.bullet {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: var(--color-text-gray-light, #6b6b6b);
+  opacity: 0.5;
+  cursor: pointer;
+}
+
+.bullet[aria-current='true'] {
+  background-color: var(--color-primary-red, #ea1d2c);
+  opacity: 1;
+}
+
+.arrow:focus-visible,
+.bullet:focus-visible {
+  outline: 2px solid var(--color-primary-red, #ea1d2c);
+  outline-offset: 2px;
+}

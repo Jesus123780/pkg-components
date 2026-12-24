@@ -1,14 +1,10 @@
 import PropTypes from 'prop-types'
 import React from 'react'
-import {
-  ButtonDecrement,
-  ButtonIncrement,
-  ContainerQuantity,
-  MarmitaCounter
-} from './styled'
+import clsx from 'clsx'
 import { type QuantityButtonProps } from './types'
 import { Icon } from '../../atoms'
 import { getGlobalStyle } from '../../../helpers'
+import type { CSSVariables } from '../../../types/cssVariables'
 import { handleAnimationQuantity } from './helpers/index'
 import styles from './styles.module.css'
 
@@ -54,20 +50,24 @@ export const QuantityButton: React.FC<QuantityButtonProps> = ({
     setDraft(String(quantity))
     if (bounded !== quantity) { onChangeQuantity?.(bounded) }
   }
+  const variables: CSSVariables = {
+    '--quantity-border': border ?? '1px solid #dcdcdc',
+    '--quantity-margin': margin ?? 'auto',
+    '--quantity-padding': padding ?? '10px',
+    '--quantity-width': width ?? '100%'
+  }
   const showValue = editable || Number(quantity) !== 0
   return (
     <div {...props}>
-      <ContainerQuantity
-        className={editable ? styles.editableCounter : undefined}
-        border={border}
-        margin={margin}
-        width={width}
+      <div
+        className={clsx(styles.container, editable && styles.editableCounter)}
+        style={variables}
       >
-        <MarmitaCounter data-test-id='marmita-counter' padding={padding}>
+        <div className={styles.controls} data-test-id='marmita-counter'>
           {showValue && (
-            <ButtonDecrement
+            <button
               aria-label={editable ? `Disminuir ${inputAriaLabel}` : undefined}
-              className={styles['btn-icon btn-icon--primary btn-icon--size-m btn-icon--transparent marmita-counter__btn-decrement']}
+              className={styles.button}
               disabled={showNegativeButton || validateZero || disabled || (editable && quantity <= min)}
               onClick={() => {
                 if (!validationOne) {
@@ -84,7 +84,7 @@ export const QuantityButton: React.FC<QuantityButtonProps> = ({
                   color={validateZero ? 'transparent' : getGlobalStyle('--color-primary-red')}
                 />
               </span>
-            </ButtonDecrement>
+            </button>
           )}
           <span className={styles['marmita-counter__value_label']}>
             {label}
@@ -134,8 +134,9 @@ export const QuantityButton: React.FC<QuantityButtonProps> = ({
             </div>
           }
           {
-            <ButtonIncrement
+            <button
               aria-label={editable ? `Aumentar ${inputAriaLabel}` : undefined}
+              className={styles.button}
               disabled={showPositiveButton || disabled || (editable && max !== undefined && quantity >= max)}
               onClick={() => {
                 handleAnimationQuantity('up', setAnimation)
@@ -146,10 +147,10 @@ export const QuantityButton: React.FC<QuantityButtonProps> = ({
               <span className={styles['icon-marmita icon-marmita--plus-sign']}>
                 <Icon icon='IconPlus' />
               </span>
-            </ButtonIncrement>
+            </button>
           }
-        </MarmitaCounter>
-      </ContainerQuantity>
+        </div>
+      </div>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import React from 'react'
+import clsx from 'clsx'
 
-import { CircleDay } from './styled'
 import { InputTimeHours } from '../Inputs'
 import {
   Column,
@@ -47,13 +47,12 @@ export const DaySelector: React.FC<DaySelectorProps> = ({
               key={day.day}
               className={styles.dayItem}
             >
-              <CircleDay
-                className={styles.dayCircle}
+              <div
+                className={clsx(styles.dayCircle, styles.dayMarker, isSelected && styles.dayMarkerSelected)}
                 onClick={() => handleDaySelection(day.day)}
-                $pulse={isSelected}
               >
                 {day.name}
-              </CircleDay>
+              </div>
 
               <Text>
                 {DAYS_STRINGS[day.name]}

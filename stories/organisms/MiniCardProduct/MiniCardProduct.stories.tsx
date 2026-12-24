@@ -76,7 +76,7 @@ En catálogo, proporciona el texto de disponibilidad y desactiva **+** con \`add
         'variant', 'pName', 'ProDescription', 'ProPrice', 'highlighted',
         'withQuantity', 'openQuantity', 'ProQuantity', 'editable', 'editing',
         'canDelete', 'free', 'hoverFree', 'withStock', 'manageStock', 'stock',
-        'reservedStock', 'availableStock', 'canEditProduct', 'barcode', 'sku',
+        'reservedStock', 'availableStock', 'openOrderUnits', 'canEditProduct', 'barcode', 'sku',
         'priceLabel', 'availabilityLabel', 'availabilityTone', 'addDisabled'
       ]
     }
@@ -112,6 +112,7 @@ En catálogo, proporciona el texto de disponibilidad y desactiva **+** con \`add
     manageStock: { control: 'boolean', description: 'Aplica escala de grises si no quedan unidades para vender.' },
     stock: { control: 'number', description: 'Existencias físicas, incluidas las unidades apartadas.' },
     reservedStock: { control: 'number', description: 'Unidades apartadas. Si superan las existencias, se muestra Inventario inconsistente.' },
+    openOrderUnits: { control: 'number', description: 'Unidades en mesas y lista de espera. Se muestra como «N en pedidos» cuando el producto no controla inventario.' },
     availableStock: { control: 'number', description: 'Unidades vendibles calculadas por la aplicación. Tiene prioridad sobre stock.' },
     canEditProduct: { control: 'boolean', description: 'Con withStock y pId, muestra el enlace de edición. Actívalo solo con permiso.' },
     barcode: { control: 'text', description: 'Código 128. Déjalo vacío para ver el estado sin código.' },
@@ -219,6 +220,12 @@ export const MiniCardProductShowInfo: Story = {
   name: 'Unidades en pedidos',
   args: { ...inventory, reservedStock: 3, availableStock: 7 },
   parameters: { docs: { description: { story: 'Pulsa «3 en pedidos» para invocar onShowCommitments con el identificador y el nombre del producto. Si omites la función, la cifra se muestra como texto.' } } }
+}
+
+/** Sin control de inventario no hay disponibilidad que mostrar: solo avisa de lo que ya está en mesas o en espera. */
+export const SinInventarioEnPedidos: Story = {
+  name: 'Sin inventario, ya en pedidos',
+  args: { ...inventory, manageStock: false, stock: 0, reservedStock: 0, availableStock: 0, openOrderUnits: 2 }
 }
 
 export const TodoReservado: Story = {

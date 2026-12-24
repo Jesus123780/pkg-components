@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { IconRate } from '../../../assets/icons'
-import { ContentIcon } from './styled'
+import styles from './styles.module.css'
 
 interface RateProps {
   count?: number
@@ -34,7 +34,7 @@ export const Rate: React.FC<RateProps> = ({
 
   return (
     <div>
-      <ContentIcon>
+      <div className={styles.icons}>
         {Array.from({ length: count }, (_, i) => {
           const value = i + 1
           return (
@@ -48,7 +48,7 @@ export const Rate: React.FC<RateProps> = ({
             </div>
           )
         })}
-      </ContentIcon>
+      </div>
     </div>
   )
 }

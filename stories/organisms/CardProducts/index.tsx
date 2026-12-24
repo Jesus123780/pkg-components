@@ -4,12 +4,6 @@ import Image from 'next/image'
 import React from 'react'
 
 import {
-  CardProductsContent,
-  CtnBox,
-  WrapperCard
-} from './styled'
-
-import {
   getGlobalStyle,
   numberFormat
 } from '../../../utils'
@@ -17,7 +11,10 @@ import {
 import { type ProductFood } from '../../pages/GenerateSales/types'
 import { Icon } from '../../atoms'
 import { PercentBadge } from '../../molecules'
+import { HoverGallery, useHoverGallery } from '../../molecules/HoverGallery'
+import { normalizeImageName } from '../MiniCardProduct/normalizeImageName'
 
+import clsx from 'clsx'
 import styles from './styles.module.css'
 import { getProductAvailabilityInfo } from './helpers'
 import { useProductAvailability } from './Context/ProductAvailabilityContext'
@@ -181,6 +178,13 @@ export const CardProductsComponent: React.FC<CardProductsProps> = ({
     food.ProImage.trim() !== ''
       ? food.ProImage
       : '/images/default-banner.png'
+
+  // Al pasar por la tarjeta se recorren las demás imágenes del producto.
+  const gallery = useHoverGallery({
+    entityType: 'PRODUCT',
+    entityId: food?.pId,
+    cover: `/api/images/${normalizeImageName(food?.ProImage)}`
+  })
 
   /* =========================================
      ICONOS
@@ -475,8 +479,16 @@ export const CardProductsComponent: React.FC<CardProductsProps> = ({
       ref={assignRootRef}
       className={styles.card_shell}
       data-availability-open={showAvailabilityDetails}
-      onPointerEnter={handleCardPointerEnter}
-      onPointerLeave={handleCardPointerLeave}
+      onPointerEnter={event => {
+        gallery.hostProps.onPointerEnter?.(event)
+        handleCardPointerEnter()
+      }}
+      onPointerLeave={event => {
+        gallery.hostProps.onPointerLeave?.(event)
+        handleCardPointerLeave(event)
+      }}
+      onFocus={gallery.hostProps.onFocus}
+      onBlur={gallery.hostProps.onBlur}
       onFocusCapture={handleCardFocus}
     >
       {/* =====================================
@@ -516,17 +528,17 @@ export const CardProductsComponent: React.FC<CardProductsProps> = ({
       ====================================== */}
 
       <div className={styles.card_surface}>
-        <WrapperCard loading={loading ? true : undefined}>
-          <CardProductsContent onClick={handleProductClick}>
-            <CtnBox>
+        <div className={clsx(styles.card_wrapper, Boolean(loading) && styles.card_loading)}>
+          <div className={styles.card_content} onClick={handleProductClick}>
+            <div className={styles.card_box}>
               {isVisible && (
                 <>
-                  <h3 className='card__description card__title'>
+                  <h3 className={clsx(styles.card__description, styles.card__title)}>
                     {food?.pName}
                   </h3>
 
                   {food?.ProDescription?.length > 0 && (
-                    <h3 className='card__description'>
+                    <h3 className={styles.card__description}>
                       {food.ProDescription}
                     </h3>
                   )}
@@ -535,18 +547,14 @@ export const CardProductsComponent: React.FC<CardProductsProps> = ({
 
                   <div className={styles['card__price-container']}>
                     <span
-                      className={
-                        Number(food?.ProPrice) > 0
-                          ? 'card__price'
-                          : 'card__price free'
-                      }
+                      className={clsx(styles.card__price, !(Number(food?.ProPrice) > 0) && styles.card__price_free)}
                     >
                       {Number(food?.ProPrice) > 0
                         ? numberFormat(food?.ProPrice)
                         : 'Gratis'}
                     </span>
 
-                    <span className='card__des'>
+                    <span className={styles.card__des}>
                       {food?.ProDescuento > 0
                         ? numberFormat(food?.ProDescuento)
                         : null}
@@ -563,32 +571,34 @@ export const CardProductsComponent: React.FC<CardProductsProps> = ({
                   </div>
                 </>
               )}
-            </CtnBox>
+            </div>
 
             {/* IMAGEN */}
 
-            <CtnBox>
-              {image === null && isVisible && (
-                <Image
-                  alt={
-                    food?.ProDescription?.length > 0
-                      ? food.ProDescription
-                      : 'Producto'
-                  }
-                  blurDataURL='/images/default-banner.png'
-                  fill
-                  sizes='(max-width: 768px) 100vw, 300px'
-                  src={productImage}
-                  style={{
-                    objectFit: 'cover'
-                  }}
-                />
-              )}
+            <div className={styles.card_box}>
+              <HoverGallery alt={food?.pName ?? 'Producto'} className={styles.card_gallery} fit='contain' gallery={gallery}>
+                {image === null && isVisible && (
+                  <Image
+                    alt={
+                      food?.ProDescription?.length > 0
+                        ? food.ProDescription
+                        : 'Producto'
+                    }
+                    blurDataURL='/images/default-banner.png'
+                    fill
+                    sizes='(max-width: 768px) 100vw, 300px'
+                    src={productImage}
+                    style={{
+                      objectFit: 'cover'
+                    }}
+                  />
+                )}
 
-              {image}
-            </CtnBox>
-          </CardProductsContent>
-        </WrapperCard>
+                {image}
+              </HoverGallery>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* =====================================

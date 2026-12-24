@@ -14,12 +14,10 @@ export * from './assets'
 export * from './hooks'
 
 // dev tools
-export * from 'framer-motion'
-export * from '@dnd-kit/core'
+export { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd'
+export type { DropResult } from 'react-beautiful-dnd'
 
 // colors choices
 export * from './scripts/tokens/choices'
-export { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd'
-export type { DropResult } from 'react-beautiful-dnd'
 
 export { version } from './version'

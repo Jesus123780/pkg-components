@@ -1,25 +1,23 @@
 import PropTypes from 'prop-types'
 import React from 'react'
-import { ContainerTask, ListTask, OptionsFunction, Text } from './styled'
+import clsx from 'clsx'
+import styles from './styles.module.css'
 
 export const AddressList = ({ address }) => {
   return (
     <div>
-      <ContainerTask
-        selected={true}
-        show={true}
-      >
-        <OptionsFunction>
+      <div className={clsx(styles.location, styles.locationSelected, styles.locationOpen)}>
+        <div className={styles.locationOptions}>
           {/* <Button onClick={() => { return HandleDeleteUserLocations(index) }}><IconDelete color={PColor} size={30} /></Button> */}
-        </OptionsFunction>
+        </div>
         asdafdsdf
-        <ListTask>
+        <div className={styles.locationDetail}>
           <div>
-            <Text> {address?.description}</Text>
+            <span className={styles.text}> {address?.description}</span>
           </div>
-        </ListTask>
+        </div>
         {/* <div style={{ display: 'contents' }}><Button onClick={() => { return setShow(index === show ? false : index) }}><IconDost color={show === index ? PColor : '#CCC'} size={30} /></Button></div> */}
-      </ContainerTask>
+      </div>
 
     </div>
   )

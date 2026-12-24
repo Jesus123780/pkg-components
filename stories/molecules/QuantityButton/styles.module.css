@@ -1,14 +1,3 @@
-/* Styles for the dish action counter */
-.dish-action__counter {
-  display: inline-flex;
-  border: 1px solid #dcdcdc;
-  border-radius: 4px;
-  margin-right: 0.625rem; /* Original: 10px, Updated: 15px */
-  line-height: 1.15;
-  font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif; /* Assumes a custom font named PFont-Regular */
-  font-size: 1rem;
-}
-
 /* Styles for the marmita counter */
 .marmita-counter {
   display: flex;
@@ -164,4 +153,37 @@
 
 .editableCounter:focus-within {
   outline: var(--quantity-focus-outline, 2px solid var(--color-primary-red, #ea1d2c));
+}
+
+/* ---------- Contenedor y botones ---------- */
+
+.container {
+  border: var(--quantity-border);
+  border-radius: 4px;
+  box-sizing: border-box;
+  display: inline-flex;
+  font-family: 'PFont-Regular', 'Nunito Sans', system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.15;
+  margin: var(--quantity-margin);
+  width: var(--quantity-width);
+}
+
+.controls {
+  align-items: center;
+  display: flex;
+  overflow: hidden;
+  padding: var(--quantity-padding);
+  position: relative;
+}
+
+.button {
+  background-color: transparent;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.button.button:disabled {
+  cursor: no-drop;
+  opacity: 0.4;
 }

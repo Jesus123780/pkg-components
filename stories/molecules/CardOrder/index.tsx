@@ -1,11 +1,11 @@
 import React from 'react'
 import PropTypes from 'prop-types'
-import styled, { keyframes } from 'styled-components'
 import {
   IconInformationProduct,
   IconMiniCheck
 } from '../../../assets'
 import { getGlobalStyle } from '../../../utils'
+import type { CSSVariables } from '../../../types/cssVariables'
 import { Button, Icon, Row, Text } from '../../atoms'
 import { calculateRemainingTime, color } from './helpers'
 import style from './CardOrder.module.css'
@@ -69,11 +69,7 @@ export const CardOrder: React.FC<CardOrderProps> = ({
             Ver
           </Button>
         </div>
-        <Bubble color={color[1]}>
-          <span className='bubble-outer-dot'>
-            <span className='bubble-inner-dot'></span>
-          </span>
-        </Bubble>
+        <Bubble color={color[1]} />
         <Text className={style.card_text_content}>Confirmar pedido</Text>
         <div className={style.content__delivery_time}>
           {Boolean(delay) && (
@@ -118,80 +114,18 @@ CardOrder.propTypes = {
   handleViewOrder: PropTypes.func
 }
 
-const pulse = keyframes`
-  0% {
-    transform: scale(1);
-    opacity: .75;
-  }
-  25% {
-    transform: scale(1);
-    opacity: .75;
-  }
-  100% {
-    transform: scale(2.5);
-    opacity: 0;
-  }
-`
-
 interface BubbleProps {
   color?: string
 }
 
-export const Bubble = styled.div<BubbleProps>`
-  display: block;
-  position: relative;
-  margin: 0;
-
-  &:hover:after {
-    background-color: ${({ color }) => color ?? ''};
-  }
-
-  &:after {
-    content: "";
-    background-color: ${({ color }) => color ?? ''};
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    position: absolute;
-    display: block;
-    top: 1px;
-    left: 1px;
-  }
-
-  .bubble-outer-dot {
-    margin: 1px;
-    display: block;
-    text-align: center;
-    opacity: 1;
-    background-color: ${({ color }) => color ?? ''};
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    animation: ${pulse} 1.5s linear infinite;
-  }
-
-  .bubble-inner-dot {
-    display: block;
-    text-align: center;
-    opacity: 1;
-    background-color: ${({ color }) => color ?? ''};
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    animation: ${pulse} 1.5s linear infinite;
-  }
-
-  .bubble-inner-dot:after {
-    content: "";
-    display: block;
-    text-align: center;
-    opacity: 1;
-    background-color: ${({ color }) => color ?? ''};
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    animation: ${pulse} 1.5s linear infinite;
-  }
-`
-
-Bubble.displayName = 'Bubble'
+/** Punto con ondas que indica un pedido en curso. */
+export const Bubble: React.FC<BubbleProps> = ({ color }) => {
+  const variables: CSSVariables = { '--bubble-color': color }
+  return (
+    <div className={style.bubble} style={variables}>
+      <span className={style.bubble_outer_dot}>
+        <span className={style.bubble_inner_dot}></span>
+      </span>
+    </div>
+  )
+}

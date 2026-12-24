@@ -4,10 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { Orders } from './index'
 import { useDateFormatter, type DateFormatter } from '../../../hooks/useDateFormatter'
 
-// El barrel de moléculas arrastra Swiper (solo ESM) e imágenes que Jest no transforma.
-jest.mock('swiper', () => ({ __esModule: true, default: { use: () => undefined } }))
-jest.mock('swiper/react', () => ({ Swiper: () => null, SwiperSlide: () => null }))
-jest.mock('swiper/modules', () => ({ Navigation: {}, Pagination: {}, A11y: {} }))
+// El barrel de moléculas arrastra imágenes que Jest no transforma.
 jest.mock('../../../assets/images/sales.webp', () => 'sales.webp')
 
 beforeAll(() => {

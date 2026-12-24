@@ -1,7 +1,8 @@
+import clsx from 'clsx'
 import PropTypes from 'prop-types'
 import { BGColor } from '../../../assets/colors'
 import { IconMiniCheck } from '../../../assets/icons'
-import { FeedItem } from './styled'
+import styles from './styles.module.css'
 
 export const StatusItemOrderProcess = ({
   pulse = false,
@@ -9,13 +10,12 @@ export const StatusItemOrderProcess = ({
   text = ''
 }) => {
   return (
-    <FeedItem
-      pulse={pulse}
-      rejected={rejected}
+    <div
+      className={clsx(styles.step, rejected ? styles.stepRejected : pulse && styles.stepDone)}
       title={text}
     >
       {!rejected && <IconMiniCheck color={BGColor} size='12px' />}
-    </FeedItem>
+    </div>
   )
 }
 

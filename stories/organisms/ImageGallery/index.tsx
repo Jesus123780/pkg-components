@@ -8,6 +8,14 @@ export interface ImageGalleryItem {
   isCover: boolean
 }
 
+/** Another place to take images from, besides the device (e.g. the Instagram of the store). */
+export interface ImageGallerySource {
+  id: string
+  label: string
+  icon?: React.ReactNode
+  onSelect: () => void
+}
+
 export interface ImageGalleryProps {
   images: ImageGalleryItem[]
   /** Maximum images allowed. */
@@ -32,6 +40,8 @@ export interface ImageGalleryProps {
   density?: 'default' | 'compact'
   /** Oculta el título visualmente (sigue nombrando la región) cuando un contenedor ya lo muestra. */
   hideTitle?: boolean
+  /** Additional sources, offered under the images while there is room for more. */
+  sources?: readonly ImageGallerySource[]
   onAddFiles: (files: File[]) => void
   onRemove: (id: string) => void
   onSetCover: (id: string) => void
@@ -84,6 +94,7 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
   fileInputRef,
   density = 'default',
   hideTitle = false,
+  sources = [],
   onAddFiles,
   onRemove,
   onSetCover,
@@ -221,6 +232,17 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
           </div>
         )}
       </div>
+
+      {sources.length > 0 && remaining > 0 && (
+        <div className={styles.sources}>
+          {sources.map(source => (
+            <button key={source.id} type='button' className={styles.source} disabled={!canAdd} onClick={source.onSelect}>
+              {source.icon}
+              {source.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {error != null && error !== '' && <p className={styles.error} role='alert'>{error}</p>}
 

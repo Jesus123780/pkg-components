@@ -22,6 +22,16 @@ describe('ImageGallery', () => {
     expect(screen.getByRole('button', { name: 'Agregar imágenes a Pizza (quedan 1)' })).toBeTruthy()
   })
 
+  it('offers other sources only while there is room for more images', () => {
+    const onSelect = jest.fn()
+    const sources = [{ id: 'instagram', label: 'Elegir de Instagram', onSelect }]
+    setup({ sources })
+    fireEvent.click(screen.getByRole('button', { name: 'Elegir de Instagram' }))
+    expect(onSelect).toHaveBeenCalledTimes(1)
+    setup({ sources, limit: 3 })
+    expect(screen.getAllByRole('button', { name: 'Elegir de Instagram' })).toHaveLength(1)
+  })
+
   it('reorders with the move buttons', () => {
     const { onReorder } = setup()
     fireEvent.click(screen.getByRole('button', { name: 'Mover Imagen 1 de Pizza a la derecha' }))

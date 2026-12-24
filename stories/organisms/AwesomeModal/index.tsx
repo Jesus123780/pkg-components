@@ -35,6 +35,8 @@ interface IPropsAwesomeModal {
   title?: string
   /** Icono junto al título (p. ej. un `<Icon />`). */
   titleIcon?: ReactNode
+  /** Línea breve bajo el título; describe el diálogo (aria-describedby). */
+  subtitle?: ReactNode
   size?: string
   show?: boolean
   disabled?: any
@@ -255,6 +257,7 @@ export const AwesomeModal = ({
   backgroundColor = '',
   title,
   titleIcon,
+  subtitle,
   size = MODAL_SIZES.medium,
   show,
   disabled,
@@ -1176,6 +1179,7 @@ export const AwesomeModal = ({
           role='dialog'
           aria-modal='true'
           aria-labelledby={header && title ? titleId : undefined}
+          aria-describedby={header && subtitle != null ? `${titleId}-subtitle` : undefined}
           aria-label={
             !(header && title)
               ? (title != null && title !== '' ? title : 'Ventana de diálogo')
@@ -1193,13 +1197,16 @@ export const AwesomeModal = ({
               <div className={styles.modal_header_left}>
                 <div className={styles.modal_title_group} style={{ paddingLeft: padding }}>
                   {titleIcon != null && <span className={styles.modal_title_icon} aria-hidden='true'>{titleIcon}</span>}
-                  <Text
-                    as='h2'
-                    id={titleId}
-                    className={styles.modal_title}
-                  >
-                    {title}
-                  </Text>
+                  <div className={styles.modal_title_text}>
+                    <Text
+                      as='h2'
+                      id={titleId}
+                      className={styles.modal_title}
+                    >
+                      {title}
+                    </Text>
+                    {subtitle != null && <p id={`${titleId}-subtitle`} className={styles.modal_subtitle}>{subtitle}</p>}
+                  </div>
                 </div>
 
                 {headerContent != null && (

@@ -16,8 +16,8 @@
  * pestaña cortada se funde en vez de quedar tapada por un círculo oscuro. La flecha es un círculo
  * blanco de 28px. Sin más pestañas hacia ese lado (o si todas caben), flecha y desvanecido desaparecen.
  */
-.carousel :global(.swiper-button-prev),
-.carousel :global(.swiper-button-next) {
+.carousel [data-carousel-arrow='prev'],
+.carousel [data-carousel-arrow='next'] {
   top: 0;
   width: 48px;
   height: 100%;
@@ -26,50 +26,45 @@
   transition: opacity 0.15s ease;
 }
 
-.carousel :global(.swiper-button-prev) {
+.carousel [data-carousel-arrow='prev'] {
   left: 0;
   justify-content: flex-start;
   background: linear-gradient(to right, var(--color-base-white, #fff) 45%, transparent);
 }
 
-.carousel :global(.swiper-button-next) {
+.carousel [data-carousel-arrow='next'] {
   right: 0;
   justify-content: flex-end;
   background: linear-gradient(to left, var(--color-base-white, #fff) 45%, transparent);
 }
 
-.carousel :global(.swiper-button-prev)::after,
-.carousel :global(.swiper-button-next)::after {
-  /* !important: el estilo global de Swiper fija un círculo oscuro de 40px con !important. */
-  width: 28px !important;
-  min-width: 28px !important;
-  height: 28px !important;
+.carousel [data-carousel-arrow='prev'] [data-carousel-arrow-icon],
+.carousel [data-carousel-arrow='next'] [data-carousel-arrow-icon] {
+  width: 28px;
+  height: 28px;
   box-sizing: border-box;
   border: 1px solid var(--color-neutral-gray, #e5e5e5);
   background-color: var(--color-base-white, #fff);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-  color: var(--color-text-black, #282828) !important;
-  font-size: 0.625rem !important;
+  color: var(--color-text-black, #282828);
+  font-size: 0.625rem;
   font-weight: 700;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.carousel :global(.swiper-button-prev):hover::after,
-.carousel :global(.swiper-button-next):hover::after {
+.carousel [data-carousel-arrow='prev']:hover [data-carousel-arrow-icon],
+.carousel [data-carousel-arrow='next']:hover [data-carousel-arrow-icon] {
   border-color: var(--color-neutral-gray-silver, #c4c4c4);
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
 }
 
-.carousel :global(.swiper-button-prev):focus-visible::after,
-.carousel :global(.swiper-button-next):focus-visible::after {
+.carousel [data-carousel-arrow='prev']:focus-visible [data-carousel-arrow-icon],
+.carousel [data-carousel-arrow='next']:focus-visible [data-carousel-arrow-icon] {
   outline: 2px solid var(--color-primary-red, #ea1d2c);
   outline-offset: 1px;
 }
 
-.carousel :global(.swiper-button-prev.swiper-button-disabled),
-.carousel :global(.swiper-button-next.swiper-button-disabled),
-.carousel :global(.swiper-button-prev.swiper-button-lock),
-.carousel :global(.swiper-button-next.swiper-button-lock) {
+.carousel [data-carousel-arrow][aria-disabled='true'] {
   opacity: 0;
   pointer-events: none;
 }

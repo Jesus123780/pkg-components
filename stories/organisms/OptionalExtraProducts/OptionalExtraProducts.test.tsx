@@ -4,7 +4,7 @@ import React from 'react'
 
 import { OptionalExtraProducts } from './index'
 
-// Los barrels arrastran swiper (ESM) e imágenes; se sustituyen por lo mínimo que usa el organismo.
+// Los barrels arrastran imágenes; se sustituyen por lo mínimo que usa el organismo.
 jest.mock('../../molecules', () => ({
   ChoicesHeader: ({ title }: { title: string }) => <h3>{title}</h3>,
   InputHooks: jest.requireActual('../../molecules/Inputs/InputHooks/InputHooks').InputHooks

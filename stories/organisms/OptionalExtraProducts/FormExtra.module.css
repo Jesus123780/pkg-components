@@ -80,7 +80,8 @@
   border-color: var(--color-neutral-gray-dark, #999);
 }
 
-.mode_check {
+/* Solo la raíz: Checkbox repite la clase en su <label>. */
+span.mode_check {
   flex-shrink: 0;
   margin-top: 1px;
 }
