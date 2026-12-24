@@ -108,7 +108,6 @@
   "stories/organisms/CardProducts/Context/ProductAvailabilityContext.tsx": 1,
   "stories/organisms/CardProducts/index.tsx": 20,
   "stories/organisms/CashManagement/index.tsx": 7,
-  "stories/organisms/CharSalesMain/index.tsx": 1,
   "stories/organisms/Charts/KmhGoalChart/KmhGoalChart.tsx": 24,
   "stories/organisms/Charts/KmhGoalChart/KmhGoalChart.typecheck.tsx": 2,
   "stories/organisms/Charts/RankingChart/RankingChart.tsx": 1,

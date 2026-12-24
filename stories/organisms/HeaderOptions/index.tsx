@@ -82,7 +82,7 @@ export const Options = ({
   financialActivity = [],
   financialActivityLoading = false,
   onOpenSale,
-  activitySeenKey = 'venty:financial-activity:seen',
+  activitySeenKey = 'pos:financial-activity:seen',
   settingsHref = '/configuration',
   showOrders = true,
   showActivity = true,

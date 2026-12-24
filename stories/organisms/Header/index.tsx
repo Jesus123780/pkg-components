@@ -15,6 +15,7 @@ import type { FinancialActivityEntry } from '../../molecules'
 import { Options } from '../../organisms/HeaderOptions'
 import { Burger } from './Burger'
 import { getGlobalStyle } from '../../../helpers'
+import { LOGO_COLOR } from '../../../assets/icons/logoPath'
 import { MODAL_SIZES } from '../AwesomeModal/constanst'
 import type { AsideUser } from '../Aside/UserMenu'
 import styles from './styles.module.css'
@@ -151,7 +152,7 @@ export const Header: React.FC<HeaderProps> = ({
           <Icon
             icon='IconLogo'
             size={100}
-            color={getGlobalStyle('--color-neutral-black')}
+            color={LOGO_COLOR}
           />
         </Link>
         {storeSlot != null && (

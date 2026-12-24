@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import React from 'react'
-import { IconLogo, PColor } from '../../../../assets'
+import { IconLogo } from '../../../../assets'
 import { ButtonHeader } from '../ButtonHeader'
 import styles from './styles.module.css'
 import { ROUTES } from '../../../../utils'
@@ -25,7 +25,6 @@ export const Header: React.FC<HeaderProps> = ({
       <div className={styles.headerContainer}>
         <div className={styles.logo}>
           <IconLogo
-            color={PColor}
             size={isMobile ? 50 : 90}
           />
         </div>

@@ -7,6 +7,7 @@ import {
   PColor
 } from '../../../assets'
 import { numberFormat as helpersNumberFormat } from '../../../helpers'
+import { BRAND_NAME } from '../../../utils/brand'
 
 interface ContentQueryCardProps {
   day?: string
@@ -38,12 +39,12 @@ export const ContentQueryCard: FC<ContentQueryCardProps> = ({
                 borderBottom: '1px solid var(--color-neutral-gray)',
                 paddingBottom: '5px'
               }}
-              title={process.env.BUSINESS_TITLE}
+              title={BRAND_NAME}
             >
               <IconLogo color={PColor} size='25px' />
               {numberFormat(delivery) || '0.00'}
             </div>
-            <div className={styles.cardPrice} title={process.env.BUSINESS_TITLE}>
+            <div className={styles.cardPrice} title={BRAND_NAME}>
               <IconStore color={PColor} size='35px' />
               {numberFormat(restaurant) || '0.00'}
             </div>

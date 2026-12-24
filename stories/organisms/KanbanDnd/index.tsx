@@ -25,7 +25,7 @@ import {
 import { Text } from '../../atoms'
 import styles from './styles.module.css'
 
-/** Generic UI contracts. Persistence and Venty-specific logic remain outside pkg-components. */
+/** Generic UI contracts. Persistence and product-specific logic remain outside pkg-components. */
 export interface KanbanItem {
   id: string
 }

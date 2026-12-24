@@ -11,6 +11,7 @@ import {
   Text
 } from '../../atoms'
 import { getGlobalStyle } from '../../../utils'
+import { BRAND_NAME } from '../../../utils/brand'
 
 interface Card {
   name: string
@@ -47,7 +48,7 @@ export const Plan: React.FC<PlanProps> = ({
             size='5xl'
             weight='hairline'
           >
-            Continua vendiendo con {process.env.BUSINESS_TITLE}
+            Continua vendiendo con {BRAND_NAME}
           </Text>
           <Text
             as='h2'
@@ -60,7 +61,7 @@ export const Plan: React.FC<PlanProps> = ({
           <Divider marginTop={getGlobalStyle('--spacing-xl')} />
           <Divider marginTop={getGlobalStyle('--spacing-xl')} />
           <Paragraph>
-            Con {process.env.BUSINESS_TITLE} puedes seguir vendiendo en un click, sin importar si tienes un restaurante, una tienda o un negocio de servicios.
+            Con {BRAND_NAME} puedes seguir vendiendo en un click, sin importar si tienes un restaurante, una tienda o un negocio de servicios.
             ve al checkout realiza el pago y sigue vendiendo.
           </Paragraph>
           <Row>

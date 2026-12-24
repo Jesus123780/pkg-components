@@ -2,10 +2,9 @@
 import React from 'react'
 import styles from './Main.module.css'
 import { useDateFormatter } from '../../../../hooks/useDateFormatter'
+import { BRAND_NAME } from '../../../../utils/brand'
 
 export const Main: React.FC = () => {
-  const BUSINESS_TITLE = (process.env.NEXT_PUBLIC_BUSINESS_TITLE != null) || ''
-
   const { formatLongDate } = useDateFormatter()
   const formattedDate = formatLongDate(new Date()).replace(/ de /g, ' • ')
 
@@ -15,10 +14,10 @@ export const Main: React.FC = () => {
         <div className={styles.wrapperHeader}>
           <div className={styles.categoryTag}>Gestión</div>
           <h1 className={styles.title}>
-            Pasos para registrar un restaurante en {BUSINESS_TITLE}
+            Pasos para registrar un restaurante en {BRAND_NAME}
           </h1>
           <p className={styles.subtitle}>
-          Es muy fácil registrar un restaurante en {BUSINESS_TITLE},
+          Es muy fácil registrar un restaurante en {BRAND_NAME},
           </p>
           <p className={styles.subtitle}>
           ten a mano los documentos de tu negocio y

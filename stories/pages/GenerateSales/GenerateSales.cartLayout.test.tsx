@@ -184,12 +184,12 @@ describe('Carrito: vista de cuadrícula o lista', () => {
   })
 
   it('sin clave del operador no lee ni escribe la clave genérica y guarda la elección al llegar la clave', () => {
-    window.localStorage.setItem('venty:pos-sale-panel:cart-layout', 'list')
+    window.localStorage.setItem('pos:pos-sale-panel:cart-layout', 'list')
     const { rerender } = render(<GenerateSales {...salesProps({ salePanelStorageKey: undefined })} />)
     expect(within(cart()).queryByRole('article', { name: 'Hamburguesa' })).toBeNull()
     fireEvent.click(listButton())
-    expect(window.localStorage.getItem('venty:pos-sale-panel:cart-layout')).toBe('list')
-    expect(Object.keys(window.localStorage)).toEqual(['venty:pos-sale-panel:cart-layout'])
+    expect(window.localStorage.getItem('pos:pos-sale-panel:cart-layout')).toBe('list')
+    expect(Object.keys(window.localStorage)).toEqual(['pos:pos-sale-panel:cart-layout'])
     rerender(<GenerateSales {...salesProps({ salePanelStorageKey: 'op-1' })} />)
     expect(within(cart()).getByRole('article', { name: 'Hamburguesa' })).toBeTruthy()
     expect(window.localStorage.getItem('op-1:cart-layout')).toBe('list')

@@ -14,15 +14,15 @@ import {
 } from '../PDF'
 import {
   BGColor,
-  PColor,
   SECColor
 } from '../../../assets'
 import { styles } from './styles'
 import { ListPDF } from './List'
-import { saveAs } from 'file-saver'
+import { downloadBlob } from '../../../utils/downloadBlob'
 import { generateQRCodeImage } from './helpers'
 import { numberFormat as helpersNumberFormat } from '../../../helpers'
 import { getCurrencySymbol } from '../../../utils/numberLocale'
+import { BRAND_NAME } from '../../../utils/brand'
 
 interface PdfSalesInvoiceProps {
   data: InterfacePdfSalesInvoice
@@ -81,15 +81,15 @@ export const PdfSalesInvoice: React.FC<PdfSalesInvoiceProps> = ({
       <View style={styles.container}>
         <Row style={styles.header}>
           <Column style={styles.header_col} title="container_logo">
-            <LogoPDF color={PColor} size={50} />
+            <LogoPDF size={50} />
           </Column>
           <Column style={styles.header_col} title="container_info_app">
-            <Text>{process.env.BUSINESS_TITLE ?? 'app'}</Text>
+            <Text>{BRAND_NAME}</Text>
             <Text>Dirección: Carrera 11</Text>
             <Text>Nit: 10989874-12</Text>
           </Column>
           <Column style={styles.header_col} title="container_info_client_store">
-            <Text>{process.env.BUSINESS_TITLE ?? storeName}</Text>
+            <Text>{storeName}</Text>
             <Text>{`Telefono: ${storePhone ?? '(___ _______)'}`}</Text>
             <Text>{`Dirección: ${addressStore}`}</Text>
             <Text>{`Nit: ${NitStore}`}</Text>
@@ -180,5 +180,5 @@ export const generatePdfDocumentInvoice = async ({
   // eslint-disable-next-line
     <PdfSalesInvoice data={data} numberFormat={numberFormat} />
   ).toBlob()
-  saveAs(blob, titleFile ?? '')
+  downloadBlob(blob, titleFile ?? '')
 }

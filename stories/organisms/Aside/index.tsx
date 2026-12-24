@@ -197,14 +197,14 @@ const MemoAside: React.FC<MemoAsideProps> = ({
     if (!mobileOpen || !portalReady) return
     const previousFocus = document.activeElement
     const previousOverflow = document.body.style.overflow
-    const previousDrawerState = document.body.getAttribute('data-venty-mobile-aside')
-    document.body.setAttribute('data-venty-mobile-aside', 'open')
+    const previousDrawerState = document.body.getAttribute('data-mobile-aside')
+    document.body.setAttribute('data-mobile-aside', 'open')
     document.body.style.overflow = 'hidden'
     closeRef.current?.focus()
     return () => {
       document.body.style.overflow = previousOverflow
-      if (previousDrawerState == null) document.body.removeAttribute('data-venty-mobile-aside')
-      else document.body.setAttribute('data-venty-mobile-aside', previousDrawerState)
+      if (previousDrawerState == null) document.body.removeAttribute('data-mobile-aside')
+      else document.body.setAttribute('data-mobile-aside', previousDrawerState)
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
         previousFocus.focus({ preventScroll: true })
       }

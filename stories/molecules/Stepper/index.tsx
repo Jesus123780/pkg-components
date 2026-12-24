@@ -21,7 +21,7 @@ export interface StepperProps {
 }
 
 type TrackStyle = React.CSSProperties & {
-  '--venty-stepper-position': number
+  '--stepper-position': number
   '--tab-count': number
 }
 
@@ -238,7 +238,7 @@ export const Stepper = ({
   if (steps.length === 0) return null
 
   const trackStyle: TrackStyle = {
-    '--venty-stepper-position': position,
+    '--stepper-position': position,
     '--tab-count': steps.length
   }
 

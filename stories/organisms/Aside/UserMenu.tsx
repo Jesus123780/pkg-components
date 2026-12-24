@@ -15,6 +15,7 @@ import clsx from 'clsx'
 import { Icon, Text } from '../../atoms'
 import { LogoutConfirmDialog } from './LogoutConfirmDialog'
 import styles from './UserMenu.module.css'
+import { BRAND_NAME } from '../../../utils/brand'
 
 export interface AsideUser {
   name?: string | null
@@ -110,9 +111,6 @@ const SvgLink = (): React.ReactElement => (
   </svg>
 )
 
-const BUSINESS_TITLE = (process.env.NEXT_PUBLIC_BUSINESS_TITLE ?? '').trim()
-const DEFAULT_APP_NAME = BUSINESS_TITLE !== '' ? BUSINESS_TITLE : 'Venty'
-
 interface FixedPosition { left: number, top?: number, bottom?: number }
 
 /** Separación mínima entre un menú flotante y el borde de la pantalla. */
@@ -135,7 +133,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
   onAddAccount,
   addAccountLabel = 'Agregar comercio',
   addAccountHint = 'Vincula otra cuenta con su comercio',
-  appName = DEFAULT_APP_NAME,
+  appName = BRAND_NAME,
   logoutDescription = 'Tendrás que volver a iniciar sesión para acceder a tu comercio.',
   logoutShortcut = false
 }) => {

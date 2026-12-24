@@ -14,6 +14,8 @@ export interface ImageGallerySource {
   label: string
   icon?: React.ReactNode
   onSelect: () => void
+  /** Why it cannot be used yet: the option stays visible, disabled, with this text. */
+  lockedReason?: string
 }
 
 export interface ImageGalleryProps {
@@ -236,10 +238,19 @@ export const ImageGallery: React.FC<ImageGalleryProps> = ({
       {sources.length > 0 && remaining > 0 && (
         <div className={styles.sources}>
           {sources.map(source => (
-            <button key={source.id} type='button' className={styles.source} disabled={!canAdd} onClick={source.onSelect}>
-              {source.icon}
-              {source.label}
-            </button>
+            <React.Fragment key={source.id}>
+              <button
+                type='button'
+                className={styles.source}
+                disabled={!canAdd || Boolean(source.lockedReason)}
+                aria-describedby={source.lockedReason !== undefined && source.lockedReason !== '' ? `${uid}-${source.id}-locked` : undefined}
+                onClick={source.onSelect}
+              >
+                {source.icon}
+                {source.label}
+              </button>
+              {source.lockedReason !== undefined && source.lockedReason !== '' && <span id={`${uid}-${source.id}-locked`} className={styles.sourceNote}>{source.lockedReason}</span>}
+            </React.Fragment>
           ))}
         </div>
       )}

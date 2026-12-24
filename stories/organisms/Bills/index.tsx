@@ -3,6 +3,7 @@ import PropTypes from 'prop-types'
 import React from 'react'
 import styles from './Bill.module.css'
 import { numberFormat as helpersNumberFormat } from '../../../helpers'
+import { BRAND_NAME } from '../../../utils/brand'
 /**
  * Componente Ticket
  * @param {Object} props - Propiedades del componente.
@@ -27,7 +28,7 @@ export const Bill = ({
   const definedValue = 'SIN DEFINIR'
   return (
     <div className={styles.container}>
-      <h2 className={styles.title} style={{ margin: '0 0 20px 0' }}>{process.env.BUSINESS_TITLE}</h2>
+      <h2 className={styles.title} style={{ margin: '0 0 20px 0' }}>{BRAND_NAME}</h2>
       <div className={styles.columns} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
         <span style={{ margin: '0 0 20px 0' }}>No dejes de comprar</span>
         {/* {urlStore &&

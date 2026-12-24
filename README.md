@@ -50,7 +50,6 @@ Incluye soporte para:
 - react-date-range
 - qrcode / qrcode.react
 - quagga / next-barcode
-- recharts / chart.js
 - @react-google-maps/api
 - @react-pdf/renderer
 

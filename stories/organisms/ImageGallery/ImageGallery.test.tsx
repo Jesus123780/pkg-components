@@ -32,6 +32,16 @@ describe('ImageGallery', () => {
     expect(screen.getAllByRole('button', { name: 'Elegir de Instagram' })).toHaveLength(1)
   })
 
+  it('keeps a locked source visible, disabled and explained', () => {
+    const onSelect = jest.fn()
+    setup({ sources: [{ id: 'instagram', label: 'Elegir de Instagram', lockedReason: 'Se desbloquea con la medalla Primera venta.', onSelect }] })
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Elegir de Instagram' })
+    expect(button.disabled).toBe(true)
+    expect(document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Se desbloquea con la medalla Primera venta.')
+    fireEvent.click(button)
+    expect(onSelect).not.toHaveBeenCalled()
+  })
+
   it('reorders with the move buttons', () => {
     const { onReorder } = setup()
     fireEvent.click(screen.getByRole('button', { name: 'Mover Imagen 1 de Pizza a la derecha' }))

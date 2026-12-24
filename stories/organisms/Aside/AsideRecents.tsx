@@ -23,7 +23,7 @@ interface AsideRecentsProps {
   badges?: AsideBadges
 }
 
-const STORAGE_KEY = 'venty.aside.recents.v1'
+const STORAGE_KEY = 'pos.aside.recents.v1'
 
 const read = (scope: string): string[] => {
   try {

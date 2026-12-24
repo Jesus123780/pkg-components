@@ -10,7 +10,7 @@ const entries = [
 ]
 
 beforeEach(() => {
-  window.localStorage.setItem('venty.aside.recents.v1', JSON.stringify({ s1: ['/orders', '/products'] }))
+  window.localStorage.setItem('pos.aside.recents.v1', JSON.stringify({ s1: ['/orders', '/products'] }))
 })
 
 it('muestra los recientes con su contador', () => {
