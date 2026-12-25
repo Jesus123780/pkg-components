@@ -188,6 +188,32 @@
   box-shadow: none;
 }
 
+/* Teléfono: una columna debajo de otra; el contenedor hace el único scroll.
+   `!important` porque el ancho y el alto de cada columna van en línea. */
+@media (max-width: 768px) {
+  .stack-mobile {
+    scrollbar-gutter: auto;
+  }
+
+  .stack-mobile > .column-track {
+    flex-direction: column;
+    height: auto;
+    min-height: 100%;
+  }
+
+  .stack-mobile > .column-track > .column {
+    flex: 0 0 auto !important;
+    width: 100%;
+    min-width: 0 !important;
+    height: auto !important;
+    overflow: visible;
+  }
+
+  .stack-mobile > .column-track > .column > .column-controler {
+    display: none;
+  }
+}
+
 /* Kept as a utility class for any existing styles that reference it. */
 .no-select {
   user-select: none;

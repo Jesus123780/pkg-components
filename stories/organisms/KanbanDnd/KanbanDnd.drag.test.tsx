@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 
 import { KanbanDnd, type KanbanColumn } from './index'
@@ -77,5 +77,41 @@ describe('KanbanDnd · reordenar dentro de la columna', () => {
     rerender(<KanbanDnd columns={two} onMove={onMove} canReorder={() => true} renderItem={c => <span>{c.id}</span>} />)
     reorder(0)
     expect(onMove).not.toHaveBeenCalled()
+  })
+})
+
+describe('KanbanDnd · panel lateral plegado', () => {
+  const setup = (rule: typeof canDrop): jest.Mock => {
+    const onChange = jest.fn()
+    render(
+      <KanbanDnd
+        columns={board('a')}
+        onMove={jest.fn()}
+        canDrop={rule}
+        renderItem={c => <span>{c.id}</span>}
+        groups={[
+          { id: 'main', title: 'Etapas', columnIds: ['a', 'b'] },
+          { id: 'side', title: 'Panel', columnIds: ['c'], placement: 'aside', collapsible: { collapsed: true, onChange } }
+        ]}
+      />
+    )
+    return onChange
+  }
+  const capture = (): void => { act(() => { mockDnd.context?.onBeforeCapture({ draggableId: 'card', mode: 'FLUID' }) }) }
+
+  it('se abre mientras se arrastra una tarjeta que cabe en él y se pliega al soltar', () => {
+    const onChange = setup((_, source, target) => source === 'a' && target === 'c')
+    expect(screen.queryByRole('region', { name: 'C, 0 elementos' })).toBeNull()
+    capture()
+    expect(screen.getByRole('region', { name: 'C, 0 elementos' })).toHaveAttribute('data-drop', 'allowed')
+    act(() => { mockDnd.context?.onDragEnd({ draggableId: 'card', type: 'kanban-card', source: { droppableId: 'a', index: 0 }, destination: null }) })
+    expect(screen.queryByRole('region', { name: 'C, 0 elementos' })).toBeNull()
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('sigue plegado si ninguna de sus columnas acepta la tarjeta', () => {
+    setup((_, source, target) => source === 'a' && target === 'b')
+    capture()
+    expect(screen.queryByRole('region', { name: 'C, 0 elementos' })).toBeNull()
   })
 })

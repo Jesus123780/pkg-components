@@ -199,6 +199,7 @@
   cursor: pointer;
   display: flex;
   flex-direction: column;
+  gap: 8px;
   height: 44px;
   justify-content: center;
   padding: 0;
@@ -210,17 +211,21 @@
   outline-offset: 2px;
 }
 
+/* Línea dibujada con borde: el navegador ajusta su grosor a píxeles físicos enteros, así las
+   tres miden lo mismo con cualquier zoom o densidad (con `height` + fondo variaba según la posición). */
 .burger .burger_button span {
-  background-color: #f00;
-  border-radius: 1px;
-  height: 2px;
-  margin: 4px;
-  transition: all 0.3s ease-out;
-  width: 30px;
+  border: 0 solid #f00;
+  border-top-width: 2px;
+  box-sizing: border-box;
+  flex: none;
+  height: 0;
+  margin: 0;
+  transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+  width: 28px;
 }
 
 .burger .burger_button .burger_open:nth-child(1) {
-  transform: rotate(45deg) translateY(4px) translateX(6px);
+  transform: translateY(10px) rotate(45deg);
 }
 
 .burger .burger_button .burger_open:nth-child(2) {
@@ -228,5 +233,23 @@
 }
 
 .burger .burger_button .burger_open:nth-child(3) {
-  transform: rotate(-50deg) translateY(-7px) translateX(9px);
+  transform: translateY(-10px) rotate(-45deg);
+}
+
+@media (max-width: 600px) {
+  .burger .burger_button {
+    gap: 6px;
+  }
+
+  .burger .burger_button span {
+    width: 24px;
+  }
+
+  .burger .burger_button .burger_open:nth-child(1) {
+    transform: translateY(8px) rotate(45deg);
+  }
+
+  .burger .burger_button .burger_open:nth-child(3) {
+    transform: translateY(-8px) rotate(-45deg);
+  }
 }

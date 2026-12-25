@@ -50,7 +50,7 @@
 }
 
 .dropdownItem:hover,
-.dropdownItem:focus-visible {
+.dropdownItem:focus {
   background-color: var(--color-neutral-gray-light, #f3f4f6);
   color: var(--color-text-black);
 }
@@ -62,7 +62,9 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.dropdownItem:focus-visible {
+/* La opción enfocada al abrir con puntero solo se sombrea; el contorno es para teclado. */
+.dropdownItem:focus { outline: none; }
+.container[data-keyboard] .dropdownItem:focus {
   outline: 2px solid var(--color-secondary-blue, #0062ff);
   outline-offset: -2px;
 }
@@ -72,13 +74,16 @@
 }
 
 .separator {
+  flex: none;
+  /* El reset global da width: 100% a los div: con los márgenes desbordaba el menú. */
+  width: auto;
   height: 1px;
   margin: 4px 6px;
   background: var(--color-neutral-gray, #e5e5e5);
 }
 
 .dropdownItem[data-destructive] { color: var(--color-feedback-error-dark, #b42318); }
-.dropdownItem[data-destructive]:is(:hover, :focus-visible) {
+.dropdownItem[data-destructive]:is(:hover, :focus) {
   background: color-mix(in srgb, currentColor 7%, transparent);
 }
 

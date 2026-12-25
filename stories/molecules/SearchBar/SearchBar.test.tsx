@@ -116,4 +116,27 @@ describe('SearchBar: carga', () => {
     act(() => { jest.advanceTimersByTime(500) })
     expect(screen.queryByRole('img', { name: 'Buscando' })).toBeNull()
   })
+
+  it('sin `loading`, gira mientras se escribe y para tras la pausa, sin anunciarse', () => {
+    const { container } = render(<SearchBar placeholder='Buscar' />)
+    const spinner = (): Element | null => container.querySelector('[aria-label="Buscando"]')
+    const input = screen.getByRole('textbox')
+    fireEvent.change(input, { target: { value: 'p' } })
+    act(() => { jest.advanceTimersByTime(300) })
+    expect(spinner()).toHaveAttribute('aria-hidden', 'true')
+    fireEvent.change(input, { target: { value: 'pa' } })
+    act(() => { jest.advanceTimersByTime(400) })
+    expect(spinner()).not.toBeNull()
+    act(() => { jest.advanceTimersByTime(100) })
+    expect(spinner()).toBeNull()
+  })
+
+  it('ni el valor inicial ni vaciar el campo muestran el indicador', () => {
+    const { container, rerender } = render(<SearchBar value='pan' placeholder='Buscar' />)
+    act(() => { jest.advanceTimersByTime(200) })
+    expect(container.querySelector('[aria-label="Buscando"]')).toBeNull()
+    rerender(<SearchBar value='' placeholder='Buscar' />)
+    act(() => { jest.advanceTimersByTime(200) })
+    expect(container.querySelector('[aria-label="Buscando"]')).toBeNull()
+  })
 })

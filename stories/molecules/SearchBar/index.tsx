@@ -12,7 +12,7 @@
  */
 
 import React, { useState } from 'react'
-import { useDelayedFlag } from '../../../hooks/useDelayedFlag'
+import { useSearchActivity } from '../../../hooks/useSearchActivity'
 import styles from './styles.module.css'
 import { PColor } from '../../../assets/colors'
 import { IconSearch } from '../../../assets/icons'
@@ -63,8 +63,8 @@ export interface SearchBarProps {
   required?: boolean
   disabled?: boolean
   /**
-   * Query pending: shows a spinner at the right end (after 150 ms) without blocking typing.
-   * Passing the prop, even `false`, reserves its slot so nothing shifts.
+   * Query pending: keeps the right-end spinner on until it finishes. While typing, the spinner
+   * shows on its own (after 150 ms), without this prop. Its slot is always reserved so nothing shifts.
    */
   loading?: boolean
   /** When provided, a clear button appears while the field has text. */
@@ -104,7 +104,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   const [internalQuery, setInternalQuery] = useState<string>('')
   const isControlled = value !== undefined
   const searchQuery = isControlled ? value : internalQuery
-  const showSpinner = useDelayedFlag(loading === true)
+  const showSpinner = useSearchActivity(searchQuery, loading)
 
   const safeCallChange = (value: string, event?: React.ChangeEvent<HTMLInputElement>) => {
     try {
@@ -201,11 +201,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             <Icon icon='IconCancel' color={getGlobalStyle('--color-icons-gray')} size={14} />
           </button>
         )}
-        {loading !== undefined && (
-          <span aria-live='polite' className={styles['search-status']}>
-            {showSpinner && <span aria-label='Buscando' className={styles['search-spinner']} role='img' />}
-          </span>
-        )}
+        {/* Solo la consulta real se anuncia; el giro por escritura es visual. */}
+        <span aria-live='polite' className={styles['search-status']}>
+          {showSpinner && <span aria-hidden={loading !== true} aria-label='Buscando' className={styles['search-spinner']} role='img' />}
+        </span>
       </div>
     </form>
   )

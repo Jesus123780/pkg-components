@@ -28,6 +28,8 @@ interface ResisesColumnsProps {
   /** Keyboard resize increment, expressed as a percentage of the track width. */
   resizeStep?: number
   disabled?: boolean
+  /** Hasta 768 px apila las columnas a todo el ancho y oculta el separador. */
+  stackOnMobile?: boolean
   className?: string
   style?: React.CSSProperties
 }
@@ -189,6 +191,7 @@ export const ResisesColumnsMemo: React.FC<ResisesColumnsProps> = ({
   onResizeEnd,
   resizeStep = 2,
   disabled = false,
+  stackOnMobile = false,
   className = '',
   style
 }) => {
@@ -446,6 +449,7 @@ export const ResisesColumnsMemo: React.FC<ResisesColumnsProps> = ({
 
   const rootClassName = [
     styles['column-container'],
+    stackOnMobile ? styles['stack-mobile'] : '',
     className
   ].filter(Boolean).join(' ')
 

@@ -6,8 +6,9 @@
 
 .dot {
   position: relative;
-  width: 12px;
-  height: 12px;
+  flex: none;
+  width: 8px;
+  height: 8px;
   border-radius: 9999px;
   transition: background-color 0.2s ease;
 }

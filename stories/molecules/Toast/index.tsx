@@ -426,6 +426,10 @@ export const Toast: React.FC<ToastProps> = ({
    */
   const pausedRemainingRef = useRef<Record<string, number>>({})
 
+  // Why each toast is paused: the element under the pointer (touch never holds it) and its keyboard-focused element.
+  const hoverHoldRef = useRef<Record<string, { element: Element, holds: boolean }>>({})
+  const focusHoldRef = useRef<Record<string, Element>>({})
+
   /**
    * Persistent progress offsets.
    */
@@ -729,6 +733,10 @@ export const Toast: React.FC<ToastProps> = ({
 
       delete pausedRemainingRef.current[key]
 
+      delete hoverHoldRef.current[key]
+
+      delete focusHoldRef.current[key]
+
       delete progressDelayRef.current[key]
 
       setHoveredIds((previous) => {
@@ -894,6 +902,7 @@ export const Toast: React.FC<ToastProps> = ({
       })
 
       autoDeleteDeadlinesRef.current = {}
+      pausedRemainingRef.current = {}
 
       return
     }
@@ -907,6 +916,8 @@ export const Toast: React.FC<ToastProps> = ({
         clearAutoDeleteTimer(key)
 
         delete autoDeleteDeadlinesRef.current[key]
+
+        delete pausedRemainingRef.current[key]
 
         return
       }
@@ -965,7 +976,8 @@ export const Toast: React.FC<ToastProps> = ({
 
       const deadline = autoDeleteDeadlinesRef.current[key]
 
-      if (deadline !== undefined) {
+      // Already paused: the deadline is the old one and would discount the paused time.
+      if (deadline !== undefined && pausedRemainingRef.current[key] === undefined) {
         pausedRemainingRef.current[key] = Math.max(0, deadline - Date.now())
       }
 
@@ -987,7 +999,7 @@ export const Toast: React.FC<ToastProps> = ({
   )
 
   /**
-   * Resumes auto-delete after hover/focus.
+   * Resumes auto-delete once neither hover nor keyboard focus holds the toast.
    *
    * @param id Toast identifier.
    */
@@ -998,6 +1010,15 @@ export const Toast: React.FC<ToastProps> = ({
       }
 
       const key = getToastKey(id)
+
+      const focused = focusHoldRef.current[key]
+
+      if (
+        hoverHoldRef.current[key]?.holds === true ||
+        (focused && focused === document.activeElement)
+      ) {
+        return
+      }
 
       clearHoverResumeTimer(key)
 
@@ -1052,6 +1073,63 @@ export const Toast: React.FC<ToastProps> = ({
   )
 
   /**
+   * Handles the pointer entering the toast. Touch pauses only while pressed.
+   *
+   * @param event Pointer event.
+   * @param id Toast identifier.
+   */
+  const handleToastEnter = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>, id: ToastId) => {
+      hoverHoldRef.current[getToastKey(id)] = {
+        element: event.currentTarget,
+        holds: event.pointerType !== 'touch'
+      }
+
+      pauseAutoDelete(id)
+    },
+    [pauseAutoDelete]
+  )
+
+  /**
+   * Handles the pointer leaving the toast.
+   *
+   * @param id Toast identifier.
+   */
+  const handleToastLeave = useCallback(
+    (id: ToastId) => {
+      delete hoverHoldRef.current[getToastKey(id)]
+
+      resumeAutoDelete(id)
+    },
+    [resumeAutoDelete]
+  )
+
+  /**
+   * Handles focus entering the toast. Focus left by a press does not hold it:
+   * a tap would otherwise keep the toast open until something else is focused.
+   *
+   * @param event Focus event.
+   * @param id Toast identifier.
+   */
+  const handleToastFocus = useCallback(
+    (event: React.FocusEvent<HTMLDivElement>, id: ToastId) => {
+      try {
+        if (!event.target.matches(':focus-visible')) {
+          return
+        }
+      } catch {
+        // Selector not supported by the browser.
+        return
+      }
+
+      focusHoldRef.current[getToastKey(id)] = event.target
+
+      pauseAutoDelete(id)
+    },
+    [pauseAutoDelete]
+  )
+
+  /**
    * Handles focus leaving the toast.
    *
    * @param event Focus event.
@@ -1065,10 +1143,39 @@ export const Toast: React.FC<ToastProps> = ({
         return
       }
 
+      delete focusHoldRef.current[getToastKey(id)]
+
       resumeAutoDelete(id)
     },
     [resumeAutoDelete]
   )
+
+  /**
+   * Releases toasts whose paused element was unmounted (hidden by the stack or
+   * moved to another container): React emits neither pointerleave nor blur for
+   * it. If the new element is under the pointer, pointerenter pauses it again.
+   */
+  useEffect(() => {
+    list.forEach(({ id }) => {
+      const key = getToastKey(id)
+      const hoverLost = hoverHoldRef.current[key]?.element.isConnected === false
+      const focusLost = focusHoldRef.current[key]?.isConnected === false
+
+      if (!hoverLost && !focusLost) {
+        return
+      }
+
+      if (hoverLost) {
+        delete hoverHoldRef.current[key]
+      }
+
+      if (focusLost) {
+        delete focusHoldRef.current[key]
+      }
+
+      resumeAutoDelete(id)
+    })
+  })
 
   /**
    * Handles toast click.
@@ -1367,9 +1474,9 @@ export const Toast: React.FC<ToastProps> = ({
           data-lifecycle={toast.lifecycle}
           data-sequence={toast.sequence}
           data-paused={isHovered}
-          onPointerEnter={() => pauseAutoDelete(toast.id)}
-          onPointerLeave={() => resumeAutoDelete(toast.id)}
-          onFocusCapture={() => pauseAutoDelete(toast.id)}
+          onPointerEnter={(event) => handleToastEnter(event, toast.id)}
+          onPointerLeave={() => handleToastLeave(toast.id)}
+          onFocusCapture={(event) => handleToastFocus(event, toast.id)}
           onBlurCapture={(event) => handleToastBlur(event, toast.id)}
           onClick={(event) => handleToastClick(event, toast.id)}
         >
@@ -1418,9 +1525,10 @@ export const Toast: React.FC<ToastProps> = ({
       exitAnimationDuration,
       handleToastBlur,
       handleToastClick,
-      pauseAutoDelete,
+      handleToastEnter,
+      handleToastFocus,
+      handleToastLeave,
       renderToastVisual,
-      resumeAutoDelete,
       stackHoverLift,
       stackHoverScale,
       stackOffsetY,

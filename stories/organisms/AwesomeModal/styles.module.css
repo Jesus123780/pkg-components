@@ -633,23 +633,17 @@
 
 /* =========================================================
    FULLSCREEN (opt-in)
-   Pantalla propia en teléfonos: alto dinámico (la barra de direcciones de Android no tapa el pie),
-   sin márgenes ni radio. `!important` vence el max-height y el radio de las reglas responsivas.
+   Pantalla propia en teléfonos, sin márgenes ni radio. El alto es el de su `.container`, que es fijo:
+   sigue el alto visible (la barra de direcciones de Android no tapa el pie), descuenta el teclado y,
+   anidado en otro modal, no se sale de él. `!important` vence el max-height y el radio de las reglas responsivas.
    ========================================================= */
 
 .modal.fullscreen {
   width: 100%;
   min-width: 0;
-  height: 100vh;
-  max-height: 100vh !important;
+  height: 100%;
+  max-height: 100% !important;
   border-radius: 0 !important;
-}
-
-@supports (height: 100dvh) {
-  .modal.fullscreen {
-    height: 100dvh;
-    max-height: 100dvh !important;
-  }
 }
 
 .wrapper.wrapper_fullscreen {

@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState
 } from 'react'
@@ -29,7 +30,7 @@ export interface SwipeableCardHandle {
   open: (side?: SwipeSide) => void
   /** Close the card without triggering an action. */
   close: () => void
-  /** Abort the active gesture and return to the closed state. */
+  /** Abort the active gesture and return to the closed state. When controlled, closing is requested through onOpenChange. */
   reset: () => void
 }
 
@@ -55,7 +56,7 @@ export interface SwipeableCardProps {
   openThreshold?: number
   /** Full-swipe distance as a multiple of action width. @default 1.6 */
   fullSwipeThreshold?: number
-  /** Minimum physical swipe distance to execute an action, in px. @default 72 */
+  /** Minimum physical swipe distance to execute an action, in px, measured from where the gesture starts (an already-open panel does not count). @default 72 */
   minFullSwipeDistance?: number
   /** Sides on which onDelete may run. Default: left (legacy), or both when swipeDirections='both' explicitly. */
   deleteDirections?: HorizontalDirections
@@ -68,11 +69,11 @@ export interface SwipeableCardProps {
   /** Run full-swipe callbacks after the exit animation. @default true */
   allowFullSwipe?: boolean
 
-  /** Uncontrolled initial open panel. */
+  /** Uncontrolled initial open panel. A side without actions counts as closed. */
   defaultOpen?: SwipeSide | null
-  /** Controlled open panel. null = closed; undefined = uncontrolled. */
+  /** Controlled open panel. null = closed; undefined = uncontrolled. A side without actions is shown closed. */
   open?: SwipeSide | null
-  /** Fired when the settled open panel changes. */
+  /** Fired when the settled open panel changes. When controlled, it requests the change: the card only moves once `open` does. */
   onOpenChange?: (side: SwipeSide | null) => void
 
   /** Existing API: close automatically after revealing a panel. @default false */
@@ -109,7 +110,7 @@ export interface SwipeableCardProps {
   keyboard?: boolean
   /** Do not initiate swipes from buttons, anchors and form controls. @default true */
   ignoreInteractiveElements?: boolean
-  /** Close when an action button is clicked. @default false (legacy) */
+  /** Close when an action button is clicked, even if its handler stops propagation. @default false (legacy) */
   closeOnActionClick?: boolean
   /** Close when clicking outside. @default false */
   closeOnOutsideClick?: boolean
@@ -154,6 +155,8 @@ interface PointerGesture {
 
 const INTERACTIVE_SELECTOR =
   'button, a, input, textarea, select, option, label, [contenteditable="true"], [data-no-swipe], [role="button"], [role="link"]'
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value))
@@ -251,6 +254,8 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
     const leftFullThreshold = Math.max(0, minFullSwipeDistance, rightWidth * Math.max(1, fullSwipeThreshold))
     const rightFullThreshold = Math.max(0, minFullSwipeDistance, leftWidth * Math.max(1, fullSwipeThreshold))
     const controlled = open !== undefined
+    const hasRightPanel = rightActions !== undefined
+    const hasLeftPanel = leftActions !== undefined
 
     const getSnapX = useCallback(
       (side: SwipeSide | null) =>
@@ -259,8 +264,12 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
     )
 
     const [internalOpen, setInternalOpen] = useState<SwipeSide | null>(defaultOpen)
-    const currentOpen = controlled ? (open ?? null) : internalOpen
-    const [offsetX, setOffsetX] = useState(() => getSnapX(open ?? defaultOpen))
+    const requestedOpen = controlled ? (open ?? null) : internalOpen
+    // A side without a panel has nothing to reveal: present it as closed.
+    const currentOpen = (requestedOpen === 'right' && !hasRightPanel) || (requestedOpen === 'left' && !hasLeftPanel)
+      ? null
+      : requestedOpen
+    const [offsetX, setOffsetX] = useState(() => getSnapX(currentOpen))
     const [offsetY, setOffsetY] = useState(0)
     const [dragging, setDragging] = useState(false)
     const [removing, setRemoving] = useState(false)
@@ -273,7 +282,10 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
     const rootRef = useRef<HTMLDivElement>(null)
     const rightPanelRef = useRef<HTMLDivElement>(null)
     const leftPanelRef = useRef<HTMLDivElement>(null)
+    const focusedPanelRef = useRef<Element | null>(null)
     const gestureRef = useRef<PointerGesture | null>(null)
+    const releaseListenersRef = useRef<(() => void) | null>(null)
+    const finishGestureRef = useRef<(cancelled?: boolean) => void>(() => undefined)
     const offsetXRef = useRef(offsetX)
     const offsetYRef = useRef(offsetY)
     const openRef = useRef(currentOpen)
@@ -281,6 +293,7 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
     const nearDeleteRef = useRef(false)
     const shakeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const suppressClickUntilRef = useRef(0)
+    const actionCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const pendingTimers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set())
     const mountedRef = useRef(false)
 
@@ -302,20 +315,45 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
       return id
     }, [])
 
+    const endGesture = useCallback(() => {
+      gestureRef.current = null
+      releaseListenersRef.current?.()
+      releaseListenersRef.current = null
+      setDragging(false)
+    }, [])
+
+    // Kept out of pendingTimers: disabling the card from the action itself must not cancel its closing.
+    const clearActionClose = useCallback(() => {
+      if (actionCloseTimerRef.current === null) return
+      clearTimeout(actionCloseTimerRef.current)
+      actionCloseTimerRef.current = null
+    }, [])
+
     useEffect(() => {
       mountedRef.current = true
       return () => {
+        clearActionClose()
         mountedRef.current = false
+        gestureRef.current = null
+        releaseListenersRef.current?.()
+        releaseListenersRef.current = null
         pendingTimers.current.forEach(clearTimeout)
         pendingTimers.current.clear()
         shakeTimerRef.current = null
       }
-    }, [])
+    }, [clearActionClose])
 
     useEffect(() => {
       openRef.current = currentOpen
       if (!gestureRef.current && !removing) writeX(getSnapX(currentOpen))
     }, [currentOpen, getSnapX, removing, writeX])
+
+    // Uncontrolled: forget a panel that no longer exists, so it does not reopen if it comes back.
+    useEffect(() => {
+      if (controlled || currentOpen === internalOpen) return
+      setInternalOpen(null)
+      onOpenChange?.(null)
+    }, [controlled, currentOpen, internalOpen, onOpenChange])
 
     useEffect(() => {
       setShowActions(delay <= 0)
@@ -328,9 +366,12 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
       (side: SwipeSide | null) => {
         if (disabled || removing) return
         const previous = openRef.current
-        openRef.current = side
-        if (!controlled) setInternalOpen(side)
-        writeX(getSnapX(side))
+        // Controlled: the parent owns the panel, so stay on its snap until `open` changes.
+        if (!controlled) {
+          openRef.current = side
+          setInternalOpen(side)
+        }
+        writeX(getSnapX(openRef.current))
         writeY(0)
         setReady(false)
         readyRef.current = false
@@ -344,18 +385,18 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
     const close = useCallback(() => settle(null), [settle])
     const openPanel = useCallback(
       (side: SwipeSide = 'right') => {
-        if (side === 'right' && !['left', 'both'].includes(horizontal)) return
-        if (side === 'left' && !['right', 'both'].includes(horizontal)) return
+        if (side === 'right' && (!hasRightPanel || !['left', 'both'].includes(horizontal))) return
+        if (side === 'left' && (!hasLeftPanel || !['right', 'both'].includes(horizontal))) return
         settle(side)
       },
-      [horizontal, settle]
+      [hasLeftPanel, hasRightPanel, horizontal, settle]
     )
 
-    const reset = useCallback(() => {
+    // Drops the active gesture and any pending exit/vertical callback without running it.
+    const abortInteraction = useCallback(() => {
       pendingTimers.current.forEach(clearTimeout)
       pendingTimers.current.clear()
-      gestureRef.current = null
-      setDragging(false)
+      endGesture()
       setRemoving(false)
       setVerticalPhase(null)
       setReady(false)
@@ -364,13 +405,29 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
       readyRef.current = false
       nearDeleteRef.current = false
       shakeTimerRef.current = null
-      const previous = openRef.current
-      openRef.current = null
-      if (!controlled) setInternalOpen(null)
-      writeX(0)
       writeY(0)
+    }, [endGesture, writeY])
+
+    const reset = useCallback(() => {
+      abortInteraction()
+      clearActionClose()
+      const previous = openRef.current
+      if (!controlled) {
+        openRef.current = null
+        setInternalOpen(null)
+      }
+      writeX(getSnapX(openRef.current))
       if (previous !== null) onOpenChange?.(null)
-    }, [controlled, onOpenChange, writeX, writeY])
+    }, [abortInteraction, clearActionClose, controlled, getSnapX, onOpenChange, writeX])
+
+    // Disabling mid-gesture or during the exit must never let the action through.
+    useIsomorphicLayoutEffect(() => {
+      if (!disabled) return
+      const swiping = Boolean(gestureRef.current?.axis)
+      abortInteraction()
+      writeX(getSnapX(openRef.current))
+      if (swiping) onSwipeCancel?.()
+    }, [abortInteraction, disabled, getSnapX, onSwipeCancel, writeX])
 
     useImperativeHandle(ref, () => ({ open: openPanel, close, reset }), [openPanel, close, reset])
 
@@ -391,9 +448,20 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
 
     // Inert panels cannot receive keyboard focus while concealed.
     useEffect(() => {
-      if (rightPanelRef.current) rightPanelRef.current.inert = currentOpen !== 'right'
-      if (leftPanelRef.current) leftPanelRef.current.inert = currentOpen !== 'left'
-    }, [currentOpen, showActions])
+      const setInert = (panel: HTMLDivElement | null, inert: boolean) => {
+        if (!panel) return
+        // Keep keyboard focus on the card instead of losing it to <body>.
+        if (inert && panel.contains(document.activeElement)) rootRef.current?.focus({ preventScroll: true })
+        panel.inert = inert
+      }
+      setInert(rightPanelRef.current, currentOpen !== 'right')
+      setInert(leftPanelRef.current, currentOpen !== 'left')
+      // A removed panel takes the focus with it, without a blur event.
+      if (focusedPanelRef.current && !focusedPanelRef.current.isConnected) {
+        focusedPanelRef.current = null
+        if (document.activeElement === document.body) rootRef.current?.focus({ preventScroll: true })
+      }
+    }, [currentOpen, hasLeftPanel, hasRightPanel, showActions])
 
     const canHorizontal = horizontal !== 'none'
     const canVertical = vertical !== 'none'
@@ -470,9 +538,26 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
       [schedule, shake, stopShake]
     )
 
+    // Single eligibility rule for the warning, the ready state and the release.
+    const reachesFullSwipe = (gesture: PointerGesture, offset: number, fraction = 1) => {
+      const side = sideForOffset(offset)
+      if (!allowFullSwipe || !side) return false
+      const hasAction = side === 'right'
+        ? Boolean(onFullSwipeLeft || (deleteLeft && onDelete))
+        : Boolean(onFullSwipeRight || deleteOnRightFullSwipe)
+      const threshold = side === 'right' ? leftFullThreshold : rightFullThreshold
+      const travel = side === 'right' ? gesture.startX - offset : offset - gesture.startX
+      return hasAction && Math.abs(offset) >= threshold * fraction &&
+        travel >= Math.max(0, minFullSwipeDistance) * fraction
+    }
+
     const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-      if (disabled || removing || verticalPhase || gestureRef.current) return
+      if (disabled || removing || verticalPhase) return
       if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return
+      // A new primary press means the previous release was never seen.
+      if (gestureRef.current) finishGestureRef.current(true)
+      // The click of a new press never inherits the suppression of the previous one.
+      suppressClickUntilRef.current = 0
       const target = event.target as Element
       if (target.closest('[data-swipe-action-panel]')) return
       if (ignoreInteractiveElements && target.closest(INTERACTIVE_SELECTOR)) return
@@ -486,11 +571,28 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
         axis: null,
         moved: false
       }
+
+      // Until the axis locks there is no pointer capture: the release may happen outside the card.
+      const onRelease = (release: PointerEvent) => {
+        if (gestureRef.current?.pointerId !== release.pointerId) return
+        finishGestureRef.current(release.type === 'pointercancel')
+      }
+      window.addEventListener('pointerup', onRelease, true)
+      window.addEventListener('pointercancel', onRelease, true)
+      releaseListenersRef.current = () => {
+        window.removeEventListener('pointerup', onRelease, true)
+        window.removeEventListener('pointercancel', onRelease, true)
+      }
     }
 
     const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
       const gesture = gestureRef.current
       if (!gesture || event.pointerId !== gesture.pointerId || removing) return
+      // The button was released where no pointerup could reach us (e.g. outside the window).
+      if (event.pointerType === 'mouse' && (event.buttons & 1) === 0) {
+        finishGestureRef.current(true)
+        return
+      }
       const dx = event.clientX - gesture.x
       const dy = event.clientY - gesture.y
       const distance = Math.max(0, activationDistance)
@@ -522,23 +624,19 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
         if (!canRight) next = Math.min(0, next)
         if (!canLeft) next = Math.max(0, next)
 
-        const maxLeft = Math.max(rightWidth * 1.8, leftFullThreshold * 1.1)
-        const maxRight = Math.max(leftWidth * 1.8, rightFullThreshold * 1.1)
+        // Resistance starts past the full-swipe boundary, which moves away when a panel is already open.
+        const maxTravel = Math.max(0, minFullSwipeDistance) * 1.1
+        const maxLeft = Math.max(rightWidth * 1.8, leftFullThreshold * 1.1, maxTravel - gesture.startX)
+        const maxRight = Math.max(leftWidth * 1.8, rightFullThreshold * 1.1, maxTravel + gesture.startX)
         const elastic = clamp(resistance, 0, 1)
         if (next < -maxLeft) next = -maxLeft - (-next - maxLeft) * elastic
         if (next > maxRight) next = maxRight + (next - maxRight) * elastic
 
         writeX(next)
         writeY(0)
-        const side = sideForOffset(next)
-        const eligible = allowFullSwipe && (side === 'right'
-          ? Boolean(onFullSwipeLeft || (deleteLeft && onDelete))
-          : side === 'left' && Boolean(onFullSwipeRight || deleteOnRightFullSwipe))
-        const threshold = side === 'right' ? leftFullThreshold : rightFullThreshold
-        const distanceToAction = Math.abs(next)
         // Warning starts BEFORE the true boundary; releasing early never deletes.
-        setNearDeleteState(Boolean(eligible && distanceToAction >= threshold * clamp(shakeThreshold, 0.01, 1)))
-        setReadyState(Boolean(eligible && distanceToAction >= threshold))
+        setNearDeleteState(reachesFullSwipe(gesture, next, clamp(shakeThreshold, 0.01, 1)))
+        setReadyState(reachesFullSwipe(gesture, next))
         onSwipeMove?.(gestureDetails(gesture, next, 0))
       } else {
         let next = gesture.startY + dy
@@ -600,8 +698,7 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
     const finishGesture = (cancelled = false) => {
       const gesture = gestureRef.current
       if (!gesture) return
-      gestureRef.current = null
-      setDragging(false)
+      endGesture()
       if (!gesture.axis) return
       if (gesture.moved) suppressClickUntilRef.current = Date.now() + 450
       const current = gestureDetails(gesture, offsetXRef.current, offsetYRef.current)
@@ -618,19 +715,14 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
       if (gesture.axis === 'horizontal') {
         const side = sideForOffset(offsetXRef.current)
         const width = side === 'right' ? rightWidth : leftWidth
-        const canExit = allowFullSwipe && Boolean(side) &&
-          (side === 'right'
-            ? Boolean(onFullSwipeLeft || (deleteLeft && onDelete))
-            : Boolean(onFullSwipeRight || deleteOnRightFullSwipe))
-        const threshold = side === 'right' ? leftFullThreshold : rightFullThreshold
         setReadyState(false)
         setNearDeleteState(false)
-        if (side && canExit && Math.abs(offsetXRef.current) >= threshold) {
+        if (side && reachesFullSwipe(gesture, offsetXRef.current)) {
           exitHorizontal(side)
           return
         }
         // With no action panel to reveal, a short swipe must bounce back.
-        const hasPanel = side === 'right' ? rightActions !== undefined : leftActions !== undefined
+        const hasPanel = side === 'right' ? hasRightPanel : hasLeftPanel
         if (side && hasPanel && Math.abs(offsetXRef.current) >= width * clamp(openThreshold, 0, 1)) {
           settle(side)
           if (side === 'right' && current.direction === 'left') onSwipeLeft?.()
@@ -652,27 +744,47 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
       }
     }
 
-    const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
-      if (gestureRef.current?.pointerId !== event.pointerId) return
-      finishGesture()
-    }
-    const handlePointerCancel = (event: React.PointerEvent<HTMLDivElement>) => {
-      if (gestureRef.current?.pointerId !== event.pointerId) return
+    useIsomorphicLayoutEffect(() => { finishGestureRef.current = finishGesture })
+
+    const handleLostPointerCapture = (event: React.PointerEvent<HTMLDivElement>) => {
+      // Touch captures the pressed child implicitly; its loss bubbles when the card takes over.
+      if (event.target !== event.currentTarget || gestureRef.current?.pointerId !== event.pointerId) return
       finishGesture(true)
     }
+
+    // A native drag (images) emits pointercancel and would cut the swipe short.
+    const handleDragStart = (event: React.DragEvent<HTMLDivElement>) => {
+      if (!gestureRef.current) return
+      const target = event.target as Node
+      const source = (target instanceof Element ? target : target.parentElement)?.closest('[draggable="true"]')
+      if (source && event.currentTarget.contains(source)) return
+      event.preventDefault()
+    }
+
+    const isActionClick = (event: React.MouseEvent<HTMLDivElement>) =>
+      closeOnActionClick && Boolean((event.target as Element).closest('[data-swipe-action-panel]'))
 
     const handleClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
       if (Date.now() <= suppressClickUntilRef.current) {
         event.preventDefault()
         event.stopPropagation()
         suppressClickUntilRef.current = 0
+        return
+      }
+      // Fallback for actions that stop propagation; it runs after their own onClick.
+      if (isActionClick(event)) {
+        clearActionClose()
+        actionCloseTimerRef.current = setTimeout(() => {
+          actionCloseTimerRef.current = null
+          close()
+        }, 0)
       }
     }
 
     const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
-      if (closeOnActionClick && (event.target as Element).closest('[data-swipe-action-panel]')) {
-        close()
-      }
+      if (!isActionClick(event)) return
+      clearActionClose()
+      close()
     }
 
     const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -745,14 +857,14 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
         tabIndex={keyboard && !disabled ? 0 : undefined}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerCancel}
-        onLostPointerCapture={() => { if (gestureRef.current) finishGesture(true) }}
+        onLostPointerCapture={handleLostPointerCapture}
         onClickCapture={handleClickCapture}
         onClick={handleClick}
         onKeyDown={handleKeyDown}
+        onFocusCapture={(event) => { focusedPanelRef.current = event.target.closest('[data-swipe-action-panel]') }}
+        onBlurCapture={() => { focusedPanelRef.current = null }}
       >
-        {leftActions !== undefined && (
+        {hasLeftPanel && (
           <div
             ref={leftPanelRef}
             data-swipe-action-panel="left"
@@ -768,7 +880,7 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
             {showActions ? leftActions : null}
           </div>
         )}
-        {rightActions !== undefined && (
+        {hasRightPanel && (
           <div
             ref={rightPanelRef}
             data-swipe-action-panel="right"
@@ -786,6 +898,7 @@ export const SwipeableCard = forwardRef<SwipeableCardHandle, SwipeableCardProps>
         )}
         <div
           className={[styles.frontContent, contentClassName].filter(Boolean).join(' ')}
+          onDragStart={handleDragStart}
           style={{
             transform: `translate3d(${offsetX}px, ${offsetY}px, 0) rotate(${tilt}deg) scale(${scale})`
           }}

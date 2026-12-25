@@ -937,6 +937,7 @@ const MemoAside: React.FC<MemoAsideProps> = ({
                   label='Editar menú'
                   onChange={setIsEditingModules}
                   successColor='green'
+                  style={EDIT_TOGGLE_STYLE}
                 />
               </div>
             )}
@@ -1002,6 +1003,9 @@ export interface AsideActions {
   /** "Configuración" in the rail and the account menu. */
   viewSettings: boolean
 }
+
+/** Fila de ajuste: texto a la izquierda e interruptor a la derecha. */
+const EDIT_TOGGLE_STYLE: React.CSSProperties = { flexDirection: 'row-reverse', justifyContent: 'space-between', width: '100%' }
 
 /** Ancho de la barra de accesos (AppRail.module.css `.rail`). */
 const RAIL_WIDTH = 56

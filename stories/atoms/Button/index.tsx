@@ -162,7 +162,8 @@ export const Button: React.FC<ButtonComponentProps> = ({
             : {
                 width: '100%',
                 alignItems: 'center',
-                justifyContent: styles.justifyContent ?? 'space-around',
+                // Con icono, este va junto al texto también en botones a todo el ancho.
+                justifyContent: styles.justifyContent ?? (renderIcon !== null ? 'center' : 'space-around'),
                 display: 'flex'
               }
         }

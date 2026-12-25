@@ -128,8 +128,15 @@
     flex-direction: column;
     gap: 2px;
     min-height: 56px;
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     letter-spacing: 0;
+    /* Sin mayúsculas: a 320 px cuatro pasos no se montan (los títulos largos se recortan con elipsis). */
+    text-transform: none;
+  }
+
+  /* En columna el título no se encoge solo. */
+  .title {
+    max-width: 100%;
   }
 }
 

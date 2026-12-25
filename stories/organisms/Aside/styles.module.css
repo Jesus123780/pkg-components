@@ -416,9 +416,15 @@
   min-height: 32px;
 }
 
-.status span {
+.editToggle label + label {
+  margin: 0;
   color: var(--color-text-black);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-md);
+}
+
+.status span {
+  color: var(--color-text-gray-dark, var(--color-text-black));
+  font-size: var(--font-size-sm);
 }
 
 /* Versión: una fila de resumen con disclosure discreto; el detalle se expande como lista clave/valor. */
@@ -426,13 +432,13 @@
   flex: 1 1 8rem;
   min-width: 0;
   color: var(--color-text-gray-dark, var(--color-text-black));
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   line-height: 1.4;
 }
 .sidebar-footer-summary {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--spacing-xs);
   min-height: 1.75rem;
   padding-inline: var(--spacing-xs);
@@ -499,9 +505,9 @@
   min-width: 0;
 }
 
-/* Cajón móvil: aire lateral igual al del menú y fila de cuenta separada del resto. */
+/* Cajón móvil: margen de 16px compartido con la fila de cuenta (UserMenu `.withShortcut`). */
 .mobileDrawer .footerMeta {
-  padding: var(--spacing-sm) var(--spacing-lg);
+  padding: var(--spacing-sm) 16px;
 }
 
 .mobileDrawer .editToggle {
@@ -513,8 +519,9 @@
 }
 
 .mobileDrawer .sidebar-footer-summary {
-  gap: var(--spacing-sm);
-  min-height: 2.25rem;
+  gap: var(--spacing-md);
+  min-height: 44px;
+  padding-inline: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .sidebar-footer-summary::after { transition: none; }

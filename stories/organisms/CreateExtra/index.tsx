@@ -97,6 +97,23 @@ interface ICreateExtra {
   renderImage?: (line: CreateExtraLine, index: number) => React.ReactNode
 }
 
+/** Teléfono vertical, o tarjetas apiladas (<=1060 px, ver CSS) con poco alto, como en horizontal. */
+const COMPACT_QUERY = '(max-width: 768px), (max-width: 1060px) and (max-height: 560px)'
+
+/** En pantallas compactas el modal ocupa toda la pantalla: en 60vh no cabía ni una tarjeta. */
+const useIsCompact = (): boolean => {
+  const [isCompact, setIsCompact] = useState(false)
+  useEffect(() => {
+    const media = window.matchMedia?.(COMPACT_QUERY)
+    if (media == null) return undefined
+    const sync = (): void => setIsCompact(media.matches)
+    sync()
+    media.addEventListener?.('change', sync)
+    return () => media.removeEventListener?.('change', sync)
+  }, [])
+  return isCompact
+}
+
 export const CreateExtra: React.FC<ICreateExtra> = ({
   LineItems = {
     Lines: []
@@ -122,6 +139,7 @@ export const CreateExtra: React.FC<ICreateExtra> = ({
 }) => {
   const endOfListRef = useRef<HTMLDivElement | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const isCompact = useIsCompact()
 
   /** Saves and closes only on a confirmed success; errors keep the modal open. */
   const handleSave = async (): Promise<void> => {
@@ -237,8 +255,9 @@ export const CreateExtra: React.FC<ICreateExtra> = ({
       borderRadius={getGlobalStyle('--border-radius-xs')}
       btnCancel={true}
       btnConfirm={false}
-      customHeight='60vh'
+      customHeight={isCompact ? '100%' : '60vh'}
       footer={false}
+      fullscreen={isCompact}
       header={true}
       height='60vh'
       onHide={setModal}

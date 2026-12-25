@@ -33,6 +33,15 @@ interface DropdownMenuProps {
 /** Opciones habilitadas (el `:not` se repite: en una lista de selectores solo afecta al suyo). */
 const ENABLED_ITEMS = '[role="menuitem"]:not([aria-disabled="true"]), [role="menuitemradio"]:not([aria-disabled="true"])'
 
+/** El menú se abrió con teclado: el foco visible estaba en el botón que lo abre. */
+const openedWithKeyboard = (): boolean => {
+  try {
+    return document.activeElement?.matches(':focus-visible') === true
+  } catch {
+    return false
+  }
+}
+
 export const DropdownMenu: React.FC<DropdownMenuProps> = ({
   options = [],
   show,
@@ -43,6 +52,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
   zIndex
 }) => {
   const menuRef = useRef<HTMLDivElement>(null)
+  const [keyboard, setKeyboard] = useState(false)
   const [coords, setCoords] = useState({ top: 0, left: 0 })
 
   // Place inside the viewport before paint (no visible jump): flip left/up when it would overflow.
@@ -112,12 +122,14 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
   // Keyboard: focus the first enabled option on open; arrows/Home/End move; Enter/Space run.
   useEffect(() => {
     if (!show) return
+    setKeyboard(openedWithKeyboard())
     const checked = menuRef.current?.querySelector<HTMLElement>('[aria-checked="true"]:not([aria-disabled="true"])')
     const first = menuRef.current?.querySelector<HTMLElement>(ENABLED_ITEMS)
     ;(checked ?? first)?.focus()
   }, [show])
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    setKeyboard(true)
     const items = Array.from(menuRef.current?.querySelectorAll<HTMLElement>(ENABLED_ITEMS) ?? [])
     if (items.length === 0) return
     const index = items.indexOf(document.activeElement as HTMLElement)
@@ -139,6 +151,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
       className={`${styles.container} ${styles.animate}`}
       style={{ top: coords.top, left: coords.left, ...(zIndex !== undefined ? { zIndex } : {}) }}
       role="menu"
+      data-keyboard={keyboard ? true : undefined}
       aria-label={ariaLabel}
       onKeyDown={handleKeyDown}
     >

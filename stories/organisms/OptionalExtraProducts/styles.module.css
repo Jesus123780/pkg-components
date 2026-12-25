@@ -40,3 +40,17 @@
   place-content: space-between;
   width: 100%;
 }
+
+/* Teléfono: las listas van una debajo de otra, encima del formulario. */
+@media (max-width: 768px) {
+  .lists {
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    overflow: visible;
+  }
+
+  .emptyLists {
+    padding: 16px;
+  }
+}

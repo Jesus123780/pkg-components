@@ -43,7 +43,52 @@
     min-width: 0;
 }
 
+/* La caja mide lo mismo que el logo, con o sin botón de eliminar. */
+.logo {
+    position: relative;
+    flex: none;
+    /* Explícito: el reset global da width: 100% a los div. */
+    width: 70px;
+    height: 70px;
+}
+
+.logo__delete {
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--color-neutral-gray, #e5e5e5);
+    border-radius: 50%;
+    background-color: var(--color-base-white, #fff);
+    box-shadow: var(--box-shadow-xs);
+    color: var(--color-primary-red, #ea1d2c);
+    cursor: pointer;
+}
+
+/* Área táctil mayor que el icono, extendida hacia afuera para no tapar el logo. */
+.logo__delete::after {
+    content: '';
+    position: absolute;
+    inset: -4px -8px -8px -4px;
+}
+
+.logo__delete:hover {
+    border-color: currentcolor;
+}
+
+.logo__delete:focus-visible {
+    outline: 2px solid var(--color-secondary-blue, #0062ff);
+    outline-offset: 2px;
+}
+
 .wrapper_logo {
+    box-sizing: border-box;
     border-radius: 50%;
     border: 2px dashed var(--color-neutral-gray-silver);
     display: flex;
@@ -282,6 +327,11 @@
     .banner_merchant_info_container {
         margin: var(--spacing-lg, 16px) auto;
         padding: 0 var(--spacing-md, 12px);
+    }
+
+    .logo {
+        width: 56px;
+        height: 56px;
     }
 
     .wrapper_logo {

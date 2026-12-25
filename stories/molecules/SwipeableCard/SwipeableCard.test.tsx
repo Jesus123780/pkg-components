@@ -17,7 +17,8 @@ beforeAll(() => {
     Object.defineProperties(event, {
       pointerId: { value: init.pointerId ?? 1 },
       pointerType: { value: init.pointerType ?? 'mouse' },
-      isPrimary: { value: init.isPrimary ?? true }
+      isPrimary: { value: init.isPrimary ?? true },
+      buttons: { value: init.buttons ?? 0 }
     })
     return event
   }
@@ -59,11 +60,13 @@ const drag = (target: Element, {
   pointerType = 'mouse',
   cancel = false
 }: MoveOptions = {}) => {
-  const pointer = { pointerId: 1, isPrimary: true, pointerType, button: 0 }
+  // Como el navegador: el botón va pulsado (buttons: 1) hasta soltar.
+  const pointer = { pointerId: 1, isPrimary: true, pointerType, button: 0, buttons: 1 }
+  const released = { ...pointer, buttons: 0 }
   fireEvent.pointerDown(target, { ...pointer, clientX: x1, clientY: y1 })
   fireEvent.pointerMove(target, { ...pointer, clientX: x2, clientY: y2 })
-  if (cancel) fireEvent.pointerCancel(target, { ...pointer, clientX: x2, clientY: y2 })
-  else fireEvent.pointerUp(target, { ...pointer, clientX: x2, clientY: y2 })
+  if (cancel) fireEvent.pointerCancel(target, { ...released, clientX: x2, clientY: y2 })
+  else fireEvent.pointerUp(target, { ...released, clientX: x2, clientY: y2 })
 }
 
 afterEach(() => {
@@ -138,7 +141,7 @@ describe('SwipeableCard • retrocompatibilidad', () => {
   it('respeta sticky y el estilo heredado de rightActions', () => {
     const { card } = setup({ sticky: true, gradientAnimation: true, style: { borderRadius: 8 } })
     const panel = card.querySelector('[data-swipe-action-panel="right"]') as HTMLElement
-    const p = { pointerId: 2, isPrimary: true, pointerType: 'mouse', button: 0 }
+    const p = { pointerId: 2, isPrimary: true, pointerType: 'mouse', button: 0, buttons: 1 }
     fireEvent.pointerDown(card, { ...p, clientX: 300, clientY: 100 })
     fireEvent.pointerMove(card, { ...p, clientX: 170, clientY: 100 })
     expect(panel.style.width).toBe('130px')
@@ -347,7 +350,7 @@ describe('SwipeableCard • accesibilidad y composición', () => {
 
   it('aplica rotación y escala solo cuando se configuran', () => {
     const { card, front } = setup({ rotateOnSwipe: 3, scaleOnSwipe: 0.04 })
-    const pointer = { pointerId: 7, isPrimary: true, pointerType: 'mouse', button: 0 }
+    const pointer = { pointerId: 7, isPrimary: true, pointerType: 'mouse', button: 0, buttons: 1 }
     fireEvent.pointerDown(card, { ...pointer, clientX: 300, clientY: 100 })
     fireEvent.pointerMove(card, { ...pointer, clientX: 200, clientY: 100 })
     expect(front.style.transform).toContain('rotate(-3deg)')
@@ -375,5 +378,441 @@ describe('SwipeableCard • accesibilidad y composición', () => {
     unmount()
     act(() => jest.advanceTimersByTime(500))
     expect(onDelete).not.toHaveBeenCalled()
+  })
+})
+
+describe('SwipeableCard • regresiones de gesto', () => {
+  const nested = <div><p><span>Contenido anidado</span></p></div>
+  const held = { pointerId: 1, isPrimary: true, pointerType: 'mouse', button: 0, buttons: 1 }
+  // Medidas del carrito del POS.
+  const cart = {
+    swipeWidth: 52,
+    leftActions,
+    swipeDirections: 'both',
+    minFullSwipeDistance: 130,
+    resistance: 0.2
+  } as const
+
+  it('ignora la pérdida de la captura implícita del hijo al tomarla la tarjeta', () => {
+    const onSwipeCancel = jest.fn()
+    const { card } = setup({ children: nested, onSwipeCancel })
+    const child = screen.getByText('Contenido anidado')
+    const touch = { ...held, pointerType: 'touch' }
+    fireEvent.pointerDown(child, { ...touch, clientX: 300, clientY: 100 })
+    fireEvent.pointerMove(child, { ...touch, clientX: 280, clientY: 100 })
+    fireEvent.lostPointerCapture(child, touch)
+    expect(card.getAttribute('data-state')).toBe('dragging')
+    fireEvent.pointerMove(card, { ...touch, clientX: 230, clientY: 100 })
+    fireEvent.pointerUp(card, { ...touch, buttons: 0, clientX: 230, clientY: 100 })
+    expect(card.getAttribute('data-state')).toBe('open-right')
+    expect(onSwipeCancel).not.toHaveBeenCalled()
+  })
+
+  it('cancela cuando la propia tarjeta pierde la captura del gesto, no la de otro puntero', () => {
+    const onSwipeCancel = jest.fn()
+    const { card } = setup({ onSwipeCancel })
+    fireEvent.pointerDown(card, { ...held, clientX: 300, clientY: 100 })
+    fireEvent.pointerMove(card, { ...held, clientX: 230, clientY: 100 })
+    fireEvent.lostPointerCapture(card, { ...held, pointerId: 5 })
+    expect(card.getAttribute('data-state')).toBe('dragging')
+    fireEvent.lostPointerCapture(card, held)
+    expect(card.getAttribute('data-state')).toBe('closed')
+    expect(onSwipeCancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('soltar fuera antes de fijar el eje termina el gesto', () => {
+    const { card } = setup({ children: nested })
+    const child = screen.getByText('Contenido anidado')
+    fireEvent.pointerDown(child, { ...held, clientX: 300, clientY: 100 })
+    fireEvent.pointerUp(document.body, { ...held, buttons: 0, clientX: 300, clientY: 160 })
+    fireEvent.pointerMove(child, { ...held, clientX: 100, clientY: 100 })
+    expect(card.getAttribute('data-state')).toBe('closed')
+  })
+
+  it('sin botón pulsado la tarjeta no sigue al ratón ni elimina con el siguiente clic', () => {
+    jest.useFakeTimers()
+    const onDelete = jest.fn()
+    const { card, front } = setup({ onDelete })
+    fireEvent.pointerDown(card, { ...held, clientX: 300, clientY: 100 })
+    fireEvent.pointerMove(card, { ...held, buttons: 0, clientX: 100, clientY: 100 })
+    expect(front.style.transform).toContain('translate3d(0px, 0px, 0)')
+    fireEvent.pointerDown(card, { ...held, clientX: 100, clientY: 100 })
+    fireEvent.pointerUp(card, { ...held, buttons: 0, clientX: 100, clientY: 100 })
+    act(() => jest.advanceTimersByTime(1000))
+    expect(onDelete).not.toHaveBeenCalled()
+  })
+
+  it('perder el botón a mitad del arrastre lo cancela', () => {
+    const onSwipeCancel = jest.fn()
+    const { card } = setup({ onSwipeCancel })
+    fireEvent.pointerDown(card, { ...held, clientX: 300, clientY: 100 })
+    fireEvent.pointerMove(card, { ...held, clientX: 100, clientY: 100 })
+    fireEvent.pointerMove(card, { ...held, buttons: 0, clientX: 90, clientY: 100 })
+    expect(card.getAttribute('data-state')).toBe('closed')
+    expect(onSwipeCancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('una pulsación primaria nueva descarta el gesto que quedó sin soltar', () => {
+    const onSwipeCancel = jest.fn()
+    const { card } = setup({ onSwipeCancel })
+    fireEvent.pointerDown(card, { ...held, pointerType: 'touch', clientX: 300, clientY: 100 })
+    fireEvent.pointerMove(card, { ...held, pointerType: 'touch', clientX: 250, clientY: 100 })
+    const next = { ...held, pointerId: 2 }
+    fireEvent.pointerDown(card, { ...next, clientX: 300, clientY: 100 })
+    expect(onSwipeCancel).toHaveBeenCalledTimes(1)
+    fireEvent.pointerMove(card, { ...next, clientX: 230, clientY: 100 })
+    fireEvent.pointerUp(card, { ...next, buttons: 0, clientX: 230, clientY: 100 })
+    expect(card.getAttribute('data-state')).toBe('open-right')
+  })
+
+  it('retira los oyentes de window al soltar y al desmontar', () => {
+    interface Entry { type: string, listener: unknown, capture: boolean }
+    let active: Entry[] = []
+    const entry = (type: string, listener: unknown, options?: boolean | EventListenerOptions): Entry =>
+      ({ type, listener, capture: typeof options === 'object' ? Boolean(options.capture) : Boolean(options) })
+    const same = (a: Entry, b: Entry) => a.type === b.type && a.listener === b.listener && a.capture === b.capture
+    const isRelease = (type: string) => type === 'pointerup' || type === 'pointercancel'
+    const add = window.addEventListener.bind(window)
+    const remove = window.removeEventListener.bind(window)
+    jest.spyOn(window, 'addEventListener').mockImplementation((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+      if (isRelease(type)) active.push(entry(type, listener, options))
+      add(type, listener, options)
+    })
+    jest.spyOn(window, 'removeEventListener').mockImplementation((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions) => {
+      active = active.filter((item) => !same(item, entry(type, listener, options)))
+      remove(type, listener, options)
+    })
+    const { card, unmount } = setup()
+    expect(active).toEqual([])
+    fireEvent.pointerDown(card, { ...held, clientX: 300, clientY: 100 })
+    expect(active.map(({ type, capture }) => [type, capture])).toEqual([['pointerup', true], ['pointercancel', true]])
+    fireEvent.pointerUp(card, { ...held, buttons: 0, clientX: 300, clientY: 100 })
+    expect(active).toEqual([])
+    fireEvent.pointerDown(card, { ...held, clientX: 300, clientY: 100 })
+    unmount()
+    expect(active).toEqual([])
+  })
+
+  it.each([
+    ['right', 300, -1],
+    ['left', 100, 1]
+  ] as const)('con el panel %s abierto exige el recorrido físico completo para eliminar', (side, x1, sign) => {
+    jest.useFakeTimers()
+    const onDelete = jest.fn()
+    const { card } = setup({ ...cart, onDelete, defaultOpen: side })
+    fireEvent.pointerDown(card, { ...held, clientX: x1, clientY: 100 })
+    fireEvent.pointerMove(card, { ...held, clientX: x1 + sign * 80, clientY: 100 })
+    expect(card.getAttribute('data-delete-zone')).toBe('idle')
+    fireEvent.pointerMove(card, { ...held, clientX: x1 + sign * 129, clientY: 100 })
+    expect(card.getAttribute('data-delete-zone')).toBe('approaching')
+    fireEvent.pointerUp(card, { ...held, buttons: 0, clientX: x1 + sign * 129, clientY: 100 })
+    act(() => jest.advanceTimersByTime(1000))
+    expect(onDelete).not.toHaveBeenCalled()
+    expect(card.getAttribute('data-state')).toBe(`open-${side}`)
+    // La resistencia no aleja el umbral: 130 px físicos bastan.
+    drag(card, { x1, x2: x1 + sign * 130 })
+    act(() => jest.advanceTimersByTime(1000))
+    expect(onDelete).toHaveBeenCalledTimes(1)
+  })
+
+  it('desde cerrada elimina justo al alcanzar el mínimo', () => {
+    jest.useFakeTimers()
+    const onDelete = jest.fn()
+    const { card } = setup({ ...cart, onDelete })
+    drag(card, { x1: 300, x2: 171 })
+    act(() => jest.advanceTimersByTime(1000))
+    expect(onDelete).not.toHaveBeenCalled()
+    fireEvent.keyDown(card, { key: 'Escape' })
+    drag(card, { x1: 300, x2: 170 })
+    act(() => jest.advanceTimersByTime(1000))
+    expect(onDelete).toHaveBeenCalledTimes(1)
+  })
+
+  const swipeable = (props: Partial<SwipeableCardProps>) => (
+    <SwipeableCard testId="card" rightActions={actions} {...props}>{content}</SwipeableCard>
+  )
+
+  it('deshabilitar durante la salida impide la eliminación', () => {
+    jest.useFakeTimers()
+    const onDelete = jest.fn()
+    const { rerender } = render(swipeable({ onDelete }))
+    const card = screen.getByTestId('card')
+    drag(card, { x1: 300, x2: 100 })
+    expect(card.getAttribute('data-state')).toBe('leaving')
+    rerender(swipeable({ onDelete, disabled: true }))
+    expect(card.getAttribute('data-state')).toBe('closed')
+    act(() => jest.advanceTimersByTime(1000))
+    expect(onDelete).not.toHaveBeenCalled()
+  })
+
+  it('deshabilitar a mitad del gesto lo cancela y vuelve al panel vigente', () => {
+    jest.useFakeTimers()
+    const onDelete = jest.fn()
+    const onSwipeCancel = jest.fn()
+    const props = { onDelete, onSwipeCancel, defaultOpen: 'right' } as const
+    const { rerender } = render(swipeable(props))
+    const card = screen.getByTestId('card')
+    const front = card.querySelector('[class*="frontContent"]') as HTMLElement
+    fireEvent.pointerDown(card, { ...held, clientX: 300, clientY: 100 })
+    fireEvent.pointerMove(card, { ...held, clientX: 100, clientY: 100 })
+    expect(card.getAttribute('data-ready')).toBe('true')
+    rerender(swipeable({ ...props, disabled: true }))
+    expect(card.getAttribute('data-state')).toBe('open-right')
+    expect(card.getAttribute('data-delete-zone')).toBe('idle')
+    expect(front.style.transform).toContain('translate3d(-100px, 0px, 0)')
+    fireEvent.pointerUp(card, { ...held, buttons: 0, clientX: 100, clientY: 100 })
+    act(() => jest.advanceTimersByTime(1000))
+    expect(onDelete).not.toHaveBeenCalled()
+    expect(onSwipeCancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('durante el gesto evita el arrastre nativo de imágenes, salvo draggable explícito', () => {
+    const { card } = setup({
+      children: <div><img alt="foto" /><div draggable="true"><i>asa</i></div></div>
+    })
+    const image = screen.getByAltText('foto')
+    // fireEvent devuelve false cuando se llamó a preventDefault.
+    expect(fireEvent.dragStart(image)).toBe(true)
+    fireEvent.pointerDown(image, { ...held, clientX: 300, clientY: 100 })
+    expect(fireEvent.dragStart(image)).toBe(false)
+    expect(fireEvent.dragStart(screen.getByText('asa'))).toBe(true)
+    expect(card.getAttribute('data-state')).toBe('closed')
+  })
+
+  it('un contenedor arrastrable externo no reactiva el arrastre nativo de la imagen', () => {
+    render(<div draggable="true"><SwipeableCard><img alt="externa" /></SwipeableCard></div>)
+    const image = screen.getByAltText('externa')
+    fireEvent.pointerDown(image, { ...held, clientX: 300, clientY: 100 })
+    expect(fireEvent.dragStart(image)).toBe(false)
+  })
+})
+
+describe('SwipeableCard • regresiones de paneles', () => {
+  it('controlada, conserva su posición si el padre no acepta el cambio', () => {
+    const onOpenChange = jest.fn()
+    const { card, front } = setup({ open: null, onOpenChange })
+    drag(card)
+    expect(onOpenChange).toHaveBeenCalledWith('right')
+    expect(card.getAttribute('data-state')).toBe('closed')
+    expect(front.style.transform).toContain('translate3d(0px, 0px, 0)')
+  })
+
+  it('controlada, reset solicita el cierre sin moverla por su cuenta', () => {
+    const onOpenChange = jest.fn()
+    const api = createRef<SwipeableCardHandle>()
+    const { card, front } = setup({ ref: api, open: 'right', onOpenChange })
+    act(() => api.current?.reset())
+    act(() => api.current?.close())
+    expect(onOpenChange.mock.calls).toEqual([[null], [null]])
+    expect(card.getAttribute('data-state')).toBe('open-right')
+    expect(front.style.transform).toContain('translate3d(-100px, 0px, 0)')
+  })
+
+  it('un panel que aparece después del primer render nace inerte', () => {
+    const { rerender } = render(<SwipeableCard testId="card">{content}</SwipeableCard>)
+    rerender(<SwipeableCard testId="card" rightActions={actions} leftActions={leftActions}>{content}</SwipeableCard>)
+    const panels = Array.from(screen.getByTestId('card').querySelectorAll<HTMLElement>('[data-swipe-action-panel]'))
+    expect(panels.map((panel) => panel.inert)).toEqual([true, true])
+  })
+
+  it('al cerrar con el foco en una acción lo devuelve a la tarjeta', () => {
+    const { card } = setup({ defaultOpen: 'right' })
+    const button = screen.getByText('Delete action')
+    button.focus()
+    fireEvent.keyDown(button, { key: 'Escape' })
+    expect(document.activeElement).toBe(card)
+  })
+
+  it('al cerrar no roba el foco que está fuera del panel', () => {
+    const { card } = setup({ defaultOpen: 'right', closeOnOutsideClick: true })
+    const outside = document.body.appendChild(document.createElement('button'))
+    outside.focus()
+    fireEvent.pointerDown(document.body, { pointerId: 9, pointerType: 'mouse' })
+    expect(card.getAttribute('data-state')).toBe('closed')
+    expect(document.activeElement).toBe(outside)
+    outside.remove()
+  })
+
+  it.each([
+    ['left', 'ArrowRight', { rightActions: actions }],
+    ['right', 'ArrowLeft', { rightActions: undefined, leftActions }]
+  ] as const)('no abre el lado %s si no tiene panel', (side, key, panels) => {
+    const onOpenChange = jest.fn()
+    const api = createRef<SwipeableCardHandle>()
+    const { card, front } = setup({ ref: api, swipeDirections: 'both', onOpenChange, ...panels })
+    fireEvent.keyDown(card, { key })
+    act(() => api.current?.open(side))
+    expect(card.getAttribute('data-state')).toBe('closed')
+    expect(front.style.transform).toContain('translate3d(0px, 0px, 0)')
+    expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it('closeOnActionClick cierra aunque la acción detenga la propagación, después de ejecutarla', () => {
+    jest.useFakeTimers()
+    const order: string[] = []
+    const { card } = setup({
+      defaultOpen: 'right',
+      closeOnActionClick: true,
+      onOpenChange: () => { order.push('close') },
+      rightActions: <button onClick={(event) => { event.stopPropagation(); order.push('action') }}><b>Borrar</b></button>
+    })
+    fireEvent.click(screen.getByText('Borrar'))
+    act(() => jest.advanceTimersByTime(0))
+    expect(order).toEqual(['action', 'close'])
+    expect(card.getAttribute('data-state')).toBe('closed')
+  })
+
+  it('closeOnActionClick avisa una sola vez y no actúa con un clic suprimido ni fuera del panel', () => {
+    jest.useFakeTimers()
+    const onOpenChange = jest.fn()
+    const { card } = setup({ open: 'right', closeOnActionClick: true, onOpenChange })
+    drag(card, { x1: 300, x2: 285 })
+    onOpenChange.mockClear()
+    fireEvent.click(screen.getByText('Delete action'))
+    act(() => jest.advanceTimersByTime(1000))
+    fireEvent.click(screen.getByText('Swipe me!'))
+    act(() => jest.advanceTimersByTime(0))
+    expect(onOpenChange).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('Delete action'))
+    act(() => jest.advanceTimersByTime(0))
+    expect(onOpenChange.mock.calls).toEqual([[null]])
+  })
+})
+
+describe('SwipeableCard • regresiones de la segunda revisión', () => {
+  const held = { pointerId: 1, isPrimary: true, pointerType: 'mouse', button: 0, buttons: 1 }
+
+  it.each([true, false])('una acción que deshabilita la tarjeta también la cierra (stopPropagation: %s)', (stop) => {
+    jest.useFakeTimers()
+    const onOpenChange = jest.fn()
+    const onDelete = jest.fn()
+    function Host () {
+      const [disabled, setDisabled] = useState(false)
+      return (
+        <>
+          <button onClick={() => setDisabled(false)}>Rehabilitar</button>
+          <SwipeableCard
+            testId="card"
+            defaultOpen="right"
+            closeOnActionClick
+            disabled={disabled}
+            onOpenChange={onOpenChange}
+            onDelete={onDelete}
+            rightActions={<button onClick={(event) => { if (stop) event.stopPropagation(); setDisabled(true) }}>Procesar</button>}
+          >
+            {content}
+          </SwipeableCard>
+        </>
+      )
+    }
+    render(<Host />)
+    const card = screen.getByTestId('card')
+    fireEvent.click(screen.getByText('Procesar'))
+    act(() => jest.advanceTimersByTime(0))
+    expect(card.getAttribute('data-state')).toBe('closed')
+    drag(card, { x1: 300, x2: 60 })
+    fireEvent.click(screen.getByText('Rehabilitar'))
+    act(() => jest.advanceTimersByTime(1000))
+    expect(card.getAttribute('data-state')).toBe('closed')
+    expect(onOpenChange.mock.calls).toEqual([[null]])
+    expect(onDelete).not.toHaveBeenCalled()
+  })
+
+  it.each(['unmount', 'reset'] as const)('%s descarta el cierre diferido de la acción', (how) => {
+    jest.useFakeTimers()
+    const onOpenChange = jest.fn()
+    const api = createRef<SwipeableCardHandle>()
+    const { unmount } = setup({
+      ref: api,
+      open: 'right',
+      closeOnActionClick: true,
+      onOpenChange,
+      rightActions: <button onClick={(event) => event.stopPropagation()}>Procesar</button>
+    })
+    fireEvent.click(screen.getByText('Procesar'))
+    if (how === 'unmount') unmount()
+    else act(() => api.current?.reset())
+    act(() => jest.advanceTimersByTime(1000))
+    expect(onOpenChange).toHaveBeenCalledTimes(how === 'unmount' ? 0 : 1)
+  })
+
+  it('si el panel abierto desaparece se cierra, avisa una vez, conserva el foco y no reaparece abierto', () => {
+    const onOpenChange = jest.fn()
+    const view = (rightActions?: React.ReactNode) => (
+      <SwipeableCard testId="card" defaultOpen="right" onOpenChange={onOpenChange} rightActions={rightActions}>{content}</SwipeableCard>
+    )
+    const { rerender } = render(view(actions))
+    const card = screen.getByTestId('card')
+    const front = card.querySelector('[class*="frontContent"]') as HTMLElement
+    act(() => screen.getByText('Delete action').focus())
+    rerender(view())
+    expect(card.getAttribute('data-state')).toBe('closed')
+    expect(front.style.transform).toContain('translate3d(0px, 0px, 0)')
+    expect(screen.getByRole('status').textContent).toBe('')
+    expect(document.activeElement).toBe(card)
+    rerender(view(actions))
+    expect(card.getAttribute('data-state')).toBe('closed')
+    expect(onOpenChange.mock.calls).toEqual([[null]])
+  })
+
+  it('si el panel desaparece sin tener el foco, no lo roba', () => {
+    const { rerender } = render(<SwipeableCard testId="card" defaultOpen="right" rightActions={actions}>{content}</SwipeableCard>)
+    const button = screen.getByText('Delete action')
+    act(() => { button.focus(); button.blur() })
+    rerender(<SwipeableCard testId="card">{content}</SwipeableCard>)
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it.each(['left', 'right'] as const)('controlada con open=%s sin ese panel se presenta cerrada sin avisar al padre', (side) => {
+    jest.useFakeTimers()
+    const onOpenChange = jest.fn()
+    const { card, front } = setup({
+      open: side,
+      onOpenChange,
+      autoClose: true,
+      rightActions: side === 'right' ? undefined : actions,
+      leftActions: side === 'left' ? undefined : leftActions
+    })
+    expect(card.getAttribute('data-state')).toBe('closed')
+    expect(front.style.transform).toContain('translate3d(0px, 0px, 0)')
+    act(() => jest.advanceTimersByTime(10000))
+    expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it('el swipe completo hacia un lado sin panel sigue eliminando', () => {
+    jest.useFakeTimers()
+    const onDelete = jest.fn()
+    const { card } = setup({ swipeDirections: 'both', onDelete })
+    drag(card, { x1: 60, x2: 300 })
+    act(() => jest.advanceTimersByTime(1000))
+    expect(onDelete.mock.calls).toEqual([['right']])
+  })
+
+  it('una pulsación nueva no hereda la supresión de clic de un gesto huérfano', () => {
+    const handler = jest.fn()
+    const { card } = setup({ children: <div onClick={handler}>Tarjeta clicable</div> })
+    const target = screen.getByText('Tarjeta clicable')
+    fireEvent.pointerDown(card, { ...held, clientX: 300, clientY: 100 })
+    fireEvent.pointerMove(card, { ...held, clientX: 250, clientY: 100 })
+    fireEvent.pointerDown(target, { ...held, clientX: 200, clientY: 100 })
+    fireEvent.pointerUp(target, { ...held, buttons: 0, clientX: 200, clientY: 100 })
+    fireEvent.click(target)
+    expect(handler).toHaveBeenCalledTimes(1)
+  })
+
+  it('si cambia onDelete a mitad del gesto ejecuta el nuevo', () => {
+    jest.useFakeTimers()
+    const before = jest.fn()
+    const after = jest.fn()
+    const view = (onDelete: () => void) => <SwipeableCard testId="card" onDelete={onDelete}>{content}</SwipeableCard>
+    const { rerender } = render(view(before))
+    const card = screen.getByTestId('card')
+    fireEvent.pointerDown(card, { ...held, clientX: 300, clientY: 100 })
+    fireEvent.pointerMove(card, { ...held, clientX: 100, clientY: 100 })
+    rerender(view(after))
+    fireEvent.pointerUp(card, { ...held, buttons: 0, clientX: 100, clientY: 100 })
+    act(() => jest.advanceTimersByTime(1000))
+    expect(after).toHaveBeenCalledTimes(1)
+    expect(before).not.toHaveBeenCalled()
   })
 })

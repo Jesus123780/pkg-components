@@ -5,7 +5,7 @@ import { getGlobalStyle } from '../../../utils'
 
 import { Skeleton } from '../../molecules/Skeleton'
 import { Text } from '../../atoms/Text'
-import { Button, Column, Icon, Tag } from '../../atoms'
+import { Icon } from '../../atoms'
 
 import styles from './styles.module.css'
 
@@ -308,11 +308,7 @@ export const BannerStore: React.FC<IBannerStore> = ({
       <div className={styles.banner_merchant_info_container}>
 
         {/* STORE LOGO */}
-        <Column
-          style={{ width: 'min-content' }}
-          alignItems='center'
-          justifyContent='center'
-        >
+        <div className={styles.logo}>
           <span className={styles.wrapper_logo}>
             {logoSource && (
               <Image
@@ -331,27 +327,19 @@ export const BannerStore: React.FC<IBannerStore> = ({
             )}
           </span>
 
+          {/* Fuera del flujo: aparecer o desaparecer no mueve el resto del encabezado. */}
           {isEdit && canDeleteLogo && (
-            <Column
-              alignItems='center'
-              justifyContent='center'
+            <button
+              type='button'
+              className={styles.logo__delete}
+              onClick={handleDeleteLogo}
+              aria-label='Eliminar logo'
+              title='Eliminar logo'
             >
-              <Button
-                padding='0'
-                border='none'
-                onClick={handleDeleteLogo}
-              >
-                <Tag
-                  label='ELIMINAR LOGO'
-                  style={{
-                    color: getGlobalStyle('--color-campaigns-red'),
-                    backgroundColor: getGlobalStyle('--color-primary-pink-light')
-                  }}
-                />
-              </Button>
-            </Column>
+              <Icon icon='IconDelete' size={16} color='currentColor' />
+            </button>
           )}
-        </Column>
+        </div>
 
         {/* STORE NAME AND DETAILS */}
         <div className={styles.merchant_info}>

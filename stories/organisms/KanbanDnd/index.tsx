@@ -23,6 +23,8 @@ import {
   type DragStart
 } from 'react-beautiful-dnd'
 import { Text } from '../../atoms'
+import { CollapsedGroup, PanelIcon } from './CollapsedGroup'
+import { ScrollHints } from './ScrollHints'
 import styles from './styles.module.css'
 
 /** Generic UI contracts. Persistence and product-specific logic remain outside pkg-components. */
@@ -121,6 +123,11 @@ export interface KanbanGroup {
   placement?: 'main' | 'aside'
   /** Rendered when the group has no columns. */
   emptyState?: ReactNode
+  /**
+   * Only for `aside` groups next to a `main` one: lets the user fold the panel into a rail that keeps
+   * every column's name and total. While a card that fits in it is dragged, the panel opens by itself.
+   */
+  collapsible?: { collapsed: boolean, onChange: (collapsed: boolean) => void }
 }
 
 type ActiveDrag = { itemId: string, sourceColumnId: string } | null
@@ -176,10 +183,28 @@ export function KanbanDnd<T extends KanbanItem> ({
   const [active, setActive] = useState<ActiveDrag>(null)
   const activeItemRef = useRef<T | null>(null)
   const descriptionPrefix = useId()
+  const rootRef = useRef<HTMLDivElement>(null)
+  const panelToggleRef = useRef<HTMLButtonElement>(null)
+  /** User-made fold/unfold waiting for its render: focus follows the toggle, the view goes to the lane. */
+  const panelChange = useRef<{ laneId?: string } | null>(null)
 
   useEffect(() => {
     setReady(true)
   }, [])
+
+  useEffect(() => {
+    const change = panelChange.current
+    if (change === null) return
+    panelChange.current = null
+    panelToggleRef.current?.focus({ preventScroll: true })
+    if (change.laneId === undefined) {
+      panelToggleRef.current?.scrollIntoView?.({ block: 'nearest' })
+      return
+    }
+    const lane = Array.from(rootRef.current?.querySelectorAll<HTMLElement>('[data-column-id]') ?? [])
+      .find(node => node.dataset.columnId === change.laneId)
+    lane?.scrollIntoView?.({ block: 'nearest' })
+  }, [groups])
 
   const findItem = useCallback((id: string): T | undefined => {
     for (const column of columns) {
@@ -410,6 +435,7 @@ export function KanbanDnd<T extends KanbanItem> ({
 
     return {
       className: styles.column,
+      'data-column-id': column.id,
       'data-variant': column.variant ?? 'default',
       'data-drop': dropState,
       'aria-label': `${column.title}, ${count} elementos`,
@@ -474,16 +500,51 @@ export function KanbanDnd<T extends KanbanItem> ({
   const byColumnId = new Map(columns.map(column => [column.id, column]))
   const firstMain = groups?.find(group => (group.placement ?? 'main') === 'main')?.id
   // Two tracks only when both regions exist; otherwise one track (no empty column, no stretched aside).
-  const groupsLayout = firstMain != null && groups?.some(group => group.placement === 'aside') === true ? 'split' : 'single'
+  const asideGroup = firstMain != null ? groups?.find(group => group.placement === 'aside') : undefined
+  /** Folded only beside a main group, and never while the dragged card could be dropped in it. */
+  const isCollapsed = (group: KanbanGroup, groupColumns: Array<KanbanColumn<T>>): boolean =>
+    firstMain != null && group.placement === 'aside' && group.collapsible?.collapsed === true && groupColumns.length > 0 &&
+    !(active !== null && groupColumns.some(column => column.dropDisabled !== true && accepts(column.id)))
+  const columnsOf = (group: KanbanGroup): Array<KanbanColumn<T>> =>
+    group.columnIds.map(id => byColumnId.get(id)).filter((column): column is KanbanColumn<T> => column != null)
+  const groupsLayout = asideGroup === undefined ? 'single' : isCollapsed(asideGroup, columnsOf(asideGroup)) ? 'rail' : 'split'
   const board = groups != null
     ? (
       <div className={styles.groups} data-layout={groupsLayout}>
         {groups.map(group => {
           const placement = group.placement ?? 'main'
-          const groupColumns = group.columnIds.map(id => byColumnId.get(id)).filter((column): column is KanbanColumn<T> => column != null)
+          const groupColumns = columnsOf(group)
           const titleId = `${descriptionPrefix}-group-${group.id}`
           const isFirstMain = group.id === firstMain
-          return (
+          const collapsible = placement === 'aside' && firstMain != null ? group.collapsible : undefined
+          const changePanel = (collapsed: boolean, laneId?: string): void => {
+            panelChange.current = { laneId }
+            collapsible?.onChange(collapsed)
+          }
+          const folded = isCollapsed(group, groupColumns)
+          // Opened only by the drag: where the rail sits above the board it keeps its place, so nothing shifts.
+          const openedByDrag = collapsible?.collapsed === true && !folded && active !== null
+          const rail = folded || openedByDrag
+            ? (
+              <CollapsedGroup
+                key={`${group.id}-rail`}
+                titleId={titleId}
+                title={group.title}
+                toggleRef={openedByDrag ? null : panelToggleRef}
+                onExpand={laneId => { changePanel(false, laneId) }}
+                placeholder={openedByDrag}
+                lanes={groupColumns.map(column => ({
+                  id: column.id,
+                  title: sentenceCase(column.title),
+                  count: column.totalCount ?? column.items.length,
+                  icon: column.icon ?? initialOf(column.title),
+                  style: sectionProps(column).style
+                }))}
+              />
+              )
+            : null
+          if (folded) return rail
+          const panel = (
             <div key={group.id} className={styles.group} data-placement={placement} role="group" aria-labelledby={titleId}>
               <header className={styles.groupHeader}>
                 <div className={styles.groupHeading}>
@@ -494,26 +555,40 @@ export function KanbanDnd<T extends KanbanItem> ({
                   {group.description != null && <p className={styles.groupDescription}>{group.description}</p>}
                 </div>
                 {group.headerActions}
+                {collapsible != null && groupColumns.length > 0 && (
+                  <button
+                    ref={panelToggleRef}
+                    type="button"
+                    className={styles.panelToggle}
+                    aria-expanded
+                    aria-label="Ocultar panel"
+                    aria-describedby={titleId}
+                    title="Ocultar panel"
+                    onClick={() => { changePanel(true) }}
+                  >
+                    <PanelIcon direction="close" />
+                  </button>
+                )}
               </header>
               {groupColumns.length === 0
                 ? <div className={styles.groupEmpty}>{group.emptyState}</div>
                 : placement === 'main'
                   ? (
-                    <div
+                    <ScrollHints
                       id={isFirstMain ? scrollContainerId : undefined}
-                      className={styles.groupScroll}
-                      // Focusable so keyboard users can scroll this region horizontally.
-                      tabIndex={0}
-                      role="region"
                       // Generic name: the enclosing group already carries the title (avoids announcing it twice).
-                      aria-label="Desplazar columnas"
+                      ariaLabel="Desplazar columnas"
+                      counts={groupColumns.map(column => column.totalCount ?? column.items.length)}
+                      // `ready` swaps the plain row for the droppable one.
+                      layoutKey={`${String(ready)}:${groupColumns.map(column => column.id).join('|')}`}
                     >
                       {renderRow(groupColumns, isFirstMain, styles.columns)}
-                    </div>
+                    </ScrollHints>
                     )
                   : renderRow(groupColumns, false, styles.stack)}
             </div>
           )
+          return rail === null ? panel : [rail, panel]
         })}
       </div>
       )
@@ -521,6 +596,7 @@ export function KanbanDnd<T extends KanbanItem> ({
 
   return (
     <div
+      ref={rootRef}
       id={groups != null ? undefined : scrollContainerId}
       className={`${styles.board} ${className}`.trim()}
       data-grouped={groups != null}

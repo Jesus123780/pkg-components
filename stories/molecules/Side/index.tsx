@@ -22,6 +22,8 @@ export interface LateralModalProps {
   ariaLabel?: string
   className?: string
   duration?: number
+  /** Capa del fondo oscuro. Solo para un panel abierto sobre otro: el fondo debe tapar al de abajo. */
+  overlayZIndex?: string
   /**
    * Opcional: ancho redimensionable con un separador en el borde interior (solo paneles left/right).
    * El consumidor controla el ancho (`resize.width`) y lo aplica en `style.width`.
@@ -47,6 +49,7 @@ export const LateralModal: React.FC<LateralModalProps> = ({
   ariaLabel = 'Lateral panel',
   className = '',
   duration = 400,
+  overlayZIndex,
   resize
 }) => {
   const safeOpen = typeof open === 'boolean' ? open : Boolean(open)
@@ -142,7 +145,7 @@ export const LateralModal: React.FC<LateralModalProps> = ({
       <Overline
         show={safeOpen}
         bgColor={getGlobalStyle('--color-background-overline')}
-        zIndex={getGlobalStyle('--z-index-high')}
+        zIndex={overlayZIndex ?? getGlobalStyle('--z-index-high')}
         onClick={handleClose}
       />
 

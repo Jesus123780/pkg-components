@@ -153,13 +153,14 @@ React.FC<IOptionalExtraProducts> = ({
           lastMinWidth='auto'
           padding='0'
           height='100%'
+          stackOnMobile
         >
           <div className={styles.lists}>
             {(dataListIds?.length ?? 0) === 0 && (
               <div className={styles.emptyLists} role='status'>
                 <Icon icon='IconInfo' size={22} color={getGlobalStyle('--color-icons-gray')} />
                 <strong>Este producto aún no tiene listas</strong>
-                <span>Son opcionales. Crea una a la derecha (p. ej. “Salsas”) o pulsa Continuar.</span>
+                <span>Son opcionales. Crea una en «Nueva lista» (p. ej. “Salsas”) o pulsa Continuar.</span>
               </div>
             )}
             {dataListIds?.map(

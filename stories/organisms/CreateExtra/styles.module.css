@@ -227,8 +227,9 @@
 
   /*
    * IMPORTANTE:
-   * No se usa display: none ni renderizado condicional.
-   * El componente siempre conserva sus dimensiones.
+   * Con los campos en fila no se usa display: none ni renderizado
+   * condicional: el componente conserva sus dimensiones.
+   * Hasta 600 px, apilado, sí se oculta (ver RESPONSIVE).
    */
 
   display: inline-flex;
@@ -455,23 +456,31 @@
    RESPONSIVE
 ========================================================= */
 
-@media (max-width: 900px) {
+/* Hasta 1060 px el control de stock tapaba nombre y precio. */
+@media (max-width: 1060px) {
   .content-create-extra {
     padding: var(--spacing-sm) var(--spacing-md);
   }
 
-  .contain-item {
-    overflow-x: auto;
-    overflow-y: hidden;
+  /* Sin espacio para una sola fila: campos, stock y acciones apilados. */
+  .contain-item-content {
+    grid-template-columns: minmax(0, 1fr);
+
+    gap: 0.75rem;
+
+    padding: 0.75rem;
   }
 
-  .contain-item-content {
-    min-width: 760px;
+  .contain-item-actions {
+    width: 100%;
+    min-width: 0;
+    gap: 0.5rem;
+    padding: 0.375rem 0.5rem;
+  }
 
-    grid-template-columns:
-      minmax(220px, 1fr) max-content max-content;
-
-    gap: var(--spacing-sm);
+  /* «Obligatorio» a la izquierda; los botones, juntos a la derecha. */
+  .contain-item-actions > :first-child {
+    margin-right: auto;
   }
 
   .action-buttons {
@@ -487,23 +496,65 @@
       var(--spacing-xs) var(--spacing-sm);
   }
 
-  .contain-item-content {
-    min-width: 720px;
-
-    padding: var(--spacing-sm);
+  /* Teléfono: el precio baja debajo del nombre. */
+  .field-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
   }
 
-  .field-row {
-    grid-template-columns:
-      minmax(120px, 1fr) minmax(100px, 120px);
+  .field-row--image {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .field-row--image .field-image {
+    grid-row: 1 / span 2;
+  }
+
+  .field-row--image .field-price {
+    grid-column: 2;
+  }
+
+  .stock-control {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.5rem;
+    width: 100%;
+  }
+
+  .stock-control-toggle {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Apilado, reservar su lugar dejaría un hueco. */
+  .stock-control-body--hidden {
+    display: none;
+  }
+
+  /* «Obligatorio» en su propia fila: junto a los botones se salía del marco. */
+  .contain-item-actions {
+    flex-wrap: wrap;
+  }
+
+  .contain-item-actions > :first-child {
+    flex: 1 0 100%;
+    align-items: flex-start !important;
+  }
+
+  .contain-item-actions > :nth-child(2) {
+    margin-left: auto;
   }
 
   .button-action {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
 
-    min-width: 32px;
-    min-height: 32px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  /* El relleno de los botones va en línea: a 320 px «Guardar» se cortaba. */
+  .action-buttons > button {
+    padding-inline: 0.75rem !important;
   }
 
   .action-buttons {
@@ -534,6 +585,13 @@
 .contain-item-content--error {
   padding-bottom: calc(var(--spacing-sm) + 1.25rem);
   transition: padding-bottom 180ms ease;
+}
+
+/* Apilado, los campos no son lo último de la tarjeta: el relleno quedaba bajo los botones. */
+@media (max-width: 1060px) {
+  .contain-item-content--error {
+    padding-bottom: 0.75rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

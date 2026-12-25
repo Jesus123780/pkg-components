@@ -51,4 +51,12 @@ describe('Button', () => {
     fireEvent.click(button)
     expect(onClick).toHaveBeenCalledTimes(1)
   })
+
+  it('con icono agrupa icono y texto en el centro; justifyContent explícito se respeta', () => {
+    const { rerender } = render(<Button iconName='IconReload' type='button'>Reintentar</Button>)
+    const content = (): Element | null => screen.getByRole('button', { name: 'Reintentar' }).firstElementChild
+    expect(content()).toHaveStyle({ justifyContent: 'center' })
+    rerender(<Button iconName='IconReload' styles={{ justifyContent: 'space-between' }} type='button'>Reintentar</Button>)
+    expect(content()).toHaveStyle({ justifyContent: 'space-between' })
+  })
 })
