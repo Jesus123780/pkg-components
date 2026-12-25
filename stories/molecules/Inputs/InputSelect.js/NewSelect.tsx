@@ -852,7 +852,10 @@ export function NewSelect<
       list.style.fontFamily = rootStyle.fontFamily
       list.style.fontSize = rootStyle.fontSize
       list.style.zIndex = '2147483647'
-      const placement = resolveFloatingListPlacement(anchor, list.scrollHeight, window.innerHeight)
+      // En iOS el teclado no reduce `innerHeight`: manda el alto visible.
+      const viewport = window.visualViewport
+      const visibleBottom = viewport != null ? viewport.offsetTop + viewport.height : window.innerHeight
+      const placement = resolveFloatingListPlacement(anchor, list.scrollHeight, visibleBottom)
       list.style.top = `${placement.top}px`
       list.style.left = `${placement.left}px`
       list.style.width = `${placement.width}px`
@@ -867,11 +870,13 @@ export function NewSelect<
     }
     window.addEventListener('scroll', onScroll, true)
     window.addEventListener('resize', place)
+    window.visualViewport?.addEventListener('resize', place)
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place)
     observer?.observe(list)
     return () => {
       window.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('resize', place)
+      window.visualViewport?.removeEventListener('resize', place)
       observer?.disconnect()
     }
   }, [floatingList, open])

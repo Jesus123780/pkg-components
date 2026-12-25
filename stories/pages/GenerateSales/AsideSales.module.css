@@ -286,3 +286,12 @@
 .guideSteps li[data-state='current'] { color: var(--pos-text); font-weight: 650; }
 .guideMark { width: 14px; text-align: center; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Teclado táctil abierto (utils/keyboard en el front marca <html>). */
+/* El pie se reduce a total y botón; un bloque sigue visible solo si el foco está dentro de él.
+   Con `.footer:not(:focus-within)`, tocar el botón movía el pie y el toque se perdía. */
+@container checkout-shell (max-width: 719.98px) {
+  :global(html[data-keyboard='open']) .footer { max-height: calc((100dvh - var(--keyboard-inset, 0px)) * .5); }
+  :global(html[data-keyboard='open']) .footer > .footerDetails:not(:focus-within),
+  :global(html[data-keyboard='open']) .footer > .footerControls:not(:focus-within) { display: none; }
+}

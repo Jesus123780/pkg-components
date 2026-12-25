@@ -1524,7 +1524,9 @@ export const Table: React.FC<TableProps> = ({
     }
 
     const onScroll = (event: Event) => { if (!(event.target instanceof Node) || !formatMenuRef.current?.contains(event.target)) setFormatMenu(null) }
-    const onResize = () => setFormatMenu(null)
+    // A touch keyboard opening or closing only changes the height: keep the menu open.
+    const openWidth = window.innerWidth
+    const onResize = () => { if (window.innerWidth !== openWidth) setFormatMenu(null) }
 
     document.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('scroll', onScroll, true)

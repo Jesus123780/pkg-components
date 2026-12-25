@@ -127,3 +127,25 @@
   .modal { transition: none !important; }
   .resizeHandle::after { transition: none; }
 }
+
+/* Teclado táctil abierto (utils/keyboard en el front marca <html>). */
+/* Su `transform` contiene a los AwesomeModal anidados: ya descuenta el teclado y no se resta otra vez. */
+:global(html[data-keyboard='open']) .modal--right,
+:global(html[data-keyboard='open']) .modal--left,
+:global(html[data-keyboard='open']) .modal--bottom {
+  --modal-keyboard-inset: 0px;
+}
+
+/* El panel termina donde empieza el teclado, sea cual sea su `top` o su alto en línea. */
+:global(html[data-keyboard='open']) .modal--right,
+:global(html[data-keyboard='open']) .modal--left {
+  bottom: var(--keyboard-inset, 0px) !important;
+  height: auto !important;
+  max-height: none !important;
+}
+
+:global(html[data-keyboard='open']) .modal--bottom {
+  bottom: var(--keyboard-inset, 0px) !important;
+  max-height: calc(100dvh - var(--keyboard-inset, 0px)) !important;
+  overflow-y: auto;
+}

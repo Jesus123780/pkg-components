@@ -50,12 +50,19 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
     if (!show || !position) return
     const menu = menuRef.current
     if (!menu) return
-    const margin = 8
-    const { innerWidth, innerHeight } = window
-    const { offsetWidth: width, offsetHeight: height } = menu
-    const left = Math.min(Math.max(margin, position.x + width > innerWidth - margin ? position.x - width : position.x), innerWidth - width - margin)
-    const top = position.y + height > innerHeight - margin ? Math.max(margin, position.y - height) : position.y
-    setCoords({ top, left })
+    const place = (): void => {
+      const margin = 8
+      const { innerWidth, innerHeight } = window
+      const { offsetWidth: width, offsetHeight: height } = menu
+      const left = Math.min(Math.max(margin, position.x + width > innerWidth - margin ? position.x - width : position.x), innerWidth - width - margin)
+      const top = position.y + height > innerHeight - margin
+        ? Math.max(margin, Math.min(position.y - height, innerHeight - height - margin))
+        : position.y
+      setCoords({ top, left })
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => { window.removeEventListener('resize', place) }
   }, [show, position])
 
   // The anchor moves with scroll: close instead of leaving the menu floating in the wrong place.
@@ -65,11 +72,14 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
       if (menuRef.current?.contains(event.target as Node) === true) return
       onClose?.()
     }
+    // A touch keyboard opening or closing only changes the height: keep the menu open.
+    const openWidth = window.innerWidth
+    const onResize = (): void => { if (window.innerWidth !== openWidth) onClose?.() }
     window.addEventListener('scroll', onScroll, true)
-    window.addEventListener('resize', onScroll)
+    window.addEventListener('resize', onResize)
     return () => {
       window.removeEventListener('scroll', onScroll, true)
-      window.removeEventListener('resize', onScroll)
+      window.removeEventListener('resize', onResize)
     }
   }, [show, onClose])
 

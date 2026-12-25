@@ -575,3 +575,8 @@
     transition: none;
   }
 }
+
+/* Teclado táctil abierto (utils/keyboard en el front marca <html>). */
+:global(html[data-keyboard='open']) .cartFooter {
+  max-height: 45%;
+}

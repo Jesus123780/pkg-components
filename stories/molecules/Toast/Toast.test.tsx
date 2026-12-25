@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react'
 import React from 'react'
 
-import { Toast } from './index'
+import { Toast, ToastPosition } from './index'
 
 describe('Toast — persistent', () => {
   beforeEach(() => { jest.useFakeTimers() })
@@ -28,6 +28,20 @@ describe('Toast — persistent', () => {
     const deleted = deleteToast.mock.calls.map(([id]) => id)
     expect(deleted).toContain('ordinary')
     expect(deleted).not.toContain('sticky')
+  })
+})
+
+describe('Toast — posición', () => {
+  it('usa la posición global cuando el aviso no define la suya y la mueve al cambiarla', () => {
+    const toastList = [{ id: 'a', title: 'Guardado', description: 'Listo', position: null, createdAt: Date.now(), sequence: 1 }]
+    const { container, rerender } = render(
+      <Toast position={ToastPosition['top-left']} toastList={toastList} usePortal={false} />
+    )
+    expect(container.querySelector('.top-left')).not.toBeNull()
+
+    rerender(<Toast position={ToastPosition['bottom-right']} toastList={toastList} usePortal={false} />)
+    expect(container.querySelector('.top-left')).toBeNull()
+    expect(container.querySelector('.bottom-right')).not.toBeNull()
   })
 })
 

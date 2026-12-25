@@ -185,4 +185,26 @@ describe('Table date formatting', () => {
     expect(cell).not.toBe(raw)
     expect(cell).toMatch(/^\d{2}:\d{2}:\d{2}$/)
   })
+  it('keeps the format menu open when only the height changes and closes it when the width changes', () => {
+    const { innerWidth, innerHeight } = window
+    render(
+      <Table
+        titles={[{ name: 'Creado', key: 'createdAt', width: '1fr', dataType: 'datetime' }]}
+        data={[{ createdAt: '2026-12-12 05:14:22.123 -05:00' }]}
+        renderBody={() => []}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar formato de Creado' }))
+    try {
+      Object.assign(window, { innerHeight: innerHeight - 336 })
+      fireEvent(window, new Event('resize'))
+      expect(screen.getByRole('menu', { name: 'Formato de Creado' })).toBeInTheDocument()
+
+      Object.assign(window, { innerWidth: innerWidth + 200 })
+      fireEvent(window, new Event('resize'))
+      expect(screen.queryByRole('menu', { name: 'Formato de Creado' })).not.toBeInTheDocument()
+    } finally {
+      Object.assign(window, { innerWidth, innerHeight })
+    }
+  })
 })

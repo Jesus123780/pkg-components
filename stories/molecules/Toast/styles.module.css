@@ -1,13 +1,15 @@
 .notification-container {
+  --toast-inset: 16px;
+
   position: fixed;
   z-index: 2147483647;
 
   display: flex;
   flex-direction: column;
 
-  width: var(--toast-width, min(560px, calc(100vw - 24px)));
+  width: var(--toast-width, min(560px, calc(100vw - 2 * var(--toast-inset))));
 
-  max-width: calc(100vw - 24px);
+  max-width: calc(100vw - 2 * var(--toast-inset));
 
   font-size: 0.875rem;
 
@@ -25,29 +27,29 @@
    ========================================================= */
 
 .top-right {
-  top: calc(12px + var(--toast-top-offset, 0px) + env(safe-area-inset-top, 0px));
-  right: 12px;
+  top: calc(var(--toast-inset) + var(--toast-top-offset, 0px) + env(safe-area-inset-top, 0px));
+  right: var(--toast-inset);
   left: auto;
   bottom: auto;
 }
 
 .top-left {
-  top: calc(12px + var(--toast-top-offset, 0px) + env(safe-area-inset-top, 0px));
-  left: 12px;
+  top: calc(var(--toast-inset) + var(--toast-top-offset, 0px) + env(safe-area-inset-top, 0px));
+  left: var(--toast-inset);
   right: auto;
   bottom: auto;
 }
 
 .bottom-right {
-  right: 12px;
-  bottom: calc(12px + var(--toast-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
+  right: var(--toast-inset);
+  bottom: calc(var(--toast-inset) + var(--toast-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
   left: auto;
   top: auto;
 }
 
 .bottom-left {
-  left: 12px;
-  bottom: calc(12px + var(--toast-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
+  left: var(--toast-inset);
+  bottom: calc(var(--toast-inset) + var(--toast-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
   right: auto;
   top: auto;
 }
@@ -57,7 +59,7 @@
    ========================================================= */
 
 .top-center {
-  top: calc(12px + var(--toast-top-offset, 0px) + env(safe-area-inset-top, 0px));
+  top: calc(var(--toast-inset) + var(--toast-top-offset, 0px) + env(safe-area-inset-top, 0px));
   left: 50%;
   right: auto;
   bottom: auto;
@@ -67,7 +69,7 @@
 
 .center-left {
   top: 50%;
-  left: 12px;
+  left: var(--toast-inset);
   right: auto;
   bottom: auto;
 
@@ -85,7 +87,7 @@
 
 .center-right {
   top: 50%;
-  right: 12px;
+  right: var(--toast-inset);
   left: auto;
   bottom: auto;
 
@@ -93,7 +95,7 @@
 }
 
 .bottom-center {
-  bottom: calc(12px + var(--toast-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--toast-inset) + var(--toast-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
   left: 50%;
   right: auto;
   top: auto;
@@ -981,13 +983,9 @@
   --stack-motion: var(--stack-transition-duration, 520ms) cubic-bezier(0.25, 0.75, 0.3, 1);
   transition: row-gap var(--stack-motion);
 
-  width: var(--toast-width, min(560px, calc(100vw - 24px)));
-
-  max-width: calc(100vw - 24px);
+  width: 100%;
 
   min-width: 0;
-
-  margin: 0.625rem;
 
   pointer-events: none;
 
@@ -1252,51 +1250,9 @@
 
 @media (max-width: 640px) {
   .notification-container {
-    width: calc(100vw - 16px);
+    --toast-inset: 12px;
 
-    max-width: calc(100vw - 16px);
-  }
-
-  .top-center {
-    left: 50%;
-    right: auto;
-
-    transform: translateX(-50%);
-  }
-
-  .center {
-    left: 50%;
-    right: auto;
-
-    transform: translate(-50%, -50%);
-  }
-
-  .center-left {
-    left: 8px;
-  }
-
-  .center-right {
-    right: 8px;
-  }
-
-  .bottom-center {
-    left: 50%;
-    right: auto;
-
-    transform: translateX(-50%);
-  }
-
-  .toast-stack {
-    width: calc(100vw - 16px);
-
-    max-width: calc(100vw - 16px);
-
-    margin-left: 0.5rem;
-    margin-right: 0.5rem;
-  }
-
-  .toast-card {
-    width: 100%;
+    width: calc(100vw - 2 * var(--toast-inset));
   }
 }
 
@@ -1305,22 +1261,8 @@
    ========================================================= */
 
 @media (max-width: 420px) {
-  .top-right,
-  .bottom-right {
-    right: 8px;
-  }
-
-  .top-left,
-  .bottom-left {
-    left: 8px;
-  }
-
-  .center-left {
-    left: 8px;
-  }
-
-  .center-right {
-    right: 8px;
+  .notification-container {
+    --toast-inset: 8px;
   }
 
   .notification {

@@ -60,4 +60,49 @@ describe('NewSelect floatingList', () => {
     expect(onValueChange.mock.calls[0][0]).toBe('b')
     expect(document.querySelector('[data-floating]')).toBeNull()
   })
+
+  describe('con teclado táctil (visualViewport)', () => {
+    const original = Object.getOwnPropertyDescriptor(window, 'visualViewport')
+    const viewport = Object.assign(new EventTarget(), { height: 768, offsetTop: 0 })
+
+    beforeEach(() => {
+      viewport.height = 768
+      Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport })
+      jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(200)
+      jest.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 400, 200, 40))
+    })
+    afterEach(() => {
+      jest.restoreAllMocks()
+      if (original === undefined) Reflect.deleteProperty(window, 'visualViewport')
+      else Object.defineProperty(window, 'visualViewport', original)
+    })
+
+    const listTop = (): number =>
+      parseFloat(must(screen.getByText('Inventario inicial').closest<HTMLElement>('[data-floating]')).style.top)
+
+    it('abre hacia arriba si el teclado tapa el espacio de abajo, aunque innerHeight no cambie', () => {
+      viewport.height = 508
+      setup(true)
+      expect(window.innerHeight).toBe(768)
+      expect(listTop()).toBeLessThan(400)
+    })
+
+    it('se recoloca cuando el teclado aparece con la lista abierta', () => {
+      setup(true)
+      expect(listTop()).toBeGreaterThanOrEqual(440)
+      viewport.height = 508
+      fireEvent(viewport as unknown as Window, new Event('resize'))
+      expect(listTop()).toBeLessThan(400)
+    })
+
+    it('al desmontar deja de escuchar el visualViewport', () => {
+      const add = jest.spyOn(viewport, 'addEventListener')
+      const remove = jest.spyOn(viewport, 'removeEventListener')
+      const { unmount } = setup(true)
+      const added = add.mock.calls.filter(([type]) => type === 'resize')
+      expect(added.length).toBeGreaterThan(0)
+      unmount()
+      expect(remove.mock.calls.filter(([type]) => type === 'resize')).toEqual(added)
+    })
+  })
 })

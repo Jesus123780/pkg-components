@@ -162,3 +162,13 @@
 @media (prefers-reduced-motion: reduce) {
   .overlay, .dialog { animation: none; }
 }
+
+/* Teclado táctil abierto (utils/keyboard en el front marca <html>). */
+:global(html[data-keyboard='open']) .overlay {
+  bottom: var(--keyboard-inset, 0px);
+  padding-top: 16px;
+}
+
+:global(html[data-keyboard='open']) .dialog {
+  max-height: 100%;
+}

@@ -656,3 +656,16 @@
   padding: 0 !important;
   align-items: stretch;
 }
+
+/* Teclado táctil abierto (utils/keyboard en el front marca <html>). */
+/* El contenedor termina donde empieza el teclado y ningún modal lo supera. */
+:global(html[data-keyboard='open']) .container {
+  height: calc(100% - var(--modal-keyboard-inset, var(--keyboard-inset, 0px)));
+}
+
+/* Su `transform` contiene a los modales anidados: ya descuenta el teclado y no se resta otra vez. */
+:global(html[data-keyboard='open']) .container .modal.modal {
+  --modal-keyboard-inset: 0px;
+
+  max-height: 100% !important;
+}
