@@ -162,7 +162,8 @@
 .input-wrapper__title {
     position: absolute;
 
-    top: 50%;
+    /* Centro del campo, no de la caja: con mensaje de error la caja crece y la etiqueta caería sobre el texto. */
+    top: calc(var(--ns-height) / 2);
     left: 10px;
 
     z-index: var(--z-index-10);
@@ -208,6 +209,13 @@
         font-weight 180ms cubic-bezier(0.22, 1, 0.36, 1),
         color 180ms cubic-bezier(0.22, 1, 0.36, 1),
         background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.input-wrapper:not(:focus-within):not([data-open='true']):not([data-editing='true'])
+    .input-wrapper__title ~ *
+    input::placeholder {
+    /* La etiqueta en reposo ocupa el sitio del texto de ayuda: se ve una de las dos, no ambas. */
+    opacity: 0;
 }
 
 .input-wrapper[data-open='true']

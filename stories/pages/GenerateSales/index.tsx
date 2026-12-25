@@ -232,6 +232,8 @@ interface GenerateSalesProps {
   deliverySectionRequired?: boolean
   paymentConfirmationSection?: React.ReactNode
   paymentSettingsSection?: React.ReactNode
+  /** Contenido propio del comercio bajo el cliente elegido. */
+  customerSection?: React.ReactNode
   recoverySection?: React.ReactNode
   financialNoticeSection?: React.ReactNode
   checkoutBlocker?: string
@@ -487,6 +489,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   deliverySectionRequired,
   paymentConfirmationSection,
   paymentSettingsSection,
+  customerSection,
   recoverySection,
   financialNoticeSection,
   checkoutBlocker,
@@ -2077,6 +2080,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
         deliverySectionRequired={deliverySectionRequired}
         paymentConfirmationSection={paymentConfirmationSection}
         paymentSettingsSection={paymentSettingsSection}
+        customerSection={customerSection}
         recoverySection={recoverySection}
         financialNoticeSection={financialNoticeSection}
         checkoutBlocker={checkoutBlocker}

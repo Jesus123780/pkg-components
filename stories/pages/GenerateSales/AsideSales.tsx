@@ -54,6 +54,8 @@ interface AsideProps {
   deliverySectionRequired?: boolean
   paymentConfirmationSection?: React.ReactNode
   paymentSettingsSection?: React.ReactNode
+  /** Contenido propio del comercio bajo el cliente elegido (por ejemplo, sus datos para factura). */
+  customerSection?: React.ReactNode
   recoverySection?: React.ReactNode
   financialNoticeSection?: React.ReactNode
   checkoutBlocker?: string
@@ -158,6 +160,7 @@ export const AsideSales: React.FC<AsideProps> = ({
   deliverySectionRequired,
   paymentConfirmationSection,
   paymentSettingsSection,
+  customerSection,
   recoverySection,
   financialNoticeSection,
   checkoutBlocker,
@@ -594,6 +597,7 @@ export const AsideSales: React.FC<AsideProps> = ({
                           if (option && next && next !== values.cliId) focusTableSelector()
                         }}
                       />
+                      {hasCustomer && customerSection}
                     </div>
                     <div className={styles.selectionField} data-selection-field='tableId'>
                       <div className={styles.selectionLabel}>

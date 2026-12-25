@@ -177,6 +177,7 @@ export const InputDate: React.FC<InputDateProps> = ({
           aria-expanded={open}
           aria-controls={floating && open ? `calendar-${id}` : undefined}
           aria-describedby={`input-date_value_${id}`}
+          id={`input-date_button_${id}`}
           aria-disabled={disabled}
           aria-label={ariaLabel ?? (fieldLabel === '' ? placeholderText : fieldLabel)}
         >

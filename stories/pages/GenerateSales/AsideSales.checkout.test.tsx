@@ -164,3 +164,14 @@ describe('AsideSales: foco (WCAG 2.4.3)', () => {
     expect(opener).toHaveFocus()
   })
 })
+
+describe('customerSection', () => {
+  it('se muestra bajo el cliente elegido y no aparece sin cliente', () => {
+    const section = <p>Factura a nombre de Ana</p>
+    const { unmount } = mount({ customerSection: section })
+    expect(screen.queryByText('Factura a nombre de Ana')).not.toBeInTheDocument()
+    unmount()
+    mount({ customerSection: section, values: { cliId: 'c-1' } })
+    expect(screen.getByText('Factura a nombre de Ana')).toBeInTheDocument()
+  })
+})
