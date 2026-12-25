@@ -3,7 +3,7 @@
 import React from 'react'
 import { type IconProps } from '../../stories/assets/public/Icons'
 import { getGlobalStyle } from '../../helpers'
-import { LOGO_COLOR, LOGO_PATH, LOGO_VIEW_BOX } from './logoPath'
+import { LOGO_COLOR, LOGO_MARK_PATH, LOGO_MARK_VIEW_BOX, LOGO_PATH, LOGO_VIEW_BOX } from './logoPath'
 
 export { LOGO_COLOR } from './logoPath'
 
@@ -1111,6 +1111,19 @@ export const IconLogo: React.FC<IconProps> = ({ color = LOGO_COLOR, size }: Icon
       xmlns='http://www.w3.org/2000/svg'
     >
       <path d={LOGO_PATH} fill={color} fillRule='evenodd' />
+    </svg>
+  )
+}
+
+export const IconLogoMark: React.FC<IconProps> = ({ color = LOGO_COLOR, size }: IconProps) => {
+  return (
+    <svg
+      height={size}
+      viewBox={LOGO_MARK_VIEW_BOX}
+      width={size}
+      xmlns='http://www.w3.org/2000/svg'
+    >
+      <path d={LOGO_MARK_PATH} fill={color} fillRule='evenodd' />
     </svg>
   )
 }

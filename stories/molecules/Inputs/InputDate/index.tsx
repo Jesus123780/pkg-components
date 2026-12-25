@@ -6,16 +6,13 @@ import {
   useEffect,
   useLayoutEffect
 } from 'react'
-import { DateRange, type Range, Calendar } from 'react-date-range'
-import 'react-date-range/dist/styles.css'
-import 'react-date-range/dist/theme/default.css'
 import { Icon } from '../../../atoms'
-import { format } from 'date-fns'
-import { es } from 'date-fns/locale'
 import { getGlobalStyle } from '../../../../helpers'
 import styles from './styles.module.css'
 import { useDateFormatter } from '../../../../hooks/useDateFormatter'
+import { toDayKey } from '../../../../utils/calendarDate'
 import { markEscapeConsumed } from '../../../../utils/overlayStack'
+import { Calendar, type CalendarRange } from '../../Calendar'
 
 interface InputDateProps {
   /** Nombre accesible cuando no hay `label` visible (p. ej. una celda de tabla: «Fecha de vencimiento de Leche»). */
@@ -36,7 +33,7 @@ interface InputDateProps {
   showClearButton?: boolean
   onChange: (date: Date) => void
   onCleanValue?: () => void
-  onSelect?: (ranges: Range[]) => void
+  onSelect?: (ranges: CalendarRange[]) => void
 }
 
 export const InputDate: React.FC<InputDateProps> = ({
@@ -48,7 +45,6 @@ export const InputDate: React.FC<InputDateProps> = ({
   date = null,
   style,
   showClearButton = false,
-  keySelection,
   minDate,
   maxDate,
   withRange = false,
@@ -58,7 +54,6 @@ export const InputDate: React.FC<InputDateProps> = ({
   onCleanValue = () => { }
 }) => {
   const { formatDate, settings } = useDateFormatter()
-  const locale = settings.locale.toLowerCase().startsWith('es') ? es : undefined
   const [open, setOpen] = useState<boolean>(false)
   const componentRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLDivElement>(null)
@@ -69,16 +64,10 @@ export const InputDate: React.FC<InputDateProps> = ({
     setOpen(!open)
   }
 
-  const [selectionRange, setSelectionRange] = useState({
-    startDate: new Date(),
-    endDate: new Date(),
-    key: keySelection ?? 'selection'
-  })
-  const handleSelect = (ranges: Record<string, Range>): void => {
-    const selection = ranges[selectionRange.key]
-    if (selection?.startDate == null || selection.endDate == null) return
-    setSelectionRange({ startDate: selection.startDate, endDate: selection.endDate, key: selectionRange.key })
-    onChange(selection.startDate)
+  const [selectionRange, setSelectionRange] = useState<CalendarRange>(() => ({ startDate: new Date(), endDate: new Date() }))
+  const handleSelect = (range: CalendarRange): void => {
+    setSelectionRange(range)
+    onChange(range.startDate)
   }
 
   const onChangeCalendar = (date: Date): void => {
@@ -158,7 +147,7 @@ export const InputDate: React.FC<InputDateProps> = ({
     }
   }, [floating, open])
 
-  const formattedDate = date === null ? '' : formatDate(format(date, 'yyyy-MM-dd'))
+  const formattedDate = formatDate(toDayKey(date))
   const fieldLabel = label ?? ''
   const emptyText = placeholder ?? ''
   const placeholderText = emptyText === '' ? 'Seleccionar fecha' : emptyText
@@ -237,30 +226,29 @@ export const InputDate: React.FC<InputDateProps> = ({
         ref={panelRef}
         role={floating ? 'dialog' : undefined}
       >
-        {!withRange &&
-          <Calendar
-            dateDisplayFormat='dd MMM yyyy'
-            date={value ?? undefined}
-            minDate={minDate}
-            maxDate={maxDate}
+        {withRange
+          ? <>
+            <p className={styles.range_summary}>
+              {formatDate(toDayKey(selectionRange.startDate))} — {formatDate(toDayKey(selectionRange.endDate))}
+            </p>
+            <Calendar
+              fixedHeight
+              locale={settings.locale}
+              maxDate={maxDate}
+              minDate={minDate}
+              mode='range'
+              onChange={handleSelect}
+              value={selectionRange}
+            />
+          </>
+          : <Calendar
             fixedHeight
-            locale={locale}
-            color={getGlobalStyle('--color-icons-primary')}
-            onChange={onChangeCalendar}
-          />
-        }
-        {withRange &&
-          <DateRange
-            ranges={[selectionRange]}
-            onChange={handleSelect}
-            locale={locale}
-            rangeColors={[getGlobalStyle('--color-icons-primary')]}
-            minDate={minDate}
+            locale={settings.locale}
             maxDate={maxDate}
-            editableDateInputs={false}
-            direction='vertical'
-          />
-        }
+            minDate={minDate}
+            onChange={onChangeCalendar}
+            value={value}
+          />}
       </div>}
     </div>
   )

@@ -6,7 +6,7 @@ declare module '*.module.css' {
 }
 
 /**
- * Hojas de estilo importadas solo por efecto (`import 'react-date-range/dist/theme/default.css'`).
+ * Hojas de estilo importadas solo por efecto (`import './styles.css'`).
  * Con `noUncheckedSideEffectImports` (activo por defecto desde TypeScript 6) cada import de efecto
  * debe resolverse a un módulo; los CSS los procesa el bundler, no TypeScript.
  */

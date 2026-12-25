@@ -42,3 +42,19 @@ it('inferReportPreset names ranges stored as dates', () => {
   expect(inferReportPreset(resolvePreset('last7'))).toBe('last7')
   expect(inferReportPreset({ startDate: new Date(2020, 0, 3), endDate: new Date(2020, 0, 9) })).toBe('custom')
 })
+
+describe('a preset or "all dates" restarts a half-made selection', () => {
+  beforeEach(() => { jest.useFakeTimers().setSystemTime(new Date(2026, 11, 24, 10)) })
+  afterEach(() => { jest.useRealTimers() })
+
+  it.each(['Hoy', 'Todas las fechas'])('%s', (option) => {
+    const onChange = jest.fn()
+    render(<ReportDateRangePicker label='' onChange={onChange} onClear={jest.fn()} value={{ ...resolvePreset('today'), preset: 'today' }} />)
+    fireEvent.click(screen.getByRole('button', { name: /Cambiar periodo/ }))
+    fireEvent.click(screen.getByRole('button', { name: '24 de diciembre de 2026' }))
+    fireEvent.click(screen.getByRole('button', { name: option }))
+    fireEvent.click(screen.getByRole('button', { name: '10 de diciembre de 2026' }))
+    fireEvent.click(screen.getByRole('button', { name: /Aplicar periodo/ }))
+    expect(onChange).toHaveBeenCalledWith({ startDate: new Date(2026, 11, 10), endDate: new Date(2026, 11, 10), preset: 'custom' })
+  })
+})

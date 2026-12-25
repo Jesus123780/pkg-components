@@ -1,7 +1,7 @@
 'use client'
 
 import { getGlobalStyle } from '../../../helpers'
-import classNames from 'classnames'
+import clsx from 'clsx'
 import { Icon } from '../Icon'
 import style from './button.module.css'
 import { Column } from '../Column'
@@ -105,7 +105,7 @@ export const Button: React.FC<ButtonComponentProps> = ({
       aria-label={title}
       type={type as 'submit' | 'reset' | 'button'}
       disabled={disabled}
-      className={classNames(
+      className={clsx(
         style.button,
         {
           [style[`button--${border}`]]:

@@ -19,9 +19,6 @@ const meta: Meta<typeof Aside> = {
   title: 'organisms/Aside',
   parameters: {
     layout: 'fullscreen',
-    nextjs: {
-      appDirectory: true
-    },
     docs: {
       description: {
         component:

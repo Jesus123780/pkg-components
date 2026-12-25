@@ -149,11 +149,20 @@ export const Header: React.FC<HeaderProps> = ({
       <Row alignItems='center' className={styles.header_brand}>
         {isMobile && <Burger handleOpenMenu={handleOpenMenu} />}
         <Link className={styles.header_logo} href='/dashboard' aria-label='Ir al dashboard'>
-          <Icon
-            icon='IconLogo'
-            size={100}
-            color={LOGO_COLOR}
-          />
+          <span className={styles.header_logo_full}>
+            <Icon
+              icon='IconLogo'
+              size={100}
+              color={LOGO_COLOR}
+            />
+          </span>
+          <span className={styles.header_logo_mark}>
+            <Icon
+              icon='IconLogoMark'
+              size={36}
+              color={LOGO_COLOR}
+            />
+          </span>
         </Link>
         {storeSlot != null && (
           <div className={styles.header_store}>{storeSlot}</div>

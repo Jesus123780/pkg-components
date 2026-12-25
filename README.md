@@ -47,7 +47,6 @@ Incluye soporte para:
 - Jest + Testing Library 
 - Framer Motion
 - react-beautiful-dnd
-- react-date-range
 - qrcode / qrcode.react
 - quagga / next-barcode
 - @react-google-maps/api
@@ -79,7 +78,6 @@ npm install pkg-components
 | `npm run test` | Ejecuta test unitarios con Jest |
 | `npm run test:generate-output` | Genera salida JSON de Jest |
 | `npm run chromatic` | Publica el build para Chromatic |
-| `npm run semantic-release` | Genera releases automáticos |
 | `npm run update:version` | Incrementa versión y prepara commit |
 
 ### Lint y tipos
@@ -142,7 +140,6 @@ El paquete importa automáticamente:
 - `./stories/assets/public/styles.css`
 - `./stories/assets/public/global.light.css`
 - `./stories/assets/public/global.dark.css`
-- estilos de `react-date-range`
 
 ---
 
@@ -229,7 +226,7 @@ http://localhost:6006
 
 ##  🚀  Publicación y versionado
 
-El paquete usa **versionado semántico** y está preparado para automatizar releases mediante `semantic-release`.
+El paquete usa **versionado semántico**; la versión se incrementa con `npm run update:version`.
 
 Ejemplo:
 
@@ -240,8 +237,6 @@ La versión actual también se exporta desde el paquete:
 ```tsx
 import { version } from 'pkg-components'
 ```
-
-El proyecto utiliza **semantic-release** para versionado automático basado en commits.
 
 Convención recomendada:
 

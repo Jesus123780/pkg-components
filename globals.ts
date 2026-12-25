@@ -8,6 +8,3 @@
 import './stories/assets/public/styles.css'
 import './stories/assets/public/global.light.css'
 import './stories/assets/public/global.dark.css'
-
-import 'react-date-range/dist/styles.css'
-import 'react-date-range/dist/theme/default.css'

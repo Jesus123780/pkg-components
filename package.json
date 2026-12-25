@@ -2,13 +2,12 @@
   "author": "",
   "dependencies": {
     "clsx": "2.1.1",
-    "date-fns": "^3.6.0",
     "gridstackcore": "1.3.2",
     "next-barcode": "1.5.0",
+    "prop-types": "15.8.1",
     "qrcode": "^1.5.3",
     "qrcode.react": "^4.2.0",
     "react-beautiful-dnd": "13.1.1",
-    "react-date-range": "^2.0.1",
     "react-easy-crop": "5.5.0",
     "typesdefs": "1.0.9",
     "zxing-wasm": "3.1.9"
@@ -26,7 +25,6 @@
     "@storybook/addon-interactions": "^8.6.9",
     "@storybook/addon-links": "^8.6.9",
     "@storybook/addon-onboarding": "^8.6.9",
-    "@storybook/nextjs": "^8.6.9",
     "@storybook/react": "^8.6.9",
     "@storybook/react-vite": "^8.6.9",
     "@storybook/test": "^8.6.9",
@@ -38,7 +36,6 @@
     "@types/jest": "^29.5.12",
     "@types/react": "^19.0.0",
     "@types/react-beautiful-dnd": "13.1.8",
-    "@types/react-date-range": "^1.4.9",
     "@types/react-dom": "^19.0.0",
     "@typescript-eslint/eslint-plugin": "^6.21.0",
     "@vitejs/plugin-react": "^4.3.4",
@@ -61,7 +58,6 @@
     "next": "^15.2.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "semantic-release": "^23.0.2",
     "storybook": "^8.6.9",
     "storybook-css-modules": "1.0.8",
     "ts-jest": "^29.4.0",
@@ -114,12 +110,11 @@
     "lint:fix": "npm run lint -- --fix",
     "prepare": "husky install || true",
     "sb": "storybook dev -p 6006",
-    "semantic-release": "semantic-release --branches main",
     "test": "jest --config jest.config.ts",
     "test:generate-output": "jest --json --outputFile=.jest-test-results.json",
     "update:version": "node increment-version.js && git add .",
     "check:eslint:ratchet": "node scripts/eslint-ratchet.cjs",
     "lint:baseline": "node scripts/eslint-ratchet.cjs --update"
   },
-  "version": "2.4.76"
+  "version": "2.4.77"
 }

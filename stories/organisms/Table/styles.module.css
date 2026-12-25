@@ -17,7 +17,8 @@
   overscroll-behavior-x: contain;
 }
 
-.tableCanvas {
+/* Con .tableOuter delante: gana a los «contenedor *» de las pantallas cargue en el orden que cargue. */
+.tableOuter .tableCanvas {
   position: relative;
   display: block;
   /* TSX subtracts 2px from clientWidth and sets the content width. */

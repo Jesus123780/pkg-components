@@ -31,7 +31,8 @@
     width: 80%;
 }
 
-.text {
+/* Con .tabs delante: debe ganar al margen de Text sin depender del orden de carga del CSS. */
+.tabs .text {
     -webkit-line-clamp: 2;
     justify-content: center;
     line-height: 1.5rem;

@@ -2,7 +2,7 @@
 
 import PropTypes from 'prop-types'
 import React, { useCallback, useEffect, useRef } from 'react'
-import classNames from 'classnames'
+import clsx from 'clsx'
 import styles from './styles.module.css'
 import { getGlobalStyle } from '../../../../utils'
 
@@ -80,7 +80,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({
 
       <label
         htmlFor={`checkbox-${id}`}
-        className={classNames(styles.label, {
+        className={clsx(styles.label, {
           [styles.checked]: checked,
           [styles.disabled]: disabled,
           [className]: !!className

@@ -82,10 +82,12 @@
     border: 1px solid var(--color-neutral-gray-silver);
 }
 
-.floating :global(.rdrCalendarWrapper),
-.floating :global(.rdrMonth) {
-    box-sizing: border-box;
-    width: 100%;
+.range_summary {
+    margin: 0;
+    padding: 0.75rem 0.75rem 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-align: center;
 }
 
 .text_date {
@@ -95,90 +97,17 @@
     color: var(--color-neutral-gray-dark);
 }
 
-/*
- * Tema oscuro: react-date-range trae su tema claro fijo (fondos blancos, texto #1d2429).
- * Se reasignan superficies, textos, selectores de mes/año y navegación sobre el calendario.
- */
+/* Tema oscuro: superficie propia del panel y colores del calendario sobre ella. */
 :global([data-theme='dark']) .input_date {
+    --calendar-accent: #3b7de0;
+    --calendar-surface: transparent;
+    --calendar-text: #e6e9ef;
+    --calendar-muted: #a3acb9;
+    --calendar-inactive: #5b6372;
+    --calendar-control: #252b36;
+    --calendar-control-hover: #323a48;
+
     background-color: #171b23;
     border-color: #2c3340;
-    color: #e6e9ef;
-}
-
-:global([data-theme='dark']) .input_date :global(.rdrCalendarWrapper),
-:global([data-theme='dark']) .input_date :global(.rdrDateRangeWrapper),
-:global([data-theme='dark']) .input_date :global(.rdrMonthAndYearWrapper),
-:global([data-theme='dark']) .input_date :global(.rdrMonth),
-:global([data-theme='dark']) .input_date :global(.rdrDateDisplayWrapper) {
-    background: transparent;
-    color: #e6e9ef;
-}
-
-:global([data-theme='dark']) .input_date :global(.rdrDayNumber span) {
-    color: #e6e9ef;
-}
-
-:global([data-theme='dark']) .input_date :global(.rdrDayPassive .rdrDayNumber span),
-:global([data-theme='dark']) .input_date :global(.rdrDayDisabled .rdrDayNumber span) {
-    color: #5b6372;
-}
-
-:global([data-theme='dark']) .input_date :global(.rdrDayDisabled) {
-    background-color: transparent;
-}
-
-:global([data-theme='dark']) .input_date :global(.rdrDayToday .rdrDayNumber span:after) {
-    background: #6ea8ff;
-}
-
-:global([data-theme='dark']) .input_date :global(.rdrWeekDay) {
-    color: #a3acb9;
-}
-
-:global([data-theme='dark']) .input_date :global(.rdrMonthAndYearPickers select) {
-    background-color: transparent;
-    color: #e6e9ef;
-    background-image: url("data:image/svg+xml;utf8,<svg width='9' height='6' viewBox='0 0 9 6' xmlns='http://www.w3.org/2000/svg'><path d='M1 1l3.5 3.5L8 1' stroke='%23a3acb9' stroke-width='1.5' fill='none'/></svg>");
-}
-
-:global([data-theme='dark']) .input_date :global(.rdrMonthAndYearPickers select:hover) {
-    background-color: #252b36;
-}
-
-:global([data-theme='dark']) .input_date :global(.rdrMonthAndYearPickers select option) {
-    background-color: #171b23;
-    color: #e6e9ef;
-}
-
-:global([data-theme='dark']) .input_date :global(.rdrNextPrevButton) {
-    background: #252b36;
-}
-
-:global([data-theme='dark']) .input_date :global(.rdrNextPrevButton:hover) {
-    background: #323a48;
-}
-
-:global([data-theme='dark']) .input_date :global(.rdrPprevButton i) {
-    border-color: transparent #e6e9ef transparent transparent;
-}
-
-:global([data-theme='dark']) .input_date :global(.rdrNextButton i) {
-    border-color: transparent transparent transparent #e6e9ef;
-}
-
-:global([data-theme='dark']) .input_date :global(.rdrDayHovered .rdrDayStartPreview),
-:global([data-theme='dark']) .input_date :global(.rdrDayStartPreview),
-:global([data-theme='dark']) .input_date :global(.rdrDayEndPreview),
-:global([data-theme='dark']) .input_date :global(.rdrDayInPreview) {
-    border-color: #6ea8ff;
-}
-
-:global([data-theme='dark']) .input_date :global(.rdrDateDisplayItem) {
-    background-color: #1d222c;
-    border-color: #2c3340;
-    box-shadow: none;
-}
-
-:global([data-theme='dark']) .input_date :global(.rdrDateDisplayItem input) {
     color: #e6e9ef;
 }

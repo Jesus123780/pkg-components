@@ -98,7 +98,8 @@
   line-height: 1.25;
 }
 
-.description {
+/* Con .heading delante: gana a los colores de Text cargue en el orden que cargue. */
+.heading .description {
   margin: 0;
   color: var(--card-ink-soft);
   line-height: 1.5;

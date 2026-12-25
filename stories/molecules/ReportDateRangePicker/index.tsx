@@ -1,16 +1,12 @@
 'use client'
 
-import { format, subMonths } from 'date-fns'
-import { es } from 'date-fns/locale'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FC } from 'react'
-import { DateRange, type Range } from 'react-date-range'
-import 'react-date-range/dist/styles.css'
-import 'react-date-range/dist/theme/default.css'
 
-import { getGlobalStyle } from '../../../helpers'
 import { Icon, Text } from '../../atoms'
 import styles from './styles.module.css'
 import { useDateFormatter } from '../../../hooks/useDateFormatter'
+import { addDays, addMonths, startOfDay, toDayKey } from '../../../utils/calendarDate'
+import { Calendar, type CalendarRange } from '../Calendar'
 
 /** Identifier for a date-range preset. */
 export type ReportDatePresetKey =
@@ -106,17 +102,6 @@ export const reportPresetLabel = (preset: ReportDatePresetKey): string => PRESET
 const isValidDate = (value: unknown): value is Date =>
   value instanceof Date && Number.isFinite(value.getTime())
 
-/** Removes the time portion while preserving the local calendar date. */
-const startOfDay = (date: Date): Date =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate())
-
-/** Adds calendar days without relying on fixed millisecond durations. */
-const addDays = (date: Date, amount: number): Date => {
-  const result = startOfDay(date)
-  result.setDate(result.getDate() + amount)
-  return result
-}
-
 /** Returns the Monday that starts the date's local calendar week. */
 const startOfWeekMonday = (date: Date): Date => {
   const dayOffset = (date.getDay() + 6) % 7
@@ -166,9 +151,9 @@ export const resolvePreset = (
       return { startDate, endDate }
     }
     case 'last3Months':
-      return { startDate: startOfDay(subMonths(today, 3)), endDate: today }
+      return { startDate: addMonths(today, -3), endDate: today }
     case 'last6Months':
-      return { startDate: startOfDay(subMonths(today, 6)), endDate: today }
+      return { startDate: addMonths(today, -6), endDate: today }
     case 'thisYear':
       return { startDate: new Date(today.getFullYear(), 0, 1), endDate: today }
     case 'lastYear':
@@ -306,6 +291,8 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
   const [draftValue, setDraftValue] = useState<ReportDateRangeValue>(() => normalizeValue(value ?? { ...resolvePreset('today'), preset: 'today' }))
   // Staged "no date filter" choice; only meaningful when `onClear` is provided.
   const [draftEmpty, setDraftEmpty] = useState(isEmpty)
+  /** A new key restarts the calendar: a preset with the same dates would keep a half-made selection. */
+  const [calendarKey, setCalendarKey] = useState(0)
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [popoverPlacement, setPopoverPlacement] = useState<PopoverPlacement>({ left: 0, maxHeight: null })
@@ -365,21 +352,12 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
     return true
   }, [normalizedMaxDate, normalizedMinDate])
 
-  const ranges: Range[] = useMemo(
-    () => [{
-      startDate: draftValue.startDate,
-      endDate: draftValue.endDate,
-      key: 'selection'
-    }],
-    [draftValue.startDate, draftValue.endDate]
-  )
-
   // Calendar days picked locally: format the local YYYY-MM-DD with the store pattern.
   const { formatDate } = useDateFormatter()
   // A single day is shown once instead of "19/12/2026 — 19/12/2026".
   const formatRange = useCallback((startDate: Date, endDate: Date): string => {
-    const start = formatDate(format(startDate, 'yyyy-MM-dd'))
-    const end = formatDate(format(endDate, 'yyyy-MM-dd'))
+    const start = formatDate(toDayKey(startDate))
+    const end = formatDate(toDayKey(endDate))
     return start === end ? start : `${start} — ${end}`
   }, [formatDate])
   const rangeLabel = useMemo(
@@ -463,23 +441,12 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
     if (resolvedRange == null) return
 
     setDraftValue({ ...resolvedRange, preset })
+    setCalendarKey((current) => current + 1)
   }
 
-  const handleCalendar = (rangesByKey: Record<string, Range>): void => {
-    const selection = rangesByKey.selection
-    if (selection == null) return
-
-    const selectedStart = isValidDate(selection.startDate)
-      ? startOfDay(selection.startDate)
-      : draftValue.startDate
-    const selectedEnd = isValidDate(selection.endDate)
-      ? startOfDay(selection.endDate)
-      : selectedStart
-    const startDate = selectedStart <= selectedEnd ? selectedStart : selectedEnd
-    const endDate = selectedStart <= selectedEnd ? selectedEnd : selectedStart
-
+  const handleCalendar = (range: CalendarRange): void => {
     setDraftEmpty(false)
-    setDraftValue({ startDate, endDate, preset: 'custom' })
+    setDraftValue({ ...range, preset: 'custom' })
   }
 
   const applySelection = (): void => {
@@ -648,7 +615,10 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
                     <button
                       type='button'
                       className={`${styles.presetButton} ${draftEmpty ? styles.presetActive : ''}`}
-                      onClick={() => setDraftEmpty(true)}
+                      onClick={() => {
+                        setDraftEmpty(true)
+                        setCalendarKey((current) => current + 1)
+                      }}
                       aria-pressed={draftEmpty}
                     >
                       <span className={styles.presetLabel}>{emptyLabel}</span>
@@ -723,20 +693,14 @@ export const ReportDateRangePicker: FC<ReportDateRangePickerProps> = ({
                 </div>
 
                 <div className={styles.calendar}>
-                  <DateRange
-                    ranges={ranges}
-                    onChange={handleCalendar}
-                    rangeColors={[getGlobalStyle('--color-icons-primary') || '#ff0000']}
-                    minDate={normalizedMinDate}
+                  <Calendar
+                    key={calendarKey}
                     maxDate={normalizedMaxDate}
-                    shownDate={draftValue.startDate}
+                    minDate={normalizedMinDate}
+                    mode='range'
                     months={2}
-                    direction='horizontal'
-                    showDateDisplay={false}
-                    showMonthAndYearPickers
-                    editableDateInputs
-                    moveRangeOnFirstSelection={false}
-                    locale={es}
+                    onChange={handleCalendar}
+                    value={draftValue}
                   />
                 </div>
               </div>
