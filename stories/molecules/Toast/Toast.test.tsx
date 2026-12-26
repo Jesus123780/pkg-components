@@ -50,11 +50,11 @@ describe('Toast — pausa', () => {
   beforeEach(() => { jest.useFakeTimers() })
   afterEach(() => { jest.useRealTimers(); jest.restoreAllMocks() })
 
-  const wait = (ms: number) => act(() => { jest.advanceTimersByTime(ms) })
-  const setup = () => {
+  const wait = (ms: number): void => act(() => { jest.advanceTimersByTime(ms) })
+  const setup = (): { deleteToast: jest.Mock, view: (autoDelete?: boolean, persistent?: boolean) => React.JSX.Element, rerender: (ui: React.ReactNode) => void, content: HTMLElement } => {
     const deleteToast = jest.fn()
     const createdAt = Date.now()
-    const view = (autoDelete = true, persistent = false) => (
+    const view = (autoDelete = true, persistent = false): React.JSX.Element => (
       <Toast
         autoDelete={autoDelete}
         autoDeleteTime={10000}
@@ -69,17 +69,17 @@ describe('Toast — pausa', () => {
   }
 
   const pointer = { pointerId: 1, isPrimary: true, button: 0, buttons: 1, clientY: 100 }
-  const card = () => screen.getByRole('group', { name: 'Notificación: Guardado' })
+  const card = (): HTMLElement => screen.getByRole('group', { name: 'Notificación: Guardado' })
   // Por tramos: la salida solo avanza cuando React aplica el estado de cada paso.
-  const waitSeconds = (seconds: number) => { for (let i = 0; i < seconds; i++) wait(1000) }
-  const shortSwipe = (pointerType: 'mouse' | 'touch', end: 'pointerUp' | 'pointerCancel' = 'pointerUp') => {
+  const waitSeconds = (seconds: number): void => { for (let i = 0; i < seconds; i++) wait(1000) }
+  const shortSwipe = (pointerType: 'mouse' | 'touch', end: 'pointerUp' | 'pointerCancel' = 'pointerUp'): void => {
     fireEvent.pointerDown(card(), { ...pointer, pointerType, clientX: 200 })
     fireEvent.pointerMove(card(), { ...pointer, pointerType, clientX: 180 })
     expect(card().getAttribute('data-state')).toBe('dragging')
     fireEvent[end](card(), { ...pointer, pointerType, buttons: 0, clientX: 180 })
   }
   // jsdom no distingue el origen del foco.
-  const focusFrom = (origin: 'keyboard' | 'press') => {
+  const focusFrom = (origin: 'keyboard' | 'press'): void => {
     const element = card()
     const matches = element.matches.bind(element)
     jest.spyOn(element, 'matches').mockImplementation((selector: string) =>
@@ -181,12 +181,13 @@ describe('Toast — pausa de un aviso que se desmonta', () => {
   beforeEach(() => { jest.useFakeTimers() })
   afterEach(() => { jest.useRealTimers(); jest.restoreAllMocks() })
 
-  const setup = () => {
+  interface Item { id: string, title: string, description: string, createdAt: number, sequence: number }
+  const setup = (): { content: HTMLElement, waitSeconds: (seconds: number) => void, add: (count: number) => void, deletions: () => number } => {
     const deleteToast = jest.fn()
-    const item = (id: string, sequence: number) =>
+    const item = (id: string, sequence: number): Item =>
       ({ id, title: id, description: 'Listo', createdAt: Date.now(), sequence })
     const first = item('primero', 1)
-    const view = (toastList: Array<typeof first>) => (
+    const view = (toastList: Item[]): React.JSX.Element => (
       <Toast
         autoDelete
         autoDeleteTime={4000}
@@ -198,7 +199,7 @@ describe('Toast — pausa de un aviso que se desmonta', () => {
     )
     const { rerender } = render(view([first]))
     const content = screen.getByText('primero')
-    const waitSeconds = (seconds: number) => {
+    const waitSeconds = (seconds: number): void => {
       for (let i = 0; i < seconds; i++) act(() => { jest.advanceTimersByTime(1000) })
     }
     return {

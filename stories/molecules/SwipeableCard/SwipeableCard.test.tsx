@@ -39,7 +39,7 @@ const setup = (props: Partial<SwipeableCardProps> & React.RefAttributes<Swipeabl
     </SwipeableCard>
   )
   const card = screen.getByTestId('card')
-  const front = card.querySelector('[class*="frontContent"]') as HTMLElement
+  const front = card.querySelector<HTMLElement>('[class*="frontContent"]')!
   return { ...result, card, front }
 }
 
@@ -59,7 +59,7 @@ const drag = (target: Element, {
   y2 = 120,
   pointerType = 'mouse',
   cancel = false
-}: MoveOptions = {}) => {
+}: MoveOptions = {}): void => {
   // Como el navegador: el botón va pulsado (buttons: 1) hasta soltar.
   const pointer = { pointerId: 1, isPrimary: true, pointerType, button: 0, buttons: 1 }
   const released = { ...pointer, buttons: 0 }
@@ -140,7 +140,7 @@ describe('SwipeableCard • retrocompatibilidad', () => {
 
   it('respeta sticky y el estilo heredado de rightActions', () => {
     const { card } = setup({ sticky: true, gradientAnimation: true, style: { borderRadius: 8 } })
-    const panel = card.querySelector('[data-swipe-action-panel="right"]') as HTMLElement
+    const panel = card.querySelector<HTMLElement>('[data-swipe-action-panel="right"]')!
     const p = { pointerId: 2, isPrimary: true, pointerType: 'mouse', button: 0, buttons: 1 }
     fireEvent.pointerDown(card, { ...p, clientX: 300, clientY: 100 })
     fireEvent.pointerMove(card, { ...p, clientX: 170, clientY: 100 })
@@ -322,7 +322,7 @@ describe('SwipeableCard • accesibilidad y composición', () => {
   })
 
   it('el padre puede controlar el panel abierto', () => {
-    function Controlled () {
+    function Controlled (): React.JSX.Element {
       const [side, setSide] = useState<SwipeSide | null>(null)
       return (
         <>
@@ -470,8 +470,8 @@ describe('SwipeableCard • regresiones de gesto', () => {
     let active: Entry[] = []
     const entry = (type: string, listener: unknown, options?: boolean | EventListenerOptions): Entry =>
       ({ type, listener, capture: typeof options === 'object' ? Boolean(options.capture) : Boolean(options) })
-    const same = (a: Entry, b: Entry) => a.type === b.type && a.listener === b.listener && a.capture === b.capture
-    const isRelease = (type: string) => type === 'pointerup' || type === 'pointercancel'
+    const same = (a: Entry, b: Entry): boolean => a.type === b.type && a.listener === b.listener && a.capture === b.capture
+    const isRelease = (type: string): boolean => type === 'pointerup' || type === 'pointercancel'
     const add = window.addEventListener.bind(window)
     const remove = window.removeEventListener.bind(window)
     jest.spyOn(window, 'addEventListener').mockImplementation((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
@@ -528,7 +528,7 @@ describe('SwipeableCard • regresiones de gesto', () => {
     expect(onDelete).toHaveBeenCalledTimes(1)
   })
 
-  const swipeable = (props: Partial<SwipeableCardProps>) => (
+  const swipeable = (props: Partial<SwipeableCardProps>): React.JSX.Element => (
     <SwipeableCard testId="card" rightActions={actions} {...props}>{content}</SwipeableCard>
   )
 
@@ -552,7 +552,7 @@ describe('SwipeableCard • regresiones de gesto', () => {
     const props = { onDelete, onSwipeCancel, defaultOpen: 'right' } as const
     const { rerender } = render(swipeable(props))
     const card = screen.getByTestId('card')
-    const front = card.querySelector('[class*="frontContent"]') as HTMLElement
+    const front = card.querySelector<HTMLElement>('[class*="frontContent"]')!
     fireEvent.pointerDown(card, { ...held, clientX: 300, clientY: 100 })
     fireEvent.pointerMove(card, { ...held, clientX: 100, clientY: 100 })
     expect(card.getAttribute('data-ready')).toBe('true')
@@ -686,7 +686,7 @@ describe('SwipeableCard • regresiones de la segunda revisión', () => {
     jest.useFakeTimers()
     const onOpenChange = jest.fn()
     const onDelete = jest.fn()
-    function Host () {
+    function Host (): React.JSX.Element {
       const [disabled, setDisabled] = useState(false)
       return (
         <>
@@ -738,12 +738,12 @@ describe('SwipeableCard • regresiones de la segunda revisión', () => {
 
   it('si el panel abierto desaparece se cierra, avisa una vez, conserva el foco y no reaparece abierto', () => {
     const onOpenChange = jest.fn()
-    const view = (rightActions?: React.ReactNode) => (
+    const view = (rightActions?: React.ReactNode): React.JSX.Element => (
       <SwipeableCard testId="card" defaultOpen="right" onOpenChange={onOpenChange} rightActions={rightActions}>{content}</SwipeableCard>
     )
     const { rerender } = render(view(actions))
     const card = screen.getByTestId('card')
-    const front = card.querySelector('[class*="frontContent"]') as HTMLElement
+    const front = card.querySelector<HTMLElement>('[class*="frontContent"]')!
     act(() => screen.getByText('Delete action').focus())
     rerender(view())
     expect(card.getAttribute('data-state')).toBe('closed')
@@ -804,7 +804,7 @@ describe('SwipeableCard • regresiones de la segunda revisión', () => {
     jest.useFakeTimers()
     const before = jest.fn()
     const after = jest.fn()
-    const view = (onDelete: () => void) => <SwipeableCard testId="card" onDelete={onDelete}>{content}</SwipeableCard>
+    const view = (onDelete: () => void): React.JSX.Element => <SwipeableCard testId="card" onDelete={onDelete}>{content}</SwipeableCard>
     const { rerender } = render(view(before))
     const card = screen.getByTestId('card')
     fireEvent.pointerDown(card, { ...held, clientX: 300, clientY: 100 })

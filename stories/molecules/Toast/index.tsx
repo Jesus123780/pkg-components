@@ -565,7 +565,7 @@ export const Toast: React.FC<ToastProps> = ({
         globalThis.clearTimeout(timerId)
       })
 
-      if (exitGapTimerRef.current) {
+      if (exitGapTimerRef.current !== null) {
         globalThis.clearTimeout(exitGapTimerRef.current)
       }
 
@@ -679,7 +679,7 @@ export const Toast: React.FC<ToastProps> = ({
   const clearAutoDeleteTimer = useCallback((key: string) => {
     const timer = autoDeleteTimersRef.current[key]
 
-    if (timer) {
+    if (timer !== undefined) {
       globalThis.clearTimeout(timer)
 
       delete autoDeleteTimersRef.current[key]
@@ -694,7 +694,7 @@ export const Toast: React.FC<ToastProps> = ({
   const clearHoverResumeTimer = useCallback((key: string) => {
     const timer = hoverResumeTimersRef.current[key]
 
-    if (timer) {
+    if (timer !== undefined) {
       globalThis.clearTimeout(timer)
 
       delete hoverResumeTimersRef.current[key]
@@ -713,7 +713,7 @@ export const Toast: React.FC<ToastProps> = ({
       clearAutoDeleteTimer(key)
       clearHoverResumeTimer(key)
 
-      if (exitFinishTimersRef.current[key]) {
+      if (exitFinishTimersRef.current[key] !== undefined) {
         globalThis.clearTimeout(exitFinishTimersRef.current[key])
 
         delete exitFinishTimersRef.current[key]
@@ -821,7 +821,7 @@ export const Toast: React.FC<ToastProps> = ({
         (item) => getToastKey(item.id) === key
       )
 
-      if (!target) {
+      if (target === undefined) {
         return
       }
 
@@ -926,7 +926,7 @@ export const Toast: React.FC<ToastProps> = ({
         autoDeleteDeadlinesRef.current[key] = toast.createdAt + autoDeleteTime
       }
 
-      if (!autoDeleteTimersRef.current[key] && !hoveredIds.has(key)) {
+      if (autoDeleteTimersRef.current[key] === undefined && !hoveredIds.has(key)) {
         const remaining = autoDeleteDeadlinesRef.current[key] - now
 
         scheduleAutoDelete(toast, remaining)
@@ -970,7 +970,7 @@ export const Toast: React.FC<ToastProps> = ({
         (item) => getToastKey(item.id) === key && item.lifecycle === 'visible'
       )
 
-      if (!toast) {
+      if (toast === undefined) {
         return
       }
 
@@ -1015,7 +1015,7 @@ export const Toast: React.FC<ToastProps> = ({
 
       if (
         hoverHoldRef.current[key]?.holds === true ||
-        (focused && focused === document.activeElement)
+        (focused !== undefined && focused === document.activeElement)
       ) {
         return
       }
@@ -1042,7 +1042,7 @@ export const Toast: React.FC<ToastProps> = ({
             getToastKey(item.id) === key && item.lifecycle === 'visible'
         )
 
-        if (!toast) {
+        if (toast === undefined) {
           return
         }
 
@@ -1139,7 +1139,7 @@ export const Toast: React.FC<ToastProps> = ({
     (event: React.FocusEvent<HTMLDivElement>, id: ToastId) => {
       const nextTarget = event.relatedTarget as Node | null
 
-      if (nextTarget && event.currentTarget.contains(nextTarget)) {
+      if (nextTarget !== null && event.currentTarget.contains(nextTarget)) {
         return
       }
 
@@ -1212,7 +1212,7 @@ export const Toast: React.FC<ToastProps> = ({
 
       const cached = progressDelayRef.current[key]
 
-      if (cached && cached.signature === signature) {
+      if (cached !== undefined && cached.signature === signature) {
         return cached.delay
       }
 
@@ -1701,7 +1701,7 @@ export const Toast: React.FC<ToastProps> = ({
   }, [list, position, renderGroup])
 
   if (usePortal) {
-    if (!portalRoot) {
+    if (portalRoot === null) {
       return null
     }
 
