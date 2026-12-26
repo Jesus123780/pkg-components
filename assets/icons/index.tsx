@@ -2416,6 +2416,14 @@ export const IconGoal: React.FC<IconProps> = (props) => (
   </LineIcon>
 )
 
+/** Medidor: arco abierto por debajo con la aguja hacia arriba. */
+export const IconGauge: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <path d='M6 19a9 9 0 1 1 12 0' />
+    <path d='M12 8v5' />
+  </LineIcon>
+)
+
 export const IconStar: React.FC<IconProps> = ({ size, color }) => {
   return <svg
     xmlns='http://www.w3.org/2000/svg'
