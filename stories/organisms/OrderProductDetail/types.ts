@@ -99,6 +99,8 @@ export interface OrderProductLine {
   description?: string | null
   barcode?: string | null
   quantity: number | null
+  /** Unidad de medida (KILOGRAM, POUND…); sin ella solo se ve la cantidad. */
+  measureUnit?: string | null
   /** Effective unit price recorded for the sale. */
   unitPrice?: string | null
   /** Catalog price recorded at sale time, when it differs from the effective one. */

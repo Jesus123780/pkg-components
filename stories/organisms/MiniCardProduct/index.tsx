@@ -16,6 +16,7 @@ import {
   Text
 } from '../../atoms'
 import { getGlobalStyle } from '../../../utils'
+import { measureUnitInfo, quantityWithUnit } from '../../../utils/measureUnit'
 import { PercentBadge } from '../../molecules'
 import styles from './styles.module.css'
 
@@ -102,8 +103,24 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
   onOrigin,
   stockOriginLabel,
   highlighted = false,
-  fluid = false
+  fluid = false,
+  measureUnit
 }) => {
+  const unit = measureUnitInfo(measureUnit)
+  // En el carrito el precio es el total de la línea: ahí se indica la cantidad («· 2 lb»), no el precio por unidad.
+  const isCartLine = Boolean(canDelete && editable)
+  // Gratis: no hay precio por unidad que mostrar.
+  const unitTag = unit === null || (Boolean(free) && !isCartLine)
+    ? null
+    : (
+      <span
+        className={styles.measure_unit}
+        title={isCartLine ? `Se vende por ${unit.name}` : `Precio por ${unit.name}`}
+      >
+        {isCartLine ? `· ${quantityWithUnit(Number(ProQuantity ?? 0), measureUnit)}` : `/ ${unit.short}`}
+      </span>
+      )
+
   // Normalizar la imagen antes de consumir el endpoint.
   const urlImage = useMemo(
     () => normalizeImageName(ProImage),
@@ -200,7 +217,10 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
             : <span className={styles.catalog_meta}>{availabilityLabel}</span>)}
         </div>
         <footer className={styles.catalog_footer}>
-          <strong className={styles.catalog_price}>{priceLabel ?? String(ProPrice)}</strong>
+          <span className={styles.catalog_price_group}>
+            <strong className={styles.catalog_price}>{priceLabel ?? String(ProPrice)}</strong>
+            {unitTag}
+          </span>
           {onAdd != null && (
             <button
               aria-label={`Agregar ${pName} al carrito`}
@@ -452,6 +472,7 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
                     {ProPrice}
                   </Text>
                 </div>
+                {unitTag}
 
                 {hasDiscount && (
                   <PercentBadge
@@ -608,6 +629,7 @@ const areEqual = (
     'barcode',
     'sku',
     'priceLabel',
+    'measureUnit',
     'availabilityLabel',
     'availabilityTone',
     'addDisabled',

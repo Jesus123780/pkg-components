@@ -35,6 +35,8 @@ export interface MiniCardProductProps extends ProductFood {
    * 'catalog': tarjeta de catálogo (imagen, nombre, código de barras, SKU, disponible, precio y "+").
    */
   variant?: 'default' | 'catalog'
+  /** Unidad de medida (KILOGRAM, POUND…). Junto al precio; en una línea del carrito, junto a la cantidad. */
+  measureUnit?: string | null
   /** catalog: código de barras a dibujar (Code 128). */
   barcode?: string | null
   /** catalog: SKU / código interno. */

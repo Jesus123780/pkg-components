@@ -12,6 +12,7 @@ import { TreeConnector } from '../../molecules/TreeConnector'
 import type {
   OrderProductAdjustment, OrderProductExtra, OrderProductLine, OrderProductVariant
 } from './types'
+import { quantityWithUnit } from '../../../utils/measureUnit'
 import style from './OrderProductDetail.module.css'
 
 export interface OrderProductActions {
@@ -206,7 +207,7 @@ export const OrderProductDetail = React.memo(function OrderProductDetail ({
           <div className={style.meta}>
           {product.reference != null && product.reference !== '' && <Text as='p' size='sm' color='gray-dark' breakWord>Ref. {product.reference}</Text>}
           <Text as='p' size='sm' color='gray-dark' className={style.unit}>
-            {product.quantity === null ? '—' : formatNumber(product.quantity)} × <Money value={shownUnit} currency={currency} />
+            {product.quantity === null ? '—' : quantityWithUnit(formatNumber(product.quantity), product.measureUnit)} × <Money value={shownUnit} currency={currency} />
             <span className={style.unit_note} data-differs={product.courtesy === true || effectiveDiffers || undefined}>
               {product.courtesy === true || effectiveDiffers ? 'precio original por unidad' : 'precio por unidad'}
             </span>

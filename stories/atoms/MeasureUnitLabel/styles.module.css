@@ -1,0 +1,7 @@
+/* Más discreta que el precio al que acompaña y nunca partida en dos líneas. */
+.label {
+  font-size: 0.75em;
+  font-weight: 400;
+  color: var(--color-text-gray-light);
+  white-space: nowrap;
+}

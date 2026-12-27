@@ -13,6 +13,8 @@ export interface PendingOrderProduct {
   /** Total base de la línea (cantidad × precio, 0 si es cortesía). */
   ProPrice?: number
   unitPrice?: number
+  /** Unidad de medida; la conservan las líneas agregadas con ella. */
+  measureUnit?: string | null
   free?: boolean
   comment?: string | null
   dataExtra?: Array<{ exPid?: string, extraName?: string, quantity?: number, extraPrice?: number, newExtraPrice?: number }> | null

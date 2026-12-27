@@ -17,6 +17,8 @@ export interface SessionProductView {
   ProDescuento?: number | string | null
   ProDescription?: string | null
   ProOutstanding?: number | null
+  /** Unidad de medida del catálogo; opcional. */
+  measureUnit?: string | null
   pState?: number | null
   getOneTags?: { nameTag?: string | null } | null
 }

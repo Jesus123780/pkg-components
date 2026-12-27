@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 
 import { getGlobalStyle } from '../../../helpers'
+import { quantityWithUnit } from '../../../utils/measureUnit'
 import { Icon, Image } from '../../atoms'
 import { QuantityButton } from '../../molecules'
 import { normalizeImageName } from '../MiniCardProduct'
@@ -57,7 +58,7 @@ export const OrderLine: React.FC<OrderLineProps> = ({ product, disabled, canRemo
       <div className={styles.lineBody}>
         <span className={styles.lineName} title={name}>{name}</span>
         <span className={styles.lineBase}>
-          {product.free === true ? 'Cortesía' : `${quantity} × ${money(unitOf(product))}`}
+          {product.free === true ? 'Cortesía' : `${quantityWithUnit(quantity, product.measureUnit)} × ${money(unitOf(product))}`}
           {extras.length > 0 && <span className={styles.muted}> · base {money(lineBase(product))}</span>}
         </span>
 

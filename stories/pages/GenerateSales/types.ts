@@ -29,6 +29,8 @@ export interface ProductFood {
   ProHeight?: any | null // Reemplaza 'any' por el tipo correcto si es conocido
   ProLength?: string
   ProWeight?: string
+  /** Unidad de medida (KILOGRAM, POUND…); opcional. */
+  measureUnit?: string | null
   ProQuantity?: any | null // Reemplaza 'any' por el tipo correcto si es conocido
   ProOutstanding?: number
   pDatCre?: string

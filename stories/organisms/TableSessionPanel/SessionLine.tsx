@@ -3,6 +3,7 @@
 import React, { useState } from 'react'
 
 import { numberFormat } from '../../../utils'
+import { quantityWithUnit } from '../../../utils/measureUnit'
 import { Barcode } from '../../atoms/Barcode'
 import { CopyToClipboard } from '../../atoms/CopyToClipboard'
 import { Icon } from '../../atoms/Icon'
@@ -106,7 +107,7 @@ export const SessionLine: React.FC<SessionLineProps> = ({ item, optionals, produ
         <span className={styles.description} title={description}>{description !== '' ? description : 'Sin descripción'}</span>
 
         <span className={styles.unit}>
-          {item.quantity} × {money(item.unitPrice)}
+          {quantityWithUnit(item.quantity, product?.measureUnit)} × {money(item.unitPrice)}
           {priceNotes.length > 0 && <span className={styles.muted}> · {priceNotes.join(' · ')}</span>}
         </span>
 

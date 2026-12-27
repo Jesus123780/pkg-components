@@ -10,6 +10,7 @@ import {
 
 import { type ProductFood } from '../../pages/GenerateSales/types'
 import { Icon } from '../../atoms'
+import { MeasureUnitLabel } from '../../atoms/MeasureUnitLabel'
 import { PercentBadge } from '../../molecules'
 import { HoverGallery, useHoverGallery } from '../../molecules/HoverGallery'
 import { normalizeImageName } from '../MiniCardProduct/normalizeImageName'
@@ -552,6 +553,7 @@ export const CardProductsComponent: React.FC<CardProductsProps> = ({
                       {Number(food?.ProPrice) > 0
                         ? numberFormat(food?.ProPrice)
                         : 'Gratis'}
+                      {Number(food?.ProPrice) > 0 && <MeasureUnitLabel unit={food?.measureUnit} />}
                     </span>
 
                     <span className={styles.card__des}>

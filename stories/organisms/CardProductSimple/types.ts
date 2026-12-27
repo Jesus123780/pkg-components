@@ -17,6 +17,8 @@ export interface CardProductSimpleProps {
   ProImage?: string
   ProPrice?: any
   ProQuantity?: any
+  /** Unidad de medida (KILOGRAM, POUND…); opcional. */
+  measureUnit?: string | null
   sum?: boolean
   tag?: { tag: string }
   ValueDelivery?: number

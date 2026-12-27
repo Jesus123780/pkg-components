@@ -23,6 +23,8 @@ export interface CartLine {
   /** Total de la línea (cantidad × unidad, ya con descuento; 0 si es gratis). */
   ProPrice?: number
   unitPrice?: number
+  /** Unidad de medida (KILOGRAM, POUND…); opcional. */
+  measureUnit?: string | null
   originalProPrice?: number
   /** Descuento de catálogo: useSales no lo aplica al precio, así que la lista no lo pinta (igual que la tarjeta). */
   ProDescuento?: number
@@ -101,6 +103,7 @@ export const toOrderProductLine = (product: CartLine, image?: string | null): Or
     productId: String(product.pId),
     description: product.ProDescription ?? null,
     quantity,
+    measureUnit: product.measureUnit ?? null,
     unitPrice: money(unit),
     originalUnitPrice: money(unit),
     productTotal: money(total),

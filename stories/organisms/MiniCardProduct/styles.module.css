@@ -166,6 +166,19 @@
   width: max-content;
 }
 
+/* Unidad de medida: pegada al precio, más discreta que él. Dos clases: `space-between` no debe separarla. */
+.measure_unit {
+  flex: none;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-xs);
+  color: var(--color-text-gray-light);
+  white-space: nowrap;
+}
+
+.product-card__price-row .measure_unit {
+  margin-right: auto;
+}
+
 .product-card_action_free {
   display: flex;
   flex: 0 0 auto;
@@ -452,6 +465,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.catalog_price_group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 4px;
+  min-width: 0;
 }
 
 .catalog_price {

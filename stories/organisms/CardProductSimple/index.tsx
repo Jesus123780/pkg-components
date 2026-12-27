@@ -13,6 +13,7 @@ import type { IButton, CardProductSimpleProps } from './types'
 import {
   formatProductData
 } from './utils'
+import { MeasureUnitLabel } from '../../atoms/MeasureUnitLabel'
 import { QuantityButtonFloat } from '../../molecules/QuantityButtonFloat'
 import styles from './styles.module.css'
 import { PercentBadge } from '../../molecules'
@@ -34,6 +35,7 @@ export const MemoCardProductSimple: React.FC<CardProductSimpleProps> = ({
   ProDescuento = 0,
   ProPrice = 0,
   ProQuantity = 0,
+  measureUnit,
   sum = false,
   tag = { tag: '' },
   ValueDelivery = 0,
@@ -179,7 +181,7 @@ export const MemoCardProductSimple: React.FC<CardProductSimpleProps> = ({
             <div className={styles.price_row}>
               {free && handleFree != null
                 ? <button type='button' className={styles.freePrice} onClick={onClick}>Gratis</button>
-                : <strong className={styles.price}>{free ? 'Gratis' : priceOrFree}</strong>}
+                : <strong className={styles.price}>{free ? 'Gratis' : priceOrFree}{!free && <MeasureUnitLabel unit={measureUnit} />}</strong>}
               {hasPreviousPrice && (
                 <>
                   <s className={styles.price_discount}>{numberFormat(ProDescuento)}</s>
