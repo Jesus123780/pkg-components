@@ -202,8 +202,8 @@
 
 .availability_badge[data-status='always'],
 .availability_badge[data-status='available'] {
-  color: var(--color-feedback-success-light, #16803c);
-  border-color: var(--color-feedback-success-light, #16803c);
+  color: var(--color-text-success, #1f7a45);
+  border-color: var(--color-text-success, #1f7a45);
 }
 
 .availability_badge[data-status='upcoming'] {

@@ -281,8 +281,8 @@
 }
 
 .delta[data-direction='up'] {
-  background: #e8f5ee;
-  color: #24754a;
+  background: color-mix(in srgb, var(--color-text-success, #1f7a45) 12%, var(--color-base-white, #fff));
+  color: var(--color-text-success, #1f7a45);
 }
 
 .delta[data-direction='down'] {
@@ -296,8 +296,8 @@
 }
 
 .delta[data-tone='good'] {
-  background: #e8f5ee;
-  color: #24754a;
+  background: color-mix(in srgb, var(--color-text-success, #1f7a45) 12%, var(--color-base-white, #fff));
+  color: var(--color-text-success, #1f7a45);
 }
 
 .delta[data-tone='bad'] {
@@ -362,6 +362,10 @@
 
 button.metric {
   cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  button.metric { min-height: 44px; }
 }
 
 button.metric:hover {
@@ -430,11 +434,11 @@ button.metric:disabled {
 }
 
 .metricDelta[data-tone='good'] {
-  color: #24754a;
+  color: var(--color-text-success, #1f7a45);
 }
 
 .metricDelta[data-tone='bad'] {
-  color: var(--color-primary-red-dark, #a21b11);
+  color: var(--color-text-link, #a21b11);
 }
 
 .metricDelta > span {

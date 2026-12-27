@@ -324,15 +324,15 @@ CurrencyInputProps
 
       const abbreviation = key.toLowerCase()
 
-      const multipliers: Record<string, number> = {
-        k: 1_000,
-        m: 1_000_000,
-        b: 1_000_000_000
+      const exponents: Record<string, number> = {
+        k: 3,
+        m: 6,
+        b: 9
       }
 
-      const multiplier = multipliers[abbreviation]
+      const exponent = exponents[abbreviation]
 
-      if (!multiplier) {
+      if (!exponent) {
         return false
       }
 
@@ -346,7 +346,11 @@ CurrencyInputProps
         return true
       }
 
-      const newValue = currentValue * multiplier
+      // Exacto: 4.02 × 1000 da 4019.9999999999995 y el campo mostraba un centavo menos.
+      // Por debajo de 1e-6 el texto ya trae exponente y no admite otro.
+      const newValue = String(currentValue).includes('e')
+        ? currentValue * 10 ** exponent
+        : Number(`${currentValue}e${exponent}`)
 
       /**
        * Protección contra Infinity / NaN.
@@ -1032,7 +1036,7 @@ CurrencyInputProps
                         ),
                       color:
                         getGlobalStyle(
-                          '--color-neutral-gray-silver'
+                          '--color-text-gray-light'
                         )
                     }}
                   >

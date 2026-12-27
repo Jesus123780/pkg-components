@@ -24,6 +24,11 @@ export interface ProcessStep {
   status: ProcessStepStatus
   /** Visible explanation of why the step is blocked. Ignored unless `status` is `blocked`. */
   reason?: string
+  /**
+   * Overrides which steps `onSelect` can open. Omitted: only `done` and `current`. `true` opens a `pending` step that is
+   * already reachable; `false` locks a finished one (e.g. nothing can change after confirming). `blocked` never opens.
+   */
+  selectable?: boolean
 }
 
 /** Layout the stepper renders with. `auto` leaves the choice to the 560 px container query. */
@@ -43,6 +48,8 @@ export interface ProcessStepperProps {
    */
   compactBelow?: number
   className?: string
+  /** `compact`: marker and label on one line and a one-line summary, for headers with little height. */
+  density?: 'default' | 'compact'
 }
 
 /** Visually hidden status text, so the state never depends on color or icon alone. */
@@ -112,11 +119,11 @@ function Marker ({ status, position }: { status: ProcessStepStatus, position: nu
 /**
  * Progress of a multi-step process (e.g. a refund: select, review, approve, settle).
  * Not a tab bar: each step carries its own state, blocked steps show why, and only finished or
- * current steps are navigable. Wide containers get a horizontal list with connectors; narrow ones
+ * current steps are navigable unless `selectable` says otherwise. Wide containers get a horizontal list with connectors; narrow ones
  * get "Paso N de M · label" with a progress bar and a button that expands the full list.
  */
 export function ProcessStepper ({
-  steps, ariaLabel = 'Progreso del proceso', onSelect, compactBelow, className
+  steps, ariaLabel = 'Progreso del proceso', onSelect, compactBelow, className, density = 'default'
 }: ProcessStepperProps): React.ReactElement {
   const id = useId()
   const listId = `${id}-steps`
@@ -137,7 +144,7 @@ export function ProcessStepper ({
 
   return (
     <div ref={rootRef} className={[style.stepper, className].filter(Boolean).join(' ')}>
-      <div className={style.inner} data-layout={layout} data-expanded={expanded}>
+      <div className={style.inner} data-layout={layout} data-density={density} data-expanded={expanded}>
         <div className={style.summary}>
           <p className={style.summary_text}>
             {summary}
@@ -158,7 +165,7 @@ export function ProcessStepper ({
             const blocked = step.status === 'blocked'
             const reason = blocked ? step.reason?.trim() ?? '' : ''
             const reasonId = reason.length > 0 ? `${id}-${step.id}-reason` : undefined
-            const navigable = onSelect !== undefined && (step.status === 'done' || step.status === 'current')
+            const navigable = onSelect !== undefined && !blocked && (step.selectable ?? (step.status === 'done' || step.status === 'current'))
             const content = (
               <>
                 <Marker status={step.status} position={index + 1} />

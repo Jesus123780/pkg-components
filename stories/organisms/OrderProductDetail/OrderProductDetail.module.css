@@ -169,3 +169,8 @@
 
 .percent { display: inline-flex; width: auto; }
 .percent > * { width: auto; max-width: 100%; margin: 0; }
+
+/* Pantallas táctiles: área de toque ampliada sin mover el diseño. */
+@media (pointer: coarse) {
+  .link { min-height: 32px; }
+}

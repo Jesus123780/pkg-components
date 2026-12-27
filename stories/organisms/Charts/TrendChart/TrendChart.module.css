@@ -373,7 +373,7 @@
 }
 
 .tooltipValue[data-tone='good'] {
-  color: #24754a;
+  color: var(--color-text-success, #1f7a45);
 }
 
 .lossTag {

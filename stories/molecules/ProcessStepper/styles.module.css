@@ -78,6 +78,29 @@ button.head:focus-visible, .toggle:focus-visible { outline: 2px solid var(--colo
   .inner[data-layout='auto'] .reason { padding-left: calc(2rem + var(--spacing-md, 0.5rem)); }
 }
 
+/* ---- Compact density: marker beside the label, connector in the free space ---- */
+.inner[data-density='compact'] .marker { width: 1.625rem; height: 1.625rem; font-size: var(--font-size-sm, 0.75rem); }
+.inner[data-density='compact'] .step[data-status='current'] .marker { box-shadow: 0 0 0 3px var(--color-neutral-gray, #e5e5e5); }
+.inner[data-density='compact'] .head { flex-direction: row; align-items: center; min-height: 2rem; }
+.inner[data-density='compact'] .step { flex: 1 1 auto; }
+.inner[data-density='compact'] .step:last-child { flex: 0 1 auto; }
+.inner[data-density='compact'] .step:not(:last-child) { grid-template-columns: auto minmax(1rem, 1fr); align-items: center; column-gap: var(--spacing-md, 0.5rem); }
+.inner[data-density='compact'] .step:not(:last-child)::after { position: static; grid-column: 2; grid-row: 1; }
+.inner[data-density='compact'] .reason { grid-column: 1 / -1; }
+.inner[data-density='compact'] .summary { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--spacing-md, 0.5rem); row-gap: 0; }
+.inner[data-density='compact'] .bar { grid-column: 1 / -1; grid-row: 2; }
+.inner[data-density='compact'][data-layout='compact'] .step { grid-template-columns: minmax(0, 1fr); }
+.inner[data-density='compact'][data-layout='compact'] .text { padding-top: 0; }
+@container process-stepper (max-width: 559.98px) {
+  .inner[data-density='compact'][data-layout='auto'] .step { grid-template-columns: minmax(0, 1fr); }
+  .inner[data-density='compact'][data-layout='auto'] .step::after { display: none; }
+  .inner[data-density='compact'][data-layout='auto'] .text { padding-top: 0; }
+}
+/* Touch target for the compact step buttons. */
+@media (pointer: coarse) {
+  .inner[data-density='compact'] button.head { min-height: 2.75rem; }
+}
+
 @keyframes process-stepper-in {
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: none; }

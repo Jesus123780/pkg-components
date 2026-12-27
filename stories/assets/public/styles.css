@@ -103,8 +103,21 @@ button {
   border: none;
 }
 
+/* Foco de teclado por defecto: el reset anterior dejaba sin indicador a los controles que no definen el suyo.
+   Las reglas `.clase:focus-visible` de cada componente siguen teniendo prioridad. */
+:where(button, a, summary, [role='button'], [role='tab'], [role='switch'], [tabindex='0']):focus-visible {
+  outline: 2px solid var(--color-secondary-blue, #0062ff);
+  outline-offset: 2px;
+}
+
 a {
   text-decoration: none;
+}
+
+/* Enlace sin clase: color del sistema en ambos temas (el azul del navegador no se lee en oscuro).
+   `:where` deja la especificidad en 0: cualquier regla de un módulo lo sobrescribe. */
+:where(a:not([class])) {
+  color: var(--color-text-link, #c00000);
 }
 
 /* Normalizes font-style and font-weight to normal */
@@ -155,6 +168,11 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* En oscuro, el texto sin color propio heredaba negro. */
+:root[data-theme='dark'] body {
+  color: var(--color-text-black);
 }
 
 input[type="date"]::-webkit-inner-spin-button,

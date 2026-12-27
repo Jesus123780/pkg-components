@@ -260,7 +260,7 @@
   border: 0;
   border-radius: var(--border-radius-2xs, 6px);
   background: var(--color-base-transparent, transparent);
-  color: var(--color-icons-gray-light, #777);
+  color: var(--color-icons-gray, #666);
   font: inherit;
   line-height: 1;
   cursor: pointer;

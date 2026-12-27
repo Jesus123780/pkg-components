@@ -452,7 +452,7 @@ export const InputHooks = forwardRef<HTMLInputElement | HTMLTextAreaElement, Inp
           <span style={{
             fontSize: getGlobalStyle('--font-size-xs'),
             marginLeft: getGlobalStyle('--spacing-xs'),
-            color: getGlobalStyle('--color-neutral-gray-silver')
+            color: getGlobalStyle('--color-text-gray-light')
           }}>
             (Obligatorio)
           </span>

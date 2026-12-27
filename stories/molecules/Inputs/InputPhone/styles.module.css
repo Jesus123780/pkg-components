@@ -20,6 +20,21 @@
   transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
 }
 
+:global([data-theme='dark']) .phoneInputRoot {
+  --phone-accent: var(--phone-focus-color, #4fb0c0);
+  --phone-border: var(--phone-border-color, var(--color-neutral-gray-silver));
+  --phone-text: var(--phone-text-color, var(--color-text-black));
+  --phone-muted: var(--phone-muted-color, var(--color-text-gray-light));
+  --phone-surface: var(--phone-background-color, var(--color-base-white));
+  --phone-hover: var(--phone-hover-background, var(--color-neutral-gray));
+  --phone-dropdown-background-color: var(--color-base-white);
+  --phone-dropdown-border-color: var(--color-neutral-gray);
+  --phone-dropdown-search-background: var(--color-base-white);
+  --phone-selected-country-background: var(--color-neutral-gray);
+  --phone-disabled-background-color: var(--color-neutral-gray);
+  --phone-placeholder-color: var(--color-text-gray-light);
+}
+
 .phoneInputRoot:focus-within {
   border-color: var(--phone-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--phone-accent) 16%, transparent);
@@ -209,7 +224,7 @@
 }
 
 .clearSearchButton:hover {
-  background: #eaf0f3;
+  background: var(--phone-hover);
   color: var(--phone-text);
 }
 

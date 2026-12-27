@@ -25,8 +25,8 @@
 }
 
 .badge[data-tone='neutral'] {
-  --badge-bg: var(--color-neutral-gray-light, #ececee);
-  --badge-fg: var(--color-text-gray-dark, #3f3f46);
+  --badge-bg: var(--color-neutral-gray, #ececee);
+  --badge-fg: var(--color-text-black, #3f3f46);
 }
 
 .badge[data-tone='success'] {

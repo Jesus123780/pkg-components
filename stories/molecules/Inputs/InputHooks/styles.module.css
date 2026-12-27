@@ -112,7 +112,7 @@
 }
 
 .wrap_input[data-disabled='true'] .label-input {
-    color: var(--color-neutral-gray-silver);
+    color: var(--color-text-gray-light);
 }
 
 /* Autocompletado del navegador: el valor llega sin evento de React. Reglas separadas: un selector

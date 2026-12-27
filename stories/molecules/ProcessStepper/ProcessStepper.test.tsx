@@ -139,3 +139,18 @@ it('con un umbral numérico mide el contenedor con ResizeObserver', () => {
     ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = original
   }
 })
+
+it('selectable abre un pendiente alcanzable, cierra un completado y nunca abre un bloqueado', () => {
+  const onSelect = jest.fn()
+  const { container } = render(<ProcessStepper density='compact' onSelect={onSelect} steps={[
+    { id: 'a', label: 'A', status: 'done', selectable: false },
+    { id: 'b', label: 'B', status: 'pending', selectable: true },
+    { id: 'c', label: 'C', status: 'blocked', reason: 'Falta algo', selectable: true }
+  ]} />)
+  const [a, b, c] = items()
+  expect(within(a).queryByRole('button')).toBeNull()
+  expect(within(c).queryByRole('button')).toBeNull()
+  fireEvent.click(within(b).getByRole('button'))
+  expect(onSelect.mock.calls).toEqual([['b']])
+  expect(container.querySelector('[data-density="compact"]')).not.toBeNull()
+})

@@ -15,7 +15,7 @@
 .color-blue { color: var(--color-secondary-blue, #2563eb); }
 .color-white { color: var(--color-neutral-white, #ffffff); }
 .color-primary { color: var(--color-text-primary, var(--color-primary-red, #c62828)); }
-.color-gray { color: var(--color-neutral-gray-silver, #8a8a8a); }
+.color-gray { color: var(--color-text-gray-light, #666666); }
 .color-black { color: var(--color-neutral-black, #111111); }
 
 /* Font families. Keep existing font names and also support light/semibold. */

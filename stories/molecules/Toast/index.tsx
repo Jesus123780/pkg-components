@@ -216,7 +216,8 @@ const DEFAULT_STACK_HOVER_SCALE = 1.015
 const HOVER_RESUME_GRACE = 120
 
 const COLOR_MAP: Record<string, string> = {
-  success: '#50a773',
+  // Verde con contraste 5:1 con texto blanco (#50a773 daba 2,9:1).
+  success: '#2b7d4e',
   warning: '#ebbc26',
   // Rojo opaco y atenuado (contraste 5:1 con texto blanco); PColor (#ff0000) satura demasiado y con alfa transparentaba el fondo.
   error: '#c93c3c'
@@ -288,7 +289,8 @@ const getBackgroundColor = (color?: ToastItem['backgroundColor']): string => {
 const getForegroundColor = (color?: ToastItem['backgroundColor']): string =>
   color === 'warning'
     ? 'var(--color-base-black, #282828)'
-    : 'var(--color-base-white, #ffffff)'
+    // Fijo: los fondos de COLOR_MAP no cambian con el tema y --color-base-white es oscuro en modo oscuro.
+    : '#ffffff'
 
 /**
  * Returns the icon associated with a toast type.

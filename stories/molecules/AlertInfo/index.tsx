@@ -35,8 +35,8 @@ export interface AlertInfoProps {
   /** Texto accesible para el botón de cierre */
   closeLabel?: string
 
-  /** Permite personalizar el rol de accesibilidad */
-  role?: 'alert' | 'status'
+  /** Rol de accesibilidad. `group`: contenido con acciones que no se anuncia al cambiar; toma su nombre del título. */
+  role?: 'alert' | 'status' | 'group'
 
   /** Acciones de la alerta (p. ej. «Revisar» y «Omitir»); se muestran bajo el mensaje. */
   actions?: React.ReactNode
@@ -83,7 +83,8 @@ export const AlertInfo: React.FC<AlertInfoProps> = ({
       className={alertClassName}
       style={{ '--alert-color': color } as React.CSSProperties}
       role={role ?? (type === 'info' ? 'status' : 'alert')}
-      aria-atomic='true'
+      aria-atomic={role === 'group' ? undefined : 'true'}
+      aria-label={role === 'group' ? title : undefined}
     >
       {showIcon && (
         <span className={styles.icon} aria-hidden='true'>

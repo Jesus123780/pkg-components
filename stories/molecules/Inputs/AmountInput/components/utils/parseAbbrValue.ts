@@ -4,13 +4,14 @@
 
 type Abbreviation = 'k' | 'm' | 'b'
 
-const ABBREVIATION_MULTIPLIERS: Record<
+/** Exponente decimal: correr la coma en el texto es exacto; multiplicar daba 4.02 × 1000 = 4019.9999999999995. */
+const ABBREVIATION_EXPONENTS: Record<
 Abbreviation,
 number
 > = {
-  k: 1_000,
-  m: 1_000_000,
-  b: 1_000_000_000
+  k: 3,
+  m: 6,
+  b: 9
 }
 
 /**
@@ -86,10 +87,9 @@ export const parseAbbrValue = (
   }
 
   const result =
-    numericValue *
-    ABBREVIATION_MULTIPLIERS[
-      abbreviation
-    ]
+    Number(
+      `${numericPart}e${ABBREVIATION_EXPONENTS[abbreviation]}`
+    )
 
   return Number.isFinite(result)
     ? result
