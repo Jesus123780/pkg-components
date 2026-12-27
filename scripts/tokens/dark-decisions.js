@@ -1,4 +1,5 @@
 const { darkChoices: choices } = require('./choices')
+const { semanticColors } = require('./semantic-colors')
 
 const {
   color: {
@@ -23,6 +24,7 @@ const {
 
 const decisions = {
   color: {
+    ...semanticColors.dark,
     base: {
       black: base.mineShaft,
       white: base.white,
