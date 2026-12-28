@@ -43,4 +43,22 @@ describe('InputDate', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     expect(trigger).toHaveFocus()
   })
+
+  it('con la etiqueta dentro conserva nombre accesible, descripción y borrado', () => {
+    const onCleanValue = jest.fn()
+    render(<InputDate label='Fecha esperada' labelPlacement='inside' date={date} value={date} floating showClearButton
+      onChange={jest.fn()} onCleanValue={onCleanValue} />)
+    const trigger = screen.getByRole('button', { name: 'Fecha esperada' })
+    expect(trigger).toHaveAccessibleDescription(/18/)
+    const clear = screen.getByRole('button', { name: 'Quitar fecha esperada' })
+    expect(trigger).not.toContainElement(clear)
+    fireEvent.click(clear)
+    expect(onCleanValue).toHaveBeenCalledTimes(1)
+    expect(trigger).toHaveFocus()
+  })
+
+  it('con la etiqueta dentro y sin fecha muestra el texto de ayuda', () => {
+    render(<InputDate label='Fecha esperada' labelPlacement='inside' placeholder='Sin fecha' onChange={jest.fn()} />)
+    expect(screen.getByRole('button', { name: 'Fecha esperada' })).toHaveAccessibleDescription('Sin fecha')
+  })
 })

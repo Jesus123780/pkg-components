@@ -338,6 +338,9 @@ interface GenerateSalesProps {
   setShow?: (show: boolean) => void
 
   dataFilter?: any
+  /** Estado de la carga de los filtros: el modal lo muestra en vez de quedar vacío. */
+  loadingFilter?: boolean
+  errorFilter?: Error | null
   /** Se llama al abrir el modal de filtros: permite cargar su configuración solo cuando se necesita. */
   onOpenFilters?: () => void
 
@@ -549,6 +552,8 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   updatingProducts = false,
 
   dataFilter,
+  loadingFilter = false,
+  errorFilter = null,
   onOpenFilters,
 
   client = {
@@ -1610,10 +1615,11 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
 
       <AwesomeModal
         show={showFilter}
+        title='Filtrar productos'
         size={MODAL_SIZES.small}
         header
         footer={false}
-        customHeight='60vh'
+        customHeight='auto'
         height='min-content'
         borderRadius={getGlobalStyle('--border-radius-xs')}
         onHide={() => {
@@ -1626,6 +1632,8 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
           sort={sort}
           setSort={setSort}
           dataFilter={dataFilter}
+          loadingFilter={loadingFilter}
+          errorFilter={errorFilter}
           selection={filterSelection}
           onSelectionChange={handleSelectionChange}
           clearTrigger={clearTrigger}

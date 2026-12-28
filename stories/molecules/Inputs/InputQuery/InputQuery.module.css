@@ -42,6 +42,24 @@
   width: 18px;
 }
 
+.searchClear {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--color-text-gray-light, #666);
+  cursor: pointer;
+  display: inline-flex;
+  flex: none;
+  height: 32px;
+  justify-content: center;
+  padding: 0;
+  width: 32px;
+}
+
+.searchClear:hover { background: var(--color-neutral-gray-light); }
+.searchClear:focus-visible { outline: 2px solid var(--color-secondary-blue); }
+
 @keyframes searchSpin {
   to { transform: rotate(360deg); }
 }

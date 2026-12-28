@@ -1,5 +1,8 @@
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { Icon } from '../../../../atoms'
+import { Options } from '../../../../molecules/Acordion'
+import { NewSelect } from '../../../../molecules/Inputs/InputSelect.js/NewSelect'
+import { SegmentedControl } from '../../../../molecules/SegmentedControl'
 import styles from './styles.module.css'
 
 /** A selectable value inside a filter group. */
@@ -15,6 +18,10 @@ export interface FilterGroupDef {
   id: string
   description: string
   displayType: string
+  /** Query variable the group maps to; here it only picks the section icon. */
+  queryKey?: string | null
+  /** 'single' or 'multi', as configured. */
+  selectionMode?: string | null
   values: FilterValueDef[]
 }
 
@@ -49,14 +56,33 @@ export interface FilterConfigsViewerProps {
 interface ValueItemProps {
   value: FilterValueDef
   selected: boolean
+  single: boolean
   onToggle: (id: string) => void
 }
 
-interface GroupSectionProps {
+interface GroupProps {
   group: FilterGroupDef
   selectedIds: Set<string>
   onToggle: (groupId: string, valueId: string, single: boolean) => void
 }
+
+interface GroupSectionProps extends GroupProps {
+  open: boolean
+  onOpenChange: (groupId: string, open: boolean) => void
+}
+
+/** Above this count equal segments no longer fit a phone: tabs become a scrollable row. */
+const MAX_SEGMENTS = 3
+
+const GROUP_ICONS: Record<string, string> = {
+  priceRange: 'IconDollar',
+  pState: 'IconBoxes',
+  categories: 'IconCategorie'
+}
+
+const NO_SELECTION = new Set<string>()
+
+const getValueId = (value: FilterValueDef): string => value.id ?? value.description
 
 const SINGLE_SELECT_TYPE = 'WORD_CLOUD_SINGLE'
 
@@ -67,6 +93,14 @@ const SINGLE_SELECT_TYPE = 'WORD_CLOUD_SINGLE'
  */
 const isSingleSelect = (displayType: string): boolean =>
   displayType === SINGLE_SELECT_TYPE
+
+/**
+ * Whether the group is one choice from a grid (the sort order), shown as a select.
+ * @param group - Filter group.
+ * @returns Whether the group is rendered as a select.
+ */
+const isSelectGroup = (group: FilterGroupDef): boolean =>
+  group.displayType === 'GRID' && group.selectionMode === 'single'
 
 /**
  * Creates the next selection state without mutating the previous state.
@@ -97,105 +131,104 @@ const toggleValue = (
   return { ...previous, [groupId]: current }
 }
 
-/** Renders one accessible selectable filter option. */
-const ValueItem = memo(({ value, selected, onToggle }: ValueItemProps) => {
-  const valueId = value.id ?? value.description
-
-  return (
-    <li className={styles.valueItemWrapper}>
-      <button
-        type='button'
-        className={`${styles.valueItem} ${selected ? styles.valueItemSelected : ''}`}
-        title={String(value.value ?? value.description)}
-        aria-pressed={selected}
-        onClick={() => onToggle(valueId)}
-      >
-        {value.imageUrn
-          ? (
-          <img
-            src={value.imageUrn}
-            alt=''
-            className={styles.valueImage}
-            loading='lazy'
-          />
-            )
-          : null}
-
-        <span className={styles.valueText}>{value.description}</span>
-
-        {typeof value.value !== 'undefined' && value.value !== null
-          ? (
-          <small className={styles.valueBadge}>{String(value.value)}</small>
-            )
-          : null}
-
-        <span className={styles.selectionMark} aria-hidden='true'>
-          {selected
-            ? (
-            <Icon
-              icon='MiniCheck'
-              size={7}
-              color='var(--color-base-white)'
-              style={{ cursor: 'default' }}
-            />
-              )
-            : null}
-        </span>
-      </button>
-    </li>
-  )
-})
+/** One flat row: selection mark in a fixed column, then the commercial label. */
+const ValueItem = memo(({ value, selected, single, onToggle }: ValueItemProps) => (
+  <li>
+    <button
+      type='button'
+      className={styles.option}
+      data-single={single}
+      aria-pressed={selected}
+      onClick={() => onToggle(getValueId(value))}
+    >
+      <span className={styles.mark} aria-hidden='true'>
+        {selected && !single && (
+          <Icon icon='MiniCheck' size={8} color='currentColor' style={{ cursor: 'inherit' }} />
+        )}
+      </span>
+      {value.imageUrn != null && value.imageUrn !== '' && (
+        <img src={value.imageUrn} alt='' className={styles.optionImage} loading='lazy' />
+      )}
+      <span className={styles.optionText}>{value.description}</span>
+    </button>
+  </li>
+))
 
 ValueItem.displayName = 'ValueItem'
 
-/** Renders a filter group and its selectable values. */
-const GroupSection = memo(({ group, selectedIds, onToggle }: GroupSectionProps) => {
-  const single = isSingleSelect(group.displayType)
-  const displayClass = styles[`displayType_${group.displayType}`] ?? ''
+/** Single choice in one row: shows the active option and can be cleared. */
+const SelectGroup = memo(({ group, selectedIds, onToggle }: GroupProps) => {
+  const selectedId = selectedIds.values().next().value ?? null
 
   return (
-    <section className={styles.group} aria-labelledby={`filter-group-${group.id}`}>
-      <div className={styles.groupHeader}>
-        <h3 id={`filter-group-${group.id}`} className={styles.groupTitle}>
-          {group.description}
-        </h3>
-        {selectedIds.size > 0
-          ? (
-          <span className={styles.groupCount}>
-            {selectedIds.size} seleccionado{selectedIds.size === 1 ? '' : 's'}
-          </span>
-            )
-          : null}
-      </div>
+    <NewSelect
+      title={group.description}
+      placeholder='Elige una opción'
+      options={group.values as Array<FilterValueDef & Record<string, unknown>>}
+      value={selectedId}
+      getOptionValue={getValueId}
+      getOptionLabel={value => value.description}
+      onValueChange={next => {
+        const nextId = next == null || next === '' ? null : String(next)
+        if (nextId === selectedId) return
+        // Toggling the current value off is how a single group is cleared.
+        const target = nextId ?? selectedId
+        if (target !== null) onToggle(group.id, target, true)
+      }}
+      autoSelectDefault={false}
+      clearable
+      floatingList
+      density='compact'
+    />
+  )
+})
 
+SelectGroup.displayName = 'SelectGroup'
+
+/** Collapsible filter group; collapsed, its header sums up the current selection. */
+const GroupSection = memo(({ group, selectedIds, onToggle, open, onOpenChange }: GroupSectionProps) => {
+  const single = isSingleSelect(group.displayType)
+  const selected = group.values.filter(value => selectedIds.has(getValueId(value)))
+  const summary = selected.length > 1 ? `${selected.length} seleccionados` : selected[0]?.description
+
+  return (
+    <Options
+      className={styles.section}
+      active={open}
+      hasActiveChild={selected.length > 0}
+      label={group.description}
+      icon={GROUP_ICONS[group.queryKey ?? ''] ?? 'IconTag'}
+      endAdornment={!open && summary != null
+        ? <span className={styles.summary}>{summary}</span>
+        : undefined}
+      handleClick={() => onOpenChange(group.id, !open)}
+    >
       {group.values.length > 0
         ? (
-        <ul className={`${styles.valuesList} ${displayClass}`}>
-          {group.values.map((value) => {
-            const valueId = value.id ?? value.description
-
-            return (
-              <ValueItem
-                key={valueId}
-                value={value}
-                selected={selectedIds.has(valueId)}
-                onToggle={(id) => onToggle(group.id, id, single)}
-              />
-            )
-          })}
+        <ul className={styles.options} role='list'>
+          {group.values.map(value => (
+            <ValueItem
+              key={getValueId(value)}
+              value={value}
+              single={single}
+              selected={selectedIds.has(getValueId(value))}
+              onToggle={(id) => onToggle(group.id, id, single)}
+            />
+          ))}
         </ul>
           )
         : (
         <p className={styles.noValues}>No hay opciones disponibles en este grupo.</p>
           )}
-    </section>
+    </Options>
   )
 })
 
 GroupSection.displayName = 'GroupSection'
 
 /**
- * Renders filter tabs, groups and selectable values.
+ * Renders filter tabs, groups and selectable values: tabs stay in place and
+ * only the groups scroll.
  *
  * Supports controlled and uncontrolled selection, single-select and
  * multi-select groups, loading/error/empty states, and reset notifications.
@@ -212,6 +245,8 @@ export const FilterConfigsViewer = memo(({
   refetch
 }: FilterConfigsViewerProps) => {
   const [activeTab, setActiveTab] = useState<string | null>(() => tabs[0]?.id ?? null)
+  /** Sections the person opened or closed; the rest follow the default. */
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
   const [internalSelection, setInternalSelection] = useState<FilterSelection>({})
   const previousClearTrigger = React.useRef(clearTrigger)
 
@@ -249,10 +284,14 @@ export const FilterConfigsViewer = memo(({
     onSelectionChange?.(nextSelection)
   }, [selection, externalSelection, onSelectionChange])
 
-  const activeGroups = useMemo(
-    () => tabs.find((tab) => tab.id === activeTab)?.filterGroups ?? [],
-    [tabs, activeTab]
-  )
+  const handleOpenChange = useCallback((groupId: string, open: boolean) => {
+    setOpenGroups(previous => ({ ...previous, [groupId]: open }))
+  }, [])
+
+  const activeTabDef = tabs.find((tab) => tab.id === activeTab)
+  const activeGroups = activeTabDef?.filterGroups ?? []
+  const selectGroups = activeGroups.filter(isSelectGroup)
+  const optionGroups = activeGroups.filter(group => !isSelectGroup(group))
 
   const totalSelected = useMemo(
     () => Object.values(selection).reduce((total, values) => total + values.size, 0),
@@ -261,7 +300,7 @@ export const FilterConfigsViewer = memo(({
 
   if (loading) {
     return (
-      <div className={`${styles.root} ${className}`} aria-busy='true' aria-live='polite'>
+      <div className={`${styles.status} ${className}`} aria-busy='true' aria-live='polite'>
         <div className={styles.skeleton} aria-hidden='true'>
           <span />
           <span />
@@ -274,12 +313,12 @@ export const FilterConfigsViewer = memo(({
 
   if (error) {
     return (
-      <div className={`${styles.root} ${className}`} role='alert'>
+      <div className={`${styles.error} ${className}`} role='alert'>
         <div className={styles.errorIcon} aria-hidden='true'>
           <Icon
             icon='IconError'
             size={18}
-            color='var(--color-feedback-error-light)'
+            color='var(--color-neutral-white)'
             style={{ cursor: 'default' }}
           />
         </div>
@@ -333,92 +372,64 @@ export const FilterConfigsViewer = memo(({
       role='region'
       aria-label='Configuración de filtros'
     >
-      <nav className={styles.tabs} role='tablist' aria-label='Categorías de filtros'>
-        {tabs.map((tab, index) => {
-          const tabSelectedCount = tab.filterGroups.reduce(
-            (total, group) => total + (selection[group.id]?.size ?? 0),
-            0
-          )
-          const selected = tab.id === activeTab
-          const tabId = `filter-tab-${tab.id}`
-          const panelId = `filter-panel-${tab.id}`
+      {tabs.length > 1 && (
+        <div className={styles.tabs}>
+          <SegmentedControl
+            ariaLabel='Categorías de filtros'
+            variant={tabs.length > MAX_SEGMENTS ? 'underline' : 'segmented'}
+            value={activeTab}
+            onChange={setActiveTab}
+            options={tabs.map(tab => {
+              const count = tab.filterGroups.reduce(
+                (total, group) => total + (selection[group.id]?.size ?? 0),
+                0
+              )
+              return { value: tab.id, label: tab.name, count: count > 0 ? count : null }
+            })}
+          />
+        </div>
+      )}
 
-          return (
-            <button
-              key={tab.id}
-              id={tabId}
-              type='button'
-              role='tab'
-              aria-selected={selected}
-              aria-controls={panelId}
-              tabIndex={selected ? 0 : -1}
-              className={`${styles.tabBtn} ${selected ? styles.tabActive : ''}`}
-              onClick={() => setActiveTab(tab.id)}
-              onKeyDown={(event) => {
-                let nextIndex = index
+      <div className={styles.groups} role='group' aria-label={activeTabDef?.name}>
+        {selectGroups.map(group => (
+          <SelectGroup
+            key={group.id}
+            group={group}
+            selectedIds={selection[group.id] ?? NO_SELECTION}
+            onToggle={handleToggle}
+          />
+        ))}
 
-                if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length
-                else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length
-                else if (event.key === 'Home') nextIndex = 0
-                else if (event.key === 'End') nextIndex = tabs.length - 1
-                else return
+        {optionGroups.length > 0 && (
+          <div className={styles.sections}>
+            {optionGroups.map((group, index) => (
+              <GroupSection
+                key={group.id}
+                group={group}
+                selectedIds={selection[group.id] ?? NO_SELECTION}
+                onToggle={handleToggle}
+                open={openGroups[group.id] ?? index === 0}
+                onOpenChange={handleOpenChange}
+              />
+            ))}
+          </div>
+        )}
 
-                event.preventDefault()
-                setActiveTab(tabs[nextIndex].id)
-                document.getElementById(`filter-tab-${tabs[nextIndex].id}`)?.focus()
-              }}
-            >
-              <span>{tab.name}</span>
-              {tabSelectedCount > 0
-                ? (
-                <span className={styles.tabBadge} aria-label={`${tabSelectedCount} seleccionados`}>
-                  {tabSelectedCount}
-                </span>
-                  )
-                : null}
-            </button>
-          )
-        })}
-      </nav>
-
-      <div
-        id={`filter-panel-${activeTab}`}
-        className={styles.groups}
-        role='tabpanel'
-        aria-labelledby={`filter-tab-${activeTab}`}
-        tabIndex={0}
-      >
-        {activeGroups.length > 0
-          ? (
-              activeGroups.map((group) => (
-            <GroupSection
-              key={group.id}
-              group={group}
-              selectedIds={selection[group.id] ?? new Set<string>()}
-              onToggle={handleToggle}
-            />
-              ))
-            )
-          : (
+        {activeGroups.length === 0 && (
           <div className={styles.emptyState}>
             <p className={styles.stateTitle}>No hay grupos en esta categoría</p>
             <p className={styles.stateDescription}>
               Selecciona otra categoría para ver sus opciones.
             </p>
           </div>
-            )}
+        )}
       </div>
 
-      {totalSelected > 0
-        ? (
-        <div className={styles.selectionSummary} aria-live='polite'>
-          <span className={styles.summaryIndicator} aria-hidden='true'><Icon icon='IconMiniCheck' size={15} /></span>
-          <span>
-            {totalSelected} filtro{totalSelected === 1 ? '' : 's'} seleccionado{totalSelected === 1 ? '' : 's'}
-          </span>
-        </div>
-          )
-        : null}
+      <span className={styles.srOnly} aria-live='polite'>
+        {totalSelected > 0
+          ? `${totalSelected} filtro${totalSelected === 1 ? '' : 's'} seleccionado${totalSelected === 1 ? '' : 's'}`
+          : 'Sin filtros seleccionados'}
+      </span>
     </div>
   )
 })

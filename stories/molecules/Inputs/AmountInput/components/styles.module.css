@@ -11,6 +11,11 @@
     color: var(--color-text-black);
 }
 
+.wrapper {
+    /* El z-index de la etiqueta no sale del campo: no tapa barras fijas. */
+    isolation: isolate;
+}
+
 .label {
     /* Etiqueta flotante (mismo comportamiento que InputHooks): en reposo dentro del campo,
        arriba sobre el borde con foco o con valor. */

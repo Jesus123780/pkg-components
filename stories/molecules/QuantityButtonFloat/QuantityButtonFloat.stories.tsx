@@ -9,7 +9,8 @@ const meta: Meta<typeof QuantityButtonFloat> = {
     docs: {
       description: {
         component: 'Selector compacto que se superpone a una tarjeta. `open` expande el control y `editable` junto con `editing` muestra la entrada numérica.\n\n' +
-          'Introduce una cantidad y usa Enter para confirmar o Escape para cancelar. El padre debe aplicar o descartar la edición. Proporciona `label` para identificar el producto.'
+          'Introduce una cantidad y usa Enter para confirmar o Escape para cancelar. El padre debe aplicar o descartar la edición. Proporciona `label` para identificar el producto.\n\n' +
+          'El contenedor puede ajustar el ancho con `--quantity-float-width` (100px, control abierto) y `--quantity-float-action-width` (30px, cancelar y confirmar).'
       }
     }
   },

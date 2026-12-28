@@ -61,8 +61,9 @@
 
 .option:hover:not(:disabled) { color: var(--color-text-black, #1c1f26); }
 
+/* Texto con `--color-danger`: el rojo de marca da 4:1 sobre blanco y no llega a 4,5:1. */
 .option[data-selected] {
-  color: var(--color-primary-red, #ea1d2c);
+  color: var(--color-danger, #c00000);
   background: var(--color-base-white, #fff);
   border-color: var(--color-neutral-gray-silver, #e2e4e9);
   box-shadow: 0 1px 2px rgb(16 24 40 / 8%);
@@ -98,7 +99,7 @@
 }
 
 .option[data-selected] > .count {
-  color: var(--color-primary-red, #ea1d2c);
+  color: var(--color-danger, #c00000);
   background: color-mix(in srgb, var(--color-primary-red, #ea1d2c) 10%, var(--color-base-white, #fff));
 }
 

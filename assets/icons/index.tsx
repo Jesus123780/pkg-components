@@ -1166,7 +1166,7 @@ export const IconArrowBottom: React.FC<IconProps> = ({ size, color }: IconProps)
   return (
     <svg
       color={color ?? getGlobalStyle('--color-icons-black')}
-      fill={color}
+      fill={color ?? getGlobalStyle('--color-icons-black')}
       height={size}
       viewBox='0 0 330 330'
       width={size}
@@ -3140,6 +3140,23 @@ export const IconCreditCard: React.FC<IconProps> = (props) => (
     <rect x='2.5' y='5' width='19' height='14' rx='2' />
     <path d='M2.5 9.5h19' />
     <path d='M6.5 15h3' />
+  </LineIcon>
+)
+
+/** Interfaz: monitor con base. */
+export const IconMonitor: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <rect x='3' y='4' width='18' height='12' rx='2' />
+    <path d='M12 16v4M8 20h8' />
+  </LineIcon>
+)
+
+/** Lógica o servidor: dos unidades apiladas. */
+export const IconServer: React.FC<IconProps> = (props) => (
+  <LineIcon {...props}>
+    <rect x='3' y='4' width='18' height='7' rx='2' />
+    <rect x='3' y='13' width='18' height='7' rx='2' />
+    <path d='M7 7.5h.01M7 16.5h.01' />
   </LineIcon>
 )
 

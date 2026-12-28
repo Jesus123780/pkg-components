@@ -7,6 +7,7 @@ import { type LateralModalResize, ResizeHandle } from './ResizeHandle'
 import { Portal } from '../../organisms'
 import { Overline } from '../../atoms'
 import { getGlobalStyle } from '../../../helpers'
+import { focusedElement, keepTabInside } from '../../../utils/focus'
 import { isTopOverlay, markEscapeConsumed, type OverlayEntry, registerOverlay, wasEscapeConsumed } from '../../../utils/overlayStack'
 
 export type { LateralModalResize } from './ResizeHandle'
@@ -46,7 +47,7 @@ export const LateralModal: React.FC<LateralModalProps> = ({
     // eslint-disable-next-line no-console
     console.warn('LateralModal: handleClose not provided')
   },
-  ariaLabel = 'Lateral panel',
+  ariaLabel = 'Panel lateral',
   className = '',
   duration = 400,
   overlayZIndex,
@@ -72,11 +73,38 @@ export const LateralModal: React.FC<LateralModalProps> = ({
   const { mounted, stage } = useSlideTransition({ open: safeOpen, duration })
 
   // Shared overlay stack: with a modal above (or another panel), only the topmost one closes on Escape.
-  const overlayEntryRef = React.useRef<OverlayEntry>({})
+  // In state: Portal renders its children one pass later, so a ref would still be empty when the effects run.
+  const [panel, setPanel] = React.useState<HTMLDivElement | null>(null)
+  const panelRef = React.useRef<HTMLDivElement | null>(null)
+  panelRef.current = panel
+  const overlayEntryRef = React.useRef<OverlayEntry>({ getElement: () => panelRef.current })
   React.useEffect(() => {
     if (!mounted || !safeOpen) return
     return registerOverlay(overlayEntryRef.current)
   }, [mounted, safeOpen])
+
+  // Read while rendering: a child with autoFocus takes the focus before the effects run.
+  const openerRef = React.useRef<HTMLElement | null>(null)
+  if (safeOpen) openerRef.current ??= focusedElement()
+
+  // The page behind is covered: the focus enters the panel, Tab stays in it and closing gives it back.
+  React.useEffect(() => {
+    if (!safeOpen || panel === null) return
+    if (!panel.contains(document.activeElement)) panel.focus({ preventScroll: true })
+    const onTab = (event: KeyboardEvent): void => {
+      if (event.key === 'Tab' && !event.defaultPrevented && isTopOverlay(overlayEntryRef.current)) keepTabInside(panel, event)
+    }
+    document.addEventListener('keydown', onTab)
+
+    return () => {
+      document.removeEventListener('keydown', onTab)
+      const opener = openerRef.current
+      const current = focusedElement()
+      openerRef.current = null
+      // Someone may have moved the focus on purpose while closing.
+      if (opener?.isConnected === true && (current === null || panel.contains(current))) opener.focus({ preventScroll: true })
+    }
+  }, [panel, safeOpen])
 
   // keyboard Escape support
   React.useEffect(() => {
@@ -150,6 +178,8 @@ export const LateralModal: React.FC<LateralModalProps> = ({
       />
 
       <div
+        ref={setPanel}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={ariaLabel}

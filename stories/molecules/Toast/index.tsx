@@ -10,7 +10,7 @@ import React, {
 import { createPortal } from 'react-dom'
 
 import { SwipeableCard } from '../SwipeableCard'
-import { Icon } from '../../atoms'
+import { Icon, LinkedText, type MessageLink } from '../../atoms'
 import { getGlobalStyle } from '../../../utils'
 
 import styles from './styles.module.css'
@@ -56,6 +56,10 @@ export interface ToastItem {
   id: ToastId
   title: string
   description: string
+
+  /** Enlace dentro de `description`. Al abrirlo se cierra el aviso. */
+  link?: MessageLink | null
+
   backgroundColor?: ToastBackgroundColor | string
 
   /**
@@ -1392,7 +1396,7 @@ export const Toast: React.FC<ToastProps> = ({
             </div>
 
             <p className={styles['notification-message']}>
-              {String(toast.description)}
+              <LinkedText text={String(toast.description)} link={toast.link} onNavigate={() => { requestDeleteById(toast.id) }} />
             </p>
 
             {autoDelete && showProgress && toast.persistent !== true && toast.lifecycle === 'visible' && (

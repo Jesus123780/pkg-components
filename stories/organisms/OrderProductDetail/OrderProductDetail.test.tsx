@@ -59,6 +59,7 @@ it('delega la navegación en callbacks', () => {
   const openProduct = jest.fn()
   const openExtra = jest.fn()
   render(<OrderProductDetail product={{ ...base, productId: 'p-1', catalog: 'available' }} onOpenProduct={openProduct} onOpenExtra={openExtra} currency='COP' />)
+  expect(screen.queryByText('Desactivado')).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: /Ver producto original/ }))
   expect(openProduct).toHaveBeenCalledWith('p-1', expect.objectContaining({ productId: 'p-1' }))
   fireEvent.click(screen.getAllByRole('button', { name: /Ver en catálogo/ })[0])
@@ -292,4 +293,12 @@ describe('props aditivas de contexto', () => {
     expect(screen.queryByText('No aplica')).not.toBeInTheDocument()
     expect(screen.getByText('slot')).toBeVisible()
   })
+})
+
+test('a product disabled after the sale is tagged and keeps its link', () => {
+  const open = jest.fn()
+  render(<OrderProductDetail product={{ ...base, catalog: 'available', catalogState: 0, productId: 'p-1' }} onOpenProduct={open} currency='COP' />)
+  expect(screen.getByText('Desactivado')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /Ver producto original/ }))
+  expect(open).toHaveBeenCalledWith('p-1', expect.objectContaining({ catalogState: 0 }))
 })

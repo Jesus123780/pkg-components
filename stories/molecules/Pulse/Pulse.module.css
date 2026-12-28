@@ -1,7 +1,8 @@
 .wrapper {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--pulse-gap, 0.5rem);
+  padding-inline-start: var(--pulse-inset, 0);
 }
 
 .dot {
@@ -44,6 +45,16 @@
 }
 
 .label {
-  font-size: 0.85rem;
-  color: #ddd;
+  font-size: inherit;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.labelActive {
+  color: var(--color-text-success);
+}
+
+.labelInactive {
+  /* Mezcla con el texto base: conserva AA sobre el fondo de hover en ambos temas. */
+  color: color-mix(in srgb, var(--color-text-error) 85%, var(--color-text-black));
 }

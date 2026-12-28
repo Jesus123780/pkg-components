@@ -9,7 +9,8 @@ import { canCommitDiscount, isPredefinedPercent, isValidPercentInput, normalizeA
 import { numberFormat } from '../../../utils'
 import { getCurrencySymbol } from '../../../utils/numberLocale'
 
-export type { DiscountType } from './discount-state'
+export { PREDEFINED_PERCENTS, type DiscountType } from './discount-state'
+export { PredefinedPercentButton } from './components/PredefinedPercentButton'
 export interface OrderDiscountChange { type: DiscountType, value: number }
 export interface OrderDiscountProps {
   onChange?: (payload: OrderDiscountChange) => void

@@ -90,4 +90,37 @@ describe('QuantityButtonFloat: edición con keepWhileEmpty', () => {
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(handlers.onSuccess).toHaveBeenCalledTimes(1)
   })
+
+  it('cancelar y confirmar tienen nombre propio', () => {
+    const handlers = mocks()
+    render(<Harness keepWhileEmpty {...handlers} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar Cantidad' }))
+    expect(handlers.onSuccess).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar cambio de Cantidad' }))
+    expect(handlers.onCancel).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('QuantityButtonFloat: tope de cantidad', () => {
+  it('con handleIncrementLimit el «+» explica el tope y no suma', () => {
+    const add = jest.fn(); const limit = jest.fn()
+    const { rerender } = render(<QuantityButtonFloat open label='Cantidad' quantity={3} disableIncrement handleIncrement={add} handleIncrementLimit={limit} />)
+    const plus = screen.getByRole('button', { name: 'Aumentar Cantidad' })
+    expect(plus).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(plus)
+    expect(limit).toHaveBeenCalledTimes(1)
+    expect(add).not.toHaveBeenCalled()
+
+    rerender(<QuantityButtonFloat open label='Cantidad' quantity={3} disabled disableIncrement handleIncrement={add} handleIncrementLimit={limit} />)
+    expect(plus).toBeDisabled()
+    rerender(<QuantityButtonFloat open label='Cantidad' quantity={2} handleIncrement={add} handleIncrementLimit={limit} />)
+    expect(plus).not.toHaveAttribute('aria-disabled')
+    fireEvent.click(plus)
+    expect(add).toHaveBeenCalledTimes(1)
+  })
+
+  it('sin handleIncrementLimit queda deshabilitado de forma nativa', () => {
+    render(<QuantityButtonFloat open label='Cantidad' quantity={3} disableIncrement />)
+    expect(screen.getByRole('button', { name: 'Aumentar Cantidad' })).toBeDisabled()
+  })
 })

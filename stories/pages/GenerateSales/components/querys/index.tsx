@@ -1,8 +1,8 @@
 import React from 'react'
 import type { SortOption } from '../../../../molecules/Sorter'
-import { Button, Column, Row } from '../../../../atoms'
-import { getGlobalStyle } from '../../../../../helpers'
+import { Button } from '../../../../atoms'
 import { FilterConfigsViewer, type FilterSelection } from './FilterConfigsViewer'
+import styles from './styles.module.css'
 
 export interface Sort {
   field: string
@@ -41,60 +41,37 @@ export const Query: React.FC<QueryProps> = ({
   onClearFilters,
   totalActiveFilters = 0
 }) => (
-  <Column
-    style={{
-      padding: getGlobalStyle('--spacing-md'),
-      height: '100%',
-      minHeight: 0
-    }}
-  >
-    <Column
-      style={{
-        overflowY: 'auto',
-        overflowX: 'hidden',
-        flex: 1,
-        minHeight: 0
-      }}
-    >
-      <FilterConfigsViewer
-        showEmptyMessage={false}
-        error={errorFilter}
-        loading={loadingFilter}
-        tabs={dataFilter ?? []}
-        selection={selection}
-        onSelectionChange={onSelectionChange}
-        clearTrigger={clearTrigger}
-      />
-    </Column>
+  <div className={styles.query}>
+    <FilterConfigsViewer
+      showEmptyMessage={false}
+      error={errorFilter}
+      loading={loadingFilter}
+      tabs={dataFilter ?? []}
+      selection={selection}
+      onSelectionChange={onSelectionChange}
+      clearTrigger={clearTrigger}
+    />
 
-    <Row
-      style={{
-        gap: getGlobalStyle('--spacing-md'),
-        paddingTop: getGlobalStyle('--spacing-md'),
-        marginTop: getGlobalStyle('--spacing-md'),
-        borderTop: `1px solid ${getGlobalStyle('--color-neutral-gray-light')}`,
-        flexShrink: 0
-      }}
-    >
+    <div className={styles.footer}>
       <Button
         type='button'
-        primary={false}
+        neutral
+        className={styles.footerAction}
         disabled={totalActiveFilters === 0}
         onClick={() => onClearFilters?.()}
-        styles={{ flex: 1 }}
       >
         Limpiar
       </Button>
       <Button
         type='button'
         primary
+        className={styles.footerAction}
         onClick={() => onApplyFilters?.(selection)}
-        styles={{ flex: 2 }}
       >
         {totalActiveFilters > 0
           ? `Aplicar filtros (${totalActiveFilters})`
           : 'Aplicar filtros'}
       </Button>
-    </Row>
-  </Column>
+    </div>
+  </div>
 )

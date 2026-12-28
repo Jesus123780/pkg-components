@@ -1,0 +1,168 @@
+.thumb {
+  flex: 0 0 var(--product-thumb, 48px);
+  width: var(--product-thumb, 48px);
+  height: var(--product-thumb, 48px);
+  object-fit: cover;
+  border-radius: var(--border-radius-xs, 4px);
+}
+
+.thumb[data-sold-out='true'] { filter: grayscale(1); }
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Hasta dos renglones: con el panel estrecho el nombre sigue siendo reconocible. */
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--font-size-md, 0.875rem);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-text-black, #282828);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.code {
+  overflow: hidden;
+  font-size: var(--font-size-xs, 0.75rem);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-gray-light);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A la derecha del producto, alineadas entre filas; sin ancho bajan bajo el nombre. */
+.tools {
+  --tool-size: 28px;
+
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  align-items: center;
+}
+
+/* Botones de copiar: mismo alto y tono que el lápiz. */
+.tools > [data-compact] {
+  --copy-button-size: var(--tool-size);
+  --copy-text: var(--color-text-gray-light);
+
+  width: auto;
+}
+
+.edit {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: var(--tool-size);
+  height: var(--tool-size);
+  color: var(--color-text-gray-light);
+  border-radius: var(--border-radius-xs, 6px);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.edit:hover {
+  color: var(--color-primary-red, #f00);
+  background: color-mix(in srgb, var(--color-primary-red, #f00) 10%, transparent);
+}
+
+.edit:focus-visible {
+  outline: 2px solid var(--color-secondary-blue, #0062ff);
+  outline-offset: 2px;
+}
+
+/* Sin ancho para los dos textos se queda «ID»: el otro botón, sin texto, copia el nombre. */
+@container (max-width: 170px) {
+  .tools > [data-compact]:first-child button > :last-child { display: none; }
+}
+
+@media (pointer: coarse) {
+  .tools { --tool-size: 36px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edit { transition: none; }
+}
+
+.price {
+  display: flex;
+  flex-direction: column;
+  align-items: var(--product-price-align, flex-start);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.previous {
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--color-text-gray-light);
+}
+
+.current {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  align-items: baseline;
+  justify-content: var(--product-price-align, flex-start);
+}
+
+/* Un importe nunca se recorta: si ni así cabe, parte de renglón. */
+.current > :first-child {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.unit,
+.none {
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--color-text-gray-light);
+}
+
+.stock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: var(--product-price-align, flex-start);
+  min-width: 0;
+}
+
+/* Texto completo: si no cabe pasa a dos líneas, nunca puntos suspensivos. */
+.stock .tag {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.stock .tag * { overflow: visible; text-overflow: clip; white-space: normal; }
+
+.committed {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 0;
+  font: inherit;
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--color-text-warning);
+  white-space: nowrap;
+  background: none;
+  border: 0;
+}
+
+button.committed {
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+button.committed:hover { text-decoration-style: solid; }
+
+button.committed:focus-visible {
+  border-radius: var(--border-radius-2xs, 4px);
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

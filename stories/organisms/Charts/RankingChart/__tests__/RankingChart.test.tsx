@@ -54,6 +54,18 @@ describe('RankingChart', () => {
     expect(screen.getByText('-50')).toBeInTheDocument()
   })
 
+  it('adds the position, the icon and the supporting figure without changing the bars', () => {
+    const { container, rerender } = render(
+      <RankingChart items={[{ label: 'A', value: 4, detail: '$ 40', secondary: '4 ventas' }, { label: 'B', value: 2 }]} numbered />
+    )
+    expect(screen.getByText('4 ventas')).toBeInTheDocument()
+    expect(Array.from(container.querySelectorAll('[data-kind="position"]')).map(node => node.textContent)).toEqual(['1', '2'])
+    expect(container.querySelector<HTMLElement>('li:last-child [style*="width"]')?.style.width).toBe('50%')
+
+    rerender(<RankingChart items={[{ label: 'Efectivo', value: 4, icon: 'IconBanknote' }]} />)
+    expect(container.querySelector('[data-kind="icon"] svg')).toBeInTheDocument()
+  })
+
   it('shows the empty message without items', () => {
     render(<RankingChart emptyMessage='Sin productos registrados.' items={[]} />)
     expect(screen.getByText('Sin productos registrados.')).toBeInTheDocument()

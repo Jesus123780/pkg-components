@@ -23,13 +23,11 @@ import {
 import {
   NavigationButtons,
   Options,
-  Pulse,
-  ToggleSwitch
+  Pulse
 } from '../../molecules'
 import { CustomLinkAside } from '../Aside/helpers'
 import { Portal } from '../Portal'
 import { getGlobalStyle } from '../../../utils'
-import packageJson from '../../../package.json'
 import {
   DragDropContext,
   Droppable,
@@ -39,6 +37,7 @@ import Link from 'next/link'
 import clsx from 'clsx'
 import styles from './styles.module.css'
 import { AsideRecents } from './AsideRecents'
+import { AsideSystemPanel } from './AsideSystemPanel'
 import { StoreAvatar } from './StoreAvatar'
 import { UserMenu, type AsideUser, type UserMenuAccountGroup } from './UserMenu'
 import { AsideSearch, type AsideSearchItem } from './AsideSearch'
@@ -928,40 +927,20 @@ const MemoAside: React.FC<MemoAsideProps> = ({
           </div>
 
           <div className={styles.footerMeta}>
-            {can.editModules && !panelCollapsed && (
-              <div className={styles.editToggle}>
-                <ToggleSwitch
-                  size='small'
-                  checked={isEditingModules}
-                  id={`edit_modules_${quickId}`}
-                  label='Editar menú'
-                  onChange={setIsEditingModules}
-                  successColor='green'
-                  style={EDIT_TOGGLE_STYLE}
+            {panelCollapsed
+              ? <Pulse active={connected} />
+              : (
+                <AsideSystemPanel
+                  connected={connected}
+                  version={version}
+                  logicalVersion={logicalVersion}
+                  canEditMenu={can.editModules}
+                  editing={isEditingModules}
+                  editToggleId={`edit_modules_${quickId}`}
+                  onEditingChange={setIsEditingModules}
+                  touch={isMobile}
                 />
-              </div>
-            )}
-            <div className={styles.status}>
-              <Pulse active={connected} />
-            </div>
-            {!panelCollapsed && (
-              <details className={styles['sidebar-footer']}>
-                <summary className={styles['sidebar-footer-summary']}>
-                  <span>Versión</span>
-                  <span className={styles['sidebar-footer-value']}>{version}</span>
-                </summary>
-                <dl className={styles['sidebar-footer-details']}>
-                  <div>
-                    <dt>Interfaz</dt>
-                    <dd>{packageJson.version}</dd>
-                  </div>
-                  <div>
-                    <dt>Lógica</dt>
-                    <dd>{logicalVersion}</dd>
-                  </div>
-                </dl>
-              </details>
-            )}
+                )}
           </div>
 
           {user != null && !showRail && mobileOpen && (
@@ -1003,9 +982,6 @@ export interface AsideActions {
   /** "Configuración" in the rail and the account menu. */
   viewSettings: boolean
 }
-
-/** Fila de ajuste: texto a la izquierda e interruptor a la derecha. */
-const EDIT_TOGGLE_STYLE: React.CSSProperties = { flexDirection: 'row-reverse', justifyContent: 'space-between', width: '100%' }
 
 /** Ancho de la barra de accesos (AppRail.module.css `.rail`). */
 const RAIL_WIDTH = 56

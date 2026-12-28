@@ -245,6 +245,18 @@
   display: none;
 }
 
+.compact .button[data-captioned='true'] {
+  gap: var(--spacing-xs, 0.25rem);
+  width: auto;
+  padding: 0 6px;
+}
+
+.caption {
+  color: inherit;
+  font-size: var(--font-size-xs, 0.6875rem);
+  line-height: 1;
+}
+
 /* ========================================
    IDLE STATE
 ======================================== */

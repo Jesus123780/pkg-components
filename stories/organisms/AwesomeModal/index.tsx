@@ -19,6 +19,7 @@ import type {
 import { Button } from '../../atoms/Button'
 import { BUTTONS_TEXT, MODAL_SIZES } from './constanst'
 import { getGlobalStyle } from '../../../helpers'
+import { focusedElement, getFocusableElements, keepTabInside } from '../../../utils/focus'
 import { isTopOverlay, type OverlayEntry, registerOverlay, wasEscapeConsumed } from '../../../utils/overlayStack'
 import { Icon, Text } from '../../atoms'
 import styles from './styles.module.css'
@@ -170,16 +171,6 @@ const DEFAULT_OVERLAY_ENTER_DURATION = 180
 
 const TRANSITION_FALLBACK_GRACE = 80
 
-const FOCUSABLE_SELECTOR = [
-  'a[href]',
-  'area[href]',
-  'button:not([disabled])',
-  'input:not([disabled]):not([type="hidden"])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])'
-].join(',')
-
 const normalizeDuration = (
   value: number | undefined,
   fallback: number
@@ -201,18 +192,6 @@ const prefersReducedMotion = (): boolean => {
   return window.matchMedia(
     '(prefers-reduced-motion: reduce)'
   ).matches
-}
-
-const getFocusableElements = (
-  container: HTMLElement
-): HTMLElement[] => {
-  return Array.from(
-    container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-  ).filter(element => (
-    element.getAttribute('aria-hidden') !== 'true' &&
-    element.getAttribute('aria-disabled') !== 'true' &&
-    element.getClientRects().length > 0
-  ))
 }
 
 /**
@@ -385,7 +364,8 @@ export const AwesomeModal = ({
 
   const notifyParentRef = useRef(false)
 
-  const previousFocusRef = useRef<HTMLElement | null>(null)
+  // Antes de montar el contenido: un `autoFocus` interno ya habría movido el foco cuando corren los efectos.
+  const previousFocusRef = useRef<HTMLElement | null>(initiallyVisible ? focusedElement() : null)
 
   /**
    * =========================================================
@@ -627,6 +607,7 @@ export const AwesomeModal = ({
       return
     }
 
+    previousFocusRef.current ??= focusedElement()
     setIsMounted(true)
     setPhase('preparing')
   }, [
@@ -804,56 +785,7 @@ export const AwesomeModal = ({
         return
       }
 
-      const focusableElements = getFocusableElements(modalElement)
-
-      if (focusableElements.length === 0) {
-        event.preventDefault()
-
-        modalElement.focus({
-          preventScroll: true
-        })
-
-        return
-      }
-
-      const firstElement = focusableElements[0]
-      const lastElement = focusableElements[
-        focusableElements.length - 1
-      ]
-
-      const activeElement = document.activeElement
-
-      if (!modalElement.contains(activeElement)) {
-        event.preventDefault()
-
-        const target = event.shiftKey
-          ? lastElement
-          : firstElement
-
-        target.focus({
-          preventScroll: true
-        })
-
-        return
-      }
-
-      if (event.shiftKey && activeElement === firstElement) {
-        event.preventDefault()
-
-        lastElement.focus({
-          preventScroll: true
-        })
-
-        return
-      }
-
-      if (!event.shiftKey && activeElement === lastElement) {
-        event.preventDefault()
-
-        firstElement.focus({
-          preventScroll: true
-        })
-      }
+      keepTabInside(modalElement, event)
     }
 
     document.addEventListener('keydown', handleTabKeyDown)

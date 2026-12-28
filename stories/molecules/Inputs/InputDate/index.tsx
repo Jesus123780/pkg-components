@@ -30,6 +30,11 @@ interface InputDateProps {
   /** Float above scroll containers. In browsers without popovers, expand in the layout. */
   floating?: boolean
   disabled?: boolean
+  /**
+   * `outside` (por defecto) dibuja la etiqueta sobre la caja, fuera del flujo. `inside` la apila con la fecha
+   * dentro de la caja, con la altura, el borde y los estados de `NewSelect`.
+   */
+  labelPlacement?: 'outside' | 'inside'
   showClearButton?: boolean
   onChange: (date: Date) => void
   onCleanValue?: () => void
@@ -50,6 +55,7 @@ export const InputDate: React.FC<InputDateProps> = ({
   withRange = false,
   floating = false,
   disabled = false,
+  labelPlacement = 'outside',
   onChange = () => { },
   onCleanValue = () => { }
 }) => {
@@ -148,6 +154,7 @@ export const InputDate: React.FC<InputDateProps> = ({
   }, [floating, open])
 
   const formattedDate = formatDate(toDayKey(date))
+  const inside = labelPlacement === 'inside'
   const fieldLabel = label ?? ''
   const emptyText = placeholder ?? ''
   const placeholderText = emptyText === '' ? 'Seleccionar fecha' : emptyText
@@ -160,7 +167,7 @@ export const InputDate: React.FC<InputDateProps> = ({
         width: style?.width ?? 'min-content',
         minWidth: 0
       }}>
-      <div className={styles.field}>
+      <div className={inside ? `${styles.field} ${styles.inside}` : styles.field}>
         <div
           className={styles.container}
           ref={triggerRef}
@@ -181,26 +188,40 @@ export const InputDate: React.FC<InputDateProps> = ({
           aria-disabled={disabled}
           aria-label={ariaLabel ?? (fieldLabel === '' ? placeholderText : fieldLabel)}
         >
-          <div style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            width: '100%',
-            alignItems: 'center'
-          }}>
-            <label id={`input-date_id_${id}`} style={{
-              color: getGlobalStyle('--color-neutral-gray-dark')
+          {inside
+            ? <>
+              <span className={styles.content}>
+                {fieldLabel !== '' && (
+                  <label className={styles.inside_label} id={`input-date_id_${id}`}>{fieldLabel}</label>
+                )}
+                <span className={styles.inside_value} data-empty={formattedDate === ''} id={`input-date_value_${id}`}>
+                  {formattedDate === '' ? placeholderText : formattedDate}
+                </span>
+              </span>
+              <span className={styles.calendar_icon} data-selected={date !== null} aria-hidden='true'>
+                <Icon color='currentColor' icon='IconCalendar' size={18} />
+              </span>
+            </>
+            : <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              width: '100%',
+              alignItems: 'center'
             }}>
-              {label ?? placeholder}
-            </label>
+              <label id={`input-date_id_${id}`} style={{
+                color: getGlobalStyle('--color-neutral-gray-dark')
+              }}>
+                {label ?? placeholder}
+              </label>
 
-            <span id={`input-date_value_${id}`} className={styles.text_date}>
-              {formattedDate === '' ? placeholderText : formattedDate}
-            </span>
-            <Icon
-              color={getGlobalStyle(date !== null ? '--color-icons-primary' : '--color-icons-black')}
-              icon='IconCalendar'
-            />
-          </div>
+              <span id={`input-date_value_${id}`} className={styles.text_date}>
+                {formattedDate === '' ? placeholderText : formattedDate}
+              </span>
+              <Icon
+                color={getGlobalStyle(date !== null ? '--color-icons-primary' : '--color-icons-black')}
+                icon='IconCalendar'
+              />
+            </div>}
         </div>
         {showClearButton && (
           <button
@@ -216,7 +237,9 @@ export const InputDate: React.FC<InputDateProps> = ({
               onCleanValue()
             }}
           >
-            <Icon color={getGlobalStyle('--color-icons-black')} icon='IconCancel' />
+            {inside
+              ? <Icon color='currentColor' icon='IconX' size={16} />
+              : <Icon color={getGlobalStyle('--color-icons-black')} icon='IconCancel' />}
           </button>
         )}
       </div>

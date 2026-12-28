@@ -265,3 +265,12 @@ export const WithBadges: Story = {
   },
   render: (args) => <InteractiveTemplate {...args} />
 }
+
+/** Pie del menú sin conexión: mismo alto y alineación que con conexión. */
+export const Disconnected: Story = {
+  args: {
+    ...baseArgs,
+    connected: false
+  },
+  render: (args) => <InteractiveTemplate {...args} />
+}

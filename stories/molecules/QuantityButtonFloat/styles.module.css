@@ -76,6 +76,13 @@
   .quick-add_editing {
     animation: growIn 0.3s forwards; /* Grow animation */
   }
+
+  /* Va después de la regla que anula: misma especificidad. */
+  @media (prefers-reduced-motion: reduce) {
+    .quick-add_editing {
+      animation: none;
+    }
+  }
   
   @keyframes growIn {
     0% {

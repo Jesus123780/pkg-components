@@ -109,4 +109,9 @@ describe('CopyToClipboard', () => {
     act(() => jest.advanceTimersByTime(2000))
     await waitFor(() => expect(button).toHaveTextContent('Copy'))
   })
+
+  it('compacto con texto corto: se ve el texto y conserva el nombre accesible completo', () => {
+    render(<CopyToClipboard text='abc' compact caption='ID' showText={false} label='Copiar ID de Pizza' />)
+    expect(screen.getByRole('button', { name: 'Copiar ID de Pizza' })).toHaveTextContent('ID')
+  })
 })

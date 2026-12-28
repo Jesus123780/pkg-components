@@ -2,7 +2,7 @@ import React from 'react'
 
 import { IconInfo } from '../../../assets/icons'
 import { getGlobalStyle } from '../../../utils'
-import { Text } from '../../atoms'
+import { LinkedText, type MessageLink, Text } from '../../atoms'
 import styles from './styles.module.css'
 
 export type AlertInfoSize = 'sm' | 'md' | 'lg'
@@ -13,6 +13,9 @@ export interface AlertInfoProps {
 
   /** Mensaje principal */
   message: string
+
+  /** Enlace dentro del mensaje */
+  link?: MessageLink | null
 
   /** Tamaño visual */
   size?: AlertInfoSize
@@ -45,6 +48,7 @@ export interface AlertInfoProps {
 export const AlertInfo: React.FC<AlertInfoProps> = ({
   type,
   message,
+  link,
   size = 'md',
   title,
   icon,
@@ -100,7 +104,7 @@ export const AlertInfo: React.FC<AlertInfoProps> = ({
         )}
 
         <Text className={styles.message} color='default'>
-          {message}
+          <LinkedText text={message} link={link} />
         </Text>
         {actions != null && <div className={styles.actions}>{actions}</div>}
       </div>

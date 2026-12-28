@@ -88,6 +88,9 @@ jobs:
         run: |
           npm ci && npm install && yarn install --immutable --immutable-cache --check-cache
 
+      - name: Tests
+        run: npx jest
+
       - name: Publish package
         env:
           NODE_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}

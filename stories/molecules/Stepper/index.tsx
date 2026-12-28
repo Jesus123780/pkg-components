@@ -5,6 +5,13 @@ import { flushSync } from 'react-dom'
 
 import styles from './styles.module.css'
 
+/** Contador en la esquina superior derecha del texto de una pestaña; sin cantidad positiva no se pinta. */
+export interface StepperBadge {
+  count: number
+  /** Texto accesible: «{count} {label}» (p. ej. «3 correcciones pendientes»). */
+  label?: string
+}
+
 export interface StepperProps {
   mode?: 'initial' | 'simple' | 'line'
   active: number
@@ -16,6 +23,8 @@ export interface StepperProps {
   id?: string
   panelIds?: readonly string[]
   compact?: boolean
+  /** Contadores por posición, en el mismo orden que `steps`. */
+  badges?: ReadonlyArray<StepperBadge | null | undefined>
   /** Bloquea el cambio de pestaña (p. ej. mientras una operación pendiente fija la selección). */
   disabled?: boolean
 }
@@ -39,6 +48,7 @@ interface Gesture {
   dragged: boolean
 }
 
+const MAX_BADGE = 99
 const DRAG_THRESHOLD = 5
 const SELECTION_CONFIRMATION_MS = 250
 const clamp = (value: number, max: number): number =>
@@ -49,7 +59,7 @@ const pointerPosition = (gesture: Gesture, clientX: number): number =>
 
 export const Stepper = ({
   mode = 'initial', active, steps, style, onOver = false, onClick,
-  ariaLabel = 'Pestañas', id, panelIds, compact = false, disabled = false
+  ariaLabel = 'Pestañas', id, panelIds, compact = false, badges, disabled = false
 }: StepperProps) => {
   const generatedId = useId()
   const baseId = id ?? generatedId
@@ -258,6 +268,7 @@ export const Stepper = ({
         <span ref={slider} aria-hidden='true' className={styles.slider} />
         {steps.map((title, index) => {
           const tabStyle: TabStyle = { '--tab-index': index }
+          const badge = badges?.[index]
           return (
             <button
               key={React.isValidElement(title) && title.key != null ? title.key : index}
@@ -290,7 +301,14 @@ export const Stepper = ({
               onPointerMove={event => move(event, index)}
               onPointerUp={release}
             >
-              <span className={styles.label}>{title}</span>
+              {badge != null && badge.count > 0
+                ? (
+                  <span className={styles.anchor}>
+                    <span className={styles.label}>{title}</span>
+                    <span aria-label={`${badge.count}${badge.label != null ? ` ${badge.label}` : ''}`} className={styles.badge} role='img'>{badge.count > MAX_BADGE ? `${MAX_BADGE}+` : badge.count}</span>
+                  </span>
+                  )
+                : <span className={styles.label}>{title}</span>}
             </button>
           )
         })}

@@ -27,10 +27,11 @@ export const ProductsSkeleton: React.FC<ProductsSkeletonProps> = ({ layout, coun
         <span className={styles['skeleton-sr-only']}>Cargando productos…</span>
         {items.map((_, index) => (
           <div key={index} className={styles['skeleton-row']} aria-hidden='true'>
-            <Skeleton height={36} width={36} borderRadius='var(--border-radius-xs, 4px)' />
+            <Skeleton height={48} width={48} borderRadius='var(--border-radius-xs, 4px)' />
             <Skeleton height={14} width='40%' borderRadius='4px' />
             <Skeleton height={14} width='15%' borderRadius='4px' />
             <Skeleton height={14} width='10%' borderRadius='4px' />
+            <Skeleton height={38} width='100%' borderRadius='10px' />
           </div>
         ))}
       </div>

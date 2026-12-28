@@ -3,7 +3,7 @@ import React from 'react'
 
 import { Stepper } from './index'
 
-const setup = (disabled: boolean) => {
+const setup = (disabled: boolean): { onClick: jest.Mock, tabs: HTMLElement[] } => {
   const onClick = jest.fn()
   render(<Stepper ariaLabel='Tipo' steps={['Parcial', 'Todo']} active={0} onClick={onClick} disabled={disabled} />)
   return { onClick, tabs: screen.getAllByRole('tab') }
@@ -26,5 +26,27 @@ describe('Stepper deshabilitado', () => {
     const { onClick, tabs } = setup(false)
     fireEvent.keyDown(tabs[0], { key: 'ArrowRight' })
     expect(onClick).toHaveBeenCalledWith(1)
+  })
+})
+
+describe('Stepper con contadores', () => {
+  const show = (count: number): void => {
+    render(<Stepper ariaLabel='Secciones' steps={['Corregir', 'Pendientes']} active={0} onClick={jest.fn()} badges={[null, { count, label: 'por autorizar' }]} />)
+  }
+
+  it('muestra el número y lo incluye en el nombre accesible solo en su pestaña', () => {
+    show(3)
+    expect(screen.getByRole('tab', { name: /^Pendientes\s*3 por autorizar$/ })).toHaveTextContent('3')
+    expect(screen.getByRole('tab', { name: 'Corregir' })).toBeTruthy()
+  })
+
+  it('sin pendientes no pinta nada', () => {
+    show(0)
+    expect(screen.getByRole('tab', { name: 'Pendientes' })).toBeTruthy()
+  })
+
+  it('por encima de 99 muestra 99+', () => {
+    show(150)
+    expect(screen.getByText('99+')).toBeTruthy()
   })
 })

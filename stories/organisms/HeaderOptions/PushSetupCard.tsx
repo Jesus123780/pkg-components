@@ -4,8 +4,20 @@ import { memo } from 'react'
 import { Button, Icon, StatusTag, type StatusTone } from '../../atoms'
 import styles from './PushSetupCard.module.css'
 
+/** Native notices of the desktop app, controlled by its main process. */
+export interface DesktopNoticesControl {
+  /** null while the state is being read. */
+  state: { supported: boolean, enabled: boolean } | null
+  busy: boolean
+  error: string | null
+  setEnabled: (enabled: boolean) => Promise<void> | void
+  sendTest: () => Promise<void> | void
+}
+
 export interface PushSetupCardProps {
   headingId: string
+  /** When present the card manages native notices and ignores every Web Push prop. */
+  desktopNotices?: DesktopNoticesControl
   userConsent?: NotificationPermission
   pushNotificationSupported: boolean
   userSubscription?: PushSubscription | null
@@ -32,7 +44,7 @@ const STATE_TAG: Record<PushState, { label: string, tone: StatusTone }> = {
 }
 
 /** Push setup: browser permission, device subscription and server registration. */
-export const PushSetupCard = memo(function PushSetupCard ({
+const WebPushCard = ({
   headingId,
   userConsent,
   pushNotificationSupported,
@@ -46,7 +58,7 @@ export const PushSetupCard = memo(function PushSetupCard ({
   onClickEnablePushNotifications,
   loadingPush = false,
   errorPush
-}: PushSetupCardProps) {
+}: Omit<PushSetupCardProps, 'desktopNotices'>): React.ReactElement => {
   const isConsentGranted = userConsent === 'granted'
   const hasBrowserSubscription = Boolean(userSubscription)
   const hasServerSubscription = Boolean(pushServerSubscriptionId)
@@ -167,4 +179,57 @@ export const PushSetupCard = memo(function PushSetupCard ({
       )}
     </section>
   )
+}
+
+const DesktopNoticesCard = ({ headingId, control }: { headingId: string, control: DesktopNoticesControl }): React.ReactElement => {
+  const { state, busy, error, setEnabled, sendTest } = control
+  const unsupported = state?.supported === false
+  const enabled = state?.enabled ?? false
+  const tag = STATE_TAG[unsupported ? 'unsupported' : enabled ? 'active' : 'inactive']
+  return (
+    <section className={styles.card} data-state={enabled ? 'active' : 'inactive'} aria-labelledby={headingId}>
+      <div className={styles.head}>
+        <span className={styles.icon} aria-hidden='true'>
+          <Icon icon='IconNotification' size={16} color='currentColor' />
+        </span>
+        <h3 id={headingId} className={styles.title}>Avisos de este equipo</h3>
+        {state !== null && <span role='status' className={styles.tag}><StatusTag tone={tag.tone} label={tag.label} size='sm' hideIcon /></span>}
+      </div>
+      <p className={styles.description}>
+        {unsupported
+          ? 'Este sistema no admite avisos.'
+          : enabled
+            ? 'Este equipo avisa ventas, devoluciones, caja, stock y facturas.'
+            : 'Recibe avisos del sistema sobre ventas, devoluciones, caja, stock y facturas.'}
+      </p>
+      {error !== null && <p className={styles.error} role='alert'>{error}</p>}
+      {state?.supported === true && !enabled && (
+        <Button
+          primary
+          className={styles.primaryAction}
+          disabled={busy}
+          loading={false}
+          onClick={() => { void setEnabled(true) }}
+          padding='8px 16px'
+          borderRadius='8px'
+          title='Activar avisos'
+          type='button'
+        >
+          {busy ? 'Procesando…' : 'Activar avisos'}
+        </Button>
+      )}
+      {enabled && (
+        <button type='button' className={styles.ghostAction} disabled={busy} onClick={() => { void sendTest() }}>
+          {busy ? 'Enviando…' : 'Enviar prueba'}
+        </button>
+      )}
+    </section>
+  )
+}
+
+/** Desktop app: native notices. Browser: Web Push. */
+export const PushSetupCard = memo(function PushSetupCard ({ desktopNotices, ...props }: PushSetupCardProps) {
+  return desktopNotices != null
+    ? <DesktopNoticesCard headingId={props.headingId} control={desktopNotices} />
+    : <WebPushCard {...props} />
 })

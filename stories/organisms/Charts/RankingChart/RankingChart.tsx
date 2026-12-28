@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Text } from '../../../atoms'
+import { Icon, Text } from '../../../atoms'
 import { formatNumber } from '../../../../utils/numberLocale'
 import { normalizeTrendValue } from '../TrendChart/geometry'
 import { TREND_COLORS } from '../TrendChart/TrendChart'
@@ -15,6 +15,10 @@ export interface RankingChartItem {
   value: number | string | null | undefined
   /** Already formatted figure shown next to the label (e.g. "16 unidades"). */
   detail?: string
+  /** Supporting figure of another measure, already formatted (e.g. the count next to an amount). It never sizes the bar. */
+  secondary?: string
+  /** Name of an `Icon` that identifies the category (e.g. a payment method). */
+  icon?: string
 }
 
 export interface RankingChartProps {
@@ -25,6 +29,8 @@ export interface RankingChartProps {
   formatValue?: (value: number, index: number) => string
   /** Adds each item's share of the total (only for non-negative values). */
   showShare?: boolean
+  /** Shows the position (1, 2, 3…) before each label. The order is always the one received. */
+  numbered?: boolean
   /** Accessible name of the list. */
   ariaLabel?: string
   emptyMessage?: string
@@ -64,6 +70,7 @@ export const RankingChart: React.FC<RankingChartProps> = ({
   color = TREND_COLORS.blue,
   formatValue,
   showShare = false,
+  numbered = false,
   ariaLabel,
   emptyMessage = 'No hay datos para mostrar.',
   className
@@ -93,21 +100,29 @@ export const RankingChart: React.FC<RankingChartProps> = ({
         const width = value === null || max === 0 ? 0 : (Math.abs(value) / max) * 100
         return (
           <li className={styles.row} key={item.id ?? `${item.label}-${index}`}>
-            <div className={styles.head}>
-              <span className={styles.label}>{item.label}</span>
-              <span className={styles.figure}>
-                {withShare && value !== null && (
-                  <span className={styles.share}>{formatShare(value, total)}</span>
-                )}
-                <strong className={styles.detail}>{detail}</strong>
+            {(item.icon !== undefined || numbered) && (
+              <span aria-hidden='true' className={styles.lead} data-kind={item.icon !== undefined ? 'icon' : 'position'}>
+                {item.icon !== undefined ? <Icon color='currentColor' icon={item.icon} size={16} /> : index + 1}
               </span>
-            </div>
-            <div aria-hidden='true' className={styles.track}>
-              <span
-                className={styles.fill}
-                data-negative={value !== null && value < 0 ? true : undefined}
-                style={{ width: `${width}%`, ['--ranking-delay' as string]: `${Math.min(index, 12) * 40}ms` }}
-              />
+            )}
+            <div className={styles.content}>
+              <div className={styles.head}>
+                <span className={styles.label}>{item.label}</span>
+                <span className={styles.figure}>
+                  {withShare && value !== null && (
+                    <span className={styles.share}>{formatShare(value, total)}</span>
+                  )}
+                  {item.secondary !== undefined && <span className={styles.secondary}>{item.secondary}</span>}
+                  <strong className={styles.detail}>{detail}</strong>
+                </span>
+              </div>
+              <div aria-hidden='true' className={styles.track}>
+                <span
+                  className={styles.fill}
+                  data-negative={value !== null && value < 0 ? true : undefined}
+                  style={{ width: `${width}%`, ['--ranking-delay' as string]: `${Math.min(index, 12) * 40}ms` }}
+                />
+              </div>
             </div>
           </li>
         )

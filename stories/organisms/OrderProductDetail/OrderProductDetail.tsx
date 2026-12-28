@@ -203,6 +203,7 @@ export const OrderProductDetail = React.memo(function OrderProductDetail ({
             <Text as='h4' size='md' font='medium' breakWord title={product.name}>{product.name}</Text>
             {product.courtesy === true && courtesyLabel != null && courtesyLabel !== '' && <StatusTag label={courtesyLabel} tone='submitted' size='sm' />}
             {product.catalog === 'removed' && <StatusTag label='Fuera del catálogo' tone='expired' size='sm' />}
+            {product.catalog !== 'removed' && product.catalogState === 0 && <StatusTag label='Desactivado' tone='expired' size='sm' />}
           </div>
           <div className={style.meta}>
           {product.reference != null && product.reference !== '' && <Text as='p' size='sm' color='gray-dark' breakWord>Ref. {product.reference}</Text>}

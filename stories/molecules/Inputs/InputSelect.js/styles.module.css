@@ -83,6 +83,12 @@
     text-overflow: ellipsis;
 }
 
+/* Cerrado, la etiqueta y la flecha se apilan solo dentro del campo: no tapan barras fijas ni modales.
+   Abierto no se aísla: la lista tiene que quedar por encima de lo que sigue. */
+.input-wrapper:not([data-open='true']) {
+    isolation: isolate;
+}
+
 .input-wrapper[data-open='true'] {
     z-index:
         var(--z-index-9999);
@@ -461,6 +467,27 @@
         color 150ms ease,
         transform 120ms cubic-bezier(0.34, 1.56, 0.64, 1),
         opacity 150ms ease;
+}
+
+/* Al tacto, el área que responde llega a unos 44 px sin cambiar el tamaño del botón ni quitar espacio al texto. */
+@media (pointer: coarse) {
+    .input-wrapper__btn {
+        position: relative;
+    }
+
+    .input-wrapper__btn::after {
+        position: absolute;
+        inset: -6px 0 -6px -10px;
+        content: '';
+    }
+
+    .input-wrapper__btn:last-child::after {
+        inset: -6px -6px -6px 0;
+    }
+
+    .input-wrapper__btn:only-child::after {
+        inset: -6px -6px -6px -6px;
+    }
 }
 
 .input-wrapper__btn:hover:not(:disabled) {

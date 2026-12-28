@@ -29,6 +29,8 @@ import type {
   OrderStatusMetadata
 } from './types'
 
+export { paymentMethodIcon } from './presentation'
+
 export type * from './types'
 
 const EMPTY_ORDERS: readonly OrderInboxItem[] = []

@@ -13,10 +13,7 @@ import {
 
 import {
   Button,
-  CopyToClipboard,
   Icon,
-  Image,
-  Row,
   Text
 } from '../../../../atoms'
 
@@ -28,15 +25,17 @@ import {
 } from '../../../../organisms'
 
 import { MiniCardProduct } from '../../../../organisms/MiniCardProduct'
+import { stockAvailability, type StockAvailabilityInput } from '../../../../organisms/MiniCardProduct/stockAvailability'
 
 import type { ProductFood } from '../../types'
 import { LAYOUT_TYPES } from '../../constants'
 import { isCoveredByOtherDialog } from '../../pos-shortcuts'
 
 import styles from './styles.module.css'
+import { ProductIdentity, ProductPrice, ProductStock, ProductTools } from './ProductListCells'
 import { QuantityButtonFloat } from '../../../../molecules/QuantityButtonFloat'
 import { ProductsSkeleton } from './ProductsSkeleton'
-import { getGlobalStyle, numberFormat } from '../../../../../utils'
+import { numberFormat } from '../../../../../utils'
 
 /** Altura de una tarjeta del catálogo: la misma que reserva VirtualizedList por fila. */
 const PRODUCT_CARD_HEIGHT = 270
@@ -86,14 +85,14 @@ export interface ProductsViewProps {
 }
 
 /**
- * Columna de acciones de la vista de lista: cantidad (100) + 2 acciones de 38 + 2 separaciones de 6
- * + 12 de relleno a cada lado. Es fija para que los controles nunca queden cortados.
+ * Columna de acciones de la vista de lista: cantidad (116) + 2 acciones de 38 + 2 separaciones de 6
+ * + 12 de relleno a cada lado; en táctil las acciones miden 44 y la cantidad cede el resto. «Agregar» ocupa esa misma caja: al agregar, nada cambia de sitio.
  */
-const ACTIONS_COLUMN_WIDTH = 212
-/** Ancho del panel desde el que caben las cinco columnas; por debajo se oculta «Creado». */
-const TABLE_FULL_WIDTH = 760
-/** Por debajo de este ancho también se oculta «Stock» (quedan Producto, Precio y Acciones). */
-const TABLE_STOCK_WIDTH = 580
+const ACTIONS_COLUMN_WIDTH = 228
+/** Por debajo de este ancho la disponibilidad pasa debajo del precio (quedan Producto, Precio y Acciones). */
+const TABLE_STOCK_WIDTH = 680
+/** Por debajo de este ancho (teléfonos) las acciones bajan a un segundo renglón, a todo el ancho de la fila. */
+const TABLE_STACKED_WIDTH = 540
 
 export const ProductsView: React.FC<
 ProductsViewProps
@@ -103,7 +102,6 @@ ProductsViewProps
   dispatch,
   handleDecrement,
   handleAddProduct,
-  sendNotification,
   handleComment,
   handleRedirectCreateProduct,
   canEditProduct = false,
@@ -141,7 +139,7 @@ ProductsViewProps
 
   /**
      * Vista de lista: la tabla se adapta al ancho del panel. La columna de acciones
-     * nunca se recorta; con poco ancho se ocultan primero «Creado» y luego «Stock».
+     * nunca se recorta; con poco ancho la disponibilidad deja de ser columna y va bajo el precio.
      * 0 = aún sin medir (se muestran todas las columnas).
      */
   const tableWrapperRef =
@@ -160,21 +158,20 @@ ProductsViewProps
     return () => { observer.disconnect() }
   }, [layout, loading])
 
-  const showCreatedColumn = tableWidth === 0 || tableWidth >= TABLE_FULL_WIDTH
   const showStockColumn = tableWidth === 0 || tableWidth >= TABLE_STOCK_WIDTH
+  const stacked = tableWidth > 0 && tableWidth < TABLE_STACKED_WIDTH
 
   const tableTitles = useMemo(() => [
-    { justify: 'flex-start' as const, name: 'Producto', key: 'pName', width: '1.8fr', minWidth: 180, arrow: true },
-    { justify: 'flex-end' as const, name: 'Precio', key: 'ProPrice', width: '1fr', minWidth: 88, arrow: true },
+    { justify: 'flex-start' as const, name: 'Producto', key: 'pName', width: '1.3fr', minWidth: 150, arrow: true },
+    { justify: stacked ? 'flex-end' as const : 'flex-start' as const, name: 'Precio', key: 'ProPrice', width: '0.8fr', minWidth: 148, arrow: true },
     ...(showStockColumn
-      ? [{ justify: 'center' as const, name: 'Stock', key: 'stock', width: '0.8fr', arrow: true }]
-      : []),
-    ...(showCreatedColumn
-      ? [{ justify: 'flex-start' as const, name: 'Creado', key: 'createdAt', width: '1.2fr', dataType: 'datetime' as const, displayFormat: 'dateTimeMinutes' as const, arrow: true }]
+      ? [{ justify: 'flex-start' as const, name: 'Disponible', key: 'stock', width: '0.9fr', minWidth: 140, arrow: true }]
       : []),
     // Ancho fijo y sin redimensionar: cantidad, quitar y comentario siempre completos.
-    { justify: 'center' as const, name: 'Acciones', key: 'actions', width: `${ACTIONS_COLUMN_WIDTH}px`, minWidth: ACTIONS_COLUMN_WIDTH, maxWidth: ACTIONS_COLUMN_WIDTH, resizable: false }
-  ], [showCreatedColumn, showStockColumn])
+    ...(stacked
+      ? []
+      : [{ justify: 'center' as const, name: 'Acciones', key: 'actions', width: `${ACTIONS_COLUMN_WIDTH}px`, minWidth: ACTIONS_COLUMN_WIDTH, maxWidth: ACTIONS_COLUMN_WIDTH, resizable: false }])
+  ], [showStockColumn, stacked])
 
   /**
      * Valida estrictamente que un índice pertenezca
@@ -270,6 +267,13 @@ ProductsViewProps
     )
   }
 
+  /** Lleva el foco al listado (flechas arriba y abajo), salvo que se esté escribiendo en un campo suyo. */
+  const focusList = (): void => {
+    const active = document.activeElement
+    if (active instanceof HTMLInputElement && productsViewRef.current?.contains(active) === true) return
+    productsViewRef.current?.focus({ preventScroll: true })
+  }
+
   /**
      * Selecciona un único producto.
      */
@@ -299,11 +303,7 @@ ProductsViewProps
        */
     setSelectedProductIndex(index)
 
-    window.requestAnimationFrame(() => {
-      productsViewRef.current?.focus({
-        preventScroll: true
-      })
-    })
+    window.requestAnimationFrame(focusList)
   }
 
   /**
@@ -714,9 +714,8 @@ ProductsViewProps
       return (
           <Button
             type='button'
-            className={
-              styles.product__add
-            }
+            className={styles.product__add}
+            styles={{ justifyContent: 'center' }}
             onClick={(event) => {
               event.stopPropagation()
 
@@ -728,10 +727,11 @@ ProductsViewProps
           >
             <Icon
               icon='IconPlus'
-              size={15}
+              size={14}
+              style={{ cursor: 'inherit' }}
             />
 
-            <Text>
+            <Text as='span' weight='semibold'>
               Agregar
             </Text>
           </Button>
@@ -859,6 +859,7 @@ ProductsViewProps
             <Icon
               icon='IconDelete'
               size={18}
+              color='currentColor'
               style={{ cursor: 'inherit' }}
             />
           </button>
@@ -867,6 +868,7 @@ ProductsViewProps
             type='button'
             className={styles.product__action}
             data-tone='comment'
+            data-active={hasComment}
             aria-label='Comentario del producto'
             title={hasComment ? 'Editar comentario' : 'Agregar comentario'}
             onClick={(event) => {
@@ -885,7 +887,7 @@ ProductsViewProps
             <Icon
               icon={hasComment ? 'IconEditComment' : 'IconAddComment'}
               size={18}
-              color={getGlobalStyle('--color-icons-white')}
+              color='currentColor'
               style={{ cursor: 'inherit' }}
             />
           </button>
@@ -909,29 +911,20 @@ ProductsViewProps
           pId,
           pName,
           ProPrice,
-          stock,
-          manageStock,
-          createdAt
+          ProDescuento,
+          ProImage
         } = product
-        // Sellable = on hand − committed to open table tabs.
-        const { availableStock, reservedStock, openOrderUnits } = product as { availableStock?: number | null, reservedStock?: number | null, openOrderUnits?: number | null }
-        // Sin control de inventario nada se reserva: lo que ya está en mesas o en espera se cuenta de los pedidos.
-        const sentToOrders = typeof openOrderUnits === 'number' && openOrderUnits > 0 ? openOrderUnits : 0
-        const committed = typeof reservedStock === 'number' && reservedStock > 0 ? reservedStock : 0
-        const sellable = typeof availableStock === 'number' ? availableStock : (stock ?? 0)
-
-        const formattedPrice =
-            numberFormat(
-              ProPrice
-            ) ?? 0
-
-        // La Table ya aplica el formato elegido en la columna a createdAt (enableColumnFormatting).
-        const formattedDate = createdAt || '-'
-
-        const discount =
-            numberFormat(
-              product.ProDescuento
-            ) ?? 0
+        // Campos de la consulta del catálogo que el tipo del carrito no declara.
+        const { ProBarCode } = product as { ProBarCode?: string | null }
+        const availability = product as StockAvailabilityInput
+        const stockCell = (
+          <ProductStock
+            product={availability}
+            onShowCommitments={onShowCommitments !== undefined && pId !== null && pId !== ''
+              ? () => { onShowCommitments(pId, pName) }
+              : undefined}
+          />
+        )
 
         const isSelected =
             isSelectedProduct(
@@ -945,22 +938,22 @@ ProductsViewProps
               className={styles.productRow}
               columnWidth={titles}
               data-selected={isSelected}
+              data-stacked={stacked}
+              data-narrow={!showStockColumn}
             >
-              {/* La tabla empareja celdas y columnas por posición: las columnas ocultas no dejan hueco. */}
+              {/* La tabla empareja celdas y columnas por posición: las columnas ocultas no dejan hueco.
+                  Apilada hay una celda más que columnas (acciones): la tabla respeta el orden y el CSS la baja de renglón. */}
               {[
               // Producto
               <TableCell
                 key='pName'
                 row={rowIndex}
                 col={0}
+                className={styles.product__identityCell}
               >
+                <div className={styles.product__identity}>
                 <div
-                  className={
-                    `${styles.product__info} ${isSelected
-                      ? styles.product__info_selected
-                      : ''
-                    }`
-                  }
+                  className={styles.product__info}
                   role='button'
                   tabIndex={0}
                   aria-selected={
@@ -990,58 +983,14 @@ ProductsViewProps
                       : 'producto'
                     } al carrito`}
                 >
-                  <Image
-                    src={`/api/images/${product.ProImage}`}
-                    className={
-                      styles.product__image
-                    }
+                  <ProductIdentity
+                    barcode={ProBarCode}
+                    image={ProImage}
+                    name={pName}
+                    soldOut={stockAvailability(availability).soldOut}
                   />
-
-                  <div
-                    className={
-                      styles.product__content
-                    }
-                  >
-                    <div
-                      className={
-                        styles.product__nameRow
-                      }
-                    >
-                      <Text
-                        size='md'
-                        color='black'
-                        weight='semibold'
-                        font='regular'
-                      >
-                        {pName}
-                      </Text>
-                    </div>
-
-                    <Row
-                      justifyContent='space-between'
-                      alignItems='center'
-                    >
-                      <CopyToClipboard
-                        compact
-                        label='Copiar ID'
-                        copiedMessage='ID copiado'
-                        showText={true}
-                        text={String(
-                          pId
-                        )}
-                        onCopySuccess={() => {
-                          sendNotification({
-                            backgroundColor:
-                              'success',
-                            description:
-                              `El ID ${pId} ha sido copiado al portapapeles.`,
-                            title:
-                              'Éxito'
-                          })
-                        }}
-                      />
-                    </Row>
-                  </div>
+                </div>
+                <ProductTools canEdit={canEditProduct} id={pId} name={pName} />
                 </div>
               </TableCell>,
 
@@ -1050,28 +999,11 @@ ProductsViewProps
                 key='ProPrice'
                 row={rowIndex}
                 col={1}
+                className={styles.product__cell}
               >
-                <div
-                  className={
-                    styles.product__price
-                  }
-                >
-                  <Text weight='bold'>
-                    {
-                      formattedPrice
-                    }
-                  </Text>
-
-                  {Number(
-                    discount
-                  ) > 0 && (
-                      <Text
-                        color='gray-dark'
-                      >
-                        Descuento:{' '}
-                        {discount}
-                      </Text>
-                  )}
+                <div className={styles.product__priceStack}>
+                  <ProductPrice measureUnit={product.measureUnit} previousPrice={ProDescuento} price={ProPrice} />
+                  {!showStockColumn && stockCell}
                 </div>
               </TableCell>,
 
@@ -1082,31 +1014,9 @@ ProductsViewProps
                 key='stock'
                 row={rowIndex}
                 col={0}
+                className={styles.product__cell}
               >
-                <Text>
-                  {(
-                    manageStock ??
-                    false
-                  )
-                    ? `${sellable}${committed > 0 ? ` · ${committed} en pedidos` : ''}`
-                    : sentToOrders > 0 ? `${sentToOrders} en pedidos` : 'No aplica'}
-                </Text>
-              </TableCell>
-                  ]
-                : []),
-              // Fecha
-              ...(showCreatedColumn
-                ? [
-              <TableCell
-                key='createdAt'
-                row={rowIndex}
-                col={0}
-              >
-                <Text>
-                  {
-                    formattedDate
-                  }
-                </Text>
+                {stockCell}
               </TableCell>
                   ]
                 : []),
@@ -1149,11 +1059,7 @@ ProductsViewProps
           tabIndex={0}
           aria-busy={loading || updating}
           aria-label='Listado de productos. Usa las flechas arriba y abajo para modificar la cantidad del producto seleccionado.'
-          onClick={() => {
-            productsViewRef.current?.focus({
-              preventScroll: true
-            })
-          }}
+          onClick={focusList}
           onKeyDown={(event) => {
             if (
               event.key ===
@@ -1205,14 +1111,16 @@ ProductsViewProps
                   ]
                 }
               >
+                {/* Apilada empieza de cero: un orden o ancho de columna guardado en la vista ancha cruzaría encabezados y celdas. */}
                 <Table
+                  key={stacked ? 'stacked' : 'columns'}
                   pointer
                   data={
                     productsFood
                   }
                   enableKeyboardNav
                   enableColumnResize
-                  enableColumnDrag
+                  enableColumnDrag={!stacked}
                   titles={tableTitles}
                   renderBody={
                     renderTableBody

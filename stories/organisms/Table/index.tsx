@@ -138,6 +138,12 @@ export interface TableProps {
   /** Hook del consumidor para observar el ordenamiento. */
   onSortChange?: (sort: TableSortChange[]) => void
 
+  /**
+   * Orden que muestra la cabecera cuando también se elige fuera de la tabla (p. ej. un selector táctil).
+   * Los clics siguen llegando por `onSortChange`: el consumidor guarda ese valor y lo devuelve aquí.
+   */
+  sort?: readonly TableSortChange[]
+
   /** Hook específico para cambios de formato de columna. */
   onColumnFormatChange?: (
     change: TableColumnFormatChange
@@ -712,6 +718,7 @@ export const Table: React.FC<TableProps> = ({
   columnStorageKey,
   onColumnsChange,
   onSortChange,
+  sort,
   onColumnFormatChange,
   minColumnWidth = DEFAULT_MIN_WIDTH,
   maxColumnWidth = DEFAULT_MAX_WIDTH,
@@ -735,7 +742,7 @@ export const Table: React.FC<TableProps> = ({
   const [dragOverlay, setDragOverlay] = useState<DragOverlayState | null>(null)
   const dateFormatter = useDateFormatter()
   const [formatMenu, setFormatMenu] = useState<FormatMenuState | null>(null)
-  const [sortState, setSortState] = useState<TableSortChange[]>([])
+  const [sortState, setSortState] = useState<TableSortChange[]>(() => sort?.map(item => ({ ...item })) ?? [])
   const [isColumnDropSettling, setIsColumnDropSettling] = useState(false)
   const [announcement, setAnnouncement] = useState('')
   const gestureRef = useRef<Gesture | null>(null)
@@ -926,7 +933,8 @@ export const Table: React.FC<TableProps> = ({
   })
 
   const clearLanding = () => {
-    landingAnimationRef.current?.cancel()
+    // The landing effect cleanup cancels the animation in the commit that unmounts the overlay.
+    // Cancelling here would paint a frame with the overlay back at the drop point.
     landingAnimationRef.current = null
     landingRef.current = null
     setIsColumnDropSettling(false)
@@ -948,20 +956,18 @@ export const Table: React.FC<TableProps> = ({
     // Distance-based duration keeps short and long drops at a similar perceived speed.
     const duration = Math.round(clamp(160 + distance * 0.35, 180, 320))
     const easing = 'cubic-bezier(.2,.8,.2,1)'
+    // Easing goes on the travel keyframe: as a timing option it would warp the offsets.
     const crossFade = 0.78
     const animation = overlay.animate([
-      { transform: from, width: `${overlay.offsetWidth}px`, height: `${overlay.offsetHeight}px`, opacity: 1, offset: 0 },
+      { transform: from, width: `${overlay.offsetWidth}px`, height: `${overlay.offsetHeight}px`, opacity: 1, offset: 0, easing },
       { transform: to, width: `${rect.width}px`, height: `${rect.height}px`, opacity: 1, offset: crossFade },
       { transform: to, width: `${rect.width}px`, height: `${rect.height}px`, opacity: 0, offset: 1 }
-    ], { duration, easing, fill: 'forwards' })
-    // Cross-fade: the real header content appears exactly while the overlay fades on top of it,
-    // so there is never an empty slot nor duplicated content.
+    ], { duration, fill: 'forwards' })
+    // The real content stays hidden during the trip and shows under the still opaque overlay on arrival,
+    // so the fade never dips. Without fill, each child returns to its own CSS opacity (the grip rests at 0).
     const contentAnimations = Array.from(target.children)
       .filter((child): child is HTMLElement => child instanceof HTMLElement && typeof child.animate === 'function')
-      .map(child => child.animate(
-        [{ opacity: 0, offset: 0 }, { opacity: 0, offset: crossFade }, { opacity: 1, offset: 1 }],
-        { duration, easing: 'linear', fill: 'backwards' }
-      ))
+      .map(child => child.animate([{ opacity: 0 }, { opacity: 0 }], { duration: duration * crossFade }))
     landingAnimationRef.current = animation
     animation.onfinish = () => { if (landingAnimationRef.current === animation) clearLanding() }
     return (): void => {
@@ -1276,6 +1282,11 @@ export const Table: React.FC<TableProps> = ({
       return next.length === previous.length ? previous : next
     })
   }, [originalColumns])
+  useEffect(() => {
+    if (sort === undefined) return
+    const same = (current: TableSortChange[]): boolean => current.length === sort.length && current.every((item, index) => item.id === sort[index].id && item.direction === sort[index].direction)
+    setSortState(current => same(current) ? current : sort.map(item => ({ ...item })))
+  }, [sort])
   useEffect(() => { sortCallbackRef.current?.(sortState.map(item => ({ ...item }))) }, [sortState])
 
   const comparator = useMemo(() => {
