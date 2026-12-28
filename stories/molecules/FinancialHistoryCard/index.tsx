@@ -22,6 +22,8 @@ export interface FinancialHistoryCardProps {
   collapsible?: boolean
   /** Initial state when `collapsible`. Default false (collapsed). */
   defaultOpen?: boolean
+  /** A correction replaced the sale: its refund reads as internal, not as money returned to the customer. */
+  corrected?: boolean
 }
 
 const KIND_VIEW: Record<FinancialActivityKind, { icon: string, label: string, tone: StatusTone }> = {
@@ -36,7 +38,7 @@ const KIND_VIEW: Record<FinancialActivityKind, { icon: string, label: string, to
  * cancellation. Presentation only; amounts come from the persisted read model.
  */
 export const FinancialHistoryCard: React.FC<FinancialHistoryCardProps> = ({
-  items, loading = false, createdAt, id, title = 'Historial financiero', collapsible = false, defaultOpen = false
+  items, loading = false, createdAt, id, title = 'Historial financiero', collapsible = false, defaultOpen = false, corrected = false
 }) => {
   const bodyId = React.useId()
   const [open, setOpen] = React.useState(!collapsible || defaultOpen)
@@ -61,7 +63,7 @@ export const FinancialHistoryCard: React.FC<FinancialHistoryCardProps> = ({
           <ol className={styles.timeline} aria-label='Movimientos financieros'>
             {items.map(item => {
               const view = KIND_VIEW[item.kind]
-              const { title: eventTitle } = describeFinancialActivity(item)
+              const { title: eventTitle } = describeFinancialActivity(item, corrected)
               const amount = item.kind === 'ORDER_CANCELLED_UNPAID' ? null : formatCashMinor(item.amountMinor)
               const who = item.actorName ?? item.actorId
               const details = [item.methodName, who].filter((value): value is string => value != null && value !== '')

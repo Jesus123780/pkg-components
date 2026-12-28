@@ -36,6 +36,16 @@ describe('FinancialHistoryCard', () => {
     expect(screen.getByText('1 movimiento')).toBeTruthy()
   })
 
+  it('en una venta corregida la devolución interna no se anuncia como del cliente; las demás conservan su texto', () => {
+    const total = { ...refund, scope: 'TOTAL' as const }
+    const { rerender } = render(<FinancialHistoryCard corrected items={[total, { ...total, id: 'refund:r2:CANCELLED', kind: 'REFUND_REJECTED' }]} />)
+    expect(screen.getByText('Revertida por la corrección')).toBeTruthy()
+    expect(screen.queryByText(/Devolución total/)).toBeNull()
+    expect(screen.getByText('Reembolso rechazado')).toBeTruthy()
+    rerender(<FinancialHistoryCard items={[total]} />)
+    expect(screen.getByText('Devolución total realizada')).toBeTruthy()
+  })
+
   it('indica carga sin afirmar que no hay movimientos', () => {
     render(<FinancialHistoryCard items={[]} loading />)
     expect(screen.getByRole('status')).toHaveTextContent('Consultando')

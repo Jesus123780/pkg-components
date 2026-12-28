@@ -220,10 +220,12 @@ export const OrderCard = React.memo(function OrderCard ({
           summary?.refundStatus === 'PARTIALLY_REFUNDED'
         ? 'PARTIAL'
         : null
+  // A corrected sale was refunded only internally: nothing here may read as money returned to the customer.
+  const corrected = summary?.corrected === true && refundKind === 'FULL'
   // Terminal financial outcomes lead the card: the order was concluded, but the money did not stay.
   const financialOutcome: { key: string, label: string, tone: StatusTone } | null =
     refundKind === 'FULL'
-      ? { key: 'FULLY_REFUNDED', label: 'Devuelta', tone: 'refunded' }
+      ? { key: 'FULLY_REFUNDED', ...(corrected ? { label: 'Corregida', tone: 'expired' as const } : { label: 'Devuelta', tone: 'refunded' as const }) }
       : summary?.paymentState === 'CANCELLED'
         ? { key: 'CANCELLED', label: 'Cancelada', tone: 'failed' }
         : null
@@ -233,7 +235,7 @@ export const OrderCard = React.memo(function OrderCard ({
     statusLabel.toLocaleLowerCase('es').normalize('NFD').replace(/[̀-ͯ]/g, '') !==
       financialOutcome.label.toLocaleLowerCase('es')
   const products = detail?.value.products
-  const hasConfirmedRefund = summary?.confirmedRefund != null && Number(summary.confirmedRefund) > 0
+  const hasConfirmedRefund = !corrected && summary?.confirmedRefund != null && Number(summary.confirmedRefund) > 0
   const operationalLabel = statusLabel.charAt(0).toLocaleUpperCase('es') + statusLabel.slice(1).toLocaleLowerCase('es')
 
   const renderOperator = (name: string, employeeId?: string | null): React.ReactElement => {
@@ -290,7 +292,7 @@ export const OrderCard = React.memo(function OrderCard ({
     paymentState !== undefined ||
     summary?.refundStatus != null ||
     summary?.refundPending === true ||
-    (summary?.returnedUnits ?? 0) > 0 ||
+    (!corrected && (summary?.returnedUnits ?? 0) > 0) ||
     showOperationalSecondary
 
   return (
@@ -408,7 +410,12 @@ export const OrderCard = React.memo(function OrderCard ({
               />
             </Text>
           )}
-          {!hasConfirmedRefund && refundKind === 'FULL' && (
+          {corrected && (
+            <Text as='p' size='sm' color='gray-dark' className={style.refunded_amount}>
+              Se registró de nuevo con lo correcto
+            </Text>
+          )}
+          {!corrected && !hasConfirmedRefund && refundKind === 'FULL' && (
             // El resumen no trae el monto (p. ej. reembolso por cancelación): no se calcula a partir del total.
             <Text as='p' size='sm' color='gray-dark' className={style.refunded_amount}>
               {onViewFinancialHistory !== undefined
@@ -464,7 +471,7 @@ export const OrderCard = React.memo(function OrderCard ({
             {summary?.refundPending === true && summary.refundStatus == null && (
               <StatusTag label='Devolución pendiente' tone='review' size='sm' />
             )}
-            {summary?.returnedUnits != null && summary.returnedUnits > 0 && (
+            {!corrected && summary?.returnedUnits != null && summary.returnedUnits > 0 && (
               <StatusTag
                 label={`${formatNumber(summary.returnedUnits)} devueltas`}
                 tone='review'
@@ -769,7 +776,7 @@ export const OrderCard = React.memo(function OrderCard ({
               ))}
             </dl>
             {(updatedAt != null ||
-              (summary?.confirmedRefund != null && Number(summary.confirmedRefund) > 0) ||
+              hasConfirmedRefund ||
               (summary?.pendingRefund != null && Number(summary.pendingRefund) > 0) ||
               (summary?.cancelledRefundCount != null && summary.cancelledRefundCount > 0) ||
               summary?.refundVerified === false) && (
@@ -780,7 +787,7 @@ export const OrderCard = React.memo(function OrderCard ({
                     <dd className={style.nowrap}>{formatDateTime(updatedAt)}</dd>
                   </div>
                 )}
-                {summary?.confirmedRefund != null && Number(summary.confirmedRefund) > 0 && (
+                {hasConfirmedRefund && (
                   <div>
                     <dt>Devolución confirmada</dt>
                     <dd className={style.amount}>

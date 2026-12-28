@@ -577,6 +577,20 @@ describe('devoluciones en la tarjeta', () => {
     expect(card.getByText('Devuelto').nextElementSibling?.textContent).toMatch(/9\.000,00/)
   })
 
+  it('una venta corregida encabeza como "Corregida" y no afirma que se devolvió dinero ni unidades al cliente', async () => {
+    const onViewFinancialHistory = jest.fn()
+    const commercial = { total: '15000.00', currency: 'COP', paymentState: 'FULLY_REFUNDED', refundStatus: 'FULLY_REFUNDED', corrected: true, confirmedRefund: '15000.00', returnedUnits: 1 }
+    render(<Orders isOpen onViewFinancialHistory={onViewFinancialHistory} orders={[{ pCodeRef: 'T-1-V2', status: 'CONCLUIDA', commercial }, { pCodeRef: 'T-2-V2', status: 'CONCLUIDA', commercial: { ...commercial, confirmedRefund: null, returnedUnits: null } }]} />)
+    for (const name of ['Venta T-1-V2', 'Venta T-2-V2']) {
+      const element = await screen.findByRole('article', { name })
+      const card = within(element)
+      expect(card.getByText('Corregida').closest('[data-tone]')).toHaveAttribute('data-tone', 'expired')
+      expect(card.getByText('Venta original')).toBeVisible()
+      expect(card.getByText('Se registró de nuevo con lo correcto')).toBeVisible()
+      expect(element.textContent).not.toMatch(/Devuel|devuel|Devolución/)
+    }
+  })
+
   it('una venta cancelada sin cobro encabeza la tarjeta como "Cancelada" sin repetir el estado', async () => {
     render(<Orders isOpen orders={[
       { pCodeRef: 'T-C1', status: 'CONCLUIDA', commercial: { total: '10000.00', currency: 'COP', paymentState: 'CANCELLED' } },
