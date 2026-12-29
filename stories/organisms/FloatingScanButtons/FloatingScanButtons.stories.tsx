@@ -24,3 +24,10 @@ export const Default: Story = {
     onOpenBarcodeModal: fn()
   }
 }
+
+export const ConVerificacionDePagos: Story = {
+  args: {
+    ...Default.args,
+    onOpenPayments: fn()
+  }
+}

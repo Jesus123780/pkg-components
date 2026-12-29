@@ -49,6 +49,12 @@
   background-color: var(--color-secondary-blue-bg);
 }
 
+.success {
+  --alert-color: var(--color-state-success);
+
+  background-color: var(--color-success-bg);
+}
+
 /* ==========================================
    SIZES
 ========================================== */

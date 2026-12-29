@@ -86,10 +86,15 @@ export const computeTrendDomain = (seriesData: ReadonlyArray<readonly TrendDatum
 
 const NICE_STEPS = [1, 2, 2.5, 5, 10]
 const INTEGER_STEPS = [1, 2, 5, 10]
+/** Share of a division under which the short side of zero gets no tick of its own. */
+const SLIVER_RATIO = 0.4
+/** Air left beyond that short side, as a share of a division. */
+const SLIVER_MARGIN = 0.1
 
 /**
  * "Nice" axis ticks covering the domain (always including zero). The returned
- * domain is widened to the outer ticks so the data never touches the frame.
+ * domain is widened to the outer ticks so the data never touches the frame (or,
+ * for a short stretch across zero, to the data plus a small margin).
  *
  * @param domain - Data extent.
  * @param targetCount - Approximate number of intervals.
@@ -112,13 +117,25 @@ export const buildTrendTicks = (
   const steps = integer ? INTEGER_STEPS : NICE_STEPS
   const step = (steps.find((candidate) => candidate >= normalized - 1e-9) ?? 10) * magnitude
 
-  const first = Math.floor(domain.min / step + 1e-9)
-  const last = Math.ceil(domain.max / step - 1e-9)
+  // A short stretch across zero (one small loss under large sales) keeps its real place on the
+  // scale without opening a whole empty division for it.
+  const sliver = step * SLIVER_RATIO
+  const smallBelow = domain.min < 0 && -domain.min < sliver && domain.max >= step
+  const smallAbove = domain.max > 0 && domain.max < sliver && -domain.min >= step
+  const first = smallBelow ? 0 : Math.floor(domain.min / step + 1e-9)
+  const last = smallAbove ? 0 : Math.ceil(domain.max / step - 1e-9)
   const values: number[] = []
   // Multiplying an integer index avoids the drift of repeated float additions.
   for (let index = first; index <= last; index += 1) values.push(index * step)
 
-  return { values, domain: { min: first * step, max: last * step } }
+  const margin = step * SLIVER_MARGIN
+  return {
+    values,
+    domain: {
+      min: smallBelow ? domain.min - margin : first * step,
+      max: smallAbove ? domain.max + margin : last * step
+    }
+  }
 }
 
 /**

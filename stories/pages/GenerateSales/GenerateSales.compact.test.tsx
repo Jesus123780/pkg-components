@@ -182,6 +182,16 @@ describe('GenerateSales: composición compacta (teléfonos)', () => {
     expect(onQr).toHaveBeenCalledTimes(1)
   })
 
+  it('verificar pagos con QR se ofrece en el menú solo cuando el contenedor lo provee', () => {
+    const onPayments = jest.fn()
+    const { unmount } = renderSales({ scanner: { onQr: jest.fn() } })
+    expect(within(openMenu()).queryByRole('menuitem', { name: 'Verificar pago con QR' })).toBeNull()
+    unmount()
+    renderSales({ scanner: { onPayments } })
+    fireEvent.click(within(openMenu()).getByRole('menuitem', { name: 'Verificar pago con QR' }))
+    expect(onPayments).toHaveBeenCalledTimes(1)
+  })
+
   it('cerrar el POS usa setShow(false), como el botón del encabezado de escritorio', () => {
     const setShow = jest.fn()
     renderSales({ setShow })

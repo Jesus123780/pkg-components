@@ -5,10 +5,15 @@
 
 .container {
   --dock-accent: var(--color-primary-red2, #c00000);
-  --dock-white: var(--color-base-white, #fff);
-  --dock-text: var(--color-base-black, #282828);
-  --dock-muted: var(--color-text-gray-light, #747474);
-  --dock-border: var(--color-neutral-gray, #e7e7e7);
+  /* Rojo legible como texto o icono en ambos temas. */
+  --dock-accent-text: var(--color-text-link, #c00000);
+  /* Sobre el rojo de marca: blanco en ambos temas. */
+  --dock-on-accent: #fff;
+  --dock-surface: var(--color-base-white, #fff);
+  --dock-surface-hover: var(--color-background-surface-hover, #f5f5f5);
+  --dock-text: var(--color-text-black, #282828);
+  --dock-muted: var(--color-text-gray-light, #666);
+  --dock-border: color-mix(in srgb, var(--dock-text) 16%, var(--dock-surface));
 
   --dock-easing: cubic-bezier(0.22, 1, 0.36, 1);
   --dock-duration: 320ms;
@@ -47,7 +52,7 @@
   overflow: hidden;
 
   color: var(--dock-text);
-  background: var(--dock-white);
+  background: var(--dock-surface);
 
   border: 1px solid var(--dock-border);
   border-right: 0;
@@ -79,7 +84,7 @@
   height: 23px;
 
   border-radius: 0 3px 3px 0;
-  background: var(--dock-accent);
+  background: var(--dock-accent-text);
 
   transform: translateY(-50%);
 
@@ -89,8 +94,8 @@
 }
 
 .trigger:hover {
-  color: var(--dock-accent);
-  background: var(--color-neutral-gray-white, #fafafa);
+  color: var(--dock-accent-text);
+  background: var(--dock-surface-hover);
 
   box-shadow:
     -7px 5px 24px rgb(0 0 0 / 10%);
@@ -105,12 +110,12 @@
 }
 
 .trigger:focus-visible {
-  outline: 3px solid var(--dock-accent);
+  outline: 3px solid var(--dock-accent-text);
   outline-offset: 3px;
 }
 
 .container[data-open='true'] .trigger {
-  color: var(--dock-white);
+  color: var(--dock-on-accent);
   background: var(--dock-accent);
   border-color: var(--dock-accent);
 }
@@ -172,7 +177,7 @@
   min-width: 0;
   padding: 0.875rem;
 
-  background: var(--dock-white);
+  background: var(--dock-surface);
   border: 1px solid var(--dock-border);
   border-radius: 16px;
 
@@ -209,6 +214,18 @@
     opacity 220ms ease,
     transform var(--dock-duration) var(--dock-easing),
     visibility 0s;
+}
+
+/* Con tres opciones el panel crece hacia arriba: centrado se saldría por abajo. */
+.panel[data-tall='true'] {
+  top: auto;
+  bottom: 0;
+  transform: translate3d(16px, 0, 0) scale(0.94);
+  transform-origin: right bottom;
+}
+
+.panel[data-tall='true'][data-open='true'] {
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 /* ==========================================
@@ -259,7 +276,7 @@
   padding: 0.5625rem;
 
   color: var(--dock-text);
-  background: var(--dock-white);
+  background: var(--dock-surface);
 
   border: 1px solid var(--dock-border);
   border-radius: 11px;
@@ -291,7 +308,7 @@
 }
 
 .action:focus-visible {
-  outline: 2px solid var(--dock-accent);
+  outline: 2px solid var(--dock-accent-text);
   outline-offset: 2px;
 }
 
@@ -321,13 +338,18 @@
 }
 
 .qrIcon {
-  color: var(--dock-accent);
+  color: var(--dock-accent-text);
   background: var(--color-primary-red-bg, #fff4f4);
 }
 
 .barcodeIcon {
   color: var(--color-secondary-blue, #0062ff);
-  background: var(--color-neutral-gray-white, #f5f7fa);
+  background: var(--dock-surface-hover);
+}
+
+.paymentIcon {
+  color: var(--dock-text);
+  background: var(--dock-surface-hover);
 }
 
 .action:not(:disabled):hover .actionIcon {
@@ -375,7 +397,7 @@
 }
 
 .action:not(:disabled):hover .actionArrow {
-  color: var(--dock-accent);
+  color: var(--dock-accent-text);
   opacity: 1;
   transform: translateX(3px);
 }
@@ -424,6 +446,10 @@
 
 .panel[data-open='true'] .action:nth-child(2) {
   animation: dockActionEnter 340ms var(--dock-easing) 105ms both;
+}
+
+.panel[data-open='true'] .action:nth-child(3) {
+  animation: dockActionEnter 340ms var(--dock-easing) 155ms both;
 }
 
 @keyframes dockActionEnter {

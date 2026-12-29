@@ -30,6 +30,9 @@ const selectMethod = (dispatch: React.Dispatch<any>, id: string): void => {
   dispatch({ type: 'PAYMENT_METHOD', payload: id })
 }
 
+/** Por nombre y no por `icon`: los medios «Nequi» ya creados tienen guardado el icono genérico. */
+const isNequi = (name: string): boolean => name.replace(/\s+/g, '').toLowerCase() === 'nequi'
+
 const NEXT_KEYS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
 /**
@@ -66,8 +69,19 @@ const PaymentMethodsGrid: React.FC<Required<Pick<PaymentMethodsProps, 'methods' 
             onClick={() => { selectMethod(dispatch, method.id) }}
             onKeyDown={event => { handleKeyDown(event, index) }}
           >
-            <Icon icon={method.icon} size={28} />
-            <span className={styles.gridLabel}>{method.name}</span>
+            {isNequi(method.name)
+              ? (
+                <span className={`${styles.brandLogo} ${styles.gridBrand}`}>
+                  <Icon icon='IconNequi' size={64} color='currentColor' />
+                  <span className={styles.srOnly}>{method.name}</span>
+                </span>
+                )
+              : (
+                <>
+                  <Icon icon={method.icon} size={28} />
+                  <span className={styles.gridLabel}>{method.name}</span>
+                </>
+                )}
             <span className={styles.gridCheck} aria-hidden='true'>
               {checked && <Icon icon='IconMiniCheck' size={16} color='currentColor' />}
             </span>
@@ -104,12 +118,13 @@ export const PaymentMethods: React.FC<PaymentMethodsProps> = ({
             <button
               aria-label={`Pagar con ${method.name}`}
               aria-pressed={payId === method.id}
-              className={`${styles.method} ${payId === method.id ? styles.selected : ''}`}
+              className={`${styles.method} ${isNequi(method.name) ? styles.brandLogo : ''} ${payId === method.id ? styles.selected : ''}`}
               onClick={() => { selectMethod(dispatch, method.id) }}
               type='button'
             >
               <Icon
-                icon={method.icon}
+                icon={isNequi(method.name) ? 'IconNequi' : method.icon}
+                color={isNequi(method.name) ? 'currentColor' : undefined}
                 size={50}
               />
             </button>

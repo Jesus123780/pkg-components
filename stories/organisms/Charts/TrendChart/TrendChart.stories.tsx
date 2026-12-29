@@ -268,3 +268,25 @@ export const CardOffline: Story = { render: () => <CardDemo status='offline' /> 
 export const CardCompact: Story = {
   render: () => <div style={{ maxWidth: 375 }}><CardDemo density='compact' /></div>
 }
+
+/** Changes figures and dates while mounted: the lines travel from what is on screen, even if pressed quickly. */
+const TransitionsDemo: React.FC = () => {
+  const [step, setStep] = useState(0)
+  const days = [DAYS, DAYS.slice(3), DAYS, DAYS.slice(0, 6)][step % 4]
+  const from = DAYS.indexOf(days[0])
+  const factor = step % 2 === 0 ? 1 : 0.6
+
+  return (
+    <div>
+      <button onClick={() => { setStep((current) => current + 1) }} type='button'>Cambiar periodo</button>
+      <TrendChart
+        labels={days}
+        pointKeys={days}
+        referenceLines={[{ id: 'average', label: 'Promedio', value: 150000 * factor }]}
+        series={[{ ...moneySeries[0], values: NET.slice(from, from + days.length).map((value) => value * factor) }]}
+      />
+    </div>
+  )
+}
+
+export const Transitions: Story = { render: () => <TransitionsDemo /> }

@@ -294,6 +294,19 @@ describe('TrendChart financial series', () => {
     expect(container.querySelectorAll('g[data-bar-series] rect')).toHaveLength(4)
   })
 
+  it('centres every bar on its date, the outer ones included', () => {
+    const { container } = render(
+      <TrendChart labels={LABELS} series={[{ id: 'a', label: 'A', kind: 'bar', values: [5, 6, 7, 8, 9] }, { id: 'b', label: 'B', values: [5, 6, 7, 8, 9] }]} />
+    )
+    const centres = Array.from(container.querySelectorAll('g[data-bar-series] rect')).map((bar) => Number(bar.getAttribute('x')) + Number(bar.getAttribute('width')) / 2)
+    const steps = centres.slice(1).map((centre, index) => centre - centres[index])
+    steps.forEach((step) => { expect(step).toBeCloseTo(steps[0], 3) })
+    const grid = container.querySelector('[data-motion-tick] line')
+    const half = Number(container.querySelector('g[data-bar-series] rect')?.getAttribute('width')) / 2
+    expect(centres[0] - half).toBeGreaterThanOrEqual(Number(grid?.getAttribute('x1')) - 0.01)
+    expect(centres[4] + half).toBeLessThanOrEqual(Number(grid?.getAttribute('x2')) + 0.01)
+  })
+
   it('formats by unit when no formatter is given', () => {
     render(
       <TrendChart

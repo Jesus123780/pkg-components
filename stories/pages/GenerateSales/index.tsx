@@ -230,11 +230,13 @@ interface GenerateSalesProps {
   cashSectionRequired?: boolean
   deliverySectionSummary?: string
   deliverySectionRequired?: boolean
+  paymentSplitSection?: React.ReactNode
   paymentConfirmationSection?: React.ReactNode
   paymentSettingsSection?: React.ReactNode
   /** Contenido propio del comercio bajo el cliente elegido. */
   customerSection?: React.ReactNode
   recoverySection?: React.ReactNode
+  submittingLabel?: React.ComponentProps<typeof AsideSales>['submittingLabel']
   financialNoticeSection?: React.ReactNode
   checkoutBlocker?: string
   cashCheckout?: CashCheckoutView
@@ -271,7 +273,7 @@ interface GenerateSalesProps {
    * Accesos al escáner para la composición compacta (teléfonos): se ofrecen junto al buscador y en
    * el menú. Sin ellos el POS no pinta accesos propios (el contenedor conserva los suyos).
    */
-  scanner?: { onBarcode?: () => void, onQr?: () => void }
+  scanner?: { onBarcode?: () => void, onQr?: () => void, /** Verificar cobros con QR de Nequi: solo en el menú. */ onPayments?: () => void }
   /** Avisa la composición vigente (`split` | `compact`) para que el contenedor adapte sus flotantes. */
   onCompositionChange?: (composition: SalesComposition) => void
   /** Venta rechazada por stock: aviso persistente con desglose y "Ajustar a N". */
@@ -490,10 +492,12 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
   cashSectionRequired,
   deliverySectionSummary,
   deliverySectionRequired,
+  paymentSplitSection,
   paymentConfirmationSection,
   paymentSettingsSection,
   customerSection,
   recoverySection,
+  submittingLabel,
   financialNoticeSection,
   checkoutBlocker,
   cashCheckout,
@@ -1317,6 +1321,7 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
     options.push({ icon: 'IconUser', optionName: `Cliente: ${clientLabel}`, action: openCheckout, separatorBefore: true })
     if (scanner?.onBarcode !== undefined) options.push({ icon: 'IconBarcodeScan', optionName: 'Escanear código de barras', action: scanner.onBarcode, separatorBefore: true })
     if (scanner?.onQr !== undefined) options.push({ icon: 'IconQrCode', optionName: 'Escanear código QR', action: scanner.onQr, separatorBefore: scanner?.onBarcode === undefined })
+    if (scanner?.onPayments !== undefined) options.push({ icon: 'IconNequi', optionName: 'Verificar pago con QR', action: scanner.onPayments })
     options.push({ icon: 'IconGrid', optionName: 'Catálogo en cuadrícula', action: () => { setLayout(LAYOUT_TYPES.COLUMN) }, checked: layout === LAYOUT_TYPES.COLUMN, separatorBefore: true })
     options.push({ icon: 'IconListBullet', optionName: 'Catálogo en lista', action: () => { setLayout(LAYOUT_TYPES.LIST) }, checked: layout === LAYOUT_TYPES.LIST })
     options.push({ icon: 'IconFilterOff', optionName: 'Limpiar filtros', action: handleClearFilters, disabled: totalActiveFilters === 0 })
@@ -2086,10 +2091,12 @@ export const GenerateSales: React.FC<GenerateSalesProps> = ({
         cashSectionRequired={cashSectionRequired}
         deliverySectionSummary={deliverySectionSummary}
         deliverySectionRequired={deliverySectionRequired}
+        paymentSplitSection={paymentSplitSection}
         paymentConfirmationSection={paymentConfirmationSection}
         paymentSettingsSection={paymentSettingsSection}
         customerSection={customerSection}
         recoverySection={recoverySection}
+        submittingLabel={submittingLabel}
         financialNoticeSection={financialNoticeSection}
         checkoutBlocker={checkoutBlocker}
         cashCheckout={cashCheckout}

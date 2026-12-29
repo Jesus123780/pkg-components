@@ -9,7 +9,7 @@ export type AlertInfoSize = 'sm' | 'md' | 'lg'
 
 export interface AlertInfoProps {
   /** Tipo de alerta */
-  type: 'warning' | 'error' | 'info'
+  type: 'warning' | 'error' | 'info' | 'success'
 
   /** Mensaje principal */
   message: string
@@ -62,7 +62,8 @@ export const AlertInfo: React.FC<AlertInfoProps> = ({
   const colors: Record<AlertInfoProps['type'], string> = {
     warning: getGlobalStyle('--color-campaigns-yellow'),
     error: getGlobalStyle('--color-primary-red'),
-    info: getGlobalStyle('--color-secondary-blue')
+    info: getGlobalStyle('--color-secondary-blue'),
+    success: getGlobalStyle('--color-state-success')
   }
 
   const iconSizes: Record<AlertInfoSize, number> = {
@@ -86,7 +87,7 @@ export const AlertInfo: React.FC<AlertInfoProps> = ({
     <div
       className={alertClassName}
       style={{ '--alert-color': color } as React.CSSProperties}
-      role={role ?? (type === 'info' ? 'status' : 'alert')}
+      role={role ?? (type === 'info' || type === 'success' ? 'status' : 'alert')}
       aria-atomic={role === 'group' ? undefined : 'true'}
       aria-label={role === 'group' ? title : undefined}
     >

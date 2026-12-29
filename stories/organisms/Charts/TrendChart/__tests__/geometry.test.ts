@@ -300,3 +300,17 @@ describe('accumulateTrendValues', () => {
     expect(accumulateTrendValues([2, 3, 0, 1], 1)).toEqual([2, 5, 5, 6])
   })
 })
+
+describe('buildTrendTicks with a short stretch across zero', () => {
+  it('keeps a small loss on scale without an empty division below zero', () => {
+    const { values, domain } = buildTrendTicks({ min: -14850, max: 260000 })
+    expect(values[0]).toBe(0)
+    expect(domain.min).toBeLessThan(-14850)
+    expect(domain.min).toBeGreaterThan(-values[1] * 0.5)
+  })
+
+  it('gives a large loss its own ticks', () => {
+    const { values } = buildTrendTicks({ min: -150000, max: 260000 })
+    expect(values[0]).toBeLessThanOrEqual(-150000)
+  })
+})

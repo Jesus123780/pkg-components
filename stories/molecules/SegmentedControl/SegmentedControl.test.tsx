@@ -72,4 +72,13 @@ describe('SegmentedControl', () => {
     expect(screen.getByRole('radiogroup')).toHaveAttribute('data-variant', 'solid')
     expect(screen.getByRole('radiogroup').style.gridTemplateColumns).toBe('')
   })
+
+  it('salta con las flechas las opciones no disponibles y no deja elegirlas', () => {
+    const onChange = jest.fn()
+    const options = [OPTIONS[0], { ...OPTIONS[1], disabled: true, hint: 'No cabe' }, OPTIONS[2]]
+    render(<SegmentedControl ariaLabel='Grupo' onChange={onChange} options={options} value='a' />)
+    expect(screen.getByRole('radio', { name: 'Dos' })).toBeDisabled()
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Uno' }), { key: 'ArrowRight' })
+    expect(onChange).toHaveBeenLastCalledWith('c')
+  })
 })

@@ -1,5 +1,5 @@
 import { numberFormat } from '../../../../utils'
-import { formatNumber } from '../../../../utils/numberLocale'
+import { formatNumber, getCurrencySymbol, getNumberLocale } from '../../../../utils/numberLocale'
 
 /** Unit families a series can belong to (compared case-insensitively). */
 export type TrendUnitKind = 'money' | 'count' | 'percent' | ''
@@ -34,6 +34,34 @@ export const trendFormatterForUnit = (unit: string | undefined): ((value: number
     default:
       return (value) => formatNumber(value)
   }
+}
+
+const COMPACT_ES: ReadonlyArray<{ from: number, suffix: string }> = [
+  { from: 1e6, suffix: 'M' },
+  { from: 1e3, suffix: 'mil' }
+]
+
+/**
+ * Short axis text: `$ 25 mil`, `$ 1,5 M`, `12,5 %`, `1,2 mil`. In Spanish thousands read «mil»
+ * (the platform abbreviates them as «k», which is not used here).
+ *
+ * @param value - Tick value.
+ * @param unit - Unit of the axis.
+ * @returns Compact text; the exact figure is always in the tooltip.
+ */
+export const formatTrendAxisValue = (value: number, unit?: string): string => {
+  const kind = normalizeTrendUnit(unit)
+  if (kind === 'percent') return `${formatNumber(value, { maximumFractionDigits: 2 })} %`
+
+  const spanish = getNumberLocale().startsWith('es')
+  const size = Math.abs(value)
+  const scale = spanish ? COMPACT_ES.find((candidate) => size >= candidate.from) : undefined
+  const text = spanish
+    ? `${formatNumber(scale ? size / scale.from : size, { maximumFractionDigits: 2 })}${scale ? ` ${scale.suffix}` : ''}`
+    : formatNumber(size, { notation: 'compact', maximumFractionDigits: 1 })
+  const sign = value < 0 ? '-' : ''
+  if (kind !== 'money') return `${sign}${text}`
+  return `${sign}${getCurrencySymbol()}${spanish ? ' ' : ''}${text}`
 }
 
 export interface TrendChange {

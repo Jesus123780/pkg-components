@@ -10,6 +10,8 @@ describe('AlertInfo', () => {
     expect(screen.getByRole('status')).toHaveAttribute('aria-atomic', 'true')
     rerender(<AlertInfo message='No se guardó' type='error' />)
     expect(screen.getByRole('alert')).toHaveAttribute('aria-atomic', 'true')
+    rerender(<AlertInfo message='Pago confirmado' type='success' />)
+    expect(screen.getByRole('status')).toHaveTextContent('Pago confirmado')
   })
 
   it('pone el enlace dentro del mensaje', () => {

@@ -29,11 +29,20 @@
   gap: var(--spacing-md, 0.5rem);
   container-type: inline-size;
   font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
-  transition: opacity 200ms ease;
 }
 
-.root[data-refreshing] .plot {
-  opacity: 0.6;
+/* Slate, navy and the darker hues fade into a dark surface: lighter steps of the same hues. */
+:global([data-theme='dark']) .root {
+  --trend-green: #4fb57c;
+  --trend-blue: #6c9bf5;
+  --trend-red: #f07a76;
+  --trend-violet: #b18cf0;
+  --trend-amber: #e0a43a;
+  --trend-sky: #3fb8d6;
+  --trend-pink: #ec86bd;
+  --trend-slate: #a9b4c6;
+  --trend-navy: #93a8ef;
+  --trend-muted: #8a94a6;
 }
 
 /* =========================================================
@@ -191,24 +200,49 @@
   transform: scaleX(0);
   transform-box: fill-box;
   transform-origin: left center;
-  animation: trendReveal 1500ms 120ms cubic-bezier(0.22, 0.75, 0.25, 1) both;
+  animation: trendReveal 480ms cubic-bezier(0.22, 0.75, 0.25, 1) both;
 }
 
 .area {
   pointer-events: none;
-  animation: trendFade 700ms ease both;
 }
 
-.area path {
-  transition: d 320ms ease;
+/* Positions belong to useTrendMotion: CSS only dims a series while another one is highlighted. */
+.series .line,
+.series .area,
+.series .bar {
+  transition: opacity 140ms ease;
 }
 
-.series {
-  animation: trendFade 260ms ease both;
+.series[data-dimmed] .line,
+.series[data-dimmed] .bar {
+  opacity: 0.22;
 }
 
-.line {
-  transition: d 320ms ease, stroke-width 200ms ease;
+.series[data-dimmed] .area,
+.series[data-dimmed] .endPoint {
+  opacity: 0.3;
+}
+
+.reference {
+  pointer-events: none;
+}
+
+.reference line {
+  stroke: var(--trend-ink-soft);
+  stroke-dasharray: 2 4;
+  stroke-opacity: 0.8;
+  stroke-width: 1.25;
+}
+
+.reference text {
+  fill: var(--trend-ink-soft);
+  font-size: 0.6875rem;
+  font-weight: var(--font-weight-semibold, 600);
+  paint-order: stroke;
+  stroke: var(--trend-surface);
+  stroke-linejoin: round;
+  stroke-width: 3px;
 }
 
 .marker {
@@ -259,6 +293,26 @@
   animation: trendFade 140ms ease both;
 }
 
+.selection {
+  fill: var(--color-secondary-blue, #0062ff);
+  fill-opacity: 0.1;
+  pointer-events: none;
+}
+
+.activeIndicator[data-pinned] .activeLine {
+  stroke-dasharray: none;
+  stroke-opacity: 1;
+}
+
+/* While the drawing travels its marks would point to places the line has not reached yet. */
+.activeMarks {
+  transition: opacity 120ms ease;
+}
+
+.svg[data-moving] .activeMarks {
+  opacity: 0;
+}
+
 .activeLine {
   stroke: var(--trend-axis);
   stroke-opacity: 0.6;
@@ -304,6 +358,19 @@
   animation: trendFade 140ms ease both;
 }
 
+.tooltip[data-pinned] {
+  border-color: var(--trend-axis);
+}
+
+.tooltipHint {
+  color: var(--trend-ink-soft);
+  font-size: var(--font-size-xs, 0.688rem);
+}
+
+.tooltipDate::first-letter {
+  text-transform: uppercase;
+}
+
 .tooltipHeader {
   display: flex;
   align-items: center;
@@ -312,8 +379,8 @@
 }
 
 .tooltipDate {
+  display: block;
   color: var(--trend-ink);
-  text-transform: capitalize;
 }
 
 .tooltipTag {
@@ -523,8 +590,6 @@
 @media (prefers-reduced-motion: reduce) {
   .plot,
   .revealMask,
-  .area,
-  .series,
   .activeIndicator,
   .activeHalo,
   .tooltip {
@@ -535,11 +600,26 @@
     transform: none;
   }
 
-  .line,
-  .area path,
+  .series .line,
+  .series .area,
+  .series .bar,
+  .activeMarks,
   .tooltip,
   .plot,
   .root {
     transition: none !important;
   }
 }
+
+.tablePanel summary {
+  padding-block: 0.75rem;
+  color: var(--trend-ink);
+  cursor: pointer;
+  font-size: 0.8125rem;
+}
+
+.tableScroll { overflow: auto; max-height: 20rem; }
+.tableScroll table { width: 100%; font-size: 0.8125rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tableScroll td, .tableScroll th { padding: 0.5rem; text-align: right; }
+.tableScroll th:first-child { text-align: left; }
+.tableScroll caption { text-align: start; font-weight: 600; }

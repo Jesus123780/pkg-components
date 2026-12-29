@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { TrendInspection } from './inspection'
 
 /** Raw value accepted by a series. `null`/`undefined`/`''` mean "unknown", never zero. */
 export type TrendRawValue = number | string | null | undefined
@@ -94,7 +95,42 @@ export interface TrendTooltipRow {
   color?: string
 }
 
+/** A constant drawn across the plot. */
+export interface TrendReferenceLine {
+  id: string
+  label: string
+  value: number
+  /** Unit of the value; the line is only drawn on a scale of the same unit. */
+  unit?: string
+}
+
 export interface TrendChartProps {
+  /**
+   * Stable identity of each point (e.g. `day:2026-12-29`), aligned with `labels`. Points with the
+   * same key travel to their new place when the data changes; unrelated dates are never paired.
+   * Default: `labels`.
+   */
+  pointKeys?: readonly string[]
+  /** Share one instance between charts to synchronize their crosshair (see `useTrendInspection`). */
+  inspection?: TrendInspection
+  /** `false`: the crosshair is drawn but the detail is shown by another synchronized chart. Default `true`. */
+  showTooltip?: boolean
+  /** Horizontal lines on the shared scale (average, target…). Only those of the plotted unit are drawn. */
+  referenceLines?: readonly TrendReferenceLine[]
+  /** Emphasizes one series and dims the others (e.g. while its indicator is hovered). */
+  highlightedSeriesId?: string | null
+  /** Enables selecting a stretch with a mouse drag; receives the inclusive indexes. */
+  onRangeSelect?: (from: number, to: number) => void
+  /** Fixed width (px) for the Y labels, so stacked charts line up. Default: the width of the longest label. */
+  axisWidth?: number
+  /** Room for the outer bars at both ends. Defaults to whether the chart has bars; set it on the charts that line up with one. */
+  barInset?: boolean
+  /** Hides the X labels (stacked charts that share the axis of the last one). Default `true`. */
+  showXAxis?: boolean
+  /** Content that belongs to the plot (e.g. charts that share its dates), before the data table. */
+  belowPlot?: ReactNode
+  /** Offers the plotted observations as a keyboard-accessible table. */
+  dataTable?: boolean
   /** X-axis labels: one per point, shared by every series. */
   labels: readonly string[]
   series: readonly TrendSeries[]
@@ -111,7 +147,7 @@ export interface TrendChartProps {
   pointStatuses?: readonly TrendPointStatus[]
   /** Extra tooltip rows for a point (orders, share of total…). */
   getTooltipRows?: (index: number) => TrendTooltipRow[]
-  /** Formats axis ticks (compact). Defaults to a locale-aware compact number. */
+  /** Formats axis ticks. Default: compact in the active locale, with the currency symbol for `unit: 'money'`. */
   formatAxisValue?: (value: number) => string
   /** Whole-number axis ticks, for counts. Default: when the primary series has `unit: 'count'`. */
   integerAxis?: boolean

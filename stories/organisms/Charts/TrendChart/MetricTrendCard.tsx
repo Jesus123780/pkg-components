@@ -1,13 +1,20 @@
 'use client'
 
-import React, { useEffect, useId, useState, type ReactNode } from 'react'
+import React, { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon, Text } from '../../../atoms'
 import { Options } from '../../../molecules/Acordion'
 import { CounterAnimation } from '../../../molecules/CounterAnimation'
+import { InputDate } from '../../../molecules/Inputs/InputDate'
+import { NewSelect } from '../../../molecules/Inputs/InputSelect.js/NewSelect'
+import { SegmentedControl } from '../../../molecules/SegmentedControl'
 import { Skeleton } from '../../../molecules/Skeleton'
+import { toDayKey } from '../../../../utils/calendarDate'
+import { isTopOverlay, markEscapeConsumed, registerOverlay, wasEscapeConsumed } from '../../../../utils/overlayStack'
 import styles from './MetricTrendCard.module.css'
 import type { TrendDash } from './types'
+import { TrendRoomContext } from './TrendRoomContext'
+import { useIsomorphicLayoutEffect } from './useElementWidth'
 
 export interface MetricTrendCardOption {
   value: string
@@ -89,6 +96,30 @@ export interface MetricTrendCardMetric {
   loss?: boolean
   /** Why the figure cannot be shown ("información insuficiente"). */
   insufficient?: string
+  /** `picker` layout: stays at hand even when its series is off. */
+  quick?: boolean
+}
+
+/** A finding about the period (best day, average…). */
+export interface MetricTrendCardInsight {
+  id: string
+  label: string
+  /** Already formatted figure. */
+  value: string
+  /** When it happened or how it is measured. */
+  detail?: string
+  hint?: string
+  /** Shows it in the chart (e.g. pins its point). */
+  onSelect?: () => void
+}
+
+/** An optional layer of the chart (previous period, average line…). */
+export interface MetricTrendCardSwitch {
+  id: string
+  label: string
+  active: boolean
+  onChange: (active: boolean) => void
+  hint?: string
 }
 
 export interface MetricTrendCardBreakdownRow {
@@ -139,6 +170,21 @@ export interface MetricTrendCardProps {
   /** The chart. */
   children?: ReactNode
   /**
+   * `grid` (default): every metric before the chart. `picker`: the active and `quick` ones in one row
+   * and the rest, by group, behind «Indicadores», so the chart keeps the space.
+   */
+  metricsLayout?: 'grid' | 'picker'
+  /** Metric under the pointer or the focus (null when it leaves), to emphasize its series. */
+  onHighlightMetric?: (id: string | null) => void
+  /** Findings of the period, next to the protagonist figure. */
+  insights?: readonly MetricTrendCardInsight[]
+  /** Optional layers, next to the controls (`picker` layout) or among the options (phones). */
+  switches?: readonly MetricTrendCardSwitch[]
+  /** Restores the default view. Omit it when nothing differs from it. */
+  onReset?: () => void
+  /** What is being updated, next to the period (e.g. "Actualizando a Este mes"). Takes no extra height. */
+  refreshingLabel?: string
+  /**
    * `compact` (phones): the chart follows the protagonist figure and the indicators
    * and segmented controls fold into a disclosure, so the chart is visible at a glance.
    */
@@ -155,30 +201,81 @@ const DELTA_GLYPH: Record<MetricTrendCardDelta['direction'], string> = {
   unknown: ''
 }
 
-/**
- * Segmented single-choice control (radio group semantics).
- *
- * @param props - Control definition.
- * @returns The control.
- */
+/** Native popovers (Chromium 114+, Safari 17+, Firefox 125+). */
+const hasTopLayer = (): boolean => typeof HTMLElement !== 'undefined' && typeof HTMLElement.prototype.showPopover === 'function'
+
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/
+
+/** Local date of a calendar day (no timezone shift). */
+const toDate = (day: string | undefined): Date | undefined => {
+  const match = DAY.exec(day ?? '')
+  return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : undefined
+}
+
+const PeriodPicker: React.FC<MetricTrendCardPeriod & { expanded: boolean }> = ({ value, options, onChange, customRange, expanded }) => {
+  const uid = useId()
+  return (
+    <div className={styles.periodPicker}>
+      <div className={styles.periodSelect}>
+        <NewSelect
+          autoSelectDefault={false}
+          density='compact'
+          // A list moved to <body> would stay behind the expanded card, which lives in the top layer.
+          floatingList={!expanded}
+          getOptionLabel={(option) => option.label}
+          getOptionValue={(option) => option.value}
+          onValueChange={(next) => { if (next != null) onChange(String(next)) }}
+          options={[...options]}
+          title='Periodo'
+          value={value}
+        />
+      </div>
+      {customRange && (
+        <>
+          <InputDate
+            date={toDate(customRange.from) ?? null}
+            floating
+            id={`${uid}-from`}
+            label='Desde'
+            labelPlacement='inside'
+            maxDate={toDate(customRange.to || customRange.max)}
+            onChange={(date) => customRange.onChange({ from: toDayKey(date), to: customRange.to })}
+            value={toDate(customRange.from) ?? null}
+          />
+          <InputDate
+            date={toDate(customRange.to) ?? null}
+            floating
+            id={`${uid}-to`}
+            label='Hasta'
+            labelPlacement='inside'
+            maxDate={toDate(customRange.max)}
+            minDate={toDate(customRange.from)}
+            onChange={(date) => customRange.onChange({ from: customRange.from, to: toDayKey(date) })}
+            value={toDate(customRange.to) ?? null}
+          />
+        </>
+      )}
+    </div>
+  )
+}
+
 const Segmented: React.FC<MetricTrendCardControl> = ({ label, value, options, onChange }) => (
-  <div aria-label={label} className={styles.segmented} role='radiogroup'>
-    {options.map((option) => (
-      <button
-        aria-checked={option.value === value}
-        className={styles.segment}
-        disabled={option.disabled}
-        key={option.value}
-        onClick={() => onChange(option.value)}
-        role='radio'
-        title={option.hint}
-        type='button'
-      >
-        {option.label}
-      </button>
-    ))}
-  </div>
+  <SegmentedControl ariaLabel={label} className={styles.segmented} onChange={onChange} options={options} size='sm' value={value} />
 )
+
+const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select, textarea, summary, [tabindex]:not([tabindex="-1"])'
+
+/** Expanded, the page behind is covered: Tab goes round the card. */
+const keepFocusInside = (event: KeyboardEvent, card: HTMLElement | null): void => {
+  const items = card ? Array.from(card.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((item) => item.getClientRects().length > 0) : []
+  if (!card || items.length === 0) return
+  const { activeElement } = document
+  const outside = !card.contains(activeElement)
+  const edge = event.shiftKey ? items[0] : items[items.length - 1]
+  if (!outside && activeElement !== edge) return
+  event.preventDefault()
+  items[event.shiftKey ? items.length - 1 : 0].focus()
+}
 
 /**
  * Card that frames a trend chart with its reading hierarchy: header (title,
@@ -212,6 +309,12 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
   breakdown,
   children,
   density = 'default',
+  metricsLayout = 'grid',
+  onHighlightMetric,
+  insights = [],
+  switches = [],
+  onReset,
+  refreshingLabel,
   className
 }) => {
   const titleId = useId()
@@ -219,13 +322,62 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
   const [expanded, setExpanded] = useState(false)
   const [breakdownOpen, setBreakdownOpen] = useState(false)
 
+  const panelId = useId()
+  const cardRef = useRef<HTMLElement | null>(null)
+  const toggleRef = useRef<HTMLButtonElement | null>(null)
+  const wasExpanded = useRef(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  // Height the chart may take while expanded (null: its usual height).
+  const [room, setRoom] = useState<number | null>(null)
+  const picker = metricsLayout === 'picker' && !compact
+
   useEffect(() => {
     if (!expanded) return undefined
+    // Registered as an open layer: the shared Escape mark is only reset while one is registered.
+    const layer = { getElement: () => cardRef.current }
+    const unregister = registerOverlay(layer)
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setExpanded(false)
+      if (event.key === 'Tab') {
+        if (isTopOverlay(layer)) keepFocusInside(event, cardRef.current)
+        return
+      }
+      if (event.key !== 'Escape' || event.defaultPrevented || wasEscapeConsumed() || !isTopOverlay(layer)) return
+      markEscapeConsumed()
+      setExpanded(false)
     }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
+    const measure = (): void => { setRoom(Math.max(240, Math.round(window.innerHeight * 0.5))) }
+    measure()
+    const { overflow } = document.documentElement.style
+    document.documentElement.style.overflow = 'hidden'
+    // On window: after the lists and calendars inside, which listen on document and use the key first.
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('resize', measure)
+    return () => {
+      unregister()
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('resize', measure)
+      document.documentElement.style.overflow = overflow
+      setRoom(null)
+    }
+  }, [expanded])
+
+  // The button that opens and closes keeps the focus, also when the fallback moves the card to <body>.
+  useEffect(() => {
+    if (wasExpanded.current !== expanded) toggleRef.current?.focus({ preventScroll: true })
+    wasExpanded.current = expanded
+  }, [expanded])
+
+  // Expanded in the top layer: the card escapes transformed or clipped ancestors without leaving its
+  // place in the tree, so the chart is not mounted again and grows from the size it had.
+  useIsomorphicLayoutEffect(() => {
+    const card = cardRef.current
+    if (!expanded || card === null || !hasTopLayer()) return undefined
+    card.setAttribute('popover', 'manual')
+    card.showPopover()
+    return () => {
+      if (card.matches(':popover-open')) card.hidePopover()
+      card.removeAttribute('popover')
+    }
   }, [expanded])
 
   const groups: Array<{ name: string, items: MetricTrendCardMetric[] }> = []
@@ -289,7 +441,11 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
         aria-pressed={Boolean(metric.active)}
         className={styles.metric}
         disabled={metric.disabled}
+        onBlur={onHighlightMetric && (() => onHighlightMetric(null))}
         onClick={() => onToggleMetric(metric.id)}
+        onFocus={onHighlightMetric && (() => onHighlightMetric(metric.id))}
+        onMouseEnter={onHighlightMetric && (() => onHighlightMetric(metric.id))}
+        onMouseLeave={onHighlightMetric && (() => onHighlightMetric(null))}
         title={metric.hint}
         type='button'
       >
@@ -302,7 +458,9 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
     if (status === 'loading') {
       return (
         <div aria-busy='true' aria-label='Cargando información' className={styles.loading} role='status'>
-          <Skeleton height={260} />
+          {picker && <Skeleton height={58} />}
+          {picker && <Skeleton height={52} />}
+          <Skeleton height={270} />
         </div>
       )
     }
@@ -378,35 +536,115 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
       </div>
     )
 
-    // Compact: the active indicators stay visible (they are the chart legend); all of them fold.
-    const activeMetrics = compact ? metrics.filter((metric) => metric.active === true) : []
-    const activeNode = activeMetrics.length > 0 && (
-      <div className={styles.metricGroups}>
-        <div className={styles.metricGroup} data-unnamed>
-          <ul aria-label='Indicadores en la gráfica' className={styles.metrics}>
-            {activeMetrics.map((metric) => <li key={metric.id}>{renderMetric(metric)}</li>)}
-          </ul>
+    const insightsNode = insights.length > 0 && (
+      <ul aria-label='Hallazgos del periodo' className={styles.insights}>
+        {insights.map((insight) => {
+          const content = (
+            <>
+              <span className={styles.insightLabel}>{insight.label}</span>
+              <span className={styles.insightValue}>{insight.value}</span>
+              {insight.detail && <span className={styles.insightDetail}>{insight.detail}</span>}
+            </>
+          )
+          return (
+            <li key={insight.id}>
+              {insight.onSelect
+                ? <button className={styles.insight} onClick={insight.onSelect} title={insight.hint} type='button'>{content}</button>
+                : <div className={styles.insight} title={insight.hint}>{content}</div>}
+            </li>
+          )
+        })}
+      </ul>
+    )
+
+    const switchesNode = switches.length > 0 && (
+      <div aria-label='Capas de la gráfica' className={styles.switches} role='group'>
+        {switches.map((item) => (
+          <button
+            aria-pressed={item.active}
+            className={styles.switch}
+            key={item.id}
+            onClick={() => item.onChange(!item.active)}
+            title={item.hint}
+            type='button'
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+    )
+
+    const resetNode = onReset != null && (
+      <button className={styles.reset} onClick={onReset} type='button'>Restablecer vista</button>
+    )
+
+    // Active metrics double as the legend: they never hide behind the disclosure.
+    const shown = metrics.filter((metric) => metric.active === true || (picker && metric.quick === true))
+    const shownNode = shown.length > 0 && (
+      <ul aria-label='Indicadores en la gráfica' className={picker ? styles.strip : styles.metrics}>
+        {shown.map((metric) => <li key={metric.id}>{renderMetric(metric)}</li>)}
+      </ul>
+    )
+
+    const pickerNode = picker && groups.length > 0 && (
+      <div className={styles.picker}>
+        <div className={styles.pickerRow}>
+          {shownNode}
+          <button
+            aria-controls={panelId}
+            aria-expanded={pickerOpen}
+            className={styles.pickerToggle}
+            onClick={() => setPickerOpen((open) => !open)}
+            type='button'
+          >
+            {pickerOpen ? 'Ocultar indicadores' : `Todos los indicadores (${metrics.length})`}
+          </button>
+        </div>
+        <div className={styles.pickerPanel} hidden={!pickerOpen} id={panelId}>
+          {pickerOpen && groupsNode}
+          {resetNode}
         </div>
       </div>
+    )
+
+    const noticeNode = notice && (
+      <Text as='p' className={styles.notice} size='sm'>
+        <Icon icon='IconInfo' size={14} />
+        <span>{notice}</span>
+      </Text>
     )
 
     return (
       <>
         {(hero != null || groups.length > 0) && (
           <div className={styles.summary}>
-            {heroNode}
-            {compact ? activeNode : groupsNode}
+            {(heroNode || (!compact && insightsNode)) && (
+              <div className={styles.lead}>
+                {heroNode}
+                {!compact && insightsNode}
+              </div>
+            )}
+            {picker && (controls.length > 0 || switches.length > 0) && (
+              <div className={styles.chartControls}>
+                {controls.map((control) => <Segmented key={control.label} {...control} />)}
+                {switchesNode}
+              </div>
+            )}
+            {picker ? pickerNode : compact ? shownNode : groupsNode}
           </div>
         )}
 
-        {notice && (
-          <Text as='p' className={styles.notice} size='sm'>
-            <Icon icon='IconInfo' size={14} />
-            <span>{notice}</span>
-          </Text>
-        )}
+        {!picker && !compact && noticeNode}
 
-        <div className={styles.chart}>{children}</div>
+        <div className={styles.chart}>
+          <TrendRoomContext.Provider value={room}>{children}</TrendRoomContext.Provider>
+        </div>
+
+        {/* Under the chart, a notice that comes and goes with the period does not move it. */}
+        {(picker || compact) && noticeNode}
+
+        {/* Phones: the chart goes first and its findings read under it. */}
+        {compact && insightsNode}
 
         {compact && (groups.length > 0 || controls.length > 0) && (
           <details className={styles.compactMore}>
@@ -419,7 +657,9 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
                   {controls.map((control) => <Segmented key={control.label} {...control} />)}
                 </div>
               )}
+              {switchesNode}
               {groupsNode}
+              {resetNode}
             </div>
           </details>
         )}
@@ -456,98 +696,66 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
   const backdrop = <div aria-hidden='true' className={styles.backdrop} onClick={() => setExpanded(false)} />
   const card = (
     <section
-        aria-busy={status === 'loading' || refreshing}
-        aria-labelledby={titleId}
-        aria-modal={expanded || undefined}
-        className={[styles.card, className].filter(Boolean).join(' ')}
-        data-density={density}
-        data-expanded={expanded || undefined}
-        role={expanded ? 'dialog' : undefined}
+      aria-busy={status === 'loading' || refreshing}
+      aria-labelledby={titleId}
+      aria-modal={expanded || undefined}
+      className={[styles.card, className].filter(Boolean).join(' ')}
+      data-density={density}
+      data-expanded={expanded || undefined}
+      ref={cardRef}
+      role={expanded ? 'dialog' : undefined}
       >
-        <header className={styles.header}>
-          <div className={styles.heading}>
-            <div className={styles.titleRow}>
-              {icon && (
-                <span aria-hidden='true' className={styles.titleIcon}>
-                  <Icon color='var(--color-icons-primary)' icon={icon} size={16} />
-                </span>
-              )}
-              <Text as='h2' className={styles.title} id={titleId} size='xl' weight={700}>{title}</Text>
-              {refreshing && (
-                <span aria-label='Actualizando información' className={styles.refreshing} role='status' />
-              )}
-            </div>
-            {(description ?? periodLabel) && (
-              <Text as='p' className={styles.description} size='sm'>
-                {periodLabel && <strong className={styles.period}>{periodLabel}</strong>}
-                {periodLabel && description ? ' · ' : ''}
-                {description}
-              </Text>
+      <header className={styles.header}>
+        <div className={styles.heading}>
+          <div className={styles.titleRow}>
+            {icon && (
+              <span aria-hidden='true' className={styles.titleIcon}>
+                <Icon color='var(--color-icons-primary)' icon={icon} size={16} />
+              </span>
+            )}
+            <Text as='h2' className={styles.title} id={titleId} size='xl' weight={700}>{title}</Text>
+            {refreshing && (
+              <span aria-label='Actualizando información' className={styles.refreshing} role='status' />
             )}
           </div>
+          {(description ?? periodLabel) && (
+            <Text as='p' className={styles.description} size='sm'>
+              {periodLabel && <strong className={styles.period}>{periodLabel}</strong>}
+              {periodLabel && description ? ' · ' : ''}
+              {refreshing && refreshingLabel ? <span className={styles.updating}>{refreshingLabel}</span> : description}
+            </Text>
+          )}
+        </div>
 
-          <div className={styles.toolbar}>
-            {period && (
-              <div className={styles.periodPicker}>
-                <select
-                  aria-label='Periodo'
-                  className={styles.select}
-                  onChange={(event) => period.onChange(event.target.value)}
-                  value={period.value}
-                >
-                  {period.options.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
-                  ))}
-                </select>
-                {period.customRange && (
-                  <>
-                    <input
-                      aria-label='Desde'
-                      className={styles.dateInput}
-                      max={period.customRange.to || period.customRange.max}
-                      onChange={(event) => period.customRange?.onChange({ from: event.target.value, to: period.customRange.to })}
-                      type='date'
-                      value={period.customRange.from}
-                    />
-                    <input
-                      aria-label='Hasta'
-                      className={styles.dateInput}
-                      max={period.customRange.max}
-                      min={period.customRange.from || undefined}
-                      onChange={(event) => period.customRange?.onChange({ from: period.customRange.from, to: event.target.value })}
-                      type='date'
-                      value={period.customRange.to}
-                    />
-                  </>
-                )}
-              </div>
-            )}
-            {!compact && controls.map((control) => <Segmented key={control.label} {...control} />)}
-            {actions}
-            {expandable && (
-              <button
-                aria-label={expanded ? 'Reducir gráfica' : 'Ampliar gráfica'}
-                aria-pressed={expanded}
-                className={styles.iconButton}
-                onClick={() => setExpanded((value) => !value)}
-                title={expanded ? 'Reducir (Esc)' : 'Ampliar'}
-                type='button'
-              >
-                <Icon icon='IconExpand' size={16} />
-              </button>
-            )}
-          </div>
-        </header>
+        <div className={styles.toolbar}>
+          {period && <PeriodPicker {...period} expanded={expanded} />}
+          {!compact && !picker && controls.map((control) => <Segmented key={control.label} {...control} />)}
+          {actions}
+          {expandable && (
+            <button
+              aria-label={expanded ? 'Reducir gráfica' : 'Ampliar gráfica'}
+              aria-pressed={expanded}
+              className={styles.iconButton}
+              onClick={() => setExpanded((value) => !value)}
+              ref={toggleRef}
+              title={expanded ? 'Reducir (Esc)' : 'Ampliar'}
+              type='button'
+            >
+              <Icon icon='IconExpand' size={16} />
+            </button>
+          )}
+        </div>
+      </header>
 
-        {filters && <div className={styles.filters}>{filters}</div>}
+      {filters && <div className={styles.filters}>{filters}</div>}
 
-        {body()}
+      {body()}
     </section>
   )
 
-  // Expanded: fixed positioning must escape ancestors with transform/filter/contain, so it renders in <body>.
-  if (expanded && typeof document !== 'undefined') {
-    return createPortal(<>{backdrop}{card}</>, document.body)
-  }
-  return <>{card}</>
+  if (!expanded || typeof document === 'undefined') return <>{card}</>
+  // Without native popovers the card has to move to <body> to escape transformed ancestors.
+  if (!hasTopLayer()) return createPortal(<>{backdrop}{card}</>, document.body)
+  // Same position in the tree as the collapsed card: React keeps its state.
+  return <>{card}{createPortal(backdrop, document.body)}</>
 }

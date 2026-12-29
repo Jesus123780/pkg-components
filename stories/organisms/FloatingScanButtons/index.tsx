@@ -13,6 +13,8 @@ import styles from './FloatingScanButtons.module.css'
 export interface FloatingScanButtonsProps {
   onOpenQRModal?: () => void
   onOpenBarcodeModal?: () => void
+  /** Abre la verificación de cobros con QR. Sin ella no se ofrece la opción. */
+  onOpenPayments?: () => void
   showQR?: boolean
   showBarcode?: boolean
 }
@@ -22,6 +24,7 @@ FloatingScanButtonsProps
 > = ({
   onOpenQRModal,
   onOpenBarcodeModal,
+  onOpenPayments,
   showQR = true,
   showBarcode = true
 }) => {
@@ -171,6 +174,7 @@ FloatingScanButtonsProps
         id={panelId}
         className={styles.panel}
         data-open={isOpen}
+        data-tall={Boolean(onOpenPayments)}
         aria-hidden={!isOpen}
       >
         <div className={styles.panelHeader}>
@@ -179,7 +183,7 @@ FloatingScanButtonsProps
           </span>
 
           <span className={styles.panelSubtitle}>
-            Selecciona el tipo de código
+            {onOpenPayments ? 'Selecciona qué quieres hacer' : 'Selecciona el tipo de código'}
           </span>
         </div>
 
@@ -250,6 +254,47 @@ FloatingScanButtonsProps
                 </span>
                 <span className={styles.actionDescription}>
                   Escanear producto
+                </span>
+              </span>
+
+              <span className={styles.actionArrow} aria-hidden="true">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 12h14m-6-6 6 6-6 6" />
+                </svg>
+              </span>
+            </button>
+          )}
+
+          {onOpenPayments && (
+            <button
+              type="button"
+              className={styles.action}
+              tabIndex={isOpen ? 0 : -1}
+              onClick={() => handleAction(onOpenPayments)}
+              aria-label="Verificar pago con QR de Nequi"
+              title="Verificar pago con QR de Nequi"
+            >
+              <span
+                className={`${styles.actionIcon} ${styles.paymentIcon}`}
+              >
+                <Icon icon="IconNequi" color="currentColor" size={32} />
+              </span>
+
+              <span className={styles.actionContent}>
+                <span className={styles.actionTitle}>
+                  Verificar pago
+                </span>
+                <span className={styles.actionDescription}>
+                  Cobros con QR de Nequi
                 </span>
               </span>
 
