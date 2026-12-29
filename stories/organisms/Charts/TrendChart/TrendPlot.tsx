@@ -101,7 +101,10 @@ export const TrendPlot: React.FC<TrendPlotProps> = memo(({
         <g data-motion-ghosts='' />
 
         {/* Secondary series first so the primary stays on top; every series carries its own area */}
-        {[...plotted].sort((a, b) => Number(b.kind === 'bar') - Number(a.kind === 'bar') || Number(a.isPrimary) - Number(b.isPrimary)).map((item) => {
+        {[...plotted].sort((a, b) => {
+          const kindOrder = Number(b.kind === 'bar') - Number(a.kind === 'bar')
+          return kindOrder !== 0 ? kindOrder : Number(a.isPrimary) - Number(b.isPrimary)
+        }).map((item) => {
           const geometry = geometries[item.id]
           if (item.kind === 'bar') {
             const offset = (bars.indexOf(item) - (bars.length - 1) / 2) * barWidth
@@ -137,7 +140,7 @@ export const TrendPlot: React.FC<TrendPlotProps> = memo(({
           const isolated = geometry.points.filter(Boolean).length === 1
           // A figure between two gaps has no line to belong to: without a mark it would not be seen.
           const alone = geometry.points.filter((point, index) => (
-            point && !geometry.points[index - 1] && !geometry.points[index + 1] && index !== geometry.lastIndex
+            point != null && geometry.points[index - 1] == null && geometry.points[index + 1] == null && index !== geometry.lastIndex
           ))
           return (
             <g
@@ -181,19 +184,19 @@ export const TrendPlot: React.FC<TrendPlotProps> = memo(({
               )}
               {item.markers === 'all' && (
                 <g data-motion-fade=''>
-                  {geometry.points.map((point, index) => point && (
+                  {geometry.points.map((point, index) => point != null && (
                     <circle className={styles.marker} cx={point.x} cy={point.y} key={index} r={markerRadius - 1.5} stroke={item.color} />
                   ))}
                 </g>
               )}
               {item.markers !== 'all' && alone.length > 0 && (
                 <g data-motion-fade=''>
-                  {alone.map((point) => point && (
+                  {alone.map((point) => point != null && (
                     <circle className={styles.marker} cx={point.x} cy={point.y} key={point.x} r={markerRadius - 1.5} stroke={item.color} />
                   ))}
                 </g>
               )}
-              {(item.markers === 'end' || isolated) && last && (
+              {(item.markers === 'end' || isolated) && last != null && (
                 <g className={styles.endPoint}>
                   <circle className={styles.endPointHalo} cx={last.x} cy={last.y} data-motion-end='' fill={item.color} r={markerRadius + 4.5} />
                   <circle className={styles.endPointCore} cx={last.x} cy={last.y} data-motion-end='' r={markerRadius} stroke={item.color} />

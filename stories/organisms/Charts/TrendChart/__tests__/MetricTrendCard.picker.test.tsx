@@ -27,6 +27,7 @@ describe('MetricTrendCard picker', () => {
     const showPopover = jest.fn()
     const mounts = jest.fn()
     const Chart = (): React.ReactElement => { React.useEffect(() => { mounts() }, []); return <div /> }
+    // eslint-disable-next-line @typescript-eslint/unbound-method
     const matches = Element.prototype.matches
     Object.assign(HTMLElement.prototype, { showPopover, hidePopover: jest.fn() })
     Element.prototype.matches = function (selector) { return selector === ':popover-open' ? true : matches.call(this, selector) }

@@ -43,7 +43,11 @@ const chart = (from: number, values: Array<number | null>, extra: Partial<TrendC
     {...extra}
   />
 )
-const line = (container: HTMLElement): SVGPathElement => container.querySelector('path[data-series-id="net"]') as SVGPathElement
+const line = (container: HTMLElement): SVGPathElement => {
+  const path = container.querySelector<SVGPathElement>('path[data-series-id="net"]')
+  if (path == null) throw new Error('Missing net series path')
+  return path
+}
 const d = (container: HTMLElement): string => line(container).getAttribute('d') ?? ''
 const numbersIn = (path: string): number[] => (path.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number)
 const finalOf = (element: React.ReactElement): string => {
@@ -115,12 +119,14 @@ describe('TrendChart motion', () => {
   it('ends at once when the chart leaves the view', () => {
     let notify: IntersectionObserverCallback = () => {}
     const original = window.IntersectionObserver
-    window.IntersectionObserver = class { constructor (callback: IntersectionObserverCallback) { notify = callback } observe (): void {} disconnect (): void {} } as unknown as typeof IntersectionObserver
+    const observer: typeof IntersectionObserver = class { constructor (callback: IntersectionObserverCallback) { notify = callback } observe (): void {} disconnect (): void {} } as unknown as typeof IntersectionObserver
+    window.IntersectionObserver = observer
     try {
       const target = finalOf(chart(1, [90, 10, 40]))
       const { container, rerender } = render(chart(1, [10, 50, 20]))
       rerender(chart(1, [90, 10, 40]))
       tick(16); tick(60)
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
       act(() => { notify([{ isIntersecting: false }] as unknown as IntersectionObserverEntry[], {} as IntersectionObserver) })
       expect(frames.size).toBe(0)
       expect(d(container)).toBe(target)

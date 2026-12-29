@@ -74,7 +74,7 @@ export const TrendTooltip: React.FC<TrendTooltipProps> = ({
     <div className={styles.tooltip} data-pinned={pinned || undefined} ref={ref} role='presentation' style={place(scaleTrendX(index, count, box))}>
       <div className={styles.tooltipHeader}>
         <Text as='span' className={styles.tooltipDate} size='sm' weight={700}>{titleOf(index)}</Text>
-        {status && status !== 'closed' && (
+        {status != null && status !== 'closed' && (
           <span className={styles.tooltipTag}>{status === 'open' ? 'En curso' : 'Sin iniciar'}</span>
         )}
       </div>
@@ -161,7 +161,7 @@ export const TrendAnnouncer: React.FC<Pick<TrendTooltipProps, 'inspection' | 'la
       return `${item.label}: ${item.formatValue(datum.value, index)}${loss}`
     })
     const action = actionOf(index)
-    text = [tooltipLabels?.[index] ?? labels[index], ...parts, ...(action ? [`Enter: ${action}`] : [])].join('. ')
+    text = [tooltipLabels?.[index] ?? labels[index], ...parts, ...(action !== '' ? [`Enter: ${action}`] : [])].join('. ')
   }
   return <span aria-live='polite' className={styles.srOnly}>{text}</span>
 }

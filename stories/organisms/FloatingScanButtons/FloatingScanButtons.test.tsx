@@ -3,7 +3,7 @@ import React from 'react'
 
 import { FloatingScanButtons } from './index'
 
-const payments = () => screen.queryByTitle('Verificar pago con QR de Nequi')
+const payments = (): HTMLElement | null => screen.queryByTitle('Verificar pago con QR de Nequi')
 
 describe('FloatingScanButtons', () => {
   it('sin onOpenPayments no ofrece verificar pagos', () => {
@@ -17,13 +17,13 @@ describe('FloatingScanButtons', () => {
     const trigger = screen.getByLabelText('Abrir opciones de escaneo')
     fireEvent.click(trigger)
     expect(trigger.getAttribute('aria-expanded')).toBe('true')
-    fireEvent.click(payments() as HTMLElement)
+    fireEvent.click(screen.getByTitle('Verificar pago con QR de Nequi'))
     expect(onOpenPayments).toHaveBeenCalledTimes(1)
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
   })
 
   it('el panel solo crece con la tercera opción', () => {
-    const panel = () => document.getElementById(screen.getByLabelText('Abrir opciones de escaneo').getAttribute('aria-controls') as string)
+    const panel = (): HTMLElement | null => document.getElementById(screen.getByLabelText('Abrir opciones de escaneo').getAttribute('aria-controls') ?? '')
     const { rerender } = render(<FloatingScanButtons onOpenPayments={jest.fn()} />)
     expect(panel()?.getAttribute('data-tall')).toBe('true')
     rerender(<FloatingScanButtons />)

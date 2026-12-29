@@ -3,9 +3,9 @@ import React from 'react'
 
 import { WalletCheckoutPanel, type WalletCheckoutPanelProps } from './index'
 
-jest.mock('../../atoms/QRCode', () => ({ ImageQRCode: ({ value }: { value: string }) => <span data-testid='qr'>{value}</span> }))
+jest.mock('../../atoms/QRCode', () => ({ ImageQRCode: ({ value }: { value: string }): React.ReactElement => <span data-testid='qr'>{value}</span> }))
 
-const setup = (props: Partial<WalletCheckoutPanelProps> = {}) => {
+const setup = (props: Partial<WalletCheckoutPanelProps> = {}): { onRefresh: jest.Mock, onNextQr: jest.Mock, onRelease: jest.Mock, onRetrySale: jest.Mock } => {
   const actions = { onRefresh: jest.fn(), onNextQr: jest.fn(), onRelease: jest.fn(), onRetrySale: jest.fn() }
   render(<WalletCheckoutPanel outstandingMinor='4580000' qrAmountMinor='4580000' qrValue='000201QR' receivedMinor='0' reference='T-1' state='waiting' totalMinor='4580000' {...actions} {...props} />)
   return actions
@@ -45,7 +45,8 @@ describe('WalletCheckoutPanel', () => {
   })
 
   it('going back from releasing keeps what the cashier typed', () => {
-    setup({ state: 'manual', manual: { holderName: 'Ana', canConfirm: true, allowPartial: true, requireReference: false } as never })
+    const manual: NonNullable<WalletCheckoutPanelProps['manual']> = { holderName: 'Ana', canConfirm: true, allowPartial: true, requireReference: false }
+    setup({ state: 'manual', manual })
     fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: 'Cobrar de otra forma' }))
     expect(screen.queryByRole('checkbox')).toBeNull()
@@ -82,12 +83,12 @@ describe('WalletCheckoutPanel', () => {
 
   describe('fixed code of the store', () => {
     const terms = { holderName: 'Ana Ruiz', businessName: 'Tienda Ana', phone: '3000000001', businessKey: null, allowPartial: true, requireReference: true, canConfirm: true }
-    const manual = (props: Partial<WalletCheckoutPanelProps> = {}) => {
+    const manual = (props: Partial<WalletCheckoutPanelProps> = {}): { onConfirm: jest.Mock, confirm: () => HTMLElement } => {
       const onConfirm = jest.fn(async () => true)
       setup({ state: 'manual', qrAmountMinor: null, manual: terms, onConfirm, ...props })
       return { onConfirm, confirm: () => screen.getByRole('button', { name: 'Confirmar pago' }) }
     }
-    const reference = () => screen.getByRole('textbox', { name: /Referencia del movimiento/ })
+    const reference = (): HTMLElement => screen.getByRole('textbox', { name: /Referencia del movimiento/ })
 
     it('shows who receives and the exact amount; needs the reference and the check of the person', () => {
       const { onConfirm, confirm } = manual()

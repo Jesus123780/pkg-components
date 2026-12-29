@@ -209,7 +209,7 @@ const DAY = /^(\d{4})-(\d{2})-(\d{2})$/
 /** Local date of a calendar day (no timezone shift). */
 const toDate = (day: string | undefined): Date | undefined => {
   const match = DAY.exec(day ?? '')
-  return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : undefined
+  return match != null ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : undefined
 }
 
 const PeriodPicker: React.FC<MetricTrendCardPeriod & { expanded: boolean }> = ({ value, options, onChange, customRange, expanded }) => {
@@ -230,7 +230,7 @@ const PeriodPicker: React.FC<MetricTrendCardPeriod & { expanded: boolean }> = ({
           value={value}
         />
       </div>
-      {customRange && (
+      {customRange != null && (
         <>
           <InputDate
             date={toDate(customRange.from) ?? null}
@@ -238,7 +238,7 @@ const PeriodPicker: React.FC<MetricTrendCardPeriod & { expanded: boolean }> = ({
             id={`${uid}-from`}
             label='Desde'
             labelPlacement='inside'
-            maxDate={toDate(customRange.to || customRange.max)}
+            maxDate={toDate(customRange.to !== '' ? customRange.to : customRange.max)}
             onChange={(date) => customRange.onChange({ from: toDayKey(date), to: customRange.to })}
             value={toDate(customRange.from) ?? null}
           />
@@ -267,8 +267,8 @@ const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), selec
 
 /** Expanded, the page behind is covered: Tab goes round the card. */
 const keepFocusInside = (event: KeyboardEvent, card: HTMLElement | null): void => {
-  const items = card ? Array.from(card.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((item) => item.getClientRects().length > 0) : []
-  if (!card || items.length === 0) return
+  const items = card != null ? Array.from(card.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((item) => item.getClientRects().length > 0) : []
+  if (card == null || items.length === 0) return
   const { activeElement } = document
   const outside = !card.contains(activeElement)
   const edge = event.shiftKey ? items[0] : items[items.length - 1]
@@ -406,7 +406,7 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
           </svg>
           <span className={styles.metricLabel}>{metric.label}</span>
         </span>
-        {metric.insufficient
+        {metric.insufficient != null && metric.insufficient !== ''
           ? (
             <span className={styles.metricInsufficient}>
               <strong>Información insuficiente</strong>
@@ -441,11 +441,11 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
         aria-pressed={Boolean(metric.active)}
         className={styles.metric}
         disabled={metric.disabled}
-        onBlur={onHighlightMetric && (() => onHighlightMetric(null))}
+        onBlur={onHighlightMetric != null ? () => onHighlightMetric(null) : undefined}
         onClick={() => onToggleMetric(metric.id)}
-        onFocus={onHighlightMetric && (() => onHighlightMetric(metric.id))}
-        onMouseEnter={onHighlightMetric && (() => onHighlightMetric(metric.id))}
-        onMouseLeave={onHighlightMetric && (() => onHighlightMetric(null))}
+        onFocus={onHighlightMetric != null ? () => onHighlightMetric(metric.id) : undefined}
+        onMouseEnter={onHighlightMetric != null ? () => onHighlightMetric(metric.id) : undefined}
+        onMouseLeave={onHighlightMetric != null ? () => onHighlightMetric(null) : undefined}
         title={metric.hint}
         type='button'
       >
@@ -512,7 +512,7 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
             </span>
           )}
         </div>
-        {(hero.delta?.caption ?? hero.note) && (
+        {(hero.delta?.caption ?? hero.note ?? '') !== '' && (
           <Text as='span' className={styles.heroNote} size='sm'>
             {[hero.delta?.caption, hero.note].filter(Boolean).join(' · ')}
           </Text>
@@ -524,7 +524,7 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
       <div className={styles.metricGroups}>
         {groups.map((group) => (
           // Without a name the group does not reserve the heading column.
-          <div className={styles.metricGroup} data-unnamed={group.name === '' || undefined} key={group.name || 'default'}>
+          <div className={styles.metricGroup} data-unnamed={group.name === '' || undefined} key={group.name !== '' ? group.name : 'default'}>
             {group.name !== '' && (
               <Text as='span' className={styles.metricGroupName} size='sm' weight={700}>{group.name}</Text>
             )}
@@ -543,12 +543,12 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
             <>
               <span className={styles.insightLabel}>{insight.label}</span>
               <span className={styles.insightValue}>{insight.value}</span>
-              {insight.detail && <span className={styles.insightDetail}>{insight.detail}</span>}
+              {insight.detail != null && insight.detail !== '' && <span className={styles.insightDetail}>{insight.detail}</span>}
             </>
           )
           return (
             <li key={insight.id}>
-              {insight.onSelect
+              {insight.onSelect != null
                 ? <button className={styles.insight} onClick={insight.onSelect} title={insight.hint} type='button'>{content}</button>
                 : <div className={styles.insight} title={insight.hint}>{content}</div>}
             </li>
@@ -607,7 +607,7 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
       </div>
     )
 
-    const noticeNode = notice && (
+    const noticeNode = notice != null && notice !== '' && (
       <Text as='p' className={styles.notice} size='sm'>
         <Icon icon='IconInfo' size={14} />
         <span>{notice}</span>
@@ -618,7 +618,7 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
       <>
         {(hero != null || groups.length > 0) && (
           <div className={styles.summary}>
-            {(heroNode || (!compact && insightsNode)) && (
+            {(heroNode != null || (!compact && insightsNode !== false)) && (
               <div className={styles.lead}>
                 {heroNode}
                 {!compact && insightsNode}
@@ -664,7 +664,7 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
           </details>
         )}
 
-        {breakdown && breakdown.rows.length > 0 && (
+        {breakdown != null && breakdown.rows.length > 0 && (
           <Options
             active={breakdownOpen}
             className={styles.breakdown}
@@ -678,13 +678,13 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
                 <div className={styles.breakdownRow} data-tone={row.tone ?? 'default'} key={row.id}>
                   <dt className={styles.breakdownLabel}>
                     {row.label}
-                    {row.formula && <span className={styles.breakdownFormula}>{row.formula}</span>}
+                    {row.formula != null && row.formula !== '' && <span className={styles.breakdownFormula}>{row.formula}</span>}
                   </dt>
                   <dd className={styles.breakdownValue}>{row.value}</dd>
                 </div>
               ))}
             </dl>
-            {breakdown.footnote && (
+            {breakdown.footnote != null && breakdown.footnote !== '' && (
               <Text as='p' className={styles.breakdownFootnote} size='sm'>{breakdown.footnote}</Text>
             )}
           </Options>
@@ -708,7 +708,7 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
       <header className={styles.header}>
         <div className={styles.heading}>
           <div className={styles.titleRow}>
-            {icon && (
+            {icon != null && icon !== '' && (
               <span aria-hidden='true' className={styles.titleIcon}>
                 <Icon color='var(--color-icons-primary)' icon={icon} size={16} />
               </span>
@@ -718,17 +718,17 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
               <span aria-label='Actualizando información' className={styles.refreshing} role='status' />
             )}
           </div>
-          {(description ?? periodLabel) && (
+          {(description ?? periodLabel ?? '') !== '' && (
             <Text as='p' className={styles.description} size='sm'>
-              {periodLabel && <strong className={styles.period}>{periodLabel}</strong>}
-              {periodLabel && description ? ' · ' : ''}
-              {refreshing && refreshingLabel ? <span className={styles.updating}>{refreshingLabel}</span> : description}
+              {periodLabel != null && periodLabel !== '' && <strong className={styles.period}>{periodLabel}</strong>}
+              {periodLabel != null && periodLabel !== '' && description != null && description !== '' ? ' · ' : ''}
+              {refreshing && refreshingLabel != null && refreshingLabel !== '' ? <span className={styles.updating}>{refreshingLabel}</span> : description}
             </Text>
           )}
         </div>
 
         <div className={styles.toolbar}>
-          {period && <PeriodPicker {...period} expanded={expanded} />}
+          {period != null && <PeriodPicker {...period} expanded={expanded} />}
           {!compact && !picker && controls.map((control) => <Segmented key={control.label} {...control} />)}
           {actions}
           {expandable && (
@@ -747,7 +747,7 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
         </div>
       </header>
 
-      {filters && <div className={styles.filters}>{filters}</div>}
+      {filters != null && <div className={styles.filters}>{filters}</div>}
 
       {body()}
     </section>
