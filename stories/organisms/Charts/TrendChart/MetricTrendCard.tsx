@@ -582,7 +582,7 @@ export const MetricTrendCard: React.FC<MetricTrendCardProps> = ({
     const shown = metrics.filter((metric) => metric.active === true || (picker && metric.quick === true))
     const shownNode = shown.length > 0 && (
       <ul aria-label='Indicadores en la gráfica' className={picker ? styles.strip : styles.metrics}>
-        {shown.map((metric) => <li key={metric.id}>{renderMetric(metric)}</li>)}
+        {shown.map((metric) => <li data-active={metric.active === true || undefined} key={metric.id}>{renderMetric(metric)}</li>)}
       </ul>
     )
 

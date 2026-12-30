@@ -304,33 +304,38 @@ const keyedTransition = (
   const inTarget = (ordinal: number): boolean => ordinal >= 0 && ordinal < target.keys.length
   const inPrevious = (ordinal: number): boolean => ordinal + offset >= 0 && ordinal + offset < previous.keys.length
 
-  type Track = { ordinal: number, from: number, to: number, fromOrdinal: number, inPlace?: boolean } | null
+  type Track = { ordinal: number, from: number, to: number, fromX: number, inPlace?: boolean } | null
   const before = new Map(previous.series.map((item) => [item.id, item]))
 
-  const track = (now: ReadonlyArray<number | null> | null, old: ReadonlyArray<number | null> | null): Track[] => {
-    let anchor: { ordinal: number, value: number } | null = null
+  const track = (
+    now: ReadonlyArray<number | null> | null,
+    old: ReadonlyArray<number | null> | null,
+    oldPoints: ReadonlyArray<TrendPoint | null> | null
+  ): Track[] => {
+    let anchor: { x: number, value: number } | null = null
     return ordinals.map((ordinal): Track => {
       const next = now && inTarget(ordinal) ? now[ordinal] : undefined
       const past = old && inPrevious(ordinal) ? old[ordinal + offset] : undefined
-      if (typeof past === 'number') anchor = { ordinal, value: past }
+      const pastPoint = oldPoints && inPrevious(ordinal) ? oldPoints[ordinal + offset] : null
+      if (typeof past === 'number') anchor = { x: pastPoint?.x ?? placeTrend(previousX, ordinal), value: past }
       // The target says "no figure": the gap opens at once, nothing is invented in between.
       if (next === null) return null
-      if (next === undefined) return typeof past === 'number' ? { ordinal, from: past, to: past, fromOrdinal: ordinal } : null
-      if (typeof past === 'number') return { ordinal, from: past, to: next, fromOrdinal: ordinal }
+      if (next === undefined) return typeof past === 'number' ? { ordinal, from: past, to: past, fromX: pastPoint?.x ?? placeTrend(previousX, ordinal) } : null
+      if (typeof past === 'number') return { ordinal, from: past, to: next, fromX: pastPoint?.x ?? placeTrend(previousX, ordinal) }
       // A bucket that just got its first figure grows from the end of the line.
-      if (past === null && anchor !== null) return { ordinal, from: anchor.value, to: next, fromOrdinal: anchor.ordinal }
+      if (past === null && anchor !== null) return { ordinal, from: anchor.value, to: next, fromX: anchor.x }
       // New on dates already shown: it appears where it belongs. A bucket that enters the window comes with the scale.
-      return { ordinal, from: next, to: next, fromOrdinal: ordinal, inPlace: old === null || past === null }
+      return { ordinal, from: next, to: next, fromX: placeTrend(target.x, ordinal), inPlace: old === null || past === null }
     })
   }
 
   const tracks = target.series.map((item) => {
     const old = before.get(item.id)
-    return { id: item.id, curve: item.curve, leaving: false, from: old?.opacity ?? 0, to: 1, items: track(item.values, old?.values ?? null) }
+    return { id: item.id, curve: item.curve, leaving: false, from: old?.opacity ?? 0, to: 1, items: track(item.values, old?.values ?? null, old?.points ?? null) }
   })
   const present = new Set(target.series.map((item) => item.id))
   const gone = previous.series.filter((item) => !present.has(item.id)).map((item) => (
-    { id: item.id, curve: item.curve, leaving: true, from: item.opacity, to: 0, items: track(null, item.values) }
+    { id: item.id, curve: item.curve, leaving: true, from: item.opacity, to: 0, items: track(null, item.values, item.points) }
   ))
 
   return {
@@ -366,7 +371,7 @@ const keyedTransition = (
             values,
             points: item.items.map((entry, index) => (entry === null
               ? null
-              : { x: placeTrend(x, lerp(entry.fromOrdinal, entry.ordinal, progress)), y: heights[index] as number }))
+              : { x: lerp(entry.fromX, placeTrend(target.x, entry.ordinal), progress), y: heights[index] as number }))
           }
         })
       }

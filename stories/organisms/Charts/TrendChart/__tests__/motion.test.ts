@@ -66,6 +66,19 @@ describe('createTrendTransition', () => {
     expect(start.series[0].points[at]!.y).toBeCloseTo(from.series[0].points[2]!.y, 6)
   })
 
+  it('keeps the visible x and y of a newly entering date when interrupted', () => {
+    const first = settleTrendDrawing(draw(days(1, 4), { net: [10, 20, null, null] }))
+    const withNewDate = draw(days(1, 4), { net: [10, 20, 30, 40] })
+    const visible = createTrendTransition(first, withNewDate).at(0.3)
+    const next = draw(days(1, 4), { net: [12, 25, 27, 55] })
+    const restarted = createTrendTransition(visible, next).at(0)
+    expect(restarted.keys).toEqual(visible.keys)
+    restarted.series[0].points.forEach((point, index) => {
+      expect(point?.x).toBeCloseTo(visible.series[0].points[index]?.x ?? 0, 6)
+      expect(point?.y).toBeCloseTo(visible.series[0].points[index]?.y ?? 0, 6)
+    })
+  })
+
   it('deforms the outline when the dates are unrelated, without pairing by index', () => {
     const from = settleTrendDrawing(draw(days(10, 7), { net: [10, 20, 30, 40, 50, 60, 100] }))
     const transition = createTrendTransition(from, draw(['month:1', 'month:2', 'month:3'], { net: [500, 100, 900] }))

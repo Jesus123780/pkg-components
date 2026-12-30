@@ -789,6 +789,17 @@ button.insight:hover {
 /* ---------- Responsive (container) ---------- */
 
 @container (max-width: 520px) {
+  .metricValue {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .strip .metric {
+    max-width: 100%;
+  }
+
   .toolbar {
     width: 100%;
     justify-content: flex-start;
@@ -809,6 +820,22 @@ button.insight:hover {
 }
 
 @container (max-width: 340px) {
+  .metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .strip > li {
+    flex: 1 1 100%;
+  }
+
+  .strip .metric {
+    width: 100%;
+  }
+
+  .picker .strip > li:not([data-active]) {
+    display: none;
+  }
+
   .breakdownRow {
     flex-direction: column;
     gap: var(--spacing-xs, 0.125rem);

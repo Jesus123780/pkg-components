@@ -15,6 +15,7 @@ describe('MetricTrendCard picker', () => {
     render(<MetricTrendCard metrics={metrics} metricsLayout='picker' onToggleMetric={jest.fn()} title='Tendencia'><div /></MetricTrendCard>)
     const strip = screen.getByRole('list', { name: 'Indicadores en la gráfica' })
     expect(within(strip).getAllByRole('button').map((item) => item.textContent)).toEqual(['Ventas netas$ 10', 'Ventas brutas$ 12'])
+    expect(strip.querySelectorAll('li[data-active]')).toHaveLength(1)
     expect(screen.queryByRole('button', { name: /IVA/ })).not.toBeInTheDocument()
 
     const toggle = screen.getByRole('button', { name: 'Todos los indicadores (3)' })
