@@ -200,10 +200,11 @@ export const ContainerWidths: Story = {
   )
 }
 
-const CardDemo: React.FC<{ status?: 'ready' | 'loading' | 'error' | 'offline', refreshing?: boolean, density?: 'default' | 'compact' }> = ({
+const CardDemo: React.FC<{ status?: 'ready' | 'loading' | 'error' | 'offline', refreshing?: boolean, density?: 'default' | 'compact', picker?: boolean }> = ({
   status = 'ready',
   refreshing = false,
-  density = 'default'
+  density = 'default',
+  picker = false
 }) => {
   const [hidden, setHidden] = useState<string[]>(['refunds', 'previous'])
   const [mode, setMode] = useState('interval')
@@ -228,15 +229,16 @@ const CardDemo: React.FC<{ status?: 'ready' | 'loading' | 'error' | 'offline', r
       }]}
       density={density}
       description='Ventas concluidas por día'
+      metricsLayout={picker ? 'picker' : undefined}
       hero={{
         label: 'Ventas netas',
         value: money(total(NET)),
         delta: { text: '+8,4 %', direction: 'up', caption: 'vs. periodo anterior' }
       }}
       metrics={[
-        { id: 'gross', label: 'Ventas brutas', value: money(total(GROSS)), color: TREND_COLORS.blue, dash: 'dashed', active: !hidden.includes('gross'), group: 'Ventas' },
-        { id: 'refunds', label: 'Devoluciones', value: money(total(REFUNDS)), color: TREND_COLORS.red, dash: 'dotted', active: !hidden.includes('refunds'), group: 'Ventas' },
-        { id: 'previous', label: 'Periodo anterior', value: money(total(PREVIOUS)), color: TREND_COLORS.muted, dash: 'dashed', active: !hidden.includes('previous'), group: 'Ventas' },
+        { id: 'gross', label: 'Ventas brutas', value: money(total(GROSS)), color: TREND_COLORS.blue, dash: 'dashed', active: !hidden.includes('gross'), group: 'Ventas', quick: true },
+        { id: 'refunds', label: 'Devoluciones', value: money(total(REFUNDS)), color: TREND_COLORS.red, dash: 'dotted', active: !hidden.includes('refunds'), group: 'Ventas', quick: true },
+        { id: 'previous', label: 'Periodo anterior', value: money(total(PREVIOUS)), color: TREND_COLORS.muted, dash: 'dashed', active: !hidden.includes('previous'), group: 'Ventas', quick: true },
         { id: 'cogs', label: 'Costo de mercancía', value: '—', selectable: false, hint: 'Sin costo histórico registrado', group: 'Rentabilidad' }
       ]}
       onRetry={() => undefined}
@@ -260,6 +262,8 @@ const CardDemo: React.FC<{ status?: 'ready' | 'loading' | 'error' | 'offline', r
 }
 
 export const Card: Story = { render: () => <CardDemo /> }
+/** Dashboard layout: at 320 px inactive shortcuts move into the metric picker. */
+export const CardPicker: Story = { render: () => <CardDemo picker /> }
 export const CardLoading: Story = { render: () => <CardDemo status='loading' /> }
 export const CardRefreshing: Story = { render: () => <CardDemo refreshing /> }
 export const CardError: Story = { render: () => <CardDemo status='error' /> }
@@ -268,3 +272,25 @@ export const CardOffline: Story = { render: () => <CardDemo status='offline' /> 
 export const CardCompact: Story = {
   render: () => <div style={{ maxWidth: 375 }}><CardDemo density='compact' /></div>
 }
+
+/** Changes figures and dates while mounted: the lines travel from what is on screen, even if pressed quickly. */
+const TransitionsDemo: React.FC = () => {
+  const [step, setStep] = useState(0)
+  const days = [DAYS, DAYS.slice(3), DAYS, DAYS.slice(0, 6)][step % 4]
+  const from = DAYS.indexOf(days[0])
+  const factor = step % 2 === 0 ? 1 : 0.6
+
+  return (
+    <div>
+      <button onClick={() => { setStep((current) => current + 1) }} type='button'>Cambiar periodo</button>
+      <TrendChart
+        labels={days}
+        pointKeys={days}
+        referenceLines={[{ id: 'average', label: 'Promedio', value: 150000 * factor }]}
+        series={[{ ...moneySeries[0], values: NET.slice(from, from + days.length).map((value) => value * factor) }]}
+      />
+    </div>
+  )
+}
+
+export const Transitions: Story = { render: () => <TransitionsDemo /> }

@@ -4,7 +4,7 @@ import {
   formatTrendChange,
   normalizeTrendUnit,
   trendFormatterForUnit
-} from '../format'
+, formatTrendAxisValue } from '../format'
 
 const plain = (text: string): string => text.replace(/\s/g, ' ')
 
@@ -49,5 +49,17 @@ describe('formatTrendChange', () => {
     const money = trendFormatterForUnit('MONEY')
     expect(plain(formatTrendChange({ abs: 50, pct: 25, direction: 'up' }, 'MONEY', money))).toBe('+$ 50,00 (+25 %)')
     expect(plain(formatTrendChange({ abs: -5.5, pct: null, direction: 'down' }, 'PERCENT', money))).toBe('-5,5 pp')
+  })
+})
+
+describe('formatTrendAxisValue', () => {
+  it('writes compact Spanish figures with the currency symbol only for money', () => {
+    const plain = (value: number, unit?: string): string => formatTrendAxisValue(value, unit).replace(/\u00a0/g, ' ')
+    expect(plain(25000, 'money')).toBe('$ 25 mil')
+    expect(plain(1500000, 'money')).toBe('$ 1,5 M')
+    expect(plain(-300000, 'money')).toBe('-$ 300 mil')
+    expect(plain(0, 'money')).toBe('$ 0')
+    expect(plain(1200, 'count')).toBe('1,2 mil')
+    expect(plain(12.5, 'percent')).toBe('12,5 %')
   })
 })

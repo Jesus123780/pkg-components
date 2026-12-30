@@ -34,4 +34,51 @@ describe('AwesomeModal: foco inicial', () => {
     await waitFor(() => expect(document.activeElement).not.toBe(document.body))
     expect(screen.getByRole('textbox', { name: 'Nombre' })).not.toHaveFocus()
   })
+
+  it.each([false, true])('al cerrar devuelve el foco a quien lo abrió aunque el contenido use autoFocus (montado ya visible: %s)', async mountedOpen => {
+    const Host = ({ open }: { open: boolean }): React.ReactElement => (
+      <>
+        <button>Abrir</button>
+        {(open || !mountedOpen || screen.queryByRole('textbox') !== null) && (
+          <AwesomeModal {...modalProps} show={open} timeOut={0} title='Con campo'>
+            <input aria-label='Nombre' autoFocus />
+          </AwesomeModal>
+        )}
+      </>
+    )
+    const { rerender } = render(<Host open={false} />)
+    screen.getByRole('button', { name: 'Abrir' }).focus()
+    rerender(<Host open />)
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Nombre' })).toHaveFocus())
+    await nextFrame()
+    rerender(<Host open={false} />)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Abrir' })).toHaveFocus())
+  })
+
+  it('reabierto antes de devolver el foco, sigue recordando a quien lo abrió', async () => {
+    const frames: FrameRequestCallback[] = []
+    const Host = ({ open }: { open: boolean }): React.ReactElement => (
+      <>
+        <button>Abrir</button>
+        <AwesomeModal {...modalProps} show={open} timeOut={0} title='Con campo'>
+          <input aria-label='Nombre' autoFocus />
+        </AwesomeModal>
+      </>
+    )
+    const { rerender } = render(<Host open={false} />)
+    screen.getByRole('button', { name: 'Abrir' }).focus()
+    rerender(<Host open />)
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Nombre' })).toHaveFocus())
+    await nextFrame()
+    // Los cuadros quedan en espera: el modal ya se desmontó y el foco todavía no volvió.
+    const paused = jest.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => frames.push(callback))
+    rerender(<Host open={false} />)
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull())
+    expect(document.body).toHaveFocus()
+    rerender(<Host open />)
+    paused.mockRestore()
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Nombre' })).toHaveFocus())
+    rerender(<Host open={false} />)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Abrir' })).toHaveFocus())
+  })
 })

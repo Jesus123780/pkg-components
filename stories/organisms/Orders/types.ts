@@ -49,6 +49,8 @@ export interface OrderCommercialSummary {
   orderType?: string | null
   table?: string | null
   paymentState?: string | null
+  /** A correction replaced this sale: its full refund is internal, not a customer refund. */
+  corrected?: boolean
   refundPending?: boolean
   refundStatus?: string | null
   confirmedRefund?: string | null

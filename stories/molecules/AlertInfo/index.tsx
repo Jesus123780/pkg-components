@@ -2,17 +2,20 @@ import React from 'react'
 
 import { IconInfo } from '../../../assets/icons'
 import { getGlobalStyle } from '../../../utils'
-import { Text } from '../../atoms'
+import { LinkedText, type MessageLink, Text } from '../../atoms'
 import styles from './styles.module.css'
 
 export type AlertInfoSize = 'sm' | 'md' | 'lg'
 
 export interface AlertInfoProps {
   /** Tipo de alerta */
-  type: 'warning' | 'error' | 'info'
+  type: 'warning' | 'error' | 'info' | 'success'
 
   /** Mensaje principal */
   message: string
+
+  /** Enlace dentro del mensaje */
+  link?: MessageLink | null
 
   /** Tamaño visual */
   size?: AlertInfoSize
@@ -35,8 +38,8 @@ export interface AlertInfoProps {
   /** Texto accesible para el botón de cierre */
   closeLabel?: string
 
-  /** Permite personalizar el rol de accesibilidad */
-  role?: 'alert' | 'status'
+  /** Rol de accesibilidad. `group`: contenido con acciones que no se anuncia al cambiar; toma su nombre del título. */
+  role?: 'alert' | 'status' | 'group'
 
   /** Acciones de la alerta (p. ej. «Revisar» y «Omitir»); se muestran bajo el mensaje. */
   actions?: React.ReactNode
@@ -45,6 +48,7 @@ export interface AlertInfoProps {
 export const AlertInfo: React.FC<AlertInfoProps> = ({
   type,
   message,
+  link,
   size = 'md',
   title,
   icon,
@@ -58,7 +62,8 @@ export const AlertInfo: React.FC<AlertInfoProps> = ({
   const colors: Record<AlertInfoProps['type'], string> = {
     warning: getGlobalStyle('--color-campaigns-yellow'),
     error: getGlobalStyle('--color-primary-red'),
-    info: getGlobalStyle('--color-secondary-blue')
+    info: getGlobalStyle('--color-secondary-blue'),
+    success: getGlobalStyle('--color-state-success')
   }
 
   const iconSizes: Record<AlertInfoSize, number> = {
@@ -82,8 +87,9 @@ export const AlertInfo: React.FC<AlertInfoProps> = ({
     <div
       className={alertClassName}
       style={{ '--alert-color': color } as React.CSSProperties}
-      role={role ?? (type === 'info' ? 'status' : 'alert')}
-      aria-atomic='true'
+      role={role ?? (type === 'info' || type === 'success' ? 'status' : 'alert')}
+      aria-atomic={role === 'group' ? undefined : 'true'}
+      aria-label={role === 'group' ? title : undefined}
     >
       {showIcon && (
         <span className={styles.icon} aria-hidden='true'>
@@ -99,7 +105,7 @@ export const AlertInfo: React.FC<AlertInfoProps> = ({
         )}
 
         <Text className={styles.message} color='default'>
-          {message}
+          <LinkedText text={message} link={link} />
         </Text>
         {actions != null && <div className={styles.actions}>{actions}</div>}
       </div>

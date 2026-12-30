@@ -2656,12 +2656,13 @@ export function NewSelect<
             activeOptionId
           }
           aria-labelledby={
-            title
+            title && !ariaLabel
               ? labelId
               : undefined
           }
+          // Un nombre explícito distingue campos repetidos («Categoría de la línea 2»).
           aria-label={
-            title
+            title && !ariaLabel
               ? undefined
               : accessibleLabel
           }
@@ -2723,7 +2724,7 @@ export function NewSelect<
                 }
               >
                 <Icon
-                  icon="IconCancel"
+                  icon="IconX"
                   color={getGlobalStyle(
                     '--color-icons-gray'
                   )}

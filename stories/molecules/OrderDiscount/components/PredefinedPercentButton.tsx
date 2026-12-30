@@ -29,7 +29,7 @@ export const PredefinedPercentButton = React.memo(
         {percent}%
         {active && (
           <Column className={styles['icon-wrapper']}>
-            <Icon icon='IconSuccess' color={getGlobalStyle('--color-icons-white')} />
+            <Icon icon='IconSuccess' color={getGlobalStyle('--color-neutral-white')} />
           </Column>
         )}
       </button>

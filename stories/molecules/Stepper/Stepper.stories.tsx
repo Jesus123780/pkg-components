@@ -67,6 +67,7 @@ export const StepEnd: Story = { args: { active: 2 } }
 export const Simple: Story = { args: { mode: 'simple' } }
 export const Line: Story = { args: { mode: 'line' } }
 export const Compact: Story = { args: { compact: true } }
+export const WithBadges: Story = { args: { steps: ['Corregir venta', 'Pendientes', 'Historial'], badges: [null, { count: 3, label: 'correcciones pendientes' }] } }
 export const HoverPreview: Story = { args: { onOver: true } }
 export const Single: Story = { args: { steps: ['Información'] } }
 export const Empty: Story = { args: { steps: [] } }

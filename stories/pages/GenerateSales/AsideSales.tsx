@@ -52,11 +52,15 @@ interface AsideProps {
   cashSectionRequired?: boolean
   deliverySectionSummary?: string
   deliverySectionRequired?: boolean
+  /** Part of the sale paid with another method. Always visible: typing in it changes whether the payment can be confirmed. */
+  paymentSplitSection?: React.ReactNode
   paymentConfirmationSection?: React.ReactNode
   paymentSettingsSection?: React.ReactNode
   /** Contenido propio del comercio bajo el cliente elegido (por ejemplo, sus datos para factura). */
   customerSection?: React.ReactNode
   recoverySection?: React.ReactNode
+  /** Texto del botón mientras hay un cobro en curso; por defecto «Procesando venta…». */
+  submittingLabel?: string
   financialNoticeSection?: React.ReactNode
   checkoutBlocker?: string
   cashCheckout?: CashCheckoutView
@@ -158,10 +162,12 @@ export const AsideSales: React.FC<AsideProps> = ({
   cashSectionRequired,
   deliverySectionSummary,
   deliverySectionRequired,
+  paymentSplitSection,
   paymentConfirmationSection,
   paymentSettingsSection,
   customerSection,
   recoverySection,
+  submittingLabel = 'Procesando venta…',
   financialNoticeSection,
   checkoutBlocker,
   cashCheckout,
@@ -676,6 +682,7 @@ export const AsideSales: React.FC<AsideProps> = ({
               <strong aria-live='polite' aria-atomic='true'>{dueLabel}</strong>
             </div>
             <div className={styles.footerControls}>
+              {paymentSplitSection}
               {paymentConfirmationSection && (
                 <div className={styles.confirmation} aria-label='Confirmación del cobro' {...targetProps('confirmation')}>
                   {paymentConfirmationSection}
@@ -723,7 +730,7 @@ export const AsideSales: React.FC<AsideProps> = ({
               )}
             </div>
             <Button primary className={styles.submit} disabled={blocked} width='100%' onClick={handleGenerateSale} iconName='IconSales' iconPosition='right' styles={{ justifyContent: 'center' }}>
-              {isSubmittingSale ? 'Procesando venta…' : 'Revisar y generar venta'}
+              {isSubmittingSale ? submittingLabel : 'Revisar y generar venta'}
             </Button>
           </footer>
         </div>

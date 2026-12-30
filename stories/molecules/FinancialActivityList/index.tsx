@@ -34,11 +34,15 @@ interface FinancialActivityListProps {
   timeZone?: string
 }
 
-/** Title and tone of a notification; the title states what happened to the money. */
-export function describeFinancialActivity (item: FinancialActivityEntry): { title: string, tone: 'success' | 'warning' | 'neutral' } {
+/**
+ * Title and tone of a notification; the title states what happened to the money.
+ * `corrected`: a correction replaced the sale, so its refund is internal and the customer got nothing back through it.
+ */
+export function describeFinancialActivity (item: FinancialActivityEntry, corrected = false): { title: string, tone: 'success' | 'warning' | 'neutral' } {
   switch (item.kind) {
     case 'REFUND_COMPLETED':
       if (item.cancellation) return { title: 'Venta cancelada y reembolsada', tone: 'success' }
+      if (corrected) return { title: 'Revertida por la corrección', tone: 'neutral' }
       return { title: item.scope === 'TOTAL' ? 'Devolución total realizada' : 'Devolución parcial realizada', tone: 'success' }
     case 'REFUND_PENDING':
       return { title: 'Reembolso pendiente de confirmar', tone: 'warning' }

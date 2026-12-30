@@ -133,8 +133,8 @@
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--color-feedback-warning-light);
-  color: var(--color-feedback-warning-dark);
+  background: color-mix(in srgb, var(--color-feedback-warning-light) 16%, var(--color-base-white));
+  color: var(--color-text-warning);
   white-space: nowrap;
 }
 

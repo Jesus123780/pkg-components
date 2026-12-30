@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom'
 import { fireEvent, render } from '@testing-library/react'
 import React from 'react'
 import { DaySelector } from './index'
@@ -29,5 +30,12 @@ describe('DaySelector', () => {
     fireEvent.click(getByText('Monday')) // Assuming 'Monday' is in the list
 
     expect(handleDaySelection).toHaveBeenCalledWith(1)
+  })
+
+  it('each day is a button that reports whether it is selected', () => {
+    const { getByRole } = render(<DaySelector days={days} handleDaySelection={() => {}} selectedDays={[1]} />)
+
+    expect(getByRole('button', { name: 'Monday' })).toHaveAttribute('aria-pressed', 'true')
+    expect(getByRole('button', { name: 'Tuesday' })).toHaveAttribute('aria-pressed', 'false')
   })
 })

@@ -57,3 +57,9 @@
     line-height: 1.25rem;
     font-variant-numeric: tabular-nums;
 }
+
+/* Teléfono: contador junto a la etiqueta, sin saltar a otra línea. */
+@media (max-width: 480px) {
+    .tabs .text { font-size: var(--font-size-sm, 0.75rem); }
+    .badge { margin-inline-start: 0.25rem; padding: 0 0.3125rem; font-size: 0.6875rem; }
+}

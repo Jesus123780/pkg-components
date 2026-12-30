@@ -101,6 +101,7 @@ export const EditableInput: React.FC<EditableInputProps> = ({
     <Row alignItems='center' style={{ height: '100%' }}>
       <button
         type='button'
+        aria-label={label !== undefined ? `Cancelar cambio de ${label}` : 'Cancelar cambio'}
         onClick={handleCancelUpdateQuantity}
         className={styles.button_actions}
       >
@@ -126,6 +127,7 @@ export const EditableInput: React.FC<EditableInputProps> = ({
 
       <button
         type='button'
+        aria-label={label !== undefined ? `Confirmar ${label}` : 'Confirmar cambio'}
         onClick={confirm}
         className={styles.button_actions}
       >

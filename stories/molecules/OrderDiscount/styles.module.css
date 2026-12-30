@@ -15,6 +15,7 @@
 
 .option-btn {
   background-color: var(--color-base-white);
+  color: var(--color-text-black, #282828);
   border-radius: 8px;
   border: 1px solid var(--color-neutral-gray-silver);
   cursor: pointer;
@@ -26,13 +27,19 @@
   justify-content: space-between;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .option-btn {
+    transition: none;
+  }
+}
+
 .option-btn:not(:disabled):hover {
   border-color: var(--color-feedback-success-dark);
 }
 
 .active {
   background-color: var(--color-feedback-success-dark);
-  color: #fff;
+  color: var(--color-neutral-white, #fff);
   border-color: transparent;
 }
 

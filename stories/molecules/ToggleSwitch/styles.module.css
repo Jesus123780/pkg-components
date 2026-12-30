@@ -231,7 +231,7 @@
 
   margin-left: 0.75rem;
 
-  color: #9e9e9e;
+  color: var(--color-text-gray-light, #666666);
 
   cursor: pointer;
 
@@ -242,7 +242,7 @@
 }
 
 .switch:hover + .label {
-  color: #757575;
+  color: var(--color-text-black, #282828);
 }
 
 /* ----------------------------------------

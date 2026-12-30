@@ -210,3 +210,13 @@ export const TechnicalId: Story = {
     </div>
   )
 }
+
+/** Compacto con texto corto: distingue qué copia cada botón cuando hay varios juntos. */
+export const Captioned: Story = {
+  render: (args) => (
+    <div style={{ display: 'flex', gap: 4 }}>
+      <CopyToClipboard {...args} text='Hamburguesa' compact showText={false} caption='Nombre' label='Copiar nombre: Hamburguesa' copiedMessage='Nombre copiado' />
+      <CopyToClipboard {...args} text='ef3cacf2' compact showText={false} caption='ID' label='Copiar ID de Hamburguesa' copiedMessage='ID copiado' />
+    </div>
+  )
+}

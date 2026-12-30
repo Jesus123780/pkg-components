@@ -1,279 +1,215 @@
+/* Contenido del modal «Filtrar productos»: pestañas y pie fijos; solo se desplazan los grupos. */
+.query {
+  /* Mismo margen lateral que el título del modal. */
+  --filter-inset: var(--spacing-2xl);
+  /* Las filas sobresalen este margen: el fondo respira y el texto queda alineado con el título. */
+  --row-inset: var(--spacing-lg);
+
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  /* Alto según el contenido. El límite descuenta el encabezado del modal y un margen exterior. */
+  max-height: min(calc(100vh - 6rem), 40rem);
+  max-height: min(calc(100dvh - 6rem), 40rem);
+  color: var(--color-text-black);
+}
+
 .root {
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
-  gap: var(--spacing-xl);
-  width: 100%;
   min-width: 0;
-  color: var(--color-text-black);
-  font-family: var(--font-family-sans, 'Nunito Sans', system-ui, sans-serif);
+  min-height: 0;
 }
 
-/* Tabs */
 .tabs {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  width: 100%;
-  padding: 0 0 var(--spacing-sm);
-  overflow-x: auto;
-  overscroll-behavior-inline: contain;
-  scrollbar-width: thin;
-  border-bottom: 1px solid var(--color-neutral-gray-light);
+  flex: none;
+  padding: var(--spacing-sm) var(--filter-inset) var(--spacing-lg);
 }
 
-.tabBtn {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spacing-md);
-  min-height: 40px;
-  padding: var(--spacing-md) var(--spacing-xl);
-  border: 1px solid transparent;
-  border-radius: var(--border-radius-full);
-  background: transparent;
-  color: var(--color-text-gray-light);
-  font: inherit;
+.tabs [role='radio'] {
   font-size: var(--font-size-md);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition:
-    color 160ms ease,
-    background-color 160ms ease,
-    border-color 160ms ease;
 }
 
-.tabBtn:hover {
-  background: var(--color-neutral-gray-white);
+/* El rojo de marca no llega a 4,5:1 como texto: la pestaña marcada va en el color del texto. */
+.tabs [role='radio'][data-selected] {
   color: var(--color-text-black);
 }
 
-.tabBtn:focus-visible,
-.valueItem:focus-visible,
-.retryBtn:focus-visible {
-  outline: 2px solid var(--color-primary-red);
-  outline-offset: 2px;
-}
-
-.tabActive {
-  border-color: var(--color-primary-red-bg);
-  background: var(--color-primary-red-bg);
-  color: var(--color-primary-red-dark);
-  font-weight: var(--font-weight-semibold);
-}
-
-.tabBadge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 var(--spacing-sm);
-  border-radius: var(--border-radius-full);
-  background: var(--color-primary-red);
+.tabs [role='radio'][data-selected] > [aria-hidden] {
+  background: var(--color-text-black);
   color: var(--color-base-white);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  line-height: 1;
 }
 
 .groups {
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
-  gap: var(--spacing-xl);
-  min-width: 0;
-  outline: none;
-}
-
-.group {
-  min-width: 0;
-  padding: var(--spacing-xl);
-  border: 1px solid var(--color-neutral-gray-light);
-  border-radius: var(--border-radius-md);
-  background: var(--color-base-white);
-}
-
-.groupHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: var(--spacing-md);
-  margin-bottom: var(--spacing-lg);
+  min-height: 0;
+  /* Aire para la etiqueta del selector, que se apoya sobre su borde. */
+  padding: var(--spacing-md) var(--filter-inset) var(--spacing-sm);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--color-neutral-gray-silver) transparent;
+  scrollbar-width: thin;
 }
 
-.groupTitle {
-  margin: 0;
-  color: var(--color-text-black);
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-lg);
+.groups > * {
+  flex: none;
 }
 
-.groupCount {
-  flex: 0 0 auto;
+/* Secciones: superficie plana con una línea entre ellas. */
+.sections {
+  width: auto;
+  margin-inline: calc(-1 * var(--row-inset));
+}
+
+.section {
+  position: relative;
+}
+
+.section + .section::before {
+  position: absolute;
+  inset: 0 var(--row-inset) auto;
+  height: 1px;
+  background: var(--color-neutral-gray);
+  content: '';
+}
+
+.summary {
+  overflow: hidden;
   color: var(--color-text-gray-light);
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.valuesList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-md);
+.options {
   margin: 0;
-  padding: 0;
+  padding: 0 0 var(--spacing-md);
   list-style: none;
 }
 
-.valueItemWrapper {
-  min-width: 0;
-  max-width: 100%;
-  width: max-content;
-}
-
-.valueItem {
-  display: inline-flex;
+.option {
+  display: flex;
   align-items: center;
+  /* El indicador ocupa la columna del icono de la sección (18 px) y el texto la del título. */
   gap: var(--spacing-md);
+  width: 100%;
   min-height: 40px;
-  max-width: 100%;
-  padding: var(--spacing-md) var(--spacing-lg);
-  border: 1px solid var(--color-neutral-gray);
-  border-radius: var(--border-radius-full);
-  background: var(--color-base-white);
+  padding: var(--spacing-sm) var(--row-inset);
+  border: 0;
+  border-radius: var(--border-radius-xs);
+  background: transparent;
   color: var(--color-text-black);
   font: inherit;
-  font-size: var(--font-size-sm);
-  text-align: left;
+  font-size: var(--font-size-md);
+  text-align: start;
+  -webkit-tap-highlight-color: transparent;
   cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
-    box-shadow 150ms ease;
+  transition: background-color 150ms ease;
 }
 
-.valueItem:hover {
-  border-color: var(--color-primary-pink-light);
-  background: var(--color-primary-red-bg);
+.option:focus-visible {
+  outline: 2px solid var(--color-secondary-blue);
+  outline-offset: -2px;
 }
 
-.valueItemSelected {
-  border-color: var(--color-primary-red);
-  background: var(--color-primary-red-bg);
-  color: var(--color-primary-red-dark);
+.option[aria-pressed='true'] {
   font-weight: var(--font-weight-semibold);
 }
 
-.valueImage {
-  flex: 0 0 auto;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--border-radius-xs);
-  object-fit: cover;
-}
-
-.valueText {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.valueBadge {
-  flex: 0 0 auto;
-  padding: 2px var(--spacing-sm);
-  border-radius: var(--border-radius-full);
-  background: var(--color-neutral-gray-white);
-  color: var(--color-text-gray-light);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-}
-
-.valueItemSelected .valueBadge {
-  background: var(--color-base-white);
-  color: var(--color-primary-red-dark);
-}
-
-.selectionMark {
+.mark {
   display: inline-flex;
-  flex: 0 0 auto;
+  flex: none;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
-  border: 1px solid var(--color-neutral-gray-silver);
-  border-radius: 50%;
-  color: var(--color-base-white);
-  font-size: 0.625rem;
-  line-height: 1;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--color-text-gray-light);
+  border-radius: var(--border-radius-2xs);
+  color: var(--color-neutral-white);
+  transition: border-color 150ms ease, border-width 150ms ease, background-color 150ms ease;
 }
 
-.valueItemSelected .selectionMark {
+.option[data-single='true'] > .mark {
+  border-radius: 50%;
+}
+
+.option[aria-pressed='true'] > .mark {
   border-color: var(--color-primary-red);
   background: var(--color-primary-red);
 }
 
-/* Display modes */
-.displayType_CHECKBOX {
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--spacing-sm);
+.option[data-single='true'][aria-pressed='true'] > .mark {
+  border-width: 5px;
+  background: var(--color-base-white);
 }
 
-.displayType_CHECKBOX .valueItemWrapper,
-.displayType_CHECKBOX .valueItem {
-  width: 100%;
+.optionImage {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--border-radius-2xs);
+  object-fit: cover;
 }
 
-.displayType_CHECKBOX .valueItem {
-  justify-content: flex-start;
-  border-radius: var(--border-radius-sm);
+.optionText {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.displayType_CHECKBOX .valueText {
-  flex: 1;
+.option:active {
+  background: color-mix(in srgb, var(--color-text-black) 6%, transparent);
 }
 
-.displayType_GRID {
+@media (hover: hover) and (pointer: fine) {
+  .option:hover {
+    background: color-mix(in srgb, var(--color-text-black) 6%, transparent);
+  }
+}
+
+@media (pointer: coarse) {
+  .option {
+    min-height: 44px;
+  }
+}
+
+/* Pie: misma altura y radio; la acción principal ocupa el espacio libre. */
+.footer {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr));
+  flex: none;
+  grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr);
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg) var(--filter-inset) var(--spacing-xl);
+  border-top: 1px solid var(--color-neutral-gray);
 }
 
-.displayType_GRID .valueItemWrapper,
-.displayType_GRID .valueItem {
-  width: 100%;
-}
-
-.displayType_GRID .valueItem {
-  justify-content: center;
+.footer > .footerAction {
+  min-height: 44px;
   border-radius: var(--border-radius-sm);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
 }
 
-.displayType_GRID .valueText {
-  text-align: center;
+/* Estados */
+.status,
+.error {
+  margin: var(--spacing-md) var(--filter-inset) var(--spacing-xl);
+  width: auto;
 }
 
-/* Selection summary and states */
-.selectionSummary {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--spacing-sm);
-  padding-top: var(--spacing-md);
-  border-top: 1px solid var(--color-neutral-gray-light);
-  color: var(--color-text-gray-light);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-}
-
-.summaryIndicator {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--color-primary-red-bg);
-  color: var(--color-primary-red-dark);
-  font-size: var(--font-size-xs);
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .emptyState {
@@ -300,6 +236,7 @@
 
 .noValues {
   margin: 0;
+  padding: 0 var(--row-inset) var(--spacing-lg);
   color: var(--color-text-gray-light);
   font-size: var(--font-size-sm);
 }
@@ -376,45 +313,26 @@
   to { opacity: 1; }
 }
 
-@media (max-width: 640px) {
-  .root {
-    gap: var(--spacing-lg);
+/* Teléfono en horizontal: el alto disponible es para las opciones. */
+@media (max-height: 480px) {
+  .query {
+    /* 56 px de encabezado y los 20 px que el modal deja libres. */
+    max-height: calc(100vh - 5rem);
+    max-height: calc(100dvh - 5rem);
   }
 
   .tabs {
-    margin-right: calc(var(--spacing-md) * -1);
-    padding-right: var(--spacing-md);
+    padding-block: 0 var(--spacing-sm);
   }
 
-  .tabBtn {
-    min-height: 42px;
-    padding: var(--spacing-md) var(--spacing-lg);
-  }
-
-  .group {
-    padding: var(--spacing-lg);
-  }
-
-  .groupHeader {
-    align-items: flex-start;
-  }
-
-  .valuesList {
-    gap: var(--spacing-sm);
-  }
-
-  .valueItem {
-    min-height: 42px;
-  }
-
-  .displayType_GRID {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .footer {
+    padding-block: var(--spacing-md);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tabBtn,
-  .valueItem {
+  .option,
+  .mark {
     transition: none;
   }
 

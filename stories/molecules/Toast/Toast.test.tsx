@@ -241,6 +241,21 @@ describe('Toast — pausa de un aviso que se desmonta', () => {
   })
 })
 
+describe('Toast — enlace', () => {
+  it('muestra el enlace dentro del mensaje y cierra el aviso al abrirlo', () => {
+    jest.useFakeTimers()
+    const deleteToast = jest.fn()
+    render(<Toast deleteToast={deleteToast} usePortal={false} toastList={[{ id: 'a', title: 'Venta sin productos', description: 'Usa «Cancelar venta».', link: { text: 'Cancelar venta', href: '/cancelar' }, createdAt: Date.now(), sequence: 1 }]} />)
+    const link = screen.getByRole('link', { name: 'Cancelar venta' })
+    expect(link.getAttribute('href')).toBe('/cancelar')
+    link.addEventListener('click', event => { event.preventDefault() })
+    fireEvent.click(link)
+    act(() => { jest.advanceTimersByTime(2000) })
+    expect(deleteToast).toHaveBeenCalledWith('a')
+    jest.useRealTimers()
+  })
+})
+
 describe('Toast — posición', () => {
   it('usa la posición global cuando el aviso no define la suya y la mueve al cambiarla', () => {
     const toastList = [{ id: 'a', title: 'Guardado', description: 'Listo', position: null, createdAt: Date.now(), sequence: 1 }]

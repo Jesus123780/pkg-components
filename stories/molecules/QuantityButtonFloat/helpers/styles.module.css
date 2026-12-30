@@ -9,12 +9,18 @@
 }
 
 .button_actions {
-    width: 30px !important;
+    width: var(--quantity-float-action-width, 30px) !important;
     transition: cubic-bezier(0.39, 0.575, 0.565, 1)s ease-in-out;
 }
 
 .button_actions:hover {
     background-color: var(--color-neutral-gray) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .editableInput_anim {
+        animation: none;
+    }
 }
 
 @keyframes fadeIn {

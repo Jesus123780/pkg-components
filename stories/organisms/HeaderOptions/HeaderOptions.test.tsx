@@ -90,6 +90,21 @@ describe('HeaderOptions activity panel', () => {
     expect(screen.getByRole('button', { name: 'Enviar prueba' })).toBeEnabled()
   })
 
+  it('en la aplicación de escritorio activa y prueba los avisos nativos, sin Web Push', () => {
+    const control = { state: { supported: true, enabled: false }, busy: false, error: null, setEnabled: jest.fn(), sendTest: jest.fn() }
+    const onClickEnablePushNotifications = jest.fn()
+    const { unmount } = renderOptions({ desktopNotices: control, onClickEnablePushNotifications })
+    fireEvent.click(screen.getByRole('button', { name: /Abrir notificaciones/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Activar avisos' }))
+    expect(control.setEnabled).toHaveBeenCalledWith(true)
+    expect(onClickEnablePushNotifications).not.toHaveBeenCalled()
+    unmount()
+    renderOptions({ desktopNotices: { ...control, state: { supported: true, enabled: true } } })
+    fireEvent.click(screen.getByRole('button', { name: /Abrir notificaciones/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar prueba' }))
+    expect(control.sendTest).toHaveBeenCalled()
+  })
+
   it('tooltips en los iconos solo en escritorio', () => {
     const { unmount } = renderOptions({ countOrders: 2 })
     expect(screen.getAllByRole('tooltip', { hidden: true }).map(t => t.textContent)).toEqual(['Pedidos · 2 pendientes', 'Cerrar sesión', 'Centro de actividad', 'Cambiar a tema oscuro'])

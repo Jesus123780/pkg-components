@@ -17,11 +17,20 @@ interface QuantityButtonFloatProps extends EditableInputProps {
   disabled?: boolean
   disableDecrement?: boolean
   disableIncrement?: boolean
+  /**
+   * Con `disableIncrement`, el «+» se ve y se anuncia deshabilitado pero sigue recibiendo el clic para explicar el tope.
+   * Sin este manejador queda deshabilitado de forma nativa.
+   */
+  handleIncrementLimit?: () => void
   handleIncrement?: (event?: MouseEvent<HTMLButtonElement>) => void
   handleDecrement?: (event?: MouseEvent<HTMLButtonElement>) => void
   handleToggleEditingStatus?: () => void
 }
 
+/**
+ * Ancho abierto: `--quantity-float-width` (100px). Ancho de cancelar y confirmar: `--quantity-float-action-width` (30px).
+ * El contenedor las redefine cuando necesita botones más anchos, p. ej. al tacto.
+ */
 export const QuantityButtonFloat: FC<QuantityButtonFloatProps> = ({
   quantity = 0,
   open = false,
@@ -35,6 +44,7 @@ export const QuantityButtonFloat: FC<QuantityButtonFloatProps> = ({
   increment = true,
   keepWhileEmpty = false,
   handleChangeQuantity = () => null,
+  handleIncrementLimit,
   handleIncrement = () => null,
   handleDecrement = () => null,
   handleToggleEditingStatus = () => null,
@@ -52,12 +62,13 @@ export const QuantityButtonFloat: FC<QuantityButtonFloatProps> = ({
   if (open) hasOpened.current = true
   const closing = !open && hasOpened.current
   const displayQuantity = open ? quantity : lastVisibleQuantity.current
+  const explainsLimit = disableIncrement && !disabled && handleIncrementLimit !== undefined
   const collapsedProps = open ? {} : { tabIndex: -1, 'aria-hidden': true }
 
   return (
     <div style={{
       position: 'relative',
-      width: open ? '100px' : '38px'
+      width: open ? 'var(--quantity-float-width, 100px)' : '38px'
     }}
     data-open={open}
     className={[styles['quick-add'], !open ? styles['quick-add_initial'] : '', closing ? styles['quick-add_closed'] : '', editing ? styles['quick-add_editing'] : ''].filter(Boolean).join(' ')}
@@ -105,7 +116,8 @@ export const QuantityButtonFloat: FC<QuantityButtonFloatProps> = ({
               </Text>
             </button>
             {increment &&
-              <button type='button' className={styles.increment} aria-label={label !== undefined ? `Aumentar ${label}` : undefined} disabled={disabled || disableIncrement} onClick={(event) => {
+              <button type='button' className={styles.increment} aria-label={label !== undefined ? `Aumentar ${label}` : undefined} disabled={disabled || (disableIncrement && !explainsLimit)} aria-disabled={explainsLimit || undefined} onClick={(event) => {
+                if (explainsLimit) return handleIncrementLimit()
                 return handleIncrement(event)
               }}>
                 <Icon icon='IconPlus' />

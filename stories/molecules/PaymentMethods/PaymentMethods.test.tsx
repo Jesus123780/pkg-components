@@ -4,7 +4,7 @@ import '@testing-library/jest-dom'
 
 jest.mock('../Slider', () => ({ Carousel: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }))
 jest.mock('../../atoms', () => ({
-  Icon: () => null,
+  Icon: ({ icon }: { icon: string }) => <i data-icon={icon} />,
   Column: ({ children, className }: { children: React.ReactNode, className?: string }) => <div className={className}>{children}</div>,
   Text: ({ children }: { children: React.ReactNode }) => <span>{children}</span>
 }))
@@ -53,4 +53,11 @@ it('carrusel por defecto: conserva botones con aria-pressed (compatibilidad)', (
   render(<PaymentMethods methods={methods} payId='cash' dispatch={jest.fn()} />)
   expect(screen.getByRole('button', { name: 'Pagar con Efectivo' })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.queryByRole('radiogroup')).toBeNull()
+})
+
+it.each(['grid', 'carousel'] as const)('%s: Nequi muestra su logotipo aunque tenga guardado el icono genérico', layout => {
+  const { container } = render(<PaymentMethods layout={layout} methods={[{ id: 'nequi', name: 'Nequi', icon: 'IconWallet' }]} payId='' dispatch={jest.fn()} />)
+  expect(container.querySelector('[data-icon="IconNequi"]')).toBeInTheDocument()
+  expect(container.querySelector('[data-icon="IconWallet"]')).toBeNull()
+  expect(screen.getByRole(layout === 'grid' ? 'radio' : 'button', { name: /Nequi/ })).toBeInTheDocument()
 })

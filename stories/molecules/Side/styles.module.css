@@ -149,3 +149,8 @@
   max-height: calc(100dvh - var(--keyboard-inset, 0px)) !important;
   overflow-y: auto;
 }
+
+/* The panel takes the focus only to start the keyboard order inside it. */
+.modal:focus {
+  outline: none;
+}

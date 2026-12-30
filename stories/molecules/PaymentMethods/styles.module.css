@@ -97,6 +97,11 @@
     outline-offset: 2px;
 }
 
+/* Letras del logotipo: color de marca; en tema oscuro, el del texto para que se lean. */
+.method.brandLogo,
+.brandLogo { color: #200020; }
+:global(:root[data-theme='dark']) .brandLogo { color: var(--color-text-black); }
+
 /* ---------- layout="grid" ---------- */
 
 .grid {
@@ -146,6 +151,25 @@
     /* Corta entre palabras; solo parte una palabra si no cabe sola en la línea. */
     overflow-wrap: break-word;
     hyphens: auto;
+}
+
+.gridBrand {
+    position: relative;
+    display: flex;
+    align-items: center;
+    grid-column: 1 / 3;
+}
+
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 }
 
 .gridCheck {

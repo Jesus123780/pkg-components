@@ -1,0 +1,13 @@
+.link {
+  color: inherit;
+  font-weight: var(--font-weight-bold, 700);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.link:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

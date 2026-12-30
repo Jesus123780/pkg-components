@@ -1,5 +1,25 @@
 :root {
---color-base-black: #282828;
+--color-text-link: #C00000;
+  --color-neutral-border: #e5e5e5;
+  --color-neutral-border-strong: #c4c4c4;
+  --color-neutral-surface: #f7f7f8;
+  --color-background-surface-hover: #f5f5f5;
+  --color-base-light: #ffffff;
+  --color-text-gray: #545454;
+  --color-text-tertiary: #666666;
+  --color-state-success: #1f7a45;
+  --color-success-bg: #e9f8ef;
+  --color-feedback-success-bg: #e9f8ef;
+  --color-background-success-light: #e8f7ee;
+  --color-background-warning: #fff8e6;
+  --color-background-warning-light: #fff4dc;
+  --color-feedback-warning-bg: #fff6e5;
+  --color-feedback-warning: #b45309;
+  --color-primary-pink-bg: #fcebea;
+  --color-secondary-blue-light: #e8f0ff;
+  --color-danger: #c00000;
+
+  --color-base-black: #282828;
   --color-base-white: #FFFFFF;
   --color-base-transparent: transparent;
 
@@ -37,11 +57,11 @@
   --color-campaigns-turquoise: #63BBAE;
 
   --color-feedback-success-light: #24ba00;
-  --color-feedback-success-dark: #50a773;
+  --color-feedback-success-dark: #1f7a45;
   --color-feedback-error-light: #F80000;
   --color-feedback-error-dark: #EE0000;
   --color-feedback-warning-light: #F0A92E;
-  --color-feedback-warning-dark: #CC870F;
+  --color-feedback-warning-dark: #8f5a00;
 
   --color-text-primary: #ea1d2c;
   --color-text-secondary: #0062ff;
@@ -49,9 +69,9 @@
   --color-text-inactive: #C4C4C4;
   --color-text-black: #282828;
   --color-text-white: #FFFFFF;
-  --color-text-success: #50a773;
+  --color-text-success: #1f7a45;
   --color-text-error: #EE0000;
-  --color-text-warning: #CC870F;
+  --color-text-warning: #8f5a00;
 
   --color-background-primary: #ea1d2c;
   --color-background-primary-light: #FFF4F4;

@@ -60,6 +60,11 @@ const notices = [
   { id: 3, backgroundColor: 'error', title: 'Caja cerrada', description: 'Abre tu turno de caja antes de cobrar.' }
 ]
 
+export const ConEnlace: Story = {
+  name: 'Con enlace en el mensaje',
+  args: { toastList: [{ id: 'link', backgroundColor: 'warning', title: 'Venta sin productos', description: 'Para anularla usa «Cancelar venta».', link: { text: 'Cancelar venta', href: '/' } }] }
+}
+
 export const TemplateToast: Story = {
   name: 'Un aviso',
   args: { toastList: notices.slice(0, 1) }

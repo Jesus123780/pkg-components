@@ -399,132 +399,13 @@
 
 .footerMeta {
   flex-shrink: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-xs) var(--spacing-sm);
-  border-block-start: var(--border-width-xs) solid var(--aside-border);
-  padding: var(--spacing-xs) var(--spacing-md);
-}
-
-.editToggle {
-  min-width: 0;
-  flex: 1 0 100%;
-  display: flex;
-  align-items: center;
-  min-height: 32px;
-}
-
-.editToggle label + label {
-  margin: 0;
-  color: var(--color-text-black);
-  font-size: var(--font-size-md);
-}
-
-.status span {
-  color: var(--color-text-gray-dark, var(--color-text-black));
+  padding: var(--spacing-sm);
   font-size: var(--font-size-sm);
-}
-
-/* Versión: una fila de resumen con disclosure discreto; el detalle se expande como lista clave/valor. */
-.sidebar-footer {
-  flex: 1 1 8rem;
-  min-width: 0;
-  color: var(--color-text-gray-dark, var(--color-text-black));
-  font-size: var(--font-size-sm);
-  line-height: 1.4;
-}
-.sidebar-footer-summary {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--spacing-xs);
-  min-height: 1.75rem;
-  padding-inline: var(--spacing-xs);
-  border-radius: var(--border-radius-sm, 6px);
-  cursor: pointer;
-  list-style: none;
-  user-select: none;
-}
-.sidebar-footer-summary::-webkit-details-marker {
-  display: none;
-}
-.sidebar-footer-summary::after {
-  content: '';
-  flex: 0 0 auto;
-  width: 0.375rem;
-  height: 0.375rem;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(45deg) translateY(-1px);
-  transition: transform 0.15s ease;
-}
-.sidebar-footer[open] .sidebar-footer-summary::after {
-  transform: rotate(-135deg) translateY(-1px);
-}
-.sidebar-footer-summary:hover {
-  background: var(--color-background-gray-light, #f5f5f5);
-}
-.sidebar-footer-summary:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
-.sidebar-footer-value {
-  font-family: var(--font-family-medium, inherit);
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text-black);
-}
-.sidebar-footer-details {
-  display: grid;
-  gap: 0.125rem;
-  margin: 0.25rem 0 0;
-  padding: var(--spacing-xs) var(--spacing-xs) 0;
-  border-top: 1px solid var(--aside-border);
-}
-.sidebar-footer-details > div {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--spacing-sm);
-}
-.sidebar-footer-details dt {
-  margin: 0;
-  color: var(--color-text-gray-light, #666);
-}
-.sidebar-footer-details dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text-black);
-}
-.status {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  /* El reset global da width:100% a los div: sin esto el estado ocupaba una fila propia. */
-  width: auto;
-  min-width: 0;
 }
 
 /* Cajón móvil: margen de 16px compartido con la fila de cuenta (UserMenu `.withShortcut`). */
 .mobileDrawer .footerMeta {
   padding: var(--spacing-sm) 16px;
-}
-
-.mobileDrawer .editToggle {
-  min-height: 44px;
-}
-
-.mobileDrawer .sidebar-footer {
-  flex: 0 1 auto;
-}
-
-.mobileDrawer .sidebar-footer-summary {
-  gap: var(--spacing-md);
-  min-height: 44px;
-  padding-inline: 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .sidebar-footer-summary::after { transition: none; }
 }
 
 /* ---------- Quick options (portal) ---------- */
@@ -709,9 +590,6 @@
   display: none;
 }
 .mobileDrawer .headerAvatar {
-  min-height: 44px;
-}
-.mobileDrawer .footerMeta .editToggle {
   min-height: 44px;
 }
 .mobileDrawer .sidebar-header-router {

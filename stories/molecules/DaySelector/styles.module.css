@@ -67,6 +67,11 @@
     transform 180ms ease;
 }
 
+.dayCircle:focus-visible {
+  outline: 2px solid var(--color-text-primary, #1a1a1a);
+  outline-offset: 3px;
+}
+
 .dayCircle:hover {
   transform: translateY(-2px);
 }
@@ -209,8 +214,11 @@
   background-color: var(--color-neutral-gray-light);
   border: 2px solid #ccc;
   border-radius: 50%;
+  color: inherit;
   cursor: pointer;
   display: grid;
+  font: inherit;
+  padding: 0;
   height: 50px;
   margin: 0 10px;
   min-height: 50px;
@@ -235,5 +243,11 @@
 
   50% {
     transform: scale3d(1.05, 1.05, 1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dayMarkerSelected {
+    animation: none;
   }
 }

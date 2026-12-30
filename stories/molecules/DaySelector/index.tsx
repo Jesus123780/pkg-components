@@ -47,12 +47,15 @@ export const DaySelector: React.FC<DaySelectorProps> = ({
               key={day.day}
               className={styles.dayItem}
             >
-              <div
+              <button
+                aria-label={DAYS_STRINGS[day.name] ?? day.name}
+                aria-pressed={isSelected}
                 className={clsx(styles.dayCircle, styles.dayMarker, isSelected && styles.dayMarkerSelected)}
                 onClick={() => handleDaySelection(day.day)}
+                type='button'
               >
                 {day.name}
-              </div>
+              </button>
 
               <Text>
                 {DAYS_STRINGS[day.name]}

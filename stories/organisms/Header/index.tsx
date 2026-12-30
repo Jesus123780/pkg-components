@@ -13,6 +13,7 @@ import {
 import { AwesomeModal } from '../../organisms'
 import type { FinancialActivityEntry } from '../../molecules'
 import { Options } from '../../organisms/HeaderOptions'
+import type { DesktopNoticesControl } from '../HeaderOptions/PushSetupCard'
 import { Burger } from './Burger'
 import { getGlobalStyle } from '../../../helpers'
 import { LOGO_COLOR } from '../../../assets/icons/logoPath'
@@ -21,6 +22,8 @@ import type { AsideUser } from '../Aside/UserMenu'
 import styles from './styles.module.css'
 
 export interface HeaderProps {
+  /** Desktop app: native order notices instead of Web Push. */
+  desktopNotices?: DesktopNoticesControl
   errorPush?: Error | null
   loadingPush?: boolean
   pushNotificationSupported?: boolean
@@ -38,7 +41,8 @@ export interface HeaderProps {
   canCreateSale?: boolean
   location?: unknown
   style?: React.CSSProperties
-  count?: number
+  /** Ventas de hoy. `null`: el usuario no puede ver el total y no se menciona. */
+  count?: number | null
   countOrders?: number
   isMobile?: boolean
   loadingCount?: boolean
@@ -70,6 +74,7 @@ export interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
+  desktopNotices,
   errorPush = null,
   loadingPush = false,
   pushNotificationSupported = false,
@@ -183,6 +188,7 @@ export const Header: React.FC<HeaderProps> = ({
           pushNotificationSupported={pushNotificationSupported}
           userSubscription={userSubscription}
           pushServerSubscriptionId={pushServerSubscriptionId}
+          desktopNotices={desktopNotices}
           loadingPush={loadingPush}
           errorPush={errorPush}
           onClickAskUserPermission={onClickAskUserPermission}
@@ -217,14 +223,13 @@ export const Header: React.FC<HeaderProps> = ({
           />
           <span className={styles.sale_info}>
             <Text as='span' size='md' font='regular'>Crear una venta</Text>
-            <span aria-hidden='true' className={styles.sale_divider} />
-            {loadingCount
-              ? <Text as='span' font='light' size='sm'>Cargando...</Text>
-              : (
-                <Text as='span' font='light' color='gray-dark' size='sm'>
-                  Total de ventas hoy {count}
-                </Text>
-                )}
+            {count !== null && <span aria-hidden='true' className={styles.sale_divider} />}
+            {count !== null && loadingCount && <Text as='span' font='light' size='sm'>Cargando...</Text>}
+            {count !== null && !loadingCount && (
+              <Text as='span' font='light' color='gray-dark' size='sm'>
+                Total de ventas hoy {count}
+              </Text>
+            )}
           </span>
         </button>}
       </div>

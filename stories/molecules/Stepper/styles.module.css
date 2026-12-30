@@ -75,6 +75,42 @@
   white-space: nowrap;
 }
 
+.anchor {
+  position: relative;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* El color de relleno se fija aparte: la pestaña pinta su texto con el fondo recortado. */
+.badge {
+  position: absolute;
+  inset-block-start: -7px;
+  /* Empieza donde termina el texto: no tapa la última letra. */
+  inset-inline-start: calc(100% - var(--spacing-md));
+  box-sizing: border-box;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--color-text-white);
+  -webkit-text-fill-color: currentColor;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Sobre la píldora roja se invierte para que no se pierda. */
+.container[data-mode='initial'] .tab[data-highlighted] .badge {
+  background: var(--color-base-white, #fff);
+  color: var(--accent);
+}
+
 .tab:focus-visible {
   outline: var(--border-width-lg) solid var(--ink);
   outline-offset: -2px;

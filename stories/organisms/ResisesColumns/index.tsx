@@ -463,7 +463,7 @@ export const ResisesColumnsMemo: React.FC<ResisesColumnsProps> = ({
       style={{
         height: height || undefined,
         padding,
-        backgroundColor: backgroundColor || '#f4f5f7',
+        backgroundColor: backgroundColor || 'var(--color-background-gray-light, #f4f5f7)',
         ...style
       }}
     >

@@ -57,7 +57,9 @@ const buildTokens = ({
     ? darkDecisions
     : lightDecisions
   const transformedDecisions = transformTokens(null, decisions)
-  const data = `${selector} {\n${cleanLines(transformedDecisions)}\n}`
+  // Barras de desplazamiento, calendarios y controles nativos siguen el tema.
+  const colorScheme = theme === 'dark' ? '  color-scheme: dark;\n' : ''
+  const data = `${selector} {\n${colorScheme}${cleanLines(transformedDecisions)}\n}`
   const outputPath = `./stories/assets/public/global.${theme}.css`
 
   writeFileSync(outputPath, data, 'utf8')

@@ -11,11 +11,14 @@ exports[`DaySelector renders correctly 1`] = `
       <div
         class="column dayItem"
       >
-        <div
+        <button
+          aria-label="Monday"
+          aria-pressed="true"
           class="dayCircle dayMarker dayMarkerSelected"
+          type="button"
         >
           Monday
-        </div>
+        </button>
         <span
           class="text color-default weight-400 align-start"
         />
@@ -23,11 +26,14 @@ exports[`DaySelector renders correctly 1`] = `
       <div
         class="column dayItem"
       >
-        <div
+        <button
+          aria-label="Tuesday"
+          aria-pressed="false"
           class="dayCircle dayMarker"
+          type="button"
         >
           Tuesday
-        </div>
+        </button>
         <span
           class="text color-default weight-400 align-start"
         />

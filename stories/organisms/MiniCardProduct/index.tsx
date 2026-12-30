@@ -2,7 +2,6 @@ import React, { useMemo } from 'react'
 import Link from 'next/link'
 
 import { type MiniCardProductProps } from './type'
-import { type StatusTone } from '../../atoms/StatusTag'
 import { HoverGallery, useHoverGallery } from '../../molecules/HoverGallery'
 import { QuantityButtonFloat } from '../../molecules/QuantityButtonFloat'
 import {
@@ -22,6 +21,7 @@ import styles from './styles.module.css'
 
 import { defaultImage, normalizeImageName } from './normalizeImageName'
 import { originActionLabel } from './originActionLabel'
+import { stockAvailability } from './stockAvailability'
 
 export { defaultImage, normalizeImageName }
 
@@ -131,28 +131,11 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
 
   // El servidor puede enviar «0» o «0.00» como texto: no hay precio anterior que tachar.
   const hasDiscount = showDiscount && Boolean(ProDescuento) && Number(ProDescuento) !== 0
-  // What can still be sold: on hand − units committed to open table tabs (server-computed).
-  const committed = typeof reservedStock === 'number' && reservedStock > 0 ? reservedStock : 0
-  const sellable = typeof availableStock === 'number' ? Math.max(0, availableStock) : stock
-  // Sin control de inventario nada se reserva: lo enviado a mesas o dejado en espera llega aparte, contado de los pedidos.
-  const sentToOrders = typeof openOrderUnits === 'number' && openOrderUnits > 0 ? Math.trunc(openOrderUnits) : 0
-  const inOrders = manageStock ? committed : sentToOrders
+  const { soldOut, inOrders, tone: stockTone, label: stockLabel, title: stockTitle } = stockAvailability({
+    manageStock: Boolean(manageStock), stock, reservedStock, availableStock, openOrderUnits
+  })
   // Único aviso de la tarjeta cuando no hay disponibilidad que mostrar: va como píldora, no como nota al pie.
   const committedClass = manageStock ? styles.stock_committed : `${styles.stock_committed} ${styles.stock_committed_alone}`
-  // Primary: what can be sold. Secondary line: units already set aside for open tables.
-  // Estados distinguibles por texto, icono y tono (no solo color):
-  // más apartado que existencias → inconsistente; nada vendible pero apartado → todo reservado.
-  const inconsistent = committed > 0 && committed > stock
-  const stockTone: StatusTone = inconsistent ? 'review' : sellable > 0 ? 'success' : committed > 0 ? 'pending' : 'failed'
-  // Texto completo; si no cabe, pasa a dos líneas (nunca "disp." ni puntos suspensivos).
-  const stockLabel = inconsistent
-    ? 'Inventario inconsistente'
-    : sellable > 0
-      ? `${sellable} ${sellable === 1 ? 'disponible' : 'disponibles'}`
-      : committed > 0 ? 'Todo reservado' : 'Agotado'
-  const stockTitle = committed > 0
-    ? `${sellable} disponibles para vender · ${committed} apartadas (mesas y lista de espera) · ${stock} en inventario`
-    : `${sellable} disponibles para vender`
 
   const formattedDiscount = useMemo(() => discount, [discount])
 
@@ -188,7 +171,7 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
         className={`${styles.catalog} ${highlighted ? styles.catalog_highlighted : ''}`}
         data-pid={pId}
         {...gallery.hostProps}
-        style={{ filter: manageStock && sellable <= 0 ? 'grayscale(0.85)' : undefined, ...style }}
+        style={{ filter: soldOut ? 'grayscale(0.85)' : undefined, ...style }}
       >
         {/* El clic se atiende en el marco: las flechas de la galería son botones y no pueden ir dentro de otro. */}
         <div className={styles.catalog_media} onClick={() => { onClick?.() }}>
@@ -254,7 +237,7 @@ const MiniCardProductComponent: React.FC<MiniCardProductProps> = ({
         // El contenedor debe cubrir la tarjeta interna: con `height` > 270 desbordaba y solapaba la fila siguiente.
         // `fluid` admite tarjetas más bajas: el alto lo decide quien la coloca en su rejilla.
         height: fluid ? fluidHeight : Math.max(270, requestedHeight),
-        filter: manageStock && sellable <= 0 ? 'grayscale(1)' : 'none'
+        filter: soldOut ? 'grayscale(1)' : 'none'
       }}
       className={fluid ? `${styles.product} ${styles.fluid}` : styles.product}
     >

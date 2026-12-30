@@ -22,6 +22,8 @@ export interface CopyToClipboardProps {
   showText?: boolean
   /** Variante compacta para tablas y espacios reducidos. */
   compact?: boolean
+  /** Texto corto y visible dentro del botón compacto («ID»); `label` sigue siendo el nombre accesible. */
+  caption?: string
   errorMessage?: string
   onCopySuccess?: () => void
   onCopyError?: (error: Error) => void
@@ -46,6 +48,7 @@ export const CopyToClipboard: React.FC<CopyToClipboardProps> = ({
   label = 'Copy',
   showText = true,
   compact = false,
+  caption,
   copiedMessage = 'Copied!',
   errorMessage = 'No se pudo copiar',
   onCopySuccess,
@@ -237,6 +240,7 @@ export const CopyToClipboard: React.FC<CopyToClipboardProps> = ({
       <button
         type="button"
         className={styles.button}
+        data-captioned={compact && caption !== undefined}
         data-status={status}
         onClick={(event) => {
           event.stopPropagation()
@@ -255,6 +259,8 @@ export const CopyToClipboard: React.FC<CopyToClipboardProps> = ({
             color={iconColor}
           />
         </span>
+
+        {compact && caption !== undefined && <span className={styles.caption}>{caption}</span>}
 
         {!compact && (
           <span className={styles.buttonLabel}>

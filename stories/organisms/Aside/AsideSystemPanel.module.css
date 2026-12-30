@@ -1,0 +1,137 @@
+/*
+ * Rejilla compartida por todas las filas: columna de icono a la izquierda y chevron a la derecha.
+ * Textos, números e interruptor se alinean con estas medidas.
+ */
+.panel {
+  --system-icon: 0.875rem;
+  --system-chevron: 0.75rem;
+  --system-gap: var(--spacing-md);
+  --system-row: 2.25rem;
+  --system-detail-row: 1.625rem;
+
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding-inline: var(--spacing-md);
+  border: var(--border-width-xs) solid var(--aside-border);
+  /* Concéntrico con el panel del menú (16px) descontando el margen del pie (4px). */
+  border-radius: var(--border-radius-md);
+  color: var(--color-text-black);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+.touch {
+  --system-row: 2.75rem;
+  --system-detail-row: 2rem;
+}
+
+@media (pointer: coarse) {
+  .panel {
+    --system-row: 2.75rem;
+    --system-detail-row: 2rem;
+  }
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--system-icon);
+  color: var(--color-text-gray-light);
+  line-height: 0;
+}
+
+.edit {
+  display: flex;
+  align-items: center;
+  gap: var(--system-gap);
+  width: 100%;
+  min-height: var(--system-row);
+  border-block-end: var(--border-width-xs) solid var(--aside-border);
+}
+
+.edit label + label {
+  margin: 0;
+  color: var(--color-text-black);
+  font-size: var(--font-size-md);
+  white-space: nowrap;
+}
+
+.panel .versions > button {
+  gap: var(--spacing-sm);
+  /* El fondo de hover y el foco respiran 4px a cada lado sin mover el contenido de la rejilla. */
+  inline-size: calc(100% + 2 * var(--spacing-sm));
+  margin-inline: calc(-1 * var(--spacing-sm));
+  min-block-size: var(--system-row);
+  padding: 0 var(--spacing-sm);
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+/* El estado nunca se encoge: si falta espacio, se recorta la versión. */
+.panel .versions > button > :first-child {
+  flex: 1 0 auto;
+}
+
+/* El punto (8px) se centra en la columna de iconos y el texto queda en la misma línea que las demás filas. */
+.versions {
+  --pulse-inset: calc((var(--system-icon) - 0.5rem) / 2);
+  --pulse-gap: calc(var(--system-gap) + var(--pulse-inset));
+}
+
+.version,
+.detail dd {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text-black);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.details {
+  width: 100%;
+  margin: 0;
+  padding-block: var(--spacing-sm) var(--spacing-md);
+  border-block-start: var(--border-width-xs) solid var(--aside-border);
+}
+
+.detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--system-gap);
+  width: 100%;
+  min-height: var(--system-detail-row);
+  /* Reserva la columna del chevron: los números terminan donde termina la versión principal. */
+  padding-inline-end: calc(var(--system-chevron) + var(--spacing-sm));
+}
+
+.detail dt {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--system-gap);
+  width: auto;
+  margin: 0;
+  color: var(--color-text-gray-light);
+  white-space: nowrap;
+}
+
+.detail dd {
+  width: auto;
+  margin: 0;
+  text-align: end;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

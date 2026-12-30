@@ -57,6 +57,19 @@ describe('parseAbbrValue', () => {
     expect(parseAbbrValue('100B')).toEqual(100000000000);
   });
 
+  it('no deja residuo de coma flotante', () => {
+    expect(parseAbbrValue('4,02k', ',')).toBe(4020);
+    expect(parseAbbrValue('2,01m', ',')).toBe(2010000);
+    for (let cents = 1; cents <= 999; cents++) {
+      expect(parseAbbrValue(`${(cents / 100).toFixed(2)}m`)).toBe(cents * 10000);
+    }
+  });
+
+  it('acepta importes minúsculos sin perder el valor', () => {
+    expect(parseAbbrValue('0,0000001k', ',')).toBe(0.0001);
+    expect(parseAbbrValue('1.k')).toBe(1000);
+  });
+
   it('should work with comma as decimal separator', () => {
     expect(parseAbbrValue('1,2k', ',')).toEqual(1200);
     expect(parseAbbrValue('2,3m', ',')).toEqual(2300000);

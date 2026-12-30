@@ -1,6 +1,6 @@
 import React from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { Table, TableCell } from './index'
+import { Table, TableCell, type TableSortChange } from './index'
 import { calculateWidths, collisionIndex, headerFitWidths, moveItem, reconcileOrder, resizePair } from './tableLayout'
 
 jest.mock('../../atoms', () => ({ Icon: () => null }))
@@ -129,6 +129,93 @@ describe('Table column reorder', () => {
     fireEvent.click(first)
     expect(clicked).toHaveBeenCalledTimes(1)
     jest.useRealTimers()
+  })
+
+  it('lands the dropped column without exposing an empty slot or the drop point', () => {
+    jest.useFakeTimers()
+    const calls: Array<{ element: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions, animation: { cancel: jest.Mock, onfinish: (() => void) | null } }> = []
+    const proto = HTMLElement.prototype as any
+    const original = proto.animate
+    proto.animate = function (this: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions) {
+      const call = { element: this, frames, options, animation: { cancel: jest.fn(), onfinish: null } }
+      calls.push(call)
+      return call.animation
+    }
+    try {
+      render(<Table titles={titles} data={data} renderBody={renderRows} />)
+      const first = screen.getAllByRole('columnheader')[0]
+      fireEvent.pointerDown(first, { pointerId: 1, button: 0, isPrimary: true, clientX: 10, clientY: 10 })
+      act(() => {
+        window.dispatchEvent(pointer('pointermove', 500))
+        jest.advanceTimersByTime(50)
+      })
+      act(() => { window.dispatchEvent(pointer('pointerup', 500)) })
+
+      const landing = calls.find(call => call.element.className.includes('dragOverlay'))
+      if (landing === undefined) throw new Error('landing animation not started')
+      const arrival = Number(landing.frames[1].offset) * Number(landing.options.duration)
+      expect(landing.options.easing).toBeUndefined()
+      const contents = calls.filter(call => call.element.parentElement === first)
+      expect(contents.length).toBeGreaterThan(0)
+      contents.forEach(call => {
+        expect(call.options.duration).toBeCloseTo(arrival)
+        expect(call.options.fill).toBeUndefined()
+      })
+
+      let cancelledBeforeCommit = true
+      act(() => {
+        landing.animation.onfinish?.()
+        cancelledBeforeCommit = landing.animation.cancel.mock.calls.length > 0
+      })
+      expect(cancelledBeforeCommit).toBe(false)
+      expect(landing.animation.cancel).toHaveBeenCalled()
+      expect(landing.element.isConnected).toBe(false)
+    } finally {
+      // Releases the one-shot click suppressor so it does not leak into the next test.
+      act(() => { jest.runOnlyPendingTimers() })
+      proto.animate = original
+      jest.useRealTimers()
+    }
+  })
+
+  it('shows the sort chosen outside the table and still reports header clicks', () => {
+    const sortable = titles.map(title => ({ ...title, id: title.key, sortable: true }))
+    let notices = 0
+    const Host = (): React.ReactElement => {
+      const [sort, setSort] = React.useState<TableSortChange[]>([])
+      // Tabla y dueño avisándose sin fin colgarían la prueba: así falla.
+      const store = (next: TableSortChange[]): void => {
+        notices += 1
+        if (notices > 20) throw new Error('onSortChange en bucle')
+        setSort(next)
+      }
+      return (
+        <>
+          <button onClick={() => { setSort([{ id: 'role', key: 'role', direction: 1 }]) }}>Rol Z–A</button>
+          <output>{sort.map(item => `${item.id}:${item.direction}`).join()}</output>
+          <Table titles={sortable} data={data} renderBody={renderRows} sort={sort} onSortChange={store} />
+        </>
+      )
+    }
+    render(<Host />)
+    fireEvent.click(screen.getByText('Rol Z–A'))
+    expect(screen.getAllByRole('columnheader')[1]).toHaveAttribute('aria-sort', 'descending')
+    fireEvent.click(screen.getByRole('button', { name: 'Ordenar Nombre ascendente' }))
+    expect(screen.getAllByRole('columnheader')[0]).toHaveAttribute('aria-sort', 'ascending')
+    expect(screen.getAllByRole('columnheader')[1]).not.toHaveAttribute('aria-sort')
+    expect(document.querySelector('output')?.textContent).toBe('name:0')
+  })
+
+  it('un `sort` escrito en línea no vuelve a avisar en cada render', () => {
+    const sortable = titles.map(title => ({ ...title, id: title.key, sortable: true }))
+    const onSortChange = jest.fn()
+    const view = (): React.ReactElement => <Table titles={sortable} data={data} renderBody={renderRows} sort={[{ id: 'role', key: 'role', direction: 1 }]} onSortChange={onSortChange} />
+    const { rerender } = render(view())
+    const calls = onSortChange.mock.calls.length
+    rerender(view())
+    rerender(view())
+    expect(onSortChange).toHaveBeenCalledTimes(calls)
+    expect(screen.getAllByRole('columnheader')[1]).toHaveAttribute('aria-sort', 'descending')
   })
 
   it('Escape cancels an active drag and keeps the original order', () => {

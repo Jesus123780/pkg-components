@@ -11,7 +11,7 @@ import { FinancialActivityList, type FinancialActivityEntry, ToggleSwitch } from
 import { getGlobalStyle } from '../../../helpers'
 import { LogoutConfirmDialog } from '../Aside/LogoutConfirmDialog'
 import { type AsideUser, getDisplayName, getInitials } from '../Aside/UserMenu'
-import { PushSetupCard } from './PushSetupCard'
+import { type DesktopNoticesControl, PushSetupCard } from './PushSetupCard'
 import styles from './styles.module.css'
 
 interface OptionsProps {
@@ -33,6 +33,8 @@ interface OptionsProps {
   onClickSendSubscriptionToPushServer?: () => Promise<void> | void
   onClickSendNotification?: (notification?: any) => Promise<void> | void
   onClickEnablePushNotifications?: () => Promise<void> | void
+  /** Desktop app: native order notices instead of Web Push. */
+  desktopNotices?: DesktopNoticesControl
   loadingPush?: boolean
   errorPush?: Error | null
   setIsOpenOrder: (state: boolean) => void
@@ -76,6 +78,7 @@ export const Options = ({
   onClickSendSubscriptionToPushServer,
   onClickSendNotification,
   onClickEnablePushNotifications,
+  desktopNotices,
   loadingPush = false,
   errorPush,
   setIsOpenOrder,
@@ -290,6 +293,7 @@ export const Options = ({
               onClickSendSubscriptionToPushServer={onClickSendSubscriptionToPushServer}
               onClickSendNotification={onClickSendNotification}
               onClickEnablePushNotifications={onClickEnablePushNotifications}
+              desktopNotices={desktopNotices}
               loadingPush={loadingPush}
               errorPush={errorPush}
             />

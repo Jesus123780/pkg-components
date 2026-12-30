@@ -44,6 +44,8 @@ export const BlockedWithoutReason: Story = { args: { steps: [refundSteps[0], { i
 export const Completed: Story = { args: { steps: refundSteps.map(step => ({ ...step, status: 'done' as const })) } }
 export const NotStarted: Story = { args: { steps: refundSteps.map(step => ({ ...step, status: 'pending' as const })) } }
 export const Navigable: Story = { args: { onSelect: (_id: string) => {} } }
+/** One line per step: headers of dialogs and wizards with little height. */
+export const CompactDensity: Story = { args: { density: 'compact', onSelect: (_id: string) => {} } }
 export const ForcedCompact: Story = { args: { compactBelow: Number.POSITIVE_INFINITY } }
 
 /** The default container query: horizontal from 560 px, compact summary below. */

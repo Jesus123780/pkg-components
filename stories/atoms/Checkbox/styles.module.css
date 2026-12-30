@@ -2,6 +2,8 @@
   align-items: center;
   cursor: pointer;
   display: grid;
+  /* El z-index de la marca y del input no sale de la casilla: no tapa barras fijas. */
+  isolation: isolate;
   position: relative;
 }
 

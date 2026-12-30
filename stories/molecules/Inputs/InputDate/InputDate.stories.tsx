@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react'
-import { useState } from 'react'
+import React, { useState } from 'react'
 
+import { NewSelect } from '../InputSelect.js/NewSelect'
 import { InputDate } from './index'
 
 const meta: Meta<typeof InputDate> = {
@@ -49,6 +50,30 @@ export const FechaDeDocumento: Story = {
           style={{ width: '100%' }}
           value={date}
         />
+      </div>
+    )
+  }
+}
+
+/** Etiqueta dentro de la caja, junto a un selector con la misma altura: con fecha, sin fecha y deshabilitado. */
+export const EtiquetaDentro: Story = {
+  render: function Render () {
+    const [date, setDate] = useState<Date | null>(new Date(2026, 11, 28, 12))
+    const field = { floating: true, label: 'Fecha esperada', labelPlacement: 'inside', placeholder: 'Sin fecha', style: { width: '100%' } } as const
+    return (
+      <div style={{ display: 'grid', gap: 12, maxWidth: 395 }}>
+        <NewSelect
+          name='proveedor'
+          onValueChange={() => undefined}
+          options={[{ id: '1', name: 'Distribuidora' }]}
+          optionName='name'
+          style={{ '--ns-height': '56px' } as React.CSSProperties}
+          title='Proveedor'
+          value='1'
+        />
+        <InputDate {...field} date={date} id='dentro' onChange={setDate} onCleanValue={() => { setDate(null) }} showClearButton={date !== null} value={date} />
+        <InputDate {...field} date={null} id='dentro-vacia' onChange={() => undefined} value={null} />
+        <InputDate {...field} date={date} disabled id='dentro-deshabilitada' onChange={() => undefined} showClearButton value={date} />
       </div>
     )
   }

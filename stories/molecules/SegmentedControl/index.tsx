@@ -15,6 +15,8 @@ export interface SegmentedOption<V extends string = string> {
   hint?: string
   /** Contador opcional (p. ej. registros por estado); se omite si es null/undefined. */
   count?: number | null
+  /** No se puede elegir (p. ej. un detalle que no cabe en el periodo); `hint` explica por qué. */
+  disabled?: boolean
 }
 
 export interface SegmentedControlProps<V extends string = string> {
@@ -75,7 +77,11 @@ export const SegmentedControl = <V extends string = string>({
     const backward = event.key === 'ArrowLeft' || event.key === 'ArrowUp'
     if (!forward && !backward && event.key !== 'Home' && event.key !== 'End') return
     event.preventDefault()
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : (index + (forward ? 1 : -1) + options.length) % options.length
+    const step = event.key === 'Home' || forward ? 1 : -1
+    let next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : (index + step + options.length) % options.length
+    // Las opciones no disponibles se saltan; una vuelta completa sin otra opción no cambia nada.
+    for (let tries = 0; options[next].disabled === true && tries < options.length; tries += 1) next = (next + step + options.length) % options.length
+    if (options[next].disabled === true) return
     onChange(options[next].value)
     refs.current[next]?.focus()
   }
@@ -99,7 +105,7 @@ export const SegmentedControl = <V extends string = string>({
             aria-checked={selected}
             className={styles.option}
             data-selected={selected || undefined}
-            disabled={disabled}
+            disabled={disabled || option.disabled}
             id={index === focusIndex ? id : undefined}
             key={option.value}
             onClick={() => { if (!selected) onChange(option.value) }}

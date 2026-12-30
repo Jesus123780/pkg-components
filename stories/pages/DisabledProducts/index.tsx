@@ -211,10 +211,11 @@ export const DisabledProducts: React.FC<DisabledProductsProps> = ({
     <div className={styles.container}>
       <AwesomeModal
         show={showFilter}
+        title='Filtrar productos'
         size={MODAL_SIZES.small}
         header
         footer={false}
-        customHeight='60vh'
+        customHeight='auto'
         height='min-content'
         borderRadius={getGlobalStyle('--border-radius-xs')}
         onHide={() => setShowFilter(false)}

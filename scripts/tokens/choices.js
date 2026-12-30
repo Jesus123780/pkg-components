@@ -34,10 +34,10 @@ export const choices = {
       heavyMetal: '#212322',
       schoolBusYellow: '#FEDD00',
       // Feedback
-      japaneseLaurel: '#50a773',
+      japaneseLaurel: '#1f7a45',
       red: '#F80000',
       fuelYellow: '#F0A92E',
-      meteor: '#CC870F',
+      meteor: '#8f5a00',
       // Text
       lust: '#ea1d2c',
       easternBlue: '#0062ff',
@@ -276,7 +276,7 @@ export const darkChoices = {
       japaneseLaurel: '#57c17a',
       red: '#ff6b6b',
       fuelYellow: '#d79a2a',
-      meteor: '#a56809',
+      meteor: '#d79a2a',
       // Text-specific tokens preserved but lightened
       lust: '#ff6b6b',
       easternBlue: '#8fb8ff',
