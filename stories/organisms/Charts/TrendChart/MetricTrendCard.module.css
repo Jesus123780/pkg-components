@@ -149,7 +149,8 @@
   gap: var(--spacing-md, 0.5rem);
 }
 
-.segmented {
+.card .segmented {
+  /* SegmentedControl defaults to width: 100%; keep chart controls content-sized. */
   width: fit-content;
   max-width: 100%;
   flex: none;
