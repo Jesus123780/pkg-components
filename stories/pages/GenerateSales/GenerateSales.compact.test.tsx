@@ -58,11 +58,18 @@ describe('GenerateSales: composición compacta (teléfonos)', () => {
 
   it('escritorio conserva las dos columnas: sin barra del carrito ni encabezado compacto', () => {
     setScreen(1920, 1080)
-    renderSales()
-    expect(screen.queryByRole('button', { name: /^Ver carrito/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: /^Más acciones/ })).toBeNull()
-    expect(screen.getByTestId('catalogo').getAttribute('data-touch')).toBe('false')
-    expect(screen.getByTestId('lineas').getAttribute('data-layout')).toBe('grid')
+    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement): DOMRect {
+      return this.hasAttribute('data-composition') ? new DOMRect(0, 0, 1920, 1080) : new DOMRect(0, 0, 0, 0)
+    })
+    try {
+      renderSales()
+      expect(screen.queryByRole('button', { name: /^Ver carrito/ })).toBeNull()
+      expect(screen.queryByRole('button', { name: /^Más acciones/ })).toBeNull()
+      expect(screen.getByTestId('catalogo').getAttribute('data-touch')).toBe('false')
+      expect(screen.getByTestId('lineas').getAttribute('data-layout')).toBe('grid')
+    } finally {
+      jest.restoreAllMocks()
+    }
   })
 
   it('en teléfono muestra el catálogo táctil con la barra del carrito; el carrito no se monta hasta abrirlo', () => {

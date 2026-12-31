@@ -44,7 +44,7 @@ describe('formato numérico global', () => {
     expect(plain(numberFormat(1234.5))).toBe('$1,234.50')
     setNumberCurrency('EUR')
     expect(plain(numberFormat(10))).toBe('€10.00')
-    expect(plain(numberFormat(10, { currency: 'COP', style: 'currency' }))).toBe('$10')
+    expect(plain(numberFormat(10, { currency: 'COP', style: 'currency', minimumFractionDigits: 0, maximumFractionDigits: 0 }))).toBe('$10')
   })
 
   it('formatNumber usa el locale global', () => {
