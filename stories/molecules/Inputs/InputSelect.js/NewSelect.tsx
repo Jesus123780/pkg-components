@@ -529,6 +529,7 @@ const focusNextByTabIndex = (
 }
 
 const FLOATING_LIST_VARS = ['--ns-height', '--ns-option-height', '--ns-border-width', '--ns-horizontal-padding'] as const
+const FLOATING_LIST_MAX_HEIGHT = 320
 
 export interface NewSelectProps<
   TOption extends SelectRecord
@@ -855,13 +856,14 @@ export function NewSelect<
       // En iOS el teclado no reduce `innerHeight`: manda el alto visible.
       const viewport = window.visualViewport
       const visibleBottom = viewport != null ? viewport.offsetTop + viewport.height : window.innerHeight
-      const placement = resolveFloatingListPlacement(anchor, list.scrollHeight, visibleBottom)
+      // La posición debe usar la altura visible: el CSS limita las opciones largas a 320 px.
+      const placement = resolveFloatingListPlacement(anchor, Math.min(list.scrollHeight, FLOATING_LIST_MAX_HEIGHT), visibleBottom)
       list.style.top = `${placement.top}px`
       list.style.left = `${placement.left}px`
       list.style.width = `${placement.width}px`
       list.style.minWidth = `${placement.width}px`
       list.style.maxWidth = `${placement.width}px`
-      list.style.maxHeight = `${Math.min(320, placement.maxHeight)}px`
+      list.style.maxHeight = `${Math.min(FLOATING_LIST_MAX_HEIGHT, placement.maxHeight)}px`
     }
     place()
     const onScroll = (event: Event): void => {

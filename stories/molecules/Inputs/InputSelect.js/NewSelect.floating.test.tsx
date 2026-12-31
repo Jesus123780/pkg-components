@@ -51,6 +51,19 @@ describe('NewSelect floatingList', () => {
     expect(list.style.position).toBe('fixed')
   })
 
+  it('ancla una lista larga justo encima del campo aunque tenga scroll interno', () => {
+    jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(700)
+    jest.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(40, 560, 220, 40))
+    try {
+      setup(true)
+      const list = must(screen.getByText('Inventario inicial').closest<HTMLElement>('[data-floating]'))
+      expect(parseFloat(list.style.maxHeight)).toBe(320)
+      expect(parseFloat(list.style.top) + parseFloat(list.style.maxHeight)).toBe(554)
+    } finally {
+      jest.restoreAllMocks()
+    }
+  })
+
   it('elegir una opción de la lista flotante cambia el valor y la cierra', () => {
     const { onValueChange } = setup(true)
     const option = screen.getByText('Inventario inicial')
